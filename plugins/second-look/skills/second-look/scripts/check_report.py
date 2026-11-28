@@ -302,8 +302,10 @@ def main():
         pid = (re.search(r'id="([^"]+)"', panel) or [None, "a recommendation panel"])[1]
         if not re.search(r'data-app="(codex|claude-desktop|copy)"', panel) or 'data-app-name="' not in panel:
             problems.append(f'{pid}: set data-app (codex, claude-desktop or copy) and data-app-name on the recommendation panel')
-        if 'class="fix-approve"' not in panel or 'class="fix-decline"' not in panel:
-            problems.append(f'{pid}: keep the Open in <app> and Decline buttons from the template')
+        if not re.search(r'<div class="try-head">.*?<div class="fix-actions" hidden><button type="button" class="fix-approve">', panel, re.S):
+            problems.append(f'{pid}: keep the Open in <app> button in the panel head (div.try-head) as in the template')
+        if 'fix-decline' in panel:
+            problems.append(f'{pid}: remove the Decline button; panels have only Open in <app>')
         prompt = re.search(r'<details class="nested try-prompt">.*?<pre>(.*?)</pre>', panel, re.S)
         if not prompt:
             problems.append(f'{pid}: put the prompt in the "View prompt" fold (details.try-prompt)')

@@ -476,7 +476,7 @@ agent), rules (never standing preferences), helper agent, usage and usage limit,
 recommendation, Second Look (never "the coach" or "I"). Each recommendation keeps one name everywhere. Cut a line that
 only restates a heading, a column or a term card. An action they can't do by hand gets a prompt
 for their AI app, and says which app. Every next step that hands the AI a prompt, in any table or list, is a recommendation
-panel or an inline recommendation (see "Keep your skills current"), so the person can edit it, open it in their app or decline it,
+panel or an inline recommendation (see "Keep your skills current"), so the person can edit it and open it in their app,
 and nothing ends on "update it" or "remove it" alone. Say what the logs show and nothing about why unless the
 evidence shows why: "no check in the session", never "you didn't check".
 
@@ -586,8 +586,9 @@ comparison for a one-app recommendation or a finding without shared rules. Keep 
 card: the recommendation panel (`section.try`). Its `h4` says in one sentence what the app will set up ("Ask
 Codex to set up a rule that offers a handoff when you switch projects."); the recommendation's name stays the
 same in the log and on the Overview. Then a `.try-saves` line with what it saves (see "Saving time
-and usage"). Don't add a line explaining what the open button does. The prompt sits in a collapsed
-`details.try-prompt` labelled "View prompt", then "Open in <app>" and Decline. Set `data-app` and
+and usage"). The `h4`, the `.try-saves` line and the status line sit in `.try-text`, and "Open in <app>"
+sits beside them in the panel head (`div.try-head`); there is no Decline. Don't add a line explaining what the open button does. The prompt sits in a collapsed
+`details.try-prompt` labelled "View prompt" under the head. Set `data-app` and
 `data-app-name` on the panel. Use the app the recommendation is for; for a recommendation across apps, use whichever of
 Codex and Claude Code has more of their sessions in the window: `codex` for Codex, `claude-desktop`
 for Claude Code in the Claude desktop app, `copy` for Claude Code only in a terminal (long links
@@ -596,8 +597,7 @@ typed in but not sent, and copies the prompt in case no app opens; `copy` shows 
 instead. The report turns the prompt into a text box the user can edit; Copy and the open button send their
 version, the edit is kept in that browser, and Reset restores yours. If their version passes 1,800
 characters, the report warns them and the open button becomes "Copy prompt", which copies without opening
-the app. Write the prompt in the `<pre>` as usual. Decline is remembered in that browser only, so the next review judges a recommendation from the logs,
-never from a Decline. Keep every prompt under 1,800 characters, so it fits in the link.
+the app. Write the prompt in the `<pre>` as usual. The next review judges a recommendation from the logs. Keep every prompt under 1,800 characters, so it fits in the link.
 Pick the form that fits the recommendation, and don't force every recommendation into one: a saved rule when the AI
 should act differently every time; a skill, hook or schedule for steps that repeat; a settings
 change when the app already has a setting for it (default model, a helper agent's or skill's
@@ -645,7 +645,7 @@ keep-it-if rule in the log.
 **Keep your skills current** (`#part-3`). A one-sentence headline with how many skills are
 wrong today (count every skill marked Stale, and a wrong fact is Stale); the scan date and anything
 you couldn't read, named as a place ("your Cursor skills folder"), with what that means for the
-counts. "Skills to fix" (`#fix-first`; issue, fix), blockers first, then biggest impact. Installed skills that are only Behind their source share one row ("23 installed skills have updates", fix: update them from source), with the list in "Skills you installed from others"; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), the prompt in the collapsed "View prompt" fold, and "Open in <app>" and Decline, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
+counts. "Skills to fix" (`#fix-first`; issue, fix), blockers first, then biggest impact. Installed skills that are only Behind their source share one row ("23 installed skills have updates", fix: update them from source), with the list in "Skills you installed from others"; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
 goes low. Keep each prompt under 1,800 characters, as on a recommendation. Never show a diff.
 "Worth a look" (issue, why it matters, how sure, next step), including the
 starting-context row from "Usage" when it applies. Next steps are something they can do, or an inline recommendation as in "Skills to fix". Collapsed "Skills you wrote" (a status table, with the counts in its summary line);
