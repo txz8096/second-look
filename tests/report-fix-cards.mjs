@@ -84,7 +84,7 @@ try {
     await page.locator('#try-rules button.copy').click();
     assert.equal(await page.evaluate(() => window.copiedFix), prompt);
     await viewPrompt.locator(':scope > summary').click();
-    // every fix panel: an app to open, a prompt under the link limit, Open in <app> and Decline
+    // every fix panel: an app to open, a prompt under the link limit, Open in <app> in the head beside the text, no Decline
     for (const panel of await page.locator('section.try[data-app]').all()) {
       const app = await panel.getAttribute('data-app');
       assert.match(app, /^(codex|claude-desktop|copy)$/);
@@ -97,7 +97,12 @@ try {
       assert.equal((await panel.locator('.prompt-note').textContent()).trim(), app === 'copy'
         ? 'You can edit this prompt before you copy it.'
         : `You can edit this prompt before you copy or open in ${await panel.getAttribute('data-app-name')}.`);
-      assert.equal(await panel.locator('.fix-decline').isVisible(), true);
+      assert.equal(await panel.locator('.fix-decline, .fix-undo').count(), 0);
+      assert.equal(await panel.locator('.try-head > .fix-actions .fix-approve').count(), 1);
+      if (width === 1440) {
+        const text = await panel.locator('.try-head > .try-text').boundingBox(), btn = await panel.locator('.fix-approve').boundingBox();
+        assert.ok(btn.x >= text.x + text.width, `${await panel.getAttribute('id')}: Open sits beside the text on desktop`);
+      }
     }
     const brief = page.locator('#p-brief > .ic-evidence');
     await brief.locator(':scope > summary').click();
@@ -119,16 +124,14 @@ try {
     assert.equal(await brief.evaluate(node => node.open), true);
     assert.equal(await comparison.evaluate(node => node.open), false);
     assert.equal(await page.locator('.ic-evidence[open]').count(), 2);
-    // Decline is remembered in this browser; Undo clears it
+    // opening a panel says it was sent, and nothing is remembered after a reload
     const briefFix = page.locator('#try-brief');
-    await briefFix.locator('.fix-decline').click();
-    assert.equal(await briefFix.locator('.fix-status').innerText(), 'You declined this.');
-    assert.equal(await briefFix.locator('.fix-approve').isVisible(), false);
+    await briefFix.evaluate(node => { node.dataset.app = 'copy'; });
+    await briefFix.locator('.fix-approve').click();
+    assert.match(await briefFix.locator('.fix-status').innerText(), /^Prompt copied/);
     await page.reload();
-    assert.equal(await briefFix.locator('.fix-status').innerText(), 'You declined this.');
-    await briefFix.locator('.fix-undo').click();
-    assert.equal(await briefFix.locator('.fix-approve').isVisible(), true);
-    assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('second-look-fix:')).length), 0);
+    assert.equal(await briefFix.locator('.fix-status').innerText(), '');
+    assert.equal((await briefFix.locator('.fix-approve').innerText()).trim(), 'Open in Codex');
     // the open button on a copy-only panel copies the full prompt and says so
     const model = page.locator('#try-model');
     await model.evaluate(node => { node.dataset.app = 'copy'; });

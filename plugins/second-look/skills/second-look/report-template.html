@@ -544,11 +544,13 @@ blockquote + .def { margin-top: -16px; padding: 6px 0 0 12px; border-left: 2px s
 .try { display: grid; gap: 12px; padding: 16px; background: var(--accent-soft); border: 1px solid var(--accent-soft-2); border-radius: var(--r-10); scroll-margin-top: 24px; }
 .try h4 { font-size: 16px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
 .try-saves { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--accent); }
-/* Open in <app> sends the prompt to the user's app; decline is remembered in this browser */
-.fix-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* the panel's head: what to ask and what it saves, with Open in <app> beside it. It wraps under the text when the panel is narrow */
+.try-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
+.try-text { display: grid; gap: 8px; flex: 1 1 160px; min-width: 0; }
+/* Open in <app> sends the prompt to the user's app */
+.fix-actions { display: flex; flex-shrink: 0; align-items: center; }
 button.fix-approve { background: var(--primary); color: var(--on-primary); border-color: var(--primary); padding: 0 16px; }
 button.fix-approve:hover { background: var(--primary); border-color: var(--primary); opacity: .9; }
-button.fix-decline, button.fix-undo { background: transparent; border-color: var(--line-strong); padding: 0 16px; }
 .fix-status { font-size: 14px; line-height: 22px; color: var(--muted); }
 .fix-status:empty { display: none; }
 @media print { .fix-actions, .fix-status:empty { display: none !important; } }
@@ -610,12 +612,14 @@ details.ic-rule-comparison { min-width: 0; border-bottom: 0; }
 details.ic-rule-comparison > .body { padding-bottom: 0; }
 .try details.nested { border-block: 0; border-top: 1px solid var(--accent-soft-2); }
 .try details.nested > summary { padding-bottom: 0; }
-/* a short recommendation inside a table row: the same prompt, edit and Open in <app>/Decline, without the pink panel */
+/* a short recommendation inside a table row: the same prompt, edit and Open in <app>, without the pink panel */
 .try.try-inline { gap: 8px; padding: 0; background: none; border: 0; border-radius: 0; }
+.try-inline .try-head { align-items: center; gap: 8px 12px; }
+.try-inline .try-text { gap: 4px; }
 .try-inline .try-line { margin: 0; }
 .try.try-inline details.nested { border-top: 0; }
 .try-inline details.nested > summary { min-height: 32px; padding-top: 0; }
-.try-inline .fix-actions button { height: 32px; }
+.try-inline .fix-actions button { height: 32px; padding: 0 12px; }
 
 /* tables */
 .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-14); overscroll-behavior-x: contain; }
@@ -1091,8 +1095,11 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
           </tbody></table></div></div></details>
     </div>
     <section class="try" id="try-rules" aria-labelledby="try-rules-h" data-app="codex" data-app-name="Codex">
-      <h4 id="try-rules-h">Ask Codex to fill gaps in your saved rules across the AI apps you use.</h4>
-      <p class="try-saves">Saves retyping about 7 instructions a week, plus the extra AI replies each one triggers.<span class="saves-how"> Total time saved isn't measured.</span></p>
+      <div class="try-head"><div class="try-text">
+        <h4 id="try-rules-h">Ask Codex to fill gaps in your saved rules across the AI apps you use.</h4>
+        <p class="try-saves">Saves retyping about 7 instructions a week, plus the extra AI replies each one triggers.<span class="saves-how"> Total time saved isn't measured.</span></p>
+        <p class="fix-status" role="status" aria-live="polite"></p>
+      </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
         <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Use the rules below as my standing preferences. In Codex and ChatGPT, save all four. In Cursor, add only the rules on showing changes and linking official docs. Keep equivalent rules in Claude Code and claude.ai. Use each app’s supported settings at the scope where I use these preferences. Preserve my other instructions and flag conflicts before editing.
@@ -1103,8 +1110,6 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 - Prototypes use React + Tailwind.
 
 Show me each rule and where it goes in each app, and wait for my yes before saving anything. Then read back the saved rules and tell me what changed or was already set in each app. If you can’t update an app, tell me where to paste the exact missing text and give it to me to copy. Tell me which apps I should check in a fresh session to confirm the rules work.</pre></div></div></details>
-      <p class="fix-status" role="status" aria-live="polite"></p>
-      <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
     </section>
   </article>
 
@@ -1121,8 +1126,11 @@ Show me each rule and where it goes in each app, and wait for my yes before savi
       </dl></div>
     </details>
     <section class="try" id="try-brief" aria-labelledby="try-brief-h" data-app="codex" data-app-name="Codex">
-      <h4 id="try-brief-h">Ask Codex to set up a rule that starts substantial prototype work with an approved brief.</h4>
-      <p class="try-saves">Saves about 30 minutes a week<span class="saves-how"> by avoiding about 2 restarts, each with 15 minutes of setup to repeat.</span></p>
+      <div class="try-head"><div class="try-text">
+        <h4 id="try-brief-h">Ask Codex to set up a rule that starts substantial prototype work with an approved brief.</h4>
+        <p class="try-saves">Saves about 30 minutes a week<span class="saves-how"> by avoiding about 2 restarts, each with 15 minutes of setup to repeat.</span></p>
+        <p class="fix-status" role="status" aria-live="polite"></p>
+      </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
         <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Add this rule to my saved rules in Codex, Claude Code, Cursor and claude.ai, at the scope where I start prototypes:
@@ -1130,8 +1138,6 @@ Show me each rule and where it goes in each app, and wait for my yes before savi
 Before building a prototype that will take more than a few messages, check my first message for the goal, who uses it, what done looks like, and limits (tools to use, what to leave alone). Ask up to 3 questions about anything missing. If I don’t know an answer, help me decide. Confirm the brief with me before building. Skip this for small changes.
 
 Before saving, check for an equivalent rule and keep my other instructions. Show me the exact text and where it goes in each app, and wait for my yes. After saving, read it back. For any app you can’t update, give me the text and where to paste it. Tell me which apps to test in a fresh session.</pre></div></div></details>
-      <p class="fix-status" role="status" aria-live="polite"></p>
-      <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
     </section>
   </article>
 
@@ -1146,8 +1152,11 @@ Before saving, check for an equivalent rule and keep my other instructions. Show
       </dl></div>
     </details>
     <section class="try" id="try-trust" aria-labelledby="try-trust-h" data-app="codex" data-app-name="Codex">
-      <h4 id="try-trust-h">Ask Codex to set up a skill that checks beta work whenever you say “ship it”.</h4>
-      <p class="try-saves">Means fewer fixes after launch<span class="saves-how">, because the check runs on its own in Codex and Claude Code before you share.</span></p>
+      <div class="try-head"><div class="try-text">
+        <h4 id="try-trust-h">Ask Codex to set up a skill that checks beta work whenever you say “ship it”.</h4>
+        <p class="try-saves">Means fewer fixes after launch<span class="saves-how">, because the check runs on its own in Codex and Claude Code before you share.</span></p>
+        <p class="fix-status" role="status" aria-live="polite"></p>
+      </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
         <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Set up a skill called ship-checks in Codex and Claude Code. It should run when I say “ship it”, “share this with beta” or ask whether work is ready for others.
@@ -1161,8 +1170,6 @@ When it runs:
 - End with what passed, what failed and what is still unverified. Don’t say the work is ready while something failed.
 
 Before saving, check whether I already have a skill or rule that does this. Show me the full skill and where you’ll save it in each app, and wait for my yes. After saving, read back what changed. For any app you can’t update, give me the exact text and where to paste it. Tell me which apps to test in a fresh session.</pre></div></div></details>
-      <p class="fix-status" role="status" aria-live="polite"></p>
-      <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
     </section>
   </article>
 
@@ -1177,8 +1184,11 @@ Before saving, check whether I already have a skill or rule that does this. Show
       </dl></div>
     </details>
     <section class="try" id="try-long" aria-labelledby="try-long-h" data-app="codex" data-app-name="Codex">
-      <h4 id="try-long-h">Ask Codex to set up a rule that offers a handoff and a fresh session when you switch projects.</h4>
-      <p class="try-saves">Saves about a tenth of your Claude Code and Codex usage<span class="saves-how">: very long sessions took 61% of it, and starting fresh could cut about a sixth of that.</span></p>
+      <div class="try-head"><div class="try-text">
+        <h4 id="try-long-h">Ask Codex to set up a rule that offers a handoff and a fresh session when you switch projects.</h4>
+        <p class="try-saves">Saves about a tenth of your Claude Code and Codex usage<span class="saves-how">: very long sessions took 61% of it, and starting fresh could cut about a sixth of that.</span></p>
+        <p class="fix-status" role="status" aria-live="polite"></p>
+      </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
         <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Add this rule to my saved rules in Codex and Claude Code:
@@ -1186,8 +1196,6 @@ Before saving, check whether I already have a skill or rule that does this. Show
 When I finish a piece of work or move to a different project in the same session, stop before starting the new work. Write a five-line handoff: goal, current state, relevant files, decisions, next step, including unfinished checks. Then suggest I open a new session and paste it. Continue here only if I say so.
 
 Before saving, check for an equivalent rule and keep my other instructions. Show me the exact text and where it goes in each app, and wait for my yes. After saving, read it back. For any app you can’t update, give me the text and where to paste it. Tell me which apps to test in a fresh session.</pre></div></div></details>
-      <p class="fix-status" role="status" aria-live="polite"></p>
-      <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
     </section>
   </article>
 
@@ -1202,8 +1210,11 @@ Before saving, check for an equivalent rule and keep my other instructions. Show
       </dl></div>
     </details>
     <section class="try" id="try-model" aria-labelledby="try-model-h" data-app="claude-desktop" data-app-name="Claude Code">
-      <h4 id="try-model-h">Ask Claude Code to change your model settings so simple work runs on a cheaper model.</h4>
-      <p class="try-saves">Saves about a tenth of your Claude Code usage<span class="saves-how"> by running short sessions, which took 14% of it, on a cheaper model.</span></p>
+      <div class="try-head"><div class="try-text">
+        <h4 id="try-model-h">Ask Claude Code to change your model settings so simple work runs on a cheaper model.</h4>
+        <p class="try-saves">Saves about a tenth of your Claude Code usage<span class="saves-how"> by running short sessions, which took 14% of it, on a cheaper model.</span></p>
+        <p class="fix-status" role="status" aria-live="polite"></p>
+      </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
       <div class="tbl"><table class="unlabeled">
         <thead><tr><th>Use</th><th>For</th></tr></thead>
         <tbody>
@@ -1222,8 +1233,6 @@ First read ~/.claude/settings.json and my helper agent files, and tell me what's
 - Effort: leave it at the default, since it already adjusts to each step.
 
 Show me each change and the file it goes in, and wait for my yes before changing anything. Then read back what changed. If I correct a cheaper model twice, I'll move up a level.</pre></div></div></details>
-      <p class="fix-status" role="status" aria-live="polite"></p>
-      <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
     </section>
   </article>
 
@@ -1238,8 +1247,11 @@ Show me each change and the file it goes in, and wait for my yes before changing
       </dl></div>
     </details>
     <section class="try" id="try-retry" aria-labelledby="try-retry-h" data-app="claude-desktop" data-app-name="Claude Code">
-      <h4 id="try-retry-h">Ask Claude Code, on the new Fable model, to plan your next round of page-speed experiments.</h4>
-      <p class="try-saves">A fresh try at work you’ve spent 6 sessions on.<span class="saves-how"> The gain isn’t known until you run an experiment.</span></p>
+      <div class="try-head"><div class="try-text">
+        <h4 id="try-retry-h">Ask Claude Code, on the new Fable model, to plan your next round of page-speed experiments.</h4>
+        <p class="try-saves">A fresh try at work you’ve spent 6 sessions on.<span class="saves-how"> The gain isn’t known until you run an experiment.</span></p>
+        <p class="fix-status" role="status" aria-live="polite"></p>
+      </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
         <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>First switch this session to the newest Fable model with /model fable.
@@ -1249,8 +1261,6 @@ Goal: make my portfolio site load faster. My best result so far is about 2.4 sec
 Read the project, its notes and recent changes to see what I already tried and what worked. Then propose a plan of 3–5 experiments I haven't tried. For each one, say what it changes, how we'll measure it, and what result would make it worth keeping.
 
 Don't change any files yet. End by asking which experiment to run first.</pre></div></div></details>
-      <p class="fix-status" role="status" aria-live="polite"></p>
-      <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
     </section>
   </article>
 
@@ -1271,49 +1281,54 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
       <thead><tr><th>Issue</th><th>Fix</th></tr></thead>
       <tbody>
         <tr><td><b>pr-review</b> names a tool that doesn’t exist, so the visual check can get skipped<span class="def">Recommendation 3, checking beta work before it ships, works better with it.</span></td><td><section class="try try-inline" id="fix-pr-review" aria-label="Fix: pr-review" data-app="claude-desktop" data-app-name="Claude Code">
-          <p class="try-line">Ask Claude Code to correct the tool names in your pr-review skill (5&nbsp;min).</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask Claude Code to correct the tool names in your pr-review skill (5&nbsp;min).</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Update my pr-review skill. Its tool table names the wrong agent. Change the two column headings to "Claude desktop (built-in browser)" and "Claude Code, Codex, Cursor and others".
 Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></td></tr>
         <tr><td><b>release-notes</b> still lists last quarter’s pricing tiers<span class="def">Its output goes into every changelog.</span></td><td><section class="try try-inline" id="fix-release-notes" aria-label="Fix: release-notes" data-app="copy" data-app-name="claude.ai">
-          <p class="try-line">Ask claude.ai to replace the old pricing table in your release-notes skill (5&nbsp;min).</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask claude.ai to replace the old pricing table in your release-notes skill (5&nbsp;min).</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Update my release-notes skill. Delete the pricing table and put this line in its place: "Read prices from docs/pricing.md. Never keep a copy here."
 Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></td></tr>
         <tr><td><b>beta-feedback-synth</b> says the team has 4 engineers; your notes say 6</td><td><section class="try try-inline" id="fix-beta-feedback-synth" aria-label="Fix: beta-feedback-synth" data-app="copy" data-app-name="claude.ai">
-          <p class="try-line">Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6 (1&nbsp;min).</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6 (1&nbsp;min).</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Update my beta-feedback-synth skill. Change the team size from 4 engineers to 6.
 Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></td></tr>
         <tr><td><b>api-docs</b> is installed twice, and the claude.ai copy is older<span class="def">Two versions give different advice.</span></td><td><section class="try try-inline" id="fix-api-docs" aria-label="Fix: api-docs" data-app="copy" data-app-name="claude.ai">
-          <p class="try-line">Ask claude.ai to help you delete the older copy of your api-docs skill.</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask claude.ai to help you delete the older copy of your api-docs skill.</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>My api-docs skill is installed twice, and the claude.ai copy is older. Help me delete the older copy and keep the newer one.
 Tell me which copy you’ll delete, and wait for my yes before you delete it.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></td></tr>
         <tr><td><b>mermaid-diagrams</b> is missing its main file, so it never loads</td><td><section class="try try-inline" id="fix-mermaid-diagrams" aria-label="Fix: mermaid-diagrams" data-app="claude-desktop" data-app-name="Claude Code">
-          <p class="try-line">Ask Claude Code to reinstall your mermaid-diagrams skill.</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask Claude Code to reinstall your mermaid-diagrams skill.</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Reinstall my mermaid-diagrams skill. It’s missing its main file, so it never loads.
 Tell me where you’ll install it from, and wait for my yes before you change anything. Then check that it loads.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></td></tr>
       </tbody></table></div>
   </section>
@@ -1324,48 +1339,53 @@ Tell me where you’ll install it from, and wait for my yes before you change an
       <thead><tr><th>Issue</th><th>Why it matters</th><th>How&nbsp;sure</th><th>Next step</th></tr></thead>
       <tbody>
         <tr><td>Your team details are copied into beta-feedback-synth, ui-review and metrics-check</td><td>The copies already disagree</td><td><span class="conf strong">Sure</span></td><td><section class="try try-inline" id="try-team-details" aria-label="Next step: team details" data-app="copy" data-app-name="claude.ai">
-          <p class="try-line">Ask claude.ai to move your team details into one shared file.</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask claude.ai to move your team details into one shared file.</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>My team details are copied into my beta-feedback-synth, ui-review and metrics-check skills, and the copies disagree. Move them into one shared file and have each skill read it.
 Show me the shared file and each change, and wait for my yes before you save anything.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></td></tr>
         <tr><td>Your skills are set up for Claude, with none for Codex. Cursor’s folder couldn’t be read.</td><td>Codex and Cursor can run the same files</td><td><span class="conf sugg">Likely</span></td><td><section class="try try-inline" id="try-skills-codex" aria-label="Next step: skills for Codex and Cursor" data-app="claude-desktop" data-app-name="Claude Code">
-          <p class="try-line">Ask Claude Code to copy your skills to Codex and check your Cursor skills folder.</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask Claude Code to copy your skills to Codex and check your Cursor skills folder.</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Copy my skills to Codex, then check my Cursor skills folder. Second Look couldn’t read it.
 Show me what you’ll copy and where, and wait for my yes before you save anything. Then tell me what’s in the Cursor folder.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></td></tr>
         <tr><td>ui-review doesn’t know about Claude Design, and loads all three platform guides every time</td><td>It misses a current app and loads more than it needs</td><td><span class="conf sugg">Likely</span></td><td><section class="try try-inline" id="try-ui-review" aria-label="Next step: ui-review" data-app="copy" data-app-name="claude.ai">
-          <p class="try-line">Ask claude.ai to add Claude Design to your ui-review skill and have it load one platform guide at a time.</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask claude.ai to add Claude Design to your ui-review skill and have it load one platform guide at a time.</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Update my ui-review skill. Add Claude Design to the apps it knows, and have it load one platform guide at a time instead of all three.
 Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></td></tr>
         <tr><td>No skill has a test</td><td>A model update could change how a skill behaves without you noticing</td><td><span class="conf val">Hunch</span></td><td><section class="try try-inline" id="try-skill-tests" aria-label="Next step: skill tests" data-app="copy" data-app-name="claude.ai">
-          <p class="try-line">Ask claude.ai to write 3 test prompts each for your release-notes and ui-review skills.</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask claude.ai to write 3 test prompts each for your release-notes and ui-review skills.</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Write 3 test prompts for my release-notes skill and 3 for my ui-review skill, each with what a good answer should include. Show them to me and wait for my yes before you save anything.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></td></tr>
         <tr><td>commit-message and pdf-tools are behind their source.</td><td>You may be missing fixes</td><td><span class="conf strong">Sure</span></td><td><section class="try try-inline" id="try-skill-updates" aria-label="Next step: skill updates" data-app="claude-desktop" data-app-name="Claude Code">
-          <p class="try-line">Ask Claude Code what changed in commit-message and pdf-tools since you installed them.</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask Claude Code what changed in commit-message and pdf-tools since you installed them.</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Show me what changed in my commit-message and pdf-tools skills since I installed them.
 Wait for my yes before you update either one.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></td></tr>
       </tbody></table></div>
   </section>
@@ -1461,31 +1481,34 @@ Wait for my yes before you update either one.</pre></div></div></details>
   <div class="auto-next" id="automate-next">
     <h3>What you could automate next</h3>
     <div class="auto-row"><span class="ask">“Check the job tracker and summarize what changed”</span><span class="count">6 times in 4 weeks</span><section class="try try-inline" id="auto-job-tracker" aria-label="Automate: job tracker summary" data-app="claude-desktop" data-app-name="Claude Code">
-          <p class="try-line">Ask Claude Code to check the job tracker every Monday as a scheduled task.</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask Claude Code to check the job tracker every Monday as a scheduled task.</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Every Monday, check the job tracker and summarize what changed. Set that up as a scheduled task.
 Show me the task and its schedule, and wait for my yes before you save it.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></div>
     <div class="auto-row"><span class="ask">“Rewrite this in my voice, no em dashes”</span><span class="count">5 times in 4 weeks</span><section class="try try-inline" id="auto-voice" aria-label="Automate: rewrite in my voice" data-app="copy" data-app-name="AI chat">
-          <p class="try-line">Ask your AI to save “rewrite this in my voice, no em dashes” as a skill.</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask your AI to save “rewrite this in my voice, no em dashes” as a skill.</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Save ‘rewrite this in my voice, no em dashes’ as a skill.
 Show me the skill, and wait for my yes before you save it.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></div>
     <div class="auto-row"><span class="ask">“Run the report checker and fix what it flags”</span><span class="count">4 times in 4 weeks</span><section class="try try-inline" id="auto-report-checker" aria-label="Automate: report checker" data-app="claude-desktop" data-app-name="Claude Code">
-          <p class="try-line">Ask Claude Code to run the report checker after every edit.</p>
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask Claude Code to run the report checker after every edit.</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>After every edit, run the report checker and fix what it flags. Set that up to run on its own.
 Show me the setup and where it goes, and wait for my yes before you save it.</pre></div></div></details>
-          <p class="fix-status" role="status" aria-live="polite"></p>
-          <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></div>
   </div>
 
@@ -1647,36 +1670,26 @@ document.addEventListener('click', e => {
   });
 })();
 
-// Open in <app> sends the recommendation’s prompt to the app named on the card and copies it in case no app opens.
-// Decline is remembered in this browser only; the next review judges from the logs
+// Open in <app> sends the recommendation’s prompt to the app named on the card and copies it in case no app opens
 (() => {
   const links = { codex: t => "codex://new?prompt=" + encodeURIComponent(t), "claude-desktop": t => "claude://code/new?q=" + encodeURIComponent(t) };
-  const key = sec => "second-look-fix:" + document.title + ":" + sec.id;
-  const remember = (sec, v) => { try { v ? localStorage.setItem(key(sec), v) : localStorage.removeItem(key(sec)); } catch (e) { /* storage can be blocked */ } };
   const copyText = t => navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject();
   const show = (sec, state, opened, copied) => {
-    const app = sec.dataset.appName, status = sec.querySelector(".fix-status");
-    const approve = sec.querySelector(".fix-approve"), decline = sec.querySelector(".fix-decline"), undo = sec.querySelector(".fix-undo");
-    sec.dataset.state = state || "";
-    approve.hidden = state === "declined"; decline.hidden = !!state; undo.hidden = state !== "declined";
+    const app = sec.dataset.appName, status = sec.querySelector(".fix-status"), approve = sec.querySelector(".fix-approve");
     approve.textContent = links[sec.dataset.app] && !sec.dataset.long ? (state === "approved" ? "Open " + app + " again" : "Open in " + app) : "Copy prompt";
-    status.textContent = state === "declined" ? "You declined this."
-      : state === "approved" ? (opened ? "Sent to " + app + ". " : "") + (copied
+    status.textContent = state === "approved" ? (opened ? "Sent to " + app + ". " : "") + (copied
         ? (opened ? "The prompt is copied too: if " + app + " didn't open, paste it into a new " + app + " session." : "Prompt copied. Paste it into a new " + app + " session.")
         : (opened ? "If " + app + " didn't open, copy" : "Copy") + " the prompt from View prompt into a new " + app + " session.") : "";
   };
   document.querySelectorAll("section.try[data-app]").forEach(sec => {
     sec.querySelector(".fix-actions").hidden = false;
-    let saved = null; try { saved = localStorage.getItem(key(sec)); } catch (e) { /* storage can be blocked */ }
-    show(sec, saved === "declined" ? "declined" : null);
+    show(sec, null);
     // crossing the length limit switches the open button between opening the app and copying; an earlier "Sent" no longer applies
-    sec.addEventListener("prompt-length", () => show(sec, sec.dataset.state === "declined" ? "declined" : null));
+    sec.addEventListener("prompt-length", () => show(sec, null));
   });
   document.addEventListener("click", e => {
-    const btn = e.target.closest(".fix-approve, .fix-decline, .fix-undo"), sec = btn && btn.closest("section.try");
+    const btn = e.target.closest(".fix-approve"), sec = btn && btn.closest("section.try");
     if (!sec) return;
-    if (btn.classList.contains("fix-decline")) { remember(sec, "declined"); show(sec, "declined"); return; }
-    if (btn.classList.contains("fix-undo")) { remember(sec, null); show(sec, null); return; }
     const box = sec.querySelector(".try-prompt textarea.prompt-edit");
     const text = box ? box.value : sec.querySelector(".try-prompt pre").textContent, link = !sec.dataset.long && links[sec.dataset.app];
     copyText(text).then(() => true, () => false).then(copied => show(sec, "approved", !!link, copied));
