@@ -541,7 +541,6 @@ blockquote { margin: 0; padding-left: 12px; border-left: 2px solid var(--line); 
 blockquote + .def { margin-top: -16px; padding: 6px 0 0 12px; border-left: 2px solid var(--line); font-size: 13px; line-height: 18px; }
 
 /* the recommendation in each pattern: a pink panel */
-.skill-fix { margin-top: 12px; }
 .try { display: grid; gap: 12px; padding: 16px; background: var(--accent-soft); border: 1px solid var(--accent-soft-2); border-radius: var(--r-10); scroll-margin-top: 24px; }
 .try h4 { font-size: 16px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
 .try-saves { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--accent); }
@@ -1271,10 +1270,26 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
     <div class="tbl"><table>
       <thead><tr><th>Issue</th><th>Fix</th></tr></thead>
       <tbody>
-        <tr><td><b>pr-review</b> names a tool that doesn’t exist, so the visual check can get skipped<span class="def">Recommendation 3, checking beta work before it ships, works better with it.</span></td><td><a href="#fix-pr-review" data-jump="fix-pr-review">See the fix</a> (5 min)</td></tr>
-        <tr><td><b>release-notes</b> still lists last quarter’s pricing tiers<span class="def">Its output goes into every changelog.</span></td><td><a href="#fix-release-notes" data-jump="fix-release-notes">See the fix</a> (5 min)</td></tr>
+        <tr><td><b>pr-review</b> names a tool that doesn’t exist, so the visual check can get skipped<span class="def">Recommendation 3, checking beta work before it ships, works better with it.</span></td><td><section class="try try-inline" id="fix-pr-review" aria-label="Fix: pr-review" data-app="claude-desktop" data-app-name="Claude Code">
+          <p class="try-line">Ask Claude Code to correct the tool names in your pr-review skill (5&nbsp;min).</p>
+          <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
+            <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
+<pre>Update my pr-review skill. Its tool table names the wrong agent. Change the two column headings to "Claude desktop (built-in browser)" and "Claude Code, Codex, Cursor and others".
+Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
+          <p class="fix-status" role="status" aria-live="polite"></p>
+          <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
+        </section></td></tr>
+        <tr><td><b>release-notes</b> still lists last quarter’s pricing tiers<span class="def">Its output goes into every changelog.</span></td><td><section class="try try-inline" id="fix-release-notes" aria-label="Fix: release-notes" data-app="copy" data-app-name="claude.ai">
+          <p class="try-line">Ask claude.ai to replace the old pricing table in your release-notes skill (5&nbsp;min).</p>
+          <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
+            <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
+<pre>Update my release-notes skill. Delete the pricing table and put this line in its place: "Read prices from docs/pricing.md. Never keep a copy here."
+Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
+          <p class="fix-status" role="status" aria-live="polite"></p>
+          <div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
+        </section></td></tr>
         <tr><td><b>beta-feedback-synth</b> says the team has 4 engineers; your notes say 6</td><td><section class="try try-inline" id="fix-beta-feedback-synth" aria-label="Fix: beta-feedback-synth" data-app="copy" data-app-name="claude.ai">
-          <p class="try-line">Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6 (1 min).</p>
+          <p class="try-line">Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6 (1&nbsp;min).</p>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Update my beta-feedback-synth skill. Change the team size from 4 engineers to 6.
@@ -1301,24 +1316,6 @@ Tell me where you’ll install it from, and wait for my yes before you change an
           <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
         </section></td></tr>
       </tbody></table></div>
-    <section class="try skill-fix" id="fix-pr-review" aria-labelledby="fix-pr-review-h" data-app="claude-desktop" data-app-name="Claude Code">
-      <h4 id="fix-pr-review-h">Ask Claude Code to correct the tool names in your pr-review skill.</h4>
-      <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
-        <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Update my pr-review skill. Its tool table names the wrong agent. Change the two column headings to "Claude desktop (built-in browser)" and "Claude Code, Codex, Cursor and others".
-Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
-      <p class="fix-status" role="status" aria-live="polite"></p>
-      <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
-    </section>
-    <section class="try skill-fix" id="fix-release-notes" aria-labelledby="fix-release-notes-h" data-app="copy" data-app-name="claude.ai">
-      <h4 id="fix-release-notes-h">Ask claude.ai to replace the old pricing table in your release-notes skill.</h4>
-      <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
-        <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Update my release-notes skill. Delete the pricing table and put this line in its place: "Read prices from docs/pricing.md. Never keep a copy here."
-Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
-      <p class="fix-status" role="status" aria-live="polite"></p>
-      <div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button><button type="button" class="fix-decline">Decline</button><button type="button" class="fix-undo" hidden>Undo</button></div>
-    </section>
   </section>
 
   <section>
