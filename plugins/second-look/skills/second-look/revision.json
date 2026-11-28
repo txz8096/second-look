@@ -1,4 +1,4 @@
 {
-  "revision": 14,
-  "benefit": "The note under each prompt now matches the button: \"You can edit this prompt before you copy or open in Codex\" (or \"before you copy it\" when the report can only copy), and nothing in the report still says Approve."
+  "revision": 15,
+  "benefit": "Every skill fix now sits in its own row of \"Skills to fix\", with its prompt and Open in <app> button next to the issue, instead of some rows sending you to a panel further down the page."
 }

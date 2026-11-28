@@ -294,7 +294,7 @@ def main():
     for i in REQUIRED_IDS:
         if f'id="{i}"' not in html:
             problems.append(f'missing section id="{i}"')
-    # skill fixes (class="try skill-fix") use the same panel but have no saving to show
+    # inline fixes (class="try try-inline") have no saving to show, so only full panels count
     tries, saves = html.count('<section class="try"'), html.count('class="try-saves"')
     if tries != saves:
         problems.append(f'each Try this block needs one <p class="try-saves"> line saying what it saves (found {saves} of {tries})')
