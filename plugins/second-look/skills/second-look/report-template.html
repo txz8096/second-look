@@ -404,6 +404,14 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
   .schedule-fields option:checked { color: var(--accent); }
   .schedule-fields option:is(:hover, :focus-visible) { background: var(--accent-soft); }
 }
+/* no schedule yet: the status, then a suggestion in the recommendation panel. Its choices write the prompt Open in <app> sends */
+.schedule-off { display: grid; gap: 16px; margin-top: -12px; min-width: 0; }
+.schedule-off[hidden] { display: none; }
+.schedule-status { color: var(--muted); }
+.try-schedule .schedule-fields { margin: 0; }
+.try-schedule .schedule-fields label { font-size: 14px; line-height: 20px; }
+.schedule-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.schedule-note { flex: 1 1 240px; min-width: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
 @media print { #review-schedule { display: none !important; } }
 .side-about { display: grid; flex-shrink: 0; gap: 4px; margin-top: auto; padding: 16px 12px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 20px; color: var(--muted); }
 .side-about details.nested { border-block: 0; }
@@ -1594,6 +1602,39 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
         </select>
       </label>
     </div>
+    <!-- No schedule: delete the summary and controls above, keep this block and remove "hidden". Set the runner to the app the reader uses most -->
+    <div class="schedule-off" hidden>
+      <p class="schedule-status">Recurring reviews are off</p>
+      <section class="try try-schedule" id="try-schedule" aria-labelledby="try-schedule-h" data-app="codex" data-app-name="Codex">
+        <div class="try-text">
+          <h4 id="try-schedule-h">Try a recurring review</h4>
+          <p class="try-saves">Saves your history before your apps clear old sessions</p>
+        </div>
+        <div class="schedule-fields">
+          <label>Frequency
+            <select class="schedule-frequency">
+              <option value="every week">Weekly</option>
+              <option value="every two weeks" selected>Every two weeks</option>
+              <option value="every four weeks">Every four weeks</option>
+            </select>
+          </label>
+          <label>Run reviews in
+            <select class="schedule-runner">
+              <option value="codex" selected>Codex</option>
+              <option value="claude-desktop">Claude Code</option>
+            </select>
+          </label>
+        </div>
+        <div class="schedule-act">
+          <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div>
+          <p class="schedule-note">Nothing is set up until you say yes in <span class="schedule-app">Codex</span>. Reviews run while you’re away and use your <span class="schedule-app">Codex</span> quota.</p>
+        </div>
+        <p class="fix-status" role="status" aria-live="polite"></p>
+        <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
+          <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
+<pre>Set up a recurring Second Look review every two weeks. Show me the schedule and how it will run, and wait for my yes before you save it.</pre></div></div></details>
+      </section>
+    </div>
   </section>
   <section class="icard" id="scope-details" aria-labelledby="coverage-title">
     <div class="coverage-heading">
@@ -1631,7 +1672,7 @@ document.addEventListener('click', e => {
   const key = sec => "second-look-prompt:" + document.title + ":" + sec.id;
   const LIMIT = 1800, esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const fits = CSS.supports && CSS.supports("field-sizing", "content");
-  document.querySelectorAll("section.try .try-prompt pre").forEach(pre => {
+  document.querySelectorAll("section.try:not(.try-schedule) .try-prompt pre").forEach(pre => {
     const sec = pre.closest("section.try"), original = pre.textContent;
     const box = document.createElement("textarea");
     box.className = "prompt-edit"; box.spellcheck = true; box.value = original;
@@ -1690,6 +1731,21 @@ document.addEventListener('click', e => {
     if (link) location.href = link(text);
   });
 })();
+
+// No schedule yet: Frequency and Run reviews in write the prompt and pick the app Open in <app> sends it to
+document.querySelectorAll("section.try-schedule").forEach(sec => {
+  const frequency = sec.querySelector(".schedule-frequency"), runner = sec.querySelector(".schedule-runner"), pre = sec.querySelector(".try-prompt pre");
+  const update = () => {
+    const app = runner.options[runner.selectedIndex].text;
+    sec.dataset.app = runner.value; sec.dataset.appName = app;
+    sec.querySelectorAll(".schedule-app").forEach(s => s.textContent = app);
+    pre.textContent = "Set up a recurring Second Look review " + frequency.value + ". Show me the schedule and how it will run, and wait for my yes before you save it.";
+    sec.dispatchEvent(new Event("prompt-length"));
+  };
+  frequency.addEventListener("change", update);
+  runner.addEventListener("change", update);
+  update();
+});
 
 // on phones, each table row reads as a card: every cell gets its column's name
 function stackTables(root = document) {

@@ -1,4 +1,4 @@
 {
-  "revision": 21,
-  "benefit": "After your first full report, you can choose a review every two weeks or decline right in the chat, without typing when your app supports choices."
+  "revision": 22,
+  "benefit": "With no recurring review yet, Settings suggests one: pick how often and which app, then open it in Codex or Claude Code without typing."
 }
