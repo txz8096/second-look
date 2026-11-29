@@ -612,14 +612,18 @@ details.ic-rule-comparison { min-width: 0; border-bottom: 0; }
 details.ic-rule-comparison > .body { padding-bottom: 0; }
 .try details.nested { border-block: 0; border-top: 1px solid var(--accent-soft-2); }
 .try details.nested > summary { padding-bottom: 0; }
-/* a short recommendation inside a table row: the same prompt, edit and Open in <app>, without the pink panel */
+/* a short recommendation inside a table row: the same prompt, edit and Open in <app>, without the pink panel.
+   Tables are already dense, so its open action is a pink underlined link level with the first line, not a button */
 .try.try-inline { gap: 8px; padding: 0; background: none; border: 0; border-radius: 0; }
-.try-inline .try-head { align-items: center; gap: 8px 12px; }
+.try-inline .try-head { align-items: flex-start; gap: 8px 16px; }
 .try-inline .try-text { gap: 4px; }
 .try-inline .try-line { margin: 0; }
 .try.try-inline details.nested { border-top: 0; }
 .try-inline details.nested > summary { min-height: 32px; padding-top: 0; }
-.try-inline .fix-actions button { height: 32px; padding: 0 12px; }
+.try-inline .fix-actions button.fix-approve { height: auto; padding: 0; border: 0; border-radius: var(--r-4); background: none; color: var(--accent);
+  font-size: 14px; font-weight: 500; line-height: 20px; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+.try-inline .fix-actions button.fix-approve:hover { background: none; color: var(--accent-strong); text-decoration-color: currentColor; opacity: 1; }
+.try-inline .fix-actions button.fix-approve:active { transform: none; }
 
 /* tables */
 .tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-14); overscroll-behavior-x: contain; }
@@ -909,6 +913,9 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
     .side-about, table, pre, details.nested > summary, .grp-read { font-size: 14px; }
   .tl-name, .ic-summary, .ic-grid dd, .grp-sum { font-size: 16px; }
   .fix-actions button { min-height: 44px; }
+  /* in a table row on a phone the link goes under the line, so the line keeps the full width and the link a 44px tap target */
+  .try-inline .try-head { flex-direction: column; gap: 0; }
+  .try-inline .try-text { flex-basis: auto; }
   /* tap targets */
   button:not(.brow):not(.menu-btn), select { min-height: 44px; }
   button.copy { min-height: 32px; height: 32px; top: 4px; left: 4px; right: auto; }
