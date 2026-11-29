@@ -32,6 +32,8 @@ FORBIDDEN = {
     "Change now": "slot labels were removed",
     'class="slot"': "slot labels were removed",
     "<dt>How sure</dt>": "the How sure row was removed from cards",
+    "<dt>Why it matters</dt>": "the Why it matters group was removed from cards; the savings line states the impact",
+    "Evidence and why it matters": "the evidence disclosure is labelled Evidence",
     ", paste: “": "give a prompt as an inline recommendation (section.try.try-inline), not a line to paste",
     '<span class="fix">Tell ': "give What you could automate next as an inline recommendation (section.try.try-inline)",
     "How we know this": "removed from cards",
