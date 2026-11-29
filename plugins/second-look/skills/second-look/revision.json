@@ -1,4 +1,4 @@
 {
-  "revision": 16,
-  "benefit": "Recommendations and skill fixes take less room: Open in <app> now sits beside what to ask instead of in its own row, and the Decline button is gone."
+  "revision": 17,
+  "benefit": "Skill fixes and other table rows are easier to scan: Open in <app> is now a pink link beside what to ask instead of a button."
 }

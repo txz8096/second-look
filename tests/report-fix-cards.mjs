@@ -103,6 +103,10 @@ try {
         const text = await panel.locator('.try-head > .try-text').boundingBox(), btn = await panel.locator('.fix-approve').boundingBox();
         assert.ok(btn.x >= text.x + text.width, `${await panel.getAttribute('id')}: Open sits beside the text on desktop`);
       }
+      // inside a table row the open action is a link; a pink panel keeps its filled button
+      const look = await panel.locator('.fix-approve').evaluate(node => { const s = getComputedStyle(node); return [s.textDecorationLine, s.backgroundColor]; });
+      if (await panel.evaluate(node => node.classList.contains('try-inline'))) assert.deepEqual(look, ['underline', 'rgba(0, 0, 0, 0)']);
+      else assert.notEqual(look[1], 'rgba(0, 0, 0, 0)');
     }
     const brief = page.locator('#p-brief > .ic-evidence');
     await brief.locator(':scope > summary').click();
