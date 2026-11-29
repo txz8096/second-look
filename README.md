@@ -65,8 +65,9 @@ asking for “just my Cursor sessions” or “since Oct 1.” Reviews use your 
 
 Before each report, Second Look checks for an available skill update. When it finds one, it explains what changed and asks whether to use it for this review. Scheduled reviews keep running with the installed version when you’re away.
 
-After your first report, you can opt into a review every two weeks or choose
-another cadence. [Scheduling options](#faq) depend on where you run the skill.
+Below your first full report link, Second Look asks whether you’d like a review every two weeks.
+Choose **Yes, every two weeks** or **No, thanks** in chat. In a text-only chat, a simple yes or no
+works. You can ask for a different interval any time. [Scheduling options](#faq) depend on the app.
 
 <a id="for-ai-assistants"></a>
 
@@ -250,12 +251,13 @@ one. Name a narrower scope, like "my Cursor sessions", if that's all you want.
 <details>
 <summary><b>Does it run by itself? Can I change or stop it?</b></summary>
 
-Yes, if you say yes after your first report. In the Claude desktop app or the Codex app, a
-scheduled task runs the full review on your computer. In a terminal, a small daily job runs
-it in the background and tells you when the report is ready. Either way, ask for a Second Look
-to open the finished report. In Cursor you get a reminder to start the review. For Antigravity history,
-set up reviews from Claude Code, Codex or Cursor on the same computer. Every scheduled review includes Antigravity sessions and your exports, and the
-notification tells you when an export is over 90 days old. Each run
+Choose **Yes, every two weeks** below your first full report link to opt in. The invitation says
+whether a review will run automatically or you’ll get a reminder. A desktop task or local
+background job can run the full review on your computer. Ask for a Second Look to open the
+finished report. In Cursor you get a reminder to start the review. For Antigravity history,
+set up reviews from Claude Code, Codex or Cursor on the same computer. Local reviews include
+Antigravity sessions and your exports. The local job’s notification tells you when an export
+is over 90 days old. Each automatic local run
 uses your quota and needs your computer on. Ask your assistant to change the cadence ("make
 it monthly") or stop it ("stop the reviews").
 </details>
@@ -268,7 +270,7 @@ session logs are.
 
 | Where you use it | Runs by itself? | How it recurs | Needs |
 |---|---|---|---|
-| Claude desktop app | Yes | A scheduled task in the app runs the full review | The app open, computer on |
+| Claude desktop app | Yes, for supported intervals | A desktop task runs the review. For an exact two-week interval on a cron-only setup, use the local background job or a reminder | Computer on, app open for desktop tasks, CLI installed for background reviews |
 | Codex app | Yes | A scheduled task in the app runs the full review | The app open, computer on |
 | Terminal (Claude Code or Codex CLI) | Yes | A daily job runs the review in the background, then tells you the report is ready | Computer on; file access approved in advance |
 | Cursor | No | A notification when a review is due; you start it | Computer on (macOS or Linux) |

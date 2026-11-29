@@ -13,7 +13,7 @@ const faqs = [
   },
   {
     q: "Does it run automatically?",
-    a: "Only if you opt in after your first report. Claude and Codex desktop apps, and terminal setups, can run scheduled reviews on your computer. Cursor and Antigravity use reminders instead. Each run uses your quota and needs your computer on. Ask your assistant to change the cadence or stop reviews any time.",
+    a: "Choose “Yes, every two weeks” or “No, thanks” below your first full report link in chat. The invitation says whether a review will run on your computer using your AI quota or you’ll get a reminder to start it yourself. You can ask your assistant to change the interval or stop reviews any time.",
   },
 ];
 

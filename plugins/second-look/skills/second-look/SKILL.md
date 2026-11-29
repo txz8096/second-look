@@ -136,7 +136,7 @@ builds: product engineer; prototypes and ships a habit-tracking app
 focus: prototyping, design-to-code, agents, writing
 context_file: ~/ai-context.md
 skill_dirs: ~/.agents/skills, ~/.claude/skills
-cadence: every 14 days
+cadence: off
 ```
 
 `cadence` mirrors the schedule. `scripts/schedule.py` keeps it up to date; don't edit it by
@@ -169,39 +169,54 @@ they named and mark the log entry `(scoped)`.
 | Window | Since `last_review` from `schedule.py status`, or the last 14 days | What they name. Ask once if the scope is unclear and costly to guess |
 | Skill check | Full | Only if asked, or the last check is over 14 days old |
 | Report | Full | Same layout, scoped to the window |
-| Afterwards | Offer a 30-minute walkthrough (below), then set up the schedule on the first review | Close with one question: which recommendation they want to try |
+| Afterwards | Deliver the report and offer the optional 30-minute walkthrough. On the first review, place the scheduling invitation directly below the report link. | Close with one question: which recommendation they want to try |
 | Log | New dated entry, then run `python3 scripts/schedule.py reviewed` | Entry marked `(scoped)`. Don't run `reviewed`; the schedule doesn't move |
 
 ## Recurring reviews
 
 ### After the first report
 
-When `schedule.py status` shows no schedule yet (`method` is null), end the first full review
-with this question, once:
+Offer this once, when delivering the first full report in an interactive chat. Locally, use
+`schedule.py status` from **before** recording this review: both `last_review` and `method`
+must be null. On claude.ai, use the profile and prior review log to identify the first full
+review. Finish and record the review before asking, so the report is available even if the
+user leaves the chat.
 
-"Want me to run this review every two weeks? I can pick a different cadence, like weekly or
-monthly, or none."
+Post the report link (or artifact) first. Directly below it, use the chat's native single-choice
+question tool when available (e.g. `AskUserQuestion` or `request_user_input_async`). Ask:
 
-Before setting anything up, say in one line what a scheduled review means: it reads their
-sessions and uses their quota each time, while they're away. Then set it up with the first
-option that works where you're running:
+“A recurring review helps you see what’s improved and which patterns keep showing up. Would you like a review every two weeks?”
+
+Give two choices: **Yes, every two weeks** and **No, thanks**. Put a short explanation in
+the Yes option's description, or alongside the question if there are no option descriptions.
+Name the runner and explain that each automatic review reads their sessions and uses their
+quota while they're away. For a reminder, say they'll get a notification and start the review
+themselves. For a background CLI run, also mention its preapproved file access. In text-only
+chats ask the same question and accept a plain yes or no.
+
+A submitted Yes selects 14 days. If they name a different interval, use it. On No, dismissal
+or no response, leave scheduling alone and let them come back to the offer. Ask again only
+if they bring it up. Keep the walkthrough available without a second question alongside this one.
+
+Choose a supported method that can deliver the offered interval before showing the choices.
+After opt-in, set it up as described below. Record an app schedule only after the app task
+exists. Confirm the next review or reminder date from the scheduler once setup succeeds.
 
 | Where you're running | Set up | Then run |
 |---|---|---|
 | Claude desktop app (you have `create_scheduled_task`) | A scheduled task (details below) | `schedule.py set --days N --method app --app "Claude desktop"` |
 | Codex app | A scheduled task in Codex. If you can't create it yourself, walk them through it: Scheduled → New task, paste the task prompt below, set it to repeat every N days or weeks, choose this computer as where it runs | `schedule.py set --days N --method app --app "Codex app"` |
-| Terminal only, with the `claude` or `codex` command | A daily local job that runs the review without a window when it's due, then opens the report in their browser and notifies them it's ready. Tell them it runs with file access approved in advance | `schedule.py set --days N --method headless --agent claude` (or `codex`) |
+| Local background job (terminal, or the desktop fallback below) with the `claude` or `codex` command | A daily local job that runs the review without a window when it's due, then opens the report in their browser and notifies them it's ready | `schedule.py set --days N --method headless --agent claude` (or `codex`) |
 | Anything else (Cursor, Antigravity, or if they'd rather not run reviews unattended) | A notification when a review is due | `schedule.py set --days N --method notify` |
 | claude.ai | Suggest a claude.ai scheduled task with the task prompt below. Say it will only see their claude.ai chats | Nothing to run |
 
-Every option reads all their local apps, Antigravity included, and the exports in
+Automatic local reviews read their local apps, Antigravity included, and the exports in
 `~/.second-look/exports`. ChatGPT and Gemini (the web app) have no way to run the review, so
 their history only updates when they download a fresh export. The daily job's notifications
 remind them when an export is over 90 days old.
 
 Cursor's Automations run in the cloud and can't read the session logs on their computer, so
-don't use them for this. If they say "none", run nothing and don't ask again unless they bring
-it up.
+don't use them for this.
 
 **Task prompt** (for app scheduled tasks): "Run a full Second Look review using the skill at
 ~/.agents/skills/second-look (read its SKILL.md first). If there's no profile yet, ask the four
@@ -211,9 +226,11 @@ open the report with `python3 ~/.agents/skills/second-look/scripts/open_report.p
 then end with one question: which recommendations they want to try before the next review."
 
 **Claude desktop scheduled tasks.** Check `list_scheduled_tasks` first and update an existing
-Second Look task instead of adding a second one. Cron can't count days, so map the cadence:
-every 2 weeks → `0 10 1,15 * *` (the 1st and 15th at 10:00); weekly → `0 10 * * 1`; monthly →
-`0 10 1 * *`. Tell them the dates, and that a missed run starts the next time the app opens.
+Second Look task instead of adding a second one. A cron-only desktop scheduler can express
+weekly or monthly schedules. The 1st and 15th are not a 14-day interval. For every two weeks
+on a cron-only host, offer the local 14-day background job if the CLI and local scheduler are
+available, or a 14-day reminder if only the local scheduler is available. If neither can
+deliver the interval, explain what the host supports and let them choose before scheduling.
 
 A scheduled review is itself an unattended run, and `collect.py` counts it in "Runs you didn't
 start". That's expected; don't call it out as a finding.
