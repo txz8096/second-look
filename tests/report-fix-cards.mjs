@@ -43,18 +43,16 @@ try {
       const evidence = card.locator('details.ic-evidence');
       const toggle = evidence.locator(':scope > summary');
       assert.equal(await evidence.getAttribute('open'), null);
-      assert.equal((await toggle.innerText()).trim(), 'Evidence and why it matters');
+      assert.equal((await toggle.innerText()).trim(), 'Evidence');
       assert.ok((await toggle.boundingBox()).height >= 44);
-      assert.equal(await evidence.locator('.ic-grid').isVisible(), false);
+      assert.equal(await evidence.locator('.ic-ev').isVisible(), false);
       await toggle.focus();
       await page.keyboard.press('Enter');
       assert.equal(await evidence.evaluate(node => node.open), true);
-      assert.deepEqual(await evidence.locator('.ic-grid dt').allTextContents(), ['Evidence', 'Why it matters']);
-      assert.equal(await evidence.locator('.ic-grid dd').count(), 2);
-      assert.match(await evidence.locator('.ic-grid dd').first().innerText(), /last 4 weeks/);
+      assert.equal(await evidence.locator('dt, dl').count(), 0);
+      assert.doesNotMatch(await evidence.innerText(), /Why it matters/);
+      assert.match(await evidence.locator('.ic-ev').innerText(), /last 4 weeks/);
       assert.equal(await card.locator('.try').isVisible(), true);
-      assert.equal(await evidence.locator('.ic-grid > div').last().evaluate(node => getComputedStyle(node).borderBottomWidth), '0px');
-      assert.equal(await evidence.locator('.ic-grid > div').last().evaluate(node => getComputedStyle(node).borderTopWidth), '1px');
       await page.keyboard.press('Space');
       assert.equal(await evidence.evaluate(node => node.open), false);
       assert.equal(await toggle.evaluate(node => node === document.activeElement), true);
@@ -112,7 +110,7 @@ try {
     await brief.locator(':scope > summary').click();
     assert.match(await brief.locator('blockquote').innerText(), /settings screen for streak/);
     assert.match(await brief.locator('blockquote + .def').innerText(), /5–8 messages/);
-    assert.equal(await page.locator('#part-2 .ic-summary, #part-2 .ic-evidence summary, #part-2 .ic-rule-comparison summary, #part-2 .ic-evidence dd, #part-2 .try').evaluateAll(nodes => nodes.every(node => {
+    assert.equal(await page.locator('#part-2 .ic-summary, #part-2 .ic-evidence summary, #part-2 .ic-rule-comparison summary, #part-2 .ic-evidence .ic-ev, #part-2 .try').evaluateAll(nodes => nodes.every(node => {
       const box = node.getBoundingClientRect();
       return !box.width || (box.left >= 0 && box.right <= innerWidth);
     })), true);
@@ -152,9 +150,9 @@ try {
   const toggle = page.locator('#p-rules .ic-evidence > summary');
   await toggle.focus();
   await page.keyboard.press('Enter');
-  assert.equal(await page.locator('#p-rules .ic-grid').isVisible(), true);
+  assert.equal(await page.locator('#p-rules .ic-ev').isVisible(), true);
   await page.keyboard.press('Space');
-  assert.equal(await page.locator('#p-rules .ic-grid').isVisible(), false);
+  assert.equal(await page.locator('#p-rules .ic-ev').isVisible(), false);
   await page.close();
   console.log('PASS native evidence disclosure with JavaScript disabled. Evidence: ' + output);
 } finally {

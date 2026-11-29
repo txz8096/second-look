@@ -1,4 +1,4 @@
 {
-  "revision": 17,
-  "benefit": "Skill fixes and other table rows are easier to scan: Open in <app> is now a pink link beside what to ask instead of a button."
+  "revision": 18,
+  "benefit": "Recommendation cards repeat less: the evidence fold now holds only the evidence, since the savings line already says why a fix matters."
 }
