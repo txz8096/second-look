@@ -1,4 +1,4 @@
 {
-  "revision": 25,
-  "benefit": "Typical message length now excludes recognized app-added context, and the sample report quotes the verified usage share."
+  "revision": 26,
+  "benefit": "Reports with scheduling and deleted-history controls pass the layout check without changing those controls."
 }
