@@ -858,7 +858,7 @@ p > .term > .term-card::before, dd > .term > .term-card::before { top: calc(-2.4
   .scope-at:hover, .scope-at:focus-within { z-index: 50; }
   .scope-at .term-card { position: fixed; top: auto; left: 16px; right: 16px; bottom: 72px; width: auto; max-width: none; }
   .cut-zone:hover, .cut-zone:focus-within { z-index: 50; }
-  .try.cut-card, .cut-zone.late .cut-card { position: fixed; top: auto; left: 16px; right: 16px; bottom: 72px; width: auto; max-width: none; }
+  .try.cut-card, .cut-zone.late .cut-card { position: fixed; top: auto !important; left: 16px; right: 16px; bottom: 72px; width: auto; max-width: none; }
 }
 /* a table scrolls sideways, which would clip a card inside it, so the card positions outside the scroller */
 th > .term { position: static; }
@@ -2810,10 +2810,12 @@ stackTables();
         zone.setAttribute("aria-label", `${label} deleted the weeks before ${day}. Show why and how to keep a year of logs.`);
         Object.assign(zone.style, {left: L / W * 100 + "%", width: (x(scopeAt.k) - L) / W * 100 + "%", top: 0, height: (Hh - B) / Hh * 100 + "%"});
         lab.style.top = (T / (Hh - B) * 100) + "%";
+        // the card opens just under the label, wherever milestone rows push the chart's top
+        const cardTop = `calc(${T / (Hh - B) * 100}% + 24px)`;
         if (late) lab.style.right = "0"; else lab.style.left = "100%";
         lab.textContent = `${label} deleted earlier weeks`;
         zone.appendChild(lab);
-        zone.insertAdjacentHTML("beforeend", `<section class="try cut-card" aria-label="${esc(label)} deleted the weeks before ${day}"${keepAttrs(scopeAt.id)}>`
+        zone.insertAdjacentHTML("beforeend", `<section class="try cut-card" style="top:${cardTop}" aria-label="${esc(label)} deleted the weeks before ${day}"${keepAttrs(scopeAt.id)}>`
           + `<div><strong>${esc(label)} deleted the weeks before ${day}</strong>${keepBody(scopeAt.id, day)}</div>${keepActions(scopeAt.id)}</section>`);
         zone.addEventListener("keydown", e => { if (e.key === "Escape") zone.classList.add("dismissed"); });
         ["pointerenter", "focusin"].forEach(t => zone.addEventListener(t, () => zone.classList.remove("dismissed")));

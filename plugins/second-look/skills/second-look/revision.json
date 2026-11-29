@@ -1,4 +1,4 @@
 {
-  "revision": 23,
-  "benefit": "Your first review says which weeks Claude Code deleted and offers to keep a year of logs, with one click from the report or one yes in the chat."
+  "revision": 24,
+  "benefit": "On longer charts, the card about deleted Claude Code weeks opens under its label instead of covering it."
 }
