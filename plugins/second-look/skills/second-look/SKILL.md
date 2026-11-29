@@ -562,7 +562,11 @@ explains its tokens, type, radii, structure and the parts removed on purpose.
 **Settings.** Under Review schedule, replace the sample controls with a schedule summary from
 `schedule.py status` and directions to manage it in its owning app. Show cadence,
 runner and next due date when known. For reminders, say “Next reminder”. If there
-is no schedule, show “No recurring review” and explain how to set one up. Show
+is no schedule, delete the summary and controls and keep the `.schedule-off` block,
+unhidden: it says recurring reviews are off and suggests one, with Frequency, Run reviews in
+and Open in <app>. Select the runner the reader used most in this review. List only Codex
+and Claude Code among its runners, and only the ones in this review. If neither is, replace the
+suggestion with one sentence: ask their assistant to set up a recurring Second Look review. Show
 the coverage timeline under Data coverage. Explain which sources are read locally
 and which need an export. On claude.ai, omit the Review schedule section when the
 schedule is unknown and tailor export instructions to the current review.
