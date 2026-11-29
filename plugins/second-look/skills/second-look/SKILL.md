@@ -552,7 +552,7 @@ schedule is unknown and tailor export instructions to the current review.
 
 Sections, in order. Each maps to a block in the template.
 
-**Header.** The logo, with the review's date on the
+**Header.** The logo and its "Early access" chip, kept as they are, with the review's date on the
 right ("Oct 25, 2026").
 
 **Summary.** Two or three plain sentences, the way you'd tell a friend what you noticed: what's going

@@ -1,4 +1,4 @@
 {
-  "revision": 19,
-  "benefit": "On phones the report menu now fills the screen height and dims the page behind it, and a tap outside closes it; schedule dropdowns read in plain body text."
+  "revision": 20,
+  "benefit": "Every report now shows an \"Early access\" chip beside the logo, so anyone who opens one knows Second Look is still changing."
 }
