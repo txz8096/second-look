@@ -105,7 +105,8 @@ def save(s):
 
 
 def next_due(s):
-    base = s.get("last_review") or s.get("start")
+    # A review can predate opt-in when someone returns to the first report later.
+    base = max(s.get("last_review") or "", s.get("start") or "")
     if not s.get("enabled") or not base:
         return None
     return dt.date.fromisoformat(base) + dt.timedelta(days=s["every_days"])
@@ -296,7 +297,9 @@ def main():
         if not a.days or not 1 <= a.days <= 365:
             sys.exit("set needs --days between 1 and 365")
         method = a.method or s.get("method") or "notify"
-        update = dict(enabled=True, every_days=a.days, method=method, last_attempt=None, start=today().isoformat())
+        update = dict(enabled=True, every_days=a.days, method=method, last_attempt=None)
+        if not s.get("enabled") or not s.get("start"):
+            update["start"] = today().isoformat()
         if method == "app":
             job_off(a.dry_run)
             update["app"] = a.app or s.get("app") or "the app's scheduled tasks"

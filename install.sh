@@ -172,7 +172,7 @@ python3 "$SHARED/scripts/schedule.py" refresh
 cat <<EOF
 
 Done. Ask your assistant for "a Second Look", or type /second-look in Claude Code.
-After your first report, Second Look asks whether to run the review every two weeks.
+After your first full report, choose in chat whether you'd like a review every two weeks.
 
 Optional, for your claude.ai, ChatGPT and Gemini history:
   claude.ai  Settings > Privacy > Export data
