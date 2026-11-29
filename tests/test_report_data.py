@@ -2,6 +2,7 @@
 import datetime as dt
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +21,27 @@ collect = module('collect')
 check = module('check_report')
 
 class ReportDataTests(unittest.TestCase):
+    def test_report_checker_accepts_template_with_utility_controls(self):
+        template = Path(check.DEFAULT_TEMPLATE)
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS / 'check_report.py'), str(template)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_report_checker_still_requires_savings_on_recommendations(self):
+        template = Path(check.DEFAULT_TEMPLATE).read_text()
+        missing_savings = re.sub(r'<p class="try-saves">.*?</p>', '', template, count=1)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'report.html'
+            path.write_text(missing_savings)
+            result = subprocess.run(
+                [sys.executable, str(SCRIPTS / 'check_report.py'), str(path), '--template', str(path)],
+                capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('keep one <p class="try-saves"> line', result.stdout)
+
     def test_message_lengths_measure_user_text(self):
         wrapper = "<wonder-turn-context>Saved design preferences for this workspace.</wonder-turn-context>"
         texts = ["Fix the chart.", "<custom-card>Keep my markup exactly as written.</custom-card>"]

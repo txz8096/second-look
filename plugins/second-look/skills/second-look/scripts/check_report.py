@@ -296,12 +296,18 @@ def main():
     for i in REQUIRED_IDS:
         if f'id="{i}"' not in html:
             problems.append(f'missing section id="{i}"')
-    # inline fixes (class="try try-inline") have no saving to show, so only full panels count
-    tries, saves = html.count('<section class="try"'), html.count('class="try-saves"')
-    if tries != saves:
-        problems.append(f'each Try this block needs one <p class="try-saves"> line saying what it saves (found {saves} of {tries})')
-    for panel in re.findall(r'<section class="try[" ].*?</section>', html, re.S):
+    # The schedule and deleted-history controls share the panel styling.
+    # Apply recommendation rules only to full recommendations and inline fixes.
+    report_markup = re.sub(r'<script\b[^>]*>.*?</script>', '', html, flags=re.I | re.S)
+    for match in re.finditer(r'<section class="(try(?: [^"]*)?)"[^>]*>.*?</section>', report_markup, re.S):
+        classes = set(match[1].split())
+        if classes.intersection({'try-schedule', 'work-mix-gap', 'cut-card'}):
+            continue
+        panel = match[0]
         pid = (re.search(r'id="([^"]+)"', panel) or [None, "a recommendation panel"])[1]
+        savings = re.findall(r'<p class="try-saves">(.*?)</p>', panel, re.S)
+        if 'try-inline' not in classes and len(savings) != 1:
+            problems.append(f'{pid}: keep one <p class="try-saves"> line saying what it saves')
         if not re.search(r'data-app="(codex|claude-desktop|copy)"', panel) or 'data-app-name="' not in panel:
             problems.append(f'{pid}: set data-app (codex, claude-desktop or copy) and data-app-name on the recommendation panel')
         if not re.search(r'<div class="try-head">.*?<div class="fix-actions" hidden><button type="button" class="fix-approve">', panel, re.S):
@@ -313,9 +319,9 @@ def main():
             problems.append(f'{pid}: put the prompt in the "View prompt" fold (details.try-prompt)')
         elif len(htmllib.unescape(re.sub(r"<[^>]+>", "", prompt[1]))) > 1800:
             problems.append(f'{pid}: keep the prompt under 1,800 characters so it fits in the app link')
-    for line in re.findall(r'<p class="try-saves">(.*?)</p>', html, re.S):
-        if re.search(r"\babout\b", line, re.I) and 'class="saves-how"' not in line:
-            problems.append(f'this saving needs its working in the same line, in a <span class="saves-how">: "{re.sub(r"<[^>]+>", "", line).strip()}"')
+        for line in savings:
+            if re.search(r"\babout\b", line, re.I) and 'class="saves-how"' not in line:
+                problems.append(f'this saving needs its working in the same line, in a <span class="saves-how">: "{re.sub(r"<[^>]+>", "", line).strip()}"')
     cards = re.findall(r'<article\b[^>]*class="icard[^"]*"[^>]*>\s*<div class="ic-head">(?:<span class="rank">(\d+)</span>)?', html)
     if cards != [str(i + 1) for i in range(len(cards))]:
         problems.append('number the pattern cards 1, 2, 3 in order: <span class="rank">1</span> first in each .ic-head')
