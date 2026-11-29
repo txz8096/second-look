@@ -46,3 +46,8 @@ next-env.d.ts
 
 # marketing drafts live in ~/Documents/second-look-marketing
 /docs/pitch.md
+
+# feedback worker
+/feedback-worker/node_modules/
+/feedback-worker/.wrangler/
+.dev.vars

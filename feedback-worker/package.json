@@ -1,0 +1,14 @@
+{
+  "name": "second-look-feedback",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute second-look-feedback --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute second-look-feedback --remote --file=schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "4.169.0"
+  }
+}

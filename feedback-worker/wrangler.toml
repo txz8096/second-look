@@ -1,0 +1,35 @@
+name = "second-look-feedback"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+# Feedback rows. Create with `npx wrangler d1 create second-look-feedback`, then paste the id here.
+[[d1_databases]]
+binding = "DB"
+database_name = "second-look-feedback"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# Screenshots. Private: the bucket has no public access, and only the signed-in inbox reads it.
+[[r2_buckets]]
+binding = "SHOTS"
+bucket_name = "second-look-feedback-shots"
+
+# Ten sends a minute from one address.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+# The weekly digest goes through Email Routing to a verified address. DIGEST_FROM and DIGEST_TO are secrets.
+[[send_email]]
+name = "MAIL"
+
+# Mondays at 16:00 UTC. The digest is skipped when nothing new arrived.
+[triggers]
+crons = ["0 16 * * 1"]
+
+[vars]
+# The inbox URL the digest links to, for example https://second-look-feedback.<account>.workers.dev/inbox
+INBOX_URL = ""
+# Cloudflare Access protects /inbox. Fill both after creating the Access application.
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""
