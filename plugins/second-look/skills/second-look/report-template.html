@@ -516,6 +516,16 @@ section { display: grid; gap: 14px; }
 .work-mix-week, .work-mix-week:hover, .work-mix-week:active { display: grid; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; transform: none; font-family: inherit; font-weight: 400; line-height: 1.55; grid-template-rows: 160px auto; gap: 6px; text-align: center; color: var(--muted); font-size: 11px; }
 .work-mix-stack { display: flex; flex-direction: column-reverse; align-items: stretch; width: 65%; margin-inline: auto; }
 .work-mix-week:hover .work-mix-stack { background: var(--surface-2); }
+/* weeks an app deleted: said in the chart itself, over the empty weeks when they leave room, with the one fix */
+.work-mix-plot { position: relative; }
+.try.work-mix-gap { display: grid; align-content: center; justify-items: start; gap: 12px; margin-top: 12px; padding: 16px 20px; background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(161 161 161 / .1) 6px 8px); border: 1px dashed var(--faint); border-radius: var(--r-8); }
+.work-mix-gap.over { position: absolute; top: 0; left: 0; box-sizing: border-box; width: calc((100% - 48px) * var(--gap-weeks) / 13 + (var(--gap-weeks) - 1) * 4px); height: 160px; margin: 0; }
+.work-mix-gap h3 { margin: 0; font-size: 16px; line-height: 1.3; }
+.work-mix-gap p { margin: 4px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.work-mix-gap .fix-actions { flex-wrap: wrap; gap: 8px 12px; }
+.work-mix-gap .fix-actions .muted { font-size: 13px; }
+.work-mix-gap .fix-status { margin: 0; }
+.work-mix-gap .fix-status:empty { display: none; }
 #last-cycle { gap: 12px; }
 #last-cycle h3 { font-size: 20px; line-height: 1.4; }
 .last-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; align-items: start; }
@@ -726,6 +736,23 @@ button.more-charts { display: none; }
   color: var(--fg); font-size: 13px; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .scope-at { position: absolute; z-index: 3; font-size: 12px; color: var(--muted); white-space: nowrap; margin-left: 6px; transform: translateY(-2px); }
 .scope-at.late { margin-left: 0; margin-right: 6px; }
+/* weeks an app deleted, on a line chart: hover or tap anywhere over them, or their label, for why and the one fix */
+.cut-zone { position: absolute; z-index: 3; border-radius: var(--r-4); }
+.cut-zone:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cut-zone .scope-at { text-decoration: underline dashed var(--term-quiet); text-underline-offset: 4px; cursor: default; }
+.cut-zone:hover .scope-at, .cut-zone:focus-within .scope-at { text-decoration-color: var(--accent); }
+.try.cut-card { position: absolute; z-index: 50; top: 52px; left: 8px; display: grid; gap: 10px; width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box;
+  padding: 12px 14px; background: var(--surface); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--r-8); box-shadow: 0 6px 18px rgb(0 0 0 / .2);
+  font: 400 14px/1.45 var(--sans); text-align: left; white-space: normal; opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .12s; }
+.cut-zone.late .cut-card { left: auto; right: 8px; }
+.cut-zone:hover .cut-card, .cut-zone:focus-within .cut-card { opacity: 1; visibility: visible; transition: opacity .12s; }
+.cut-zone.dismissed .cut-card { opacity: 0; visibility: hidden; }
+.cut-card strong { display: block; font-weight: 600; }
+.cut-card p { margin: 4px 0 0; color: var(--muted); }
+.cut-card .fix-actions { flex-wrap: wrap; gap: 8px 12px; }
+.cut-card .fix-actions .muted { font-size: 13px; }
+.cut-card .fix-status { margin: 0; }
+.cut-card .fix-status:empty { display: none; }
 .scope-out { display: grid; place-items: center; min-height: 120px; padding: 16px; border: 1px dashed var(--line-strong); border-radius: var(--r-8);
   color: var(--muted); font-size: 14px; text-align: center; background: repeating-linear-gradient(135deg, transparent 0 5px, rgb(161 161 161 / .08) 5px 7px); }
 /* what you could automate next: a card of rows */
@@ -830,6 +857,8 @@ p > .term > .term-card::before, dd > .term > .term-card::before { top: calc(-2.4
   .scope-at { transform: none; }
   .scope-at:hover, .scope-at:focus-within { z-index: 50; }
   .scope-at .term-card { position: fixed; top: auto; left: 16px; right: 16px; bottom: 72px; width: auto; max-width: none; }
+  .cut-zone:hover, .cut-zone:focus-within { z-index: 50; }
+  .try.cut-card, .cut-zone.late .cut-card { position: fixed; top: auto; left: 16px; right: 16px; bottom: 72px; width: auto; max-width: none; }
 }
 /* a table scrolls sideways, which would clip a card inside it, so the card positions outside the scroller */
 th > .term { position: static; }
@@ -944,6 +973,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   .work-mix-week:first-child > span:last-child { justify-self: start; }
   .work-mix-week:last-child > span:last-child { justify-self: end; }
   .work-mix-week:not(:nth-child(3n+1)) > span:last-child { visibility: hidden; }
+  .work-mix-gap.over { position: static; width: auto; height: auto; margin-top: 12px; }
   /* share bars: room for a two-word name on one line */
   .brow, #limits-body .brow { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 44px; }
   /* a habits table with one value per row puts it on the name's line */
@@ -1711,9 +1741,10 @@ document.addEventListener('click', e => {
   const copyText = t => navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject();
   const show = (sec, state, opened, copied) => {
     const app = sec.dataset.appName, status = sec.querySelector(".fix-status"), approve = sec.querySelector(".fix-approve");
-    approve.textContent = links[sec.dataset.app] && !sec.dataset.long ? (state === "approved" ? "Open " + app + " again" : "Open in " + app) : "Copy prompt";
+    approve.textContent = links[sec.dataset.app] && !sec.dataset.long ? (state === "approved" ? "Open " + app + " again" : sec.dataset.label || "Open in " + app) : "Copy prompt";
     status.textContent = state === "approved" ? (opened ? "Sent to " + app + ". " : "") + (copied
         ? (opened ? "The prompt is copied too: if " + app + " didn't open, paste it into a new " + app + " session." : "Prompt copied. Paste it into a new " + app + " session.")
+        : sec.dataset.prompt ? (opened ? "If " + app + " didn't open, paste" : "Paste") + " this into a new " + app + " session: " + sec.dataset.prompt
         : (opened ? "If " + app + " didn't open, copy" : "Copy") + " the prompt from View prompt into a new " + app + " session.") : "";
   };
   document.querySelectorAll("section.try[data-app]").forEach(sec => {
@@ -1726,7 +1757,8 @@ document.addEventListener('click', e => {
     const btn = e.target.closest(".fix-approve"), sec = btn && btn.closest("section.try");
     if (!sec) return;
     const box = sec.querySelector(".try-prompt textarea.prompt-edit");
-    const text = box ? box.value : sec.querySelector(".try-prompt pre").textContent, link = !sec.dataset.long && links[sec.dataset.app];
+    // a panel with no View prompt fold, like the deleted-weeks one in the Overview chart, keeps its prompt in data-prompt
+    const text = box ? box.value : sec.dataset.prompt || sec.querySelector(".try-prompt pre").textContent, link = !sec.dataset.long && links[sec.dataset.app];
     copyText(text).then(() => true, () => false).then(copied => show(sec, "approved", !!link, copied));
     if (link) location.href = link(text);
   });
@@ -1801,6 +1833,13 @@ stackTables();
   const rows = CUBE.map(r => ({...r, briefable: r.briefable ?? r.sessions, w: idxOf(r.week), s: r.source, c: r.category, p: r.project || ""})).filter(r => r.w >= 0 && r.w < WEEKS);
 
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // weeks an app deleted: the Overview chart and the habit charts say the same thing and offer the same one fix,
+  // a "Keep a year of logs" button that opens Claude Code with the change, while Claude Code still keeps less than a year
+  const KEEP_PROMPT = "Keep a year of my Claude Code logs: set cleanupPeriodDays to 365 in ~/.claude/settings.json and keep every other setting. Show me the change and wait for my yes before you save it.";
+  const canKeep = id => id === "claude_code" && SCOPE.retention_days < 365;
+  const keepAttrs = id => canKeep(id) ? ` data-app="claude-desktop" data-app-name="Claude Code" data-label="Keep a year of logs" data-prompt="${esc(KEEP_PROMPT)}"` : "";
+  const keepBody = (id, day) => `<p>${canKeep(id) ? `It keeps ${SCOPE.retention_days} days of logs, so nothing before ${day} is left to read.` : `They were gone before you set it to keep a year, so they can't come back.`}</p>`;
+  const keepActions = id => canKeep(id) ? `<div class="fix-actions"><button type="button" class="fix-approve">Keep a year of logs</button><span class="muted">Opens Claude Code to change one setting</span></div><p class="fix-status" role="status" aria-live="polite"></p>` : "";
   const CHART_CATEGORIES = {
     coding: "orange", design: "green", writing: "orange-bright", research: "blue-light",
     planning: "blue", advice: "blue-deep", other: "lime"
@@ -1840,7 +1879,19 @@ stackTables();
           ? `<span class="chart-mark" style="height:${100 * n / max}%;${categoryPaint(categories[j])}"></span>` : "").join("");
         return `<button type="button" class="work-mix-week" data-week="${i}" aria-label="${summary}" aria-describedby="work-mix-tooltip"><span class="work-mix-stack" aria-hidden="true">${stack}</span><span aria-hidden="true">${day}</span></button>`;
       }).join("");
-      workMix.innerHTML = `<div class="work-mix-legend">${legend}</div><div class="work-mix-scroll"><div class="work-mix-bars">${bars}</div></div>`;
+      // an app that deleted its older logs inside these 13 weeks: say so where the bars go missing, with the fix while it can still help
+      const cut = SCOPE.sources.find(s => s.cut && idxOf(s.cut) > WEEKS - counts.length);
+      let gapNote = "";
+      if (cut) {
+        const cutCol = idxOf(cut.cut) - (WEEKS - counts.length), app = name(SOURCES, cut.id), cutDay = date.format(new Date(cut.cut + "T00:00:00"));
+        let empty = 0; while (empty < cutCol && !counts[empty].some(n => n)) empty++;
+        // six empty weeks leave room for the text; fewer, and it sits under the bars
+        const over = empty >= 6;
+        gapNote = `<section class="try work-mix-gap${over ? " over" : ""}" style="--gap-weeks:${empty}" aria-labelledby="work-mix-gap-h"${keepAttrs(cut.id)}>`
+          + `<div><h3 id="work-mix-gap-h">${esc(app)} deleted the weeks before ${cutDay}</h3>${keepBody(cut.id, cutDay)}</div>`
+          + keepActions(cut.id) + `</section>`;
+      }
+      workMix.innerHTML = `<div class="work-mix-legend">${legend}</div><div class="work-mix-plot"><div class="work-mix-scroll"><div class="work-mix-bars">${bars}</div></div>${gapNote}</div>`;
       const active = categories.map((id, i) => i).filter(i => counts.some(week => week[i]));
       workMix.appendChild(chartData("Sessions per week by kind of work", ["Week", ...active.map(i => labels[i]), "Total"], counts.map((week, i) => [date.format(weeks[WEEKS - counts.length + i]), ...active.map(j => week[j]), week.reduce((a, b) => a + b, 0)])));
       const tooltip = document.createElement("div");
@@ -2748,11 +2799,26 @@ stackTables();
       const at = x(scopeAt.k) / W * 100, label = name(SOURCES, scopeAt.id), d = mon(weeks[idx[scopeAt.k]]);
       const lab = document.createElement("span"), late = at > 55; lab.className = "scope-at" + (late ? " late" : "");
       lab.style.top = (T / Hh * 100) + "%";
-      if (late) lab.style.right = (100 - at) + "%"; else lab.style.left = at + "%";
-      lab.innerHTML = usageMetric && usageCut(scopeAt.id) != null
-        ? scopeCard(`Usage starts ${d}`, `${label}: why the line starts here`, `${label} saved weeks before ${d} without usage data.`, ["This moves back as history builds."], late ? "end" : "")
-        : scopeCard(`Data starts ${d}`, `${label}: why the line starts here`, `${label} deletes its logs after ${SCOPE.retention_days} days, so weeks before ${d} are gone.`, keepSteps(), late ? "end" : "");
-      plot.appendChild(lab);
+      if (usageMetric && usageCut(scopeAt.id) != null) {
+        if (late) lab.style.right = (100 - at) + "%"; else lab.style.left = at + "%";
+        lab.innerHTML = scopeCard(`Usage starts ${d}`, `${label}: why the line starts here`, `${label} saved weeks before ${d} without usage data.`, ["This moves back as history builds."], late ? "end" : "");
+        plot.appendChild(lab);
+      } else {
+        // deleted logs: hovering or tapping anywhere over the hatched weeks, or their label, opens the reason and the one fix
+        const src = SCOPE.sources.find(s => s.id === scopeAt.id), day = src && src.cut ? dayLabel(src.cut) : d;
+        const zone = document.createElement("div"); zone.className = "cut-zone" + (late ? " late" : ""); zone.tabIndex = 0;
+        zone.setAttribute("aria-label", `${label} deleted the weeks before ${day}. Show why and how to keep a year of logs.`);
+        Object.assign(zone.style, {left: L / W * 100 + "%", width: (x(scopeAt.k) - L) / W * 100 + "%", top: 0, height: (Hh - B) / Hh * 100 + "%"});
+        lab.style.top = (T / (Hh - B) * 100) + "%";
+        if (late) lab.style.right = "0"; else lab.style.left = "100%";
+        lab.textContent = `${label} deleted earlier weeks`;
+        zone.appendChild(lab);
+        zone.insertAdjacentHTML("beforeend", `<section class="try cut-card" aria-label="${esc(label)} deleted the weeks before ${day}"${keepAttrs(scopeAt.id)}>`
+          + `<div><strong>${esc(label)} deleted the weeks before ${day}</strong>${keepBody(scopeAt.id, day)}</div>${keepActions(scopeAt.id)}</section>`);
+        zone.addEventListener("keydown", e => { if (e.key === "Escape") zone.classList.add("dismissed"); });
+        ["pointerenter", "focusin"].forEach(t => zone.addEventListener(t, () => zone.classList.remove("dismissed")));
+        plot.appendChild(zone);
+      }
     }
     card.appendChild(plot); card.appendChild(tip);
     card.appendChild(chartData(m.title + " by week", ["Week", "Value", "Sessions"], idx.map((wi, k) => [mon(weeks[wi]), raw[k] == null ? gapText(wi, sessionsIn[k]) : m.fmt(raw[k]), sessionsIn[k]])));

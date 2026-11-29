@@ -82,8 +82,16 @@ try {
     await page.locator('#try-rules button.copy').click();
     assert.equal(await page.evaluate(() => window.copiedFix), prompt);
     await viewPrompt.locator(':scope > summary').click();
+    // the deleted-weeks panels (Overview chart, habit-chart cards) carry their request in data-prompt: one "Keep a year of logs" button for Claude Code, under the link limit, no Decline
+    for (const panel of await page.locator('section.try[data-prompt]').all()) {
+      assert.equal(await panel.getAttribute('data-app'), 'claude-desktop');
+      assert.ok((await panel.getAttribute('data-prompt')).length <= 1800);
+      assert.match(await panel.getAttribute('data-prompt'), /cleanupPeriodDays to 365/);
+      assert.equal((await panel.locator('.fix-approve').textContent()).trim(), 'Keep a year of logs');
+      assert.equal(await panel.locator('.fix-decline, .fix-undo').count(), 0);
+    }
     // every fix panel: an app to open, a prompt under the link limit, Open in <app> in the head beside the text, no Decline
-    for (const panel of await page.locator('section.try[data-app]').all()) {
+    for (const panel of await page.locator('section.try[data-app]:not([data-prompt])').all()) {
       const app = await panel.getAttribute('data-app');
       assert.match(app, /^(codex|claude-desktop|copy)$/);
       assert.ok((await panel.locator('.try-prompt pre').textContent()).length <= 1800);
