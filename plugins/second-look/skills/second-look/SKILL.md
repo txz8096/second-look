@@ -142,6 +142,40 @@ cadence: off
 `cadence` mirrors the schedule. `scripts/schedule.py` keeps it up to date; don't edit it by
 hand.
 
+### First run: keep a year of Claude Code logs
+
+Claude Code deletes its session logs after 30 days unless its settings say otherwise, so a first
+review often starts a month back. Ask about it once, on the first run, whichever app you're
+running in. Skip it when the profile already existed or the run is scheduled.
+
+**Locally.** After `collect.py`, before building the report, check `scope.retention_days`. Ask
+only when `~/.claude/projects` exists and Claude Code keeps fewer than 365 days. Use the
+chat's native single-choice question tool when available, as for the schedule offer:
+
+"Claude Code deletes its session logs after <retention_days> days, so this review can only see back to <Month D>. Want me to keep a year of them from now on?"
+
+<Month D> is `scope.oldest_claude_log`. (When `scope.at_retention_edge` is false, nothing has been deleted yet: ask "Claude Code
+deletes its session logs after <retention_days> days. Want me to keep a year of them from now on?")
+
+Give two choices: **Yes, keep a year**, described as "Changes one setting in
+~/.claude/settings.json. Weeks already deleted stay gone.", and **No, thanks**. In text-only
+chats, ask the same question and accept a plain yes or no. On yes, make the change as "Keep a
+year of logs" (under Data scope) describes, from whichever app you're in. Claude Code, Codex,
+Cursor and Antigravity can all write the file. Then set `SCOPE.retention_days` in this report
+to 365, so its Overview names the deleted weeks without offering the change again. If you
+can't write the file, give the steps below. On no, leave it. The Overview chart still offers
+the change.
+
+**On claude.ai,** or anywhere you can't reach their computer, you can't tell whether they use
+Claude Code. Ask: "If you use Claude Code on your computer, it deletes its session logs after
+30 days. Want the steps to keep a year of them?" On yes, give both ways:
+
+1. Paste this into Claude Code: "Keep a year of my Claude Code logs: set cleanupPeriodDays to
+   365 in ~/.claude/settings.json and keep every other setting. Show me the change and wait for
+   my yes before you save it."
+2. Or open `~/.claude/settings.json` in a text editor and add `"cleanupPeriodDays": 365` inside
+   the braces. If the file doesn't exist, create it with `{ "cleanupPeriodDays": 365 }`.
+
 ## Running a review
 
 **Check for a finished report first (locally).** A scheduled run opens its report in their
@@ -757,7 +791,11 @@ it from one `SCOPE` object in its trends script, next to the cube: a plain one-l
 in the card on the Habits filters' View data coverage link, the timeline under Data coverage in Settings, a dashed
 start line on any chart whose data begins at a scope limit, and a dashed "Needs Claude Code or Codex" panel
 for a chart its apps can't give. Each dashed term opens a card with the reason and the
-steps to add the data. Write none of this by hand.
+steps to add the data. When an app deleted its older logs inside the Overview chart's 13 weeks, the chart
+says so in a dashed panel over the empty weeks (or under the bars when fewer than six weeks are empty),
+with one "Keep a year of logs" button that opens Claude Code with the change while it still keeps
+fewer than 365 days. The Habits charts hatch those weeks and label them "Claude Code deleted earlier
+weeks". Hovering or tapping anywhere over them, or the label, opens a card with the reason and the same button. Write none of this by hand.
 
 - **Locally,** copy `scope` from `collect.py` into `SCOPE`. Each source has a `state`: `logs`,
   `export` (with `to`, the date of the latest session in the export, or the file's date when no session could be read), `missing` (an export not added), or `not_found` (the
@@ -794,9 +832,11 @@ steps to add the data. Write none of this by hand.
   weeks exist. A first review usually still has earlier data: Claude Code keeps 30 days, Codex
   and Cursor keep everything, so compare with the window before from logs whenever it exists.
 
-**"Keep a year of logs."** When they ask, or say yes after a scope card suggests it, set
-`cleanupPeriodDays` to 365 in `~/.claude/settings.json`, keeping every other setting. Confirm
-in one line. It stops Claude Code deleting logs after 30 days. Weeks already deleted stay gone.
+**"Keep a year of logs."** When they ask, say yes to the first-run question, or arrive from the
+report's "Keep a year of logs" button, set `cleanupPeriodDays` to 365 in `~/.claude/settings.json`,
+keeping every other setting. A yes to the first-run question is the yes; from the button, show the
+change and wait for a yes before saving. Confirm in one line.
+It stops Claude Code deleting logs after 30 days. Weeks already deleted stay gone.
 
 ## Trend metrics
 
