@@ -381,7 +381,7 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
 #coverage-return:hover { color: var(--accent); }
 .schedule-fields { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0; }
 .schedule-fields label { display: grid; flex: 1 1 12rem; min-width: 0; gap: 4px; font-weight: 600; }
-.schedule-fields select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); font: inherit; font-size: 16px; }
+.schedule-fields select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); font: inherit; font-size: 16px; font-weight: 400; }
 .schedule-fields option { background: var(--surface); color: var(--fg); }
 .schedule-fields select:disabled { opacity: .55; }
 @supports (appearance: base-select) and selector(::picker(select)) {
@@ -463,6 +463,7 @@ button:hover { background: var(--surface-2); border-color: var(--line-strong); }
 button:active { transform: scale(0.98); }
 button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 select { font: 500 14px var(--sans); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-8); height: 36px; padding: 0 10px; }
+option { font-weight: 400; }
 
 /* header and summary */
 .report-date { font-size: 13px; line-height: 20px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -838,10 +839,13 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 @media (max-width: 900px) {
   .bar-brand { width: auto; }
   .shell, .side-closed .shell { grid-template-columns: minmax(0, 1fr); }
-  .side, .side-closed .side { position: fixed; z-index: 45; top: 64px; bottom: 0; left: 0; display: flex; width: min(256px, 85vw); height: auto; visibility: hidden; transform: translateX(-100%); transition: transform .16s, visibility 0s .16s; box-shadow: 0 20px 48px var(--drawer-shadow); }
+  .side, .side-closed .side { position: fixed; z-index: 45; top: 64px; bottom: 0; left: 0; display: flex; width: min(256px, 85vw); height: auto; visibility: hidden; transform: translateX(-100%); transition: transform .16s, visibility 0s .16s; box-shadow: 0 20px 48px var(--drawer-shadow); align-self: stretch; }
   .side-open .side { visibility: visible; transform: none; transition: transform .16s; }
+  /* the scrim dims the page behind the open drawer; a tap on it closes the drawer through the outside-click handler */
+  body::after { content: ""; position: fixed; z-index: 44; inset: 64px 0 0; background: rgb(0 0 0 / .5); opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
+  body.side-open::after { opacity: 1; visibility: visible; transition: opacity .16s; }
 }
-@media (prefers-reduced-motion: reduce) { .side { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .side, body::after { transition: none !important; } }
 /* on paper the sidebar's note prints after the report, opened by the beforeprint script */
 @media print {
   .shell { display: flex; flex-direction: column; }

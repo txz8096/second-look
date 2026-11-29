@@ -1,4 +1,4 @@
 {
-  "revision": 18,
-  "benefit": "Recommendation cards repeat less: the evidence fold now holds only the evidence, since the savings line already says why a fix matters."
+  "revision": 19,
+  "benefit": "On phones the report menu now fills the screen height and dims the page behind it, and a tap outside closes it; schedule dropdowns read in plain body text."
 }
