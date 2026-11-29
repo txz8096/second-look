@@ -333,7 +333,7 @@ th, td { overflow-wrap: break-word; }
 html { scroll-padding-top: 80px; }
 /* the app bar, then a sidebar beside one page of the report at a time */
 .appbar { position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; height: 64px; padding-right: 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.bar-brand { display: flex; flex: none; align-items: center; gap: 14px; box-sizing: border-box; width: 256px; padding: 0 24px; }
+.bar-brand { display: flex; flex: none; align-items: center; gap: 14px; box-sizing: border-box; min-width: 256px; padding: 0 24px; }
 button.menu-btn { position: relative; display: block; flex: none; visibility: hidden; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--r-4); background: none; color: var(--muted); }
 button.menu-btn::after { content: ""; position: absolute; inset: -12px; }
 button.menu-btn:hover { background: none; border: 0; color: var(--fg); }
@@ -469,6 +469,8 @@ option { font-weight: 400; }
 .report-date { font-size: 13px; line-height: 20px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .brand { display: inline-flex; line-height: 0; }
 .brand-logo { height: 32px; width: auto; display: block; }
+/* the early access chip beside the logo: Second Look may change as it evolves. Phones hide it, since the bar is already full */
+.early { flex: none; }
 .summary { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
 
 /* sections */
@@ -837,7 +839,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 
 /* the tabs fold at the same width the type floor rises */
 @media (max-width: 900px) {
-  .bar-brand { width: auto; }
+  .bar-brand { min-width: 0; }
   .shell, .side-closed .shell { grid-template-columns: minmax(0, 1fr); }
   .side, .side-closed .side { position: fixed; z-index: 45; top: 64px; bottom: 0; left: 0; display: flex; width: min(256px, 85vw); height: auto; visibility: hidden; transform: translateX(-100%); transition: transform .16s, visibility 0s .16s; box-shadow: 0 20px 48px var(--drawer-shadow); align-self: stretch; }
   .side-open .side { visibility: visible; transform: none; transition: transform .16s; }
@@ -875,6 +877,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   .opening h1 { font-size: 28px; }
   a.dest { flex-direction: column; align-items: flex-start; gap: 12px; }
   .brand-logo { height: 26px; }
+  .early { display: none; }
   .summary { font-size: 17px; }
   .part-head h2 { font-size: 28px; }
   .chart { grid-row: auto; grid-template-rows: none; }
@@ -988,6 +991,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   <rect x="206.9" y="50.7" width="116.9" height="4.5" fill="var(--accent-fill)"/>
   <rect x="206.9" y="58.2" width="116.9" height="4.5" fill="var(--accent-fill)"/>
 </svg></a>
+    <span class="pill ok early">Early access</span>
   </div>
   <div class="bar-actions">
     <!-- report-menu --><details class="report-menu" id="report-menu"><summary class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Oct 25<span class="report-year">, 2026</span></span><svg class="report-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul class="report-list"><li><a class="report-opt" href="#overview" aria-current="page">Oct 25, 2026<span class="report-opt-note">Latest</span></a></li><li><span class="report-opt report-opt-sample">Oct 11, 2026</span></li><li><span class="report-opt report-opt-sample">Sep 27, 2026</span></li></ul></details><!-- /report-menu -->
