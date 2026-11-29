@@ -20,6 +20,23 @@ collect = module('collect')
 check = module('check_report')
 
 class ReportDataTests(unittest.TestCase):
+    def test_message_lengths_measure_user_text(self):
+        wrapper = "<wonder-turn-context>Saved design preferences for this workspace.</wonder-turn-context>"
+        texts = ["Fix the chart.", "<custom-card>Keep my markup exactly as written.</custom-card>"]
+        for prefix in ("", wrapper):
+            agg = collect.Agg("claude_code")
+            for text in texts:
+                agg.add_prompt(None, "session", prefix + text)
+            agg.add_prompt(None, "session", wrapper)
+            summary = collect.summarize(agg, 0)
+            self.assertEqual(summary["median_prompt_chars"], sum(map(len, texts)) / 2)
+            self.assertEqual(summary["short_prompt_share"], 0.5)
+            self.assertEqual(summary["prompts"], 3)
+        empty = collect.Agg("claude_code")
+        empty.add_prompt(None, "session", wrapper)
+        self.assertIsNone(collect.summarize(empty, 0)["median_prompt_chars"])
+        self.assertIsNone(collect.summarize(empty, 0)["short_prompt_share"])
+
     def session(self, date, source='codex', category='research'):
         return dict(start=dt.datetime.fromisoformat(date).astimezone(), source=source, category=category,
                     prompts=3, briefable=1, briefed=1, corrections=1, refinements=2, build=1,

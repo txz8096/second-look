@@ -1,4 +1,4 @@
 {
-  "revision": 24,
-  "benefit": "On longer charts, the card about deleted Claude Code weeks opens under its label instead of covering it."
+  "revision": 25,
+  "benefit": "Typical message length now excludes recognized app-added context, and the sample report quotes the verified usage share."
 }

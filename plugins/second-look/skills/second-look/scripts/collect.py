@@ -8,6 +8,7 @@ signals and a few trimmed prompt samples. Nothing leaves the machine.
 
 Usage: python3 collect.py [--days 7] [--home ~] [--out summary.json]
 """
+from statistics import median
 import argparse, collections, datetime as dt, functools, glob, hashlib, json, os, re, sqlite3, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from projects import ProjectStore, lock_state
@@ -1424,9 +1425,16 @@ def repeated_phrases(prompts, n=6, min_count=3):
     return [{"phrase": g, "sessions": c} for c, g in kept[:10]]
 
 
+# Only strip recognized app prefixes here. User requests can contain custom HTML elements.
+MESSAGE_CONTEXT = re.compile(
+    r"^\s*(?:<(wonder-turn-context|launch-selected-element)\b[^>]*>.*?</\1>\s*)+", re.S | re.I
+)
+
+
 def summarize(a, n_samples):
     prompts = a.prompts
-    lengths = [len(t) for _, _, t in prompts]
+    request_texts = (APP_STATE.sub("", MESSAGE_CONTEXT.sub("", text)).strip() for _, _, text in prompts)
+    lengths = [len(text) for text in request_texts if text and not COMMENT_BATCH.match(text)]
     by_session = collections.Counter(s for _, s, _ in prompts)
     corrections = [p for p in prompts if CORRECTION.search(p[2])]
     firsts = {}
@@ -1437,8 +1445,8 @@ def summarize(a, n_samples):
         "sessions": len(a.sessions),
         "active_days": len(a.days),
         "prompts": len(prompts),
-        "median_prompt_chars": sorted(lengths)[len(lengths) // 2] if lengths else 0,
-        "short_prompt_share": round(sum(l < 40 for l in lengths) / len(lengths), 2) if lengths else 0,
+        "median_prompt_chars": median(lengths) if lengths else None,
+        "short_prompt_share": round(sum(length < 40 for length in lengths) / len(lengths), 2) if lengths else None,
         "one_turn_sessions": sum(1 for c in by_session.values() if c == 1),
         "peak_hours": [h for h, _ in a.hours.most_common(3)],
         "top_tools": a.tools.most_common(10),
