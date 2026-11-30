@@ -279,7 +279,7 @@ files use their own honest copy, without claiming verified absence.
 
 `#part-2[data-findings-state="none"]` uses `.briefs-empty` for adequate evidence with no
 recommendation; remove sample cards. Sparse evidence sets `data-findings-state="sparse"` and uses
-`.briefs-sparse`: the measured scope, "No recommendations yet.", why, View data coverage, the sample
+`.briefs-sparse`: the measured scope, "No recommendations yet because of limited sessions.", View data coverage, the sample
 report as a `.dest` row, then "Add more AI sessions" with two groups: "Apps on this computer" (one
 row per local app, read automatically) and "Web apps" (step 1, download an export; step 2, add it
 in Claude Code, Codex or Cursor). It's a scope-specific limit, not a claim that everything is good. No session evidence produces an assistant preflight,

@@ -828,8 +828,7 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
   `.briefs-empty` result. Delete the sample cards, recommendation panels and their links elsewhere;
   do not invent recommendations. If evidence is sparse instead (too few sessions to support a
   recommendation), set `#part-2` to `data-findings-state="sparse"` and fill the built-in
-  `.briefs-sparse` result with the measured scope ("3 Codex sessions, Oct 26–Nov 8.") and the
-  session count in its sentence. Below it, "Add more AI sessions" fills itself from `SCOPE` and
+  `.briefs-sparse` result with the measured scope ("3 Codex sessions, Oct 26–Nov 8."). Below it, "Add more AI sessions" fills itself from `SCOPE` and
   the cube: each app on this computer with what was read (and "Keep a year of logs" while
   Claude Code keeps less than a year), then each web app’s export steps and the request to
   paste. Don't edit those rows by hand. Retain supported observations and charts, and omit weak
