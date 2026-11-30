@@ -22,7 +22,6 @@ MAC_APPS = [
     "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
 ]
 COMMANDS = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"]
-SECTION = re.compile(r'<section id="trends"[^>]*>.*?</section>', re.S)
 TABLE = re.compile(r'<div class="tbl">.*?</table></div>', re.S)
 LEAD_PLOT = re.compile(r'(<div class="chart lead[^"]*"[^>]*>.*?<div class="chart-plot")', re.S)
 
@@ -42,7 +41,7 @@ def find_browser():
 
 
 
-def element_by_id(source, element_id):
+def element_by_id(source, element_id, element_tag="div"):
     class Finder(HTMLParser):
         def __init__(self):
             super().__init__()
@@ -57,7 +56,7 @@ def element_by_id(source, element_id):
             return self.offsets[line - 1] + column
 
         def handle_starttag(self, tag, attrs):
-            if tag != "div":
+            if tag != element_tag:
                 return
             if self.start is None and dict(attrs).get("id") == element_id:
                 self.start = self.absolute_position()
@@ -66,10 +65,10 @@ def element_by_id(source, element_id):
                 self.depth += 1
 
         def handle_endtag(self, tag):
-            if tag == "div" and self.depth:
+            if tag == element_tag and self.depth:
                 self.depth -= 1
                 if not self.depth:
-                    self.end = self.absolute_position() + len("</div>")
+                    self.end = self.absolute_position() + len(f"</{element_tag}>")
 
     finder = Finder()
     finder.feed(source)
@@ -81,7 +80,7 @@ def main():
         sys.exit(__doc__.strip())
     report = os.path.abspath(sys.argv[1])
     html = open(report, encoding="utf-8").read()
-    if not SECTION.search(html):
+    if not element_by_id(html, "trends", "section"):
         sys.exit(f'{report} has no <section id="trends">')
 
     browser = find_browser()
@@ -95,28 +94,32 @@ def main():
              f"--user-data-dir={profile}", "--window-size=1280,2000", "--virtual-time-budget=5000",
              "--dump-dom", "file://" + report],
             capture_output=True, text=True, timeout=120)
-    drawn = SECTION.search(run.stdout)
+    drawn = element_by_id(run.stdout, "trends", "section")
     if run.returncode != 0 or not drawn:
         print("The browser couldn't draw the charts. Charts will draw only when scripts run.")
         return
-    if 'class="chart"' not in drawn.group(0):
+    start, end = drawn
+    rendered = run.stdout[start:end]
+    if 'class="chart"' not in rendered:
         sys.exit("The report's chart script failed, so no charts were drawn. Open the file in a browser, "
                  "check the console for the error, fix it and run this again.")
 
-    static = re.sub(r'^<section id="trends"[^>]*>', '<section id="trends" data-static="">', drawn.group(0))
+    static = re.sub(r'^<section id="trends"[^>]*>', '<section id="trends" data-static="">', rendered)
     # a wide chart scrolls sideways on a phone, so the keyboard has to reach it
     static = LEAD_PLOT.sub(lambda m: m.group(1) + ' tabindex="0"', static)
     # outside the charts, the script's phone tables, so they stack with scripts off too
-    outside = lambda text: TABLE.findall(SECTION.sub("", text))
     for drawn_id in ("work-mix", "limits-body"):
         filled, empty = element_by_id(run.stdout, drawn_id), element_by_id(html, drawn_id)
         if filled and empty:
             html = html[:empty[0]] + run.stdout[filled[0]:filled[1]] + html[empty[1]:]
-    written, stacked = outside(html), outside(run.stdout)
+    original_start, original_end = element_by_id(html, "trends", "section")
+    before, after = html[:original_start], html[original_end:]
+    written = TABLE.findall(before) + TABLE.findall(after)
+    stacked = TABLE.findall(run.stdout[:start]) + TABLE.findall(run.stdout[end:])
     if len(written) == len(stacked):
         it = iter(stacked)
-        html = "".join(TABLE.sub(lambda _: next(it), part) if not SECTION.fullmatch(part) else part for part in re.split(f"({SECTION.pattern})", html, flags=re.S))
-    html = SECTION.sub(lambda _: static, html, count=1)
+        before, after = TABLE.sub(lambda _: next(it), before), TABLE.sub(lambda _: next(it), after)
+    html = before + static + after
     open(report, "w", encoding="utf-8").write(html)
     print(f"Charts drawn into {report}.")
 

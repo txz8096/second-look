@@ -9,6 +9,8 @@ signals and a few trimmed prompt samples. Nothing leaves the machine.
 Usage: python3 collect.py [--days 7] [--home ~] [--out summary.json]
 """
 from statistics import median
+from contextlib import closing
+from pathlib import Path
 import argparse, collections, datetime as dt, functools, glob, hashlib, json, os, re, sqlite3, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from projects import ProjectStore, lock_state
@@ -147,23 +149,57 @@ def parse_ts(v):
         return None
 
 
-def iter_jsonl(path):
+def iter_jsonl(path, issues=None):
     try:
         with open(path, encoding="utf-8", errors="ignore") as f:
             for line in f:
                 line = line.strip()
                 if line:
                     try:
-                        yield json.loads(line)
-                    except Exception:
-                        continue
+                        record = json.loads(line)
+                        if isinstance(record, dict):
+                            yield record
+                        elif issues is not None:
+                            issues.add("format")
+                    except ValueError:
+                        if issues is not None:
+                            issues.add("format")
     except OSError:
-        return
+        if issues is not None:
+            issues.add("access")
+
+
+def transcript_files(root, issues, recursive=False):
+    def onerror(error):
+        if not isinstance(error, FileNotFoundError):
+            issues.add("access")
+
+    root = Path(root)
+    for folder, dirs, files in os.walk(root, onerror=onerror, followlinks=not recursive):
+        dirs[:] = [name for name in dirs if not name.startswith(".")]
+        if not recursive:
+            if Path(folder) == root:
+                continue
+            dirs.clear()
+        for file in files:
+            if file.endswith(".jsonl") and not file.startswith("."):
+                yield os.path.join(folder, file)
+
+
+def log_mtime(path, issues=None):
+    try:
+        return os.path.getmtime(path)
+    except OSError:
+        if issues is not None:
+            issues.add("access")
+        return None
 
 
 class Agg:
     def __init__(self, name):
         self.name = name
+        self.read_issues = set()
+        self.readable_source = False
         self.sessions = set()
         self.days = set()
         self.hours = collections.Counter()
@@ -253,11 +289,12 @@ def text_of(content):
 
 def claude_code(home, since):
     a = Agg("claude_code")
-    for path in glob.glob(os.path.join(home, ".claude/projects/*/*.jsonl")):
-        if os.path.getmtime(path) < since.timestamp():
+    for path in transcript_files(os.path.join(home, ".claude/projects"), a.read_issues):
+        mtime = log_mtime(path, a.read_issues)
+        if mtime is None or mtime < since.timestamp():
             continue
         session = os.path.basename(path)[:-6]
-        for e in iter_jsonl(path):
+        for e in iter_jsonl(path, a.read_issues):
             if session not in a.projects and isinstance(e.get("cwd"), str):
                 a.projects[session] = project_name(e["cwd"])
                 a.project_metadata[session] = {"cwd": e["cwd"]}
@@ -297,11 +334,12 @@ def claude_code(home, since):
 
 def codex(home, since):
     a = Agg("codex")
-    for path in glob.glob(os.path.join(home, ".codex/sessions/**/*.jsonl"), recursive=True):
-        if os.path.getmtime(path) < since.timestamp():
+    for path in transcript_files(os.path.join(home, ".codex/sessions"), a.read_issues, recursive=True):
+        mtime = log_mtime(path, a.read_issues)
+        if mtime is None or mtime < since.timestamp():
             continue
         session = os.path.basename(path)[:-6]
-        for e in iter_jsonl(path):
+        for e in iter_jsonl(path, a.read_issues):
             p = e.get("payload") if isinstance(e.get("payload"), dict) else e
             if session not in a.projects and isinstance(p.get("cwd"), str):
                 a.projects[session] = project_name(p["cwd"])
@@ -356,36 +394,49 @@ def cursor(home, since):
     dbs = [os.path.join(home, "Library/Application Support/Cursor/User/globalStorage/state.vscdb"),
            os.path.join(home, ".config/Cursor/User/globalStorage/state.vscdb")]
     for db in dbs:
-        if not os.path.exists(db):
+        try:
+            with open(db, "rb"):
+                pass
+        except FileNotFoundError:
+            continue
+        except OSError:
+            a.read_issues.add("access")
             continue
         try:
-            con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-            rows = con.execute(
-                "SELECT key, value FROM cursorDiskKV WHERE key LIKE 'bubbleId:%'").fetchall()
-            for _, value in con.execute("SELECT key, value FROM cursorDiskKV WHERE key LIKE 'composerData:%'"):
-                try:
-                    composer = json.loads(value)
-                    workspace = composer.get("workspaceIdentifier") or {}
-                    uri = workspace.get("uri") or {}
-                    folder = uri.get("fsPath") or uri.get("path") if isinstance(uri, dict) and uri.get("scheme") == "file" else None
-                    if not folder and isinstance(workspace.get("id"), str) and re.fullmatch(r"[a-zA-Z0-9_-]+", workspace["id"]):
-                        meta = os.path.join(os.path.dirname(os.path.dirname(db)), "workspaceStorage", workspace["id"], "workspace.json")
-                        if os.path.isfile(meta):
-                            address = json.load(open(meta)).get("folder", "")
-                            parsed = urlparse(address)
-                            if parsed.scheme == "file" and not parsed.netloc:
-                                folder = unquote(parsed.path)
-                    if isinstance(folder, str) and os.path.isabs(folder) and composer.get("composerId"):
-                        a.project_metadata[composer["composerId"]] = {"cwd": folder, "roots": [folder]}
-                except (ValueError, TypeError, AttributeError, OSError):
-                    continue
-        except Exception as ex:
+            with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)) as con:
+                rows = con.execute(
+                    "SELECT key, value FROM cursorDiskKV WHERE key LIKE 'bubbleId:%'").fetchall()
+                for _, value in con.execute("SELECT key, value FROM cursorDiskKV WHERE key LIKE 'composerData:%'"):
+                    try:
+                        composer = json.loads(value)
+                        workspace = composer.get("workspaceIdentifier") or {}
+                        uri = workspace.get("uri") or {}
+                        folder = uri.get("fsPath") or uri.get("path") if isinstance(uri, dict) and uri.get("scheme") == "file" else None
+                        if not folder and isinstance(workspace.get("id"), str) and re.fullmatch(r"[a-zA-Z0-9_-]+", workspace["id"]):
+                            meta = os.path.join(os.path.dirname(os.path.dirname(db)), "workspaceStorage", workspace["id"], "workspace.json")
+                            if os.path.isfile(meta):
+                                with open(meta) as file:
+                                    address = json.load(file).get("folder", "")
+                                parsed = urlparse(address)
+                                if parsed.scheme == "file" and not parsed.netloc:
+                                    folder = unquote(parsed.path)
+                        if isinstance(folder, str) and os.path.isabs(folder) and composer.get("composerId"):
+                            a.project_metadata[composer["composerId"]] = {"cwd": folder, "roots": [folder]}
+                    except (ValueError, TypeError, AttributeError, OSError):
+                        continue
+        except sqlite3.Error as ex:
+            a.read_issues.add("access")
             print(f"cursor: could not read {db}: {ex}", file=sys.stderr)
             continue
+        a.readable_source = True
         for key, val in rows:
             try:
                 b = json.loads(val)
-            except Exception:
+            except ValueError:
+                a.read_issues.add("format")
+                continue
+            if not isinstance(b, dict):
+                a.read_issues.add("format")
                 continue
             if b.get("type") != 1:            # 1 = user bubble
                 continue
@@ -393,7 +444,6 @@ def cursor(home, since):
             if ts and ts < since:
                 continue
             a.add_prompt(ts, key.split(":")[1], b.get("text", ""))
-        con.close()
     return a
 
 
@@ -413,11 +463,14 @@ def antigravity(home, since):
             # the short transcript trims content, so prefer the full one
             path = next((p for p in (os.path.join(logs, "transcript_full.jsonl"),
                                      os.path.join(logs, "transcript.jsonl")) if os.path.exists(p)), None)
-            if session in seen or not path or os.path.getmtime(path) < since.timestamp():
+            if session in seen or not path:
+                continue
+            mtime = log_mtime(path, a.read_issues)
+            if mtime is None or mtime < since.timestamp():
                 continue
             seen.add(session)
-            fallback = dt.datetime.fromtimestamp(os.path.getmtime(path), dt.timezone.utc)
-            for e in iter_jsonl(path):
+            fallback = dt.datetime.fromtimestamp(mtime, dt.timezone.utc)
+            for e in iter_jsonl(path, a.read_issues):
                 ts = parse_ts(e.get("created_at")) or fallback
                 if ts < since:
                     continue
@@ -433,16 +486,36 @@ def antigravity(home, since):
     return a
 
 
+def export_records(path, agg, key, record_type):
+    try:
+        with open(path, encoding="utf-8") as file:
+            records = json.load(file)
+    except OSError as error:
+        agg.read_issues.add("access")
+        print(f"{agg.name} export: could not read {path}: {error}", file=sys.stderr)
+        return
+    except ValueError:
+        agg.read_issues.add("format")
+        return
+    if not isinstance(records, list):
+        agg.read_issues.add("format")
+        return
+    for record in records:
+        if isinstance(record, dict) and isinstance(record.get(key), record_type):
+            agg.readable_source = True
+            yield record
+        else:
+            agg.read_issues.add("format")
+
+
 def claude_export(path, since):
     """claude.ai data export (Settings > Privacy > Export data): conversations.json."""
     a = Agg("claude_ai")
-    try:
-        convos = json.load(open(path, encoding="utf-8"))
-    except Exception as ex:
-        print(f"claude export: could not read {path}: {ex}", file=sys.stderr)
-        return a
-    for c in convos:
-        for m in c.get("chat_messages", []):
+    for c in export_records(path, a, "chat_messages", list):
+        for m in c["chat_messages"]:
+            if not isinstance(m, dict):
+                a.read_issues.add("format")
+                continue
             if m.get("sender") != "human":
                 continue
             ts = parse_ts(m.get("created_at"))
@@ -456,20 +529,26 @@ def claude_export(path, since):
 def chatgpt_export(path, since):
     """ChatGPT data export (Settings > Data controls > Export): conversations.json."""
     a = Agg("chatgpt")
-    try:
-        convos = json.load(open(path, encoding="utf-8"))
-    except Exception as ex:
-        print(f"chatgpt export: could not read {path}: {ex}", file=sys.stderr)
-        return a
-    for c in convos:
-        for node in (c.get("mapping") or {}).values():
-            m = node.get("message") or {}
-            if (m.get("author") or {}).get("role") != "user":
+    for c in export_records(path, a, "mapping", dict):
+        for node in c["mapping"].values():
+            if not isinstance(node, dict):
+                a.read_issues.add("format")
+                continue
+            m = node.get("message")
+            if m is None:
+                continue
+            if not isinstance(m, dict) or not isinstance(m.get("author"), dict):
+                a.read_issues.add("format")
+                continue
+            if m["author"].get("role") != "user":
                 continue
             ts = parse_ts(m.get("create_time"))
             if ts and ts < since:
                 continue
-            parts = (m.get("content") or {}).get("parts") or []
+            content = m.get("content")
+            parts = content.get("parts") if isinstance(content, dict) else None
+            if not isinstance(parts, list):
+                continue
             text = " ".join(p for p in parts if isinstance(p, str))
             a.add_prompt(ts, c.get("id") or c.get("conversation_id", "?"), text)
     return a
@@ -482,15 +561,9 @@ def gemini_export(path, since, gap_minutes=30):
     gap_minutes apart are grouped into one session.
     """
     a = Agg("gemini_web")
-    try:
-        records = json.load(open(path, encoding="utf-8"))
-    except Exception as ex:
-        hint = " (choose JSON, not HTML, for My Activity in Takeout)" if path.endswith(".html") else ""
-        print(f"gemini export: could not read {path}: {ex}{hint}", file=sys.stderr)
-        return a
     prompts = []
-    for rec in records if isinstance(records, list) else []:
-        title = (rec.get("title") or "") if isinstance(rec, dict) else ""
+    for rec in export_records(path, a, "title", str):
+        title = rec["title"]
         if not title.startswith("Prompted "):     # skips feedback, Gem edits, extension use
             continue
         ts = parse_ts(rec.get("time"))
@@ -1037,8 +1110,9 @@ def data_scope(home, aggs, export_paths):
         retention = json.load(open(os.path.join(home, ".claude/settings.json"))).get("cleanupPeriodDays", 30)
     except Exception:
         retention = 30
-    logs = glob.glob(os.path.join(home, ".claude/projects/*/*.jsonl"))
-    oldest = dt.datetime.fromtimestamp(min(os.path.getmtime(p) for p in logs)) if logs else None
+    log_times = [mtime for p in glob.glob(os.path.join(home, ".claude/projects/*/*.jsonl"))
+                 if (mtime := log_mtime(p)) is not None]
+    oldest = dt.datetime.fromtimestamp(min(log_times)) if log_times else None
     # logs reaching back to the retention limit mean older ones were deleted
     at_edge = bool(oldest and (now - oldest).days >= retention - 3)
     local = {
@@ -1062,13 +1136,29 @@ def data_scope(home, aggs, export_paths):
         path = os.path.expanduser(path) if path else None
         if path and os.path.exists(path):
             c = cov.get(sid)
+            mtime = log_mtime(path)
             sources.append({"id": sid, "state": "export",
-                            "to": (c or {}).get("last") or dt.date.fromtimestamp(os.path.getmtime(path)).isoformat(),
+                            "to": (c or {}).get("last") or (dt.date.fromtimestamp(mtime).isoformat() if mtime is not None else None),
                             "latest_session": (c or {}).get("last")})
         else:
             sources.append({"id": sid, "state": "missing"})
+    by_source = {a.name: a for a in aggs}
+    for row in sources:
+        agg = by_source.get(row["id"])
+        if agg and (issue := source_read_issue(agg)):
+            row["read_issue"] = issue
     return {"through": now.date().isoformat(), "retention_days": retention, "oldest_claude_log": oldest.date().isoformat() if oldest else None,
             "at_retention_edge": at_edge, "sources": sources}
+
+
+def source_read_issue(agg):
+    if not agg.read_issues:
+        return None
+    if agg.sessions or agg.readable_source:
+        return "partial"
+    if agg.name in {"claude_ai", "chatgpt", "gemini_web"} and agg.read_issues == {"format"}:
+        return "invalid_export"
+    return "unreadable"
 
 
 def classify(source, prompts):
@@ -1475,8 +1565,15 @@ def main():
     ap.add_argument("--claude-export", help="path to claude.ai export conversations.json")
     ap.add_argument("--chatgpt-export", help="path to ChatGPT export conversations.json")
     ap.add_argument("--gemini-export", help="path to Google Takeout My Activity/Gemini Apps/MyActivity.json")
+    ap.add_argument("--check-cursor-access", action="store_true", help="check only the local Cursor source without updating Second Look history")
     args = ap.parse_args()
     since = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc) if args.all_history else dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=args.days)
+
+    if args.check_cursor_access:
+        agg = cursor(args.home, dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc))
+        status = source_read_issue(agg) or ("logs" if agg.readable_source else "not_found")
+        print(json.dumps({"status": status, "sessions": len(agg.sessions)}))
+        return
 
     aggs = [claude_code(args.home, since), codex(args.home, since), cursor(args.home, since),
             antigravity(args.home, since)]

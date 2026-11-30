@@ -103,7 +103,7 @@ const main = fixture('sample', source);
   await page.goto(fixture('daily',source.replace('const CUBE = sampleCube();','const CUBE = '+JSON.stringify(cube)+';'))+'#part-1');
   await selectRange('2026-11-22','2026-11-22');assert.equal(await page.locator('#f-sum').innerText(),'7 sessions');
   assert.match(await page.locator('#cat-table').textContent(),/7/);assert.doesNotMatch(await page.locator('#cat-table').textContent(),/100/);
-  await selectRange('2026-11-17','2026-11-21');assert.equal(await page.locator('#f-sum').innerText(),'0 sessions');assert.match(await page.locator('.filter-empty').innerText(),/112 sessions are available/);
+  await selectRange('2026-11-17','2026-11-21');assert.equal(await page.locator('#f-sum').innerText(),'0 sessions');assert.match(await page.locator('.filter-empty').innerText(),/112 sessions in this report are outside them/);
   await page.locator('#f-clear').click();assert.equal(await page.locator('#f-sum').innerText(),'112 sessions');
   await page.locator('#f-range').click();await page.locator('#f-from').fill('2025-12-01');await page.locator('#f-to').fill('2025-12-01');assert.equal(await page.locator('#f-apply').isDisabled(),true);assert.match(await page.locator('#f-date-error').innerText(),/within this saved report/);await page.locator('#f-from').fill('2026-11-16');await page.locator('#f-to').fill('2026-11-16');await page.locator('#f-apply').click();assert.equal(await page.locator('#f-sum').innerText(),'5 sessions');
   await page.goto(fixture('legacy',source.replace('const CUBE = sampleCube();','const CUBE = '+JSON.stringify(cube.map(row=>Object.fromEntries(Object.entries(row).filter(([key])=>key!=='days'))))+';'))+'#part-1');
@@ -135,7 +135,7 @@ const main = fixture('sample', source);
   await page.locator('#f-project').selectOption('project:');assert.equal(await page.locator('#f-sum').innerText(),'30 sessions');
   await page.locator('#f-source').selectOption('claude_code');
   assert.equal(await page.locator('#f-sum').innerText(),'0 sessions');
-  assert.match(await page.locator('.filter-empty').innerText(),/55 sessions are available/);
+  assert.match(await page.locator('.filter-empty').innerText(),/55 sessions in this report are outside them/);
   await page.locator('#f-clear').click();assert.equal(await page.locator('#f-project').inputValue(),'all');
   const manyProjects = Array.from({length:40},(_,i)=>({...cube[0],project:'A long repository name with words '+i}));
   await page.goto(fixture('many-projects',source.replace('const CUBE = sampleCube();','const CUBE = '+JSON.stringify(manyProjects)+';'))+'#part-1');
@@ -148,6 +148,43 @@ const main = fixture('sample', source);
   }
   await page.setViewportSize({width:1440,height:1000});
   console.log('PASS projects: legacy history, project/app/work/date intersections, tables, reset, empty recovery, reserved names, 40 long names');
+
+  const earlier = [
+   {week:'2026-10-05',source:'codex',category:'coding',sessions:4,briefable:4,briefed:2},
+   {week:'2026-11-09',source:'codex',category:'coding',sessions:5,briefable:5,briefed:2},
+   {week:'2026-11-16',source:'codex',category:'coding',sessions:2,briefable:2,briefed:1},
+   {week:'2026-11-23',source:'codex',category:'coding',sessions:3,briefable:3,briefed:3},
+  ];
+  await page.goto(fixture('insufficient-comparison', source.replace('const CUBE = sampleCube();', 'const CUBE = '+JSON.stringify(earlier)+';').replace(/const MILESTONES = [^\n]+;/, 'const MILESTONES = [];'))+'#part-1');
+  await page.locator('#f-source').selectOption('codex');
+  const chart = page.locator('[data-id="briefed"]');
+  assert.match(await page.locator('.grp-sum:visible').innerText(), /6 of your last 10 qualifying Codex sessions/);
+  assert.equal(await chart.locator('text.pt.now').textContent(), 'now 60%');
+  assert.equal(await chart.locator('text.pt.then').count(), 0);
+  assert.equal(await chart.locator('rect.comparison-gap').count(), 1);
+  assert.match(await chart.locator('.comparison-gap-copy, .comparison-gap-note').innerText(), /Oct 5–Nov 1 had 4 qualifying Codex sessions/);
+  await page.locator('#part-1').screenshot({path:path.join(output,'insufficient-comparison.png')});
+  await page.setViewportSize({width:320,height:1000});
+  assert.match(await chart.locator('.comparison-gap-note').innerText(), /Too few sessions to show a rate/);
+  assert.equal(await chart.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+  await page.setViewportSize({width:1440,height:1000});
+
+  const readingIssues = JSON.parse(source.match(/const SCOPE = (\{[\s\S]*?\});/)[1]);
+  Object.assign(readingIssues.sources.find(s => s.id === 'claude_code'), {read_issue:'partial'});
+  Object.assign(readingIssues.sources.find(s => s.id === 'cursor'), {read_issue:'unreadable'});
+  Object.assign(readingIssues.sources.find(s => s.id === 'chatgpt'), {read_issue:'invalid_export'});
+  await page.goto(fixture('reading-issues', source.replace(/const SCOPE = \{[\s\S]*?\};/, 'const SCOPE = '+JSON.stringify(readingIssues)+';'))+'#scope-details');
+  assert.match(await page.locator('#scope-read-issues').innerText(), /couldn’t fully read 3 sources/);
+  const claudeRow = page.locator('.tl-row').filter({has:page.getByText('Claude Code',{exact:true})});
+  assert.ok(await claudeRow.locator('.seg-data').count() > 0);
+  assert.match(await claudeRow.locator('.tl-status > span').innerText(), /Partly read/);
+  await page.locator('summary[aria-label="How to fix for Cursor"]').press('Enter');
+  assert.equal(await page.getByText('check my Cursor access',{exact:true}).isVisible(),true);
+  const chatgptRow = page.locator('.tl-row').filter({has:page.getByText('ChatGPT',{exact:true})});
+  assert.match(await chatgptRow.locator('.tl-status > span').innerText(), /Export not recognized/);
+  await chatgptRow.getByText('Replace export',{exact:true}).click();
+  assert.equal(await chatgptRow.getByRole('button',{name:'Copy'}).isVisible(),true);
+  await page.locator('#scope-details').screenshot({path:path.join(output,'reading-issues.png')});
 
   await page.goto(fixture('empty-skills',source.replace('data-skills-state="available"','data-skills-state="none"').replace(/<p class="part-meta">Checked Nov 29:[\s\S]*?<\/p>/, '<p class="part-meta">Example data · Saved skill folders checked and readable; no skill files found.</p>'))+'#part-3');
   assert.equal(await page.locator('.skills-empty').isVisible(),true);assert.equal(await page.locator('#fix-first').isVisible(),false);
@@ -163,6 +200,7 @@ const main = fixture('sample', source);
   await page.setViewportSize({width:1440,height:1000});
   await page.goto(fixture('no-findings',source.replace('data-findings-state="available"','data-findings-state="none"'))+'#part-2');
   assert.equal(await page.locator('.briefs-empty').isVisible(),true);
+  assert.equal(await page.locator('.briefs-empty p').first().innerText(),'No recommendation this time.');
   assert.equal(await page.locator('#part-2 h2').innerText(),'Recommendations based on your AI sessions');
   await page.locator('#part-2').screenshot({path:path.join(output,'no-findings.png')});
   await page.goto(fixture('sparse-findings',source.replace('data-findings-state="available"','data-findings-state="sparse"'))+'#part-2');

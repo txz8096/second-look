@@ -116,6 +116,14 @@ controls → Export data. Gemini, takeout.google.com → My Activity, filtered t
 format JSON (the "Gemini" option exports Gems only). Each arrives as a zip by email,
 usually within a day.
 
+## Checking Cursor history access
+
+When asked to “check my Cursor access”, run `python3 scripts/collect.py --check-cursor-access`
+from the skill folder in a local assistant. It checks only the local Cursor source and reports
+its status and readable session count. If access is limited, guide the user to check access or
+retry in a local assistant that can read the history. Keep Cursor, permissions and saved Second
+Look history as they are during the check.
+
 ## First run: the profile
 
 If there's no profile, ask these four questions in one message, then write
@@ -845,11 +853,13 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
   Preserve its platform-inclusive “Reuse across AI apps” copy. Link repeat work to `#part-2`
   only when that page contains relevant supported evidence; otherwise omit that link.
   If files were not included, say “No saved skills were included in this review.” If unreadable,
-  say “This review couldn’t read the saved skills.” Explain how to include them or check access
+  name the affected folder when known, for example “Couldn’t read your Cursor skills folder, so any skills there aren’t counted.” Explain how to include them or check access
   in their assistant; neither state proves absence. Keep available session findings.
 - **No actionable findings.** When adequate evidence reveals nothing worth recommending, set
   `#part-2` to `data-findings-state="none"`. Keep its heading, verified scope and built-in
-  `.briefs-empty` result. Delete the sample cards, recommendation panels and their links elsewhere;
+  `.briefs-empty` result. Keep “No recommendation this time.” and the link to trends. Add a
+  short evidence-specific sentence before “Your trends and usage are still in the report.”
+  only when the evidence supports it. Delete the sample cards, recommendation panels and their links elsewhere;
   do not invent recommendations. If evidence is sparse instead (too few sessions to support a
   recommendation), set `#part-2` to `data-findings-state="sparse"` and keep the built-in
   `.briefs-sparse` result. Below it, "Add more AI sessions from different sources" fills itself from `SCOPE` and
@@ -1010,7 +1020,10 @@ An updated export creates a new report snapshot. Recompute its review summary an
 chart from included evidence and retain the standard Recommendations, Skills, Habits & usage
 Overview destinations. Omit the duplicate history-update confirmation card. Changed source
 coverage alone does not establish changed habits. Keep a supported current rate when a
-comparison is ineligible, without an Up/Down claim. Unsupported measures and absent fields
+comparison is ineligible, without a “was” marker or an Up/Down claim. The chart labels an
+earlier window with fewer than five qualifying sessions and gives its dates and count.
+Unsupported measures and absent fields
 stay unavailable, never 0%; another export with the same fields cannot restore them.
-Permission and partial-parse diagnostics are deferred: use only today's measured source
-statuses, never copy the richer diagnostic mockup's fixture counts into a real report.
+Keep each collector-provided `read_issue` in `SCOPE`: `partial`, `unreadable` or `invalid_export`.
+Settings shows the affected source count, the data that was included and recovery steps on
+the affected rows. Missing session counts are unknown.

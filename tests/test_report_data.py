@@ -19,8 +19,15 @@ def module(name):
 
 collect = module('collect')
 check = module('check_report')
+prerender = module('prerender')
 
 class ReportDataTests(unittest.TestCase):
+    def test_prerender_keeps_nested_chart_sections(self):
+        expected = '<section id="trends"><section class="try">Keep logs</section><div>Later charts</div></section>'
+        html = '<div id="overview"></div>' + expected + '<section id="settings"></section>'
+        start, end = prerender.element_by_id(html, 'trends', 'section')
+        self.assertEqual(html[start:end], expected)
+
     def test_report_checker_accepts_template_with_utility_controls(self):
         template = Path(check.DEFAULT_TEMPLATE)
         result = subprocess.run(
@@ -95,6 +102,36 @@ class ReportDataTests(unittest.TestCase):
             self.assertEqual(row['state'],'export')
             self.assertIsNone(row['latest_session'])
             self.assertIn('through',scope)
+
+    def test_source_diagnostics_preserve_readable_sessions(self):
+        with tempfile.TemporaryDirectory() as home:
+            since = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
+            log = Path(home)/'.claude/projects/example/session.jsonl'
+            log.parent.mkdir(parents=True)
+            log.write_text('broken JSON\n' + json.dumps({
+                'type': 'user', 'timestamp': '2026-11-16T12:00:00Z',
+                'message': {'role': 'user', 'content': 'Review this example.'},
+            }))
+            db = Path(home)/'.config/Cursor/User/globalStorage/state.vscdb'
+            db.parent.mkdir(parents=True)
+            db.write_text('unreadable database')
+            export = Path(home)/'conversations.json'
+            export.write_text('[{"chat_messages": []}]')
+            aggs = [collect.claude_code(home, since), collect.cursor(home, since),
+                    collect.chatgpt_export(str(export), since)]
+            scope = collect.data_scope(home, aggs, {'chatgpt': str(export)})
+            sources = {row['id']: row for row in scope['sources']}
+            self.assertEqual(len(aggs[0].sessions), 1)
+            self.assertEqual(sources['claude_code']['read_issue'], 'partial')
+            self.assertEqual(sources['cursor']['read_issue'], 'unreadable')
+            self.assertEqual(sources['chatgpt']['read_issue'], 'invalid_export')
+            self.assertNotIn('read_issue', sources['gemini_web'])
+            self.assertIsNone(sources['chatgpt']['latest_session'])
+            result = subprocess.run([sys.executable, str(SCRIPTS/'collect.py'),
+                                     '--home', home, '--check-cursor-access'],
+                                    capture_output=True, text=True, check=True)
+            self.assertEqual(json.loads(result.stdout), {'status': 'unreadable', 'sessions': 0})
+            self.assertEqual(db.read_text(), 'unreadable database')
 
     def test_no_evidence_preflight_has_no_skills_promise(self):
         with tempfile.TemporaryDirectory() as home:
