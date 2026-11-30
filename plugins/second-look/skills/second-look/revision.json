@@ -1,4 +1,4 @@
 {
-  "revision": 27,
-  "benefit": "A first review with only a few sessions says it's too early for recommendations and links to Data coverage, instead of looking empty."
+  "revision": 28,
+  "benefit": "When a review has too few sessions, it shows where more could come from: apps already on your computer, keeping a year of Claude Code logs, and exports from claude.ai, ChatGPT and Gemini."
 }
