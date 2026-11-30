@@ -610,15 +610,31 @@ Sections, in order. Each maps to a block in the template.
 **Header.** The logo and its "Early access" chip, kept as they are, with the review's date on the
 right ("Oct 25, 2026").
 
-**Summary.** Two or three plain sentences, the way you'd tell a friend what you noticed: what's going
-better, what slipped, and the project or moment behind it when you know it. No numbers, percentages,
-metric names or term cards; the charts have those. Describe what they did in everyday
-words: "you've been checking prototypes less and starting over more often", never "checking fell
-20 points". Say only what the charts and cards show, and leave out a guess about why. If a data source starting or changing could explain a change,
-don't claim the change: compare only apps present in both windows, or leave it out. App coverage
-goes in the data coverage card, not here. A scoped review says its scope in the summary ("This covers your
-Streak sessions since Sep 28"). If the year's trend and the recent one differ, say which is which in words ("Over the past year… Lately…"). With no history, say that plainly: on a first review, say it's
-the first and what it covers ("It covers the 26 days your apps kept").
+**Summary.** Write one short paragraph that stands on its own. Draft it after the charts,
+session evidence and recommendations. Lead with the most consequential change or recurring
+problem, then use the strongest evidence to answer whichever of these questions matter:
+
+- **What may be driving it?** Check whether the change is concentrated in a project, kind of
+  work or app. Compare like work across windows to see whether the mix of work changed or
+  the behavior changed within it. Look for a repeated sequence in the sessions, such as
+  the assistant starting a prototype before the user supplies a constraint, followed by a
+  restart. Name the concrete trigger when the evidence supports it. Phrase an explanation
+  as likely when the sequence supports it without establishing cause. If only the timing
+  lines up, say what coincided or leave the explanation out.
+- **What is worth keeping?** Name the behavior and the outcome that makes it worth repeating.
+  Look for comparable sessions with fewer corrections, less rework or clearer verification.
+  Increased use of a habit alone isn't evidence that it helped.
+- **What should they try?** Pick one small step from a supported recommendation that addresses
+  the specific problem. Say when to use it and what would tell the reader it helped. Say it
+  hasn't been tried only when the reviewed sessions or follow-up support that; describe its
+  benefit as something to test.
+
+Use everyday words and a few sentences with no metric values, metric names or term cards.
+Include only supported takeaways. Keep the counts and examples in Habits & usage and the
+recommendation evidence. Compare only apps with comparable coverage in both windows. Say
+which period a change belongs to when longer and recent patterns differ. State the scope
+of a scoped or first review and call out sampling where applicable. With sparse history,
+describe what was observed and say when it's too early to draw a pattern.
 
 **Habit terms.** Wrap the first mention of each habit once inside a card body, even when the prose
 words it differently ("misread you", "a real brief"). Skip the term when the sentence already
@@ -724,8 +740,18 @@ go in the sidebar's "References" list.
   moved ends with one clause from `READS` for the direction it moved, and a flat chart has none.
   Those clauses say only what the measure did, never why. The view opens on the time range the
   data covers.
-  The script writes all of this; keep the groups and their wording as they are. "How each app's
-  use is changing" uses the same two windows.
+  The script recalculates the observations and suggested experiments from the selected data.
+  Replace the whole `HABIT_NOTES` object with a JSON map from group id (`clear`, `check`,
+  `delegate`, `automate`, `usage`) to a short takeaway for the latest four complete weeks
+  versus the four before in the default view. Use the same evidence standards as the Overview
+  summary. Name the session sequence or work mix that may explain the result, the outcome
+  that makes a habit worth keeping, or one next experiment and how to judge it. For usage,
+  distinguish session counts from measured usage and name the apps behind claims when needed.
+  Ground each note in evidence elsewhere in the report. Leave unsupported groups out and use
+  `{}` when there are no notes to write. Quote the strings as JSON and escape `<` as `\u003c`
+  inside the script. The authored notes show only in the default view with comparable chart
+  evidence. Filtered views use the script’s observations and experiments tied to the selected
+  data. "How each app's use is changing" uses the same two windows.
 - **What you could automate next** (`#automate-next`). The script moves this block under the
   automation group's charts. One row per repeat you kept from "3. Repeat work", most repeated
   first: the request in curly quotes, trimmed to its ask; the count as
