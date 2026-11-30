@@ -1,4 +1,4 @@
 {
-  "revision": 36,
-  "benefit": "Each Habits & usage view focuses on its trend charts and filters without repeating the last review’s activity tables."
+  "revision": 37,
+  "benefit": "Reports explain missing comparisons, show how many sessions filters hid, and give recovery steps when a source could not be fully read."
 }

@@ -735,7 +735,12 @@ button#f-range { display: inline-flex; justify-content: space-between; align-ite
 button:disabled { cursor: default; opacity: .5; }
 .filters > .coverage-hint { flex-basis: 100%; }
 .filters > .fsum { margin-left: auto; white-space: nowrap; text-align: right; }
-.filter-empty { margin-top: 12px; }
+.filter-empty { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.filter-empty button { padding: 4px 0; border: 0; color: var(--accent); background: none; text-decoration: underline; }
+#trends[data-filter-empty] .grp-sum { display: none; }
+.comparison-gap { pointer-events: none; }
+.comparison-gap-copy { position: absolute; top: 50%; transform: translateY(-50%); padding: 8px 12px; font-size: 13px; }
+.comparison-gap-copy strong, .comparison-gap-note strong { display: block; font-weight: 500; color: var(--fg); }
 .filter-coverage { font-size: 13px; }
 .filter-coverage:hover { color: var(--accent-strong); }
 /* report-wide app coverage, shown on hover or focus of View data coverage */
@@ -762,7 +767,7 @@ button:disabled { cursor: default; opacity: .5; }
 .chart > .def { grid-row: 2; margin-top: 8px; }
 .chart > .gapnote { grid-row: 3; margin-top: 4px; }
 .chart > .chart-plot, .chart > .scope-out { grid-row: 4; margin-top: 10px; }
-.chart > .grp-read { grid-row: 5; margin-top: 8px; }
+.chart > .grp-read, .chart > .comparison-gap-note { grid-row: 5; margin-top: 8px; }
 .chart-head h3 { font-size: 16px; line-height: 1.3; }
 .chart-plot { position: relative; }
 button.more-charts { display: none; }
@@ -855,6 +860,8 @@ table.heat tr > :first-child { position: sticky; left: 0; width: 48px; backgroun
 .export-action summary { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); cursor: pointer; }
 .export-action summary:hover { text-decoration: underline; }
 .export-action p { margin: 6px 0 0; }
+.tl-status .export-action p { text-align: left; }
+#scope-read-issues { margin: 0 0 16px; }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-top: 10px; }
 .tl-legend i { display: inline-block; width: 22px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
 /* scripts off: prerendered charts show every group in turn; with nothing drawn, one line says so */
@@ -868,7 +875,6 @@ table.heat tr > :first-child { position: sticky; left: 0; width: 48px; backgroun
 #trends[data-static] .grp-title { display: block; }
 /* no session matches the filters: one line and a way back */
 #trends[data-empty] .multiples, #trends[data-empty] .split, #trends[data-empty] .insight, #trends[data-empty] .grp-note, #trends[data-empty] .more-charts { display: none; }
-#f-clear { justify-self: start; margin-top: 8px; }
 /* nothing to draw at all, like a claude.ai run with no export */
 #trends[data-nodata] .filters, #trends[data-nodata] > details { display: none; }
 
@@ -987,6 +993,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   pre, textarea.prompt-edit { padding: 40px 12px 12px; }
   select { font-size: 16px; }
   .chart svg text { font-size: 12px; }
+  .chart-head .term-card { max-width: min(280px, calc(100vw - 68px)); }
   .term { text-underline-offset: 5px; }
   /* type floor: nothing under 13px, secondary text 14px */
   .heat-legend, .limit-tag, .eyebrow, .flabel, th, .gapnote, .scope-at, .tl-axis, button.copy, .term-card code, .bval, .work-mix-week, .work-mix-week:hover, .work-mix-week:active { font-size: 13px; }
@@ -1356,7 +1363,7 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
     </section>
   </article>
 
-  <div class="briefs-empty"><p>Nothing to recommend this time.</p><p class="def">Your trends and usage are still in the report.</p><a href="#part-1">View trends →</a></div>
+  <div class="briefs-empty"><p>No recommendation this time.</p><p class="def">Your trends and usage are still in the report.</p><a href="#part-1">View trends →</a></div>
   <div class="briefs-sparse"><p>No recommendations yet because of limited sessions.</p><a href="#scope-details">View data coverage</a>
     <div class="sample-callout"><p>See a report with more history</p><a class="btn-accent" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a></div>
     <section class="add-sessions" aria-labelledby="add-sessions-h">
@@ -1560,6 +1567,7 @@ Wait for my yes before you update either one.</pre></div></div></details>
   <p class="def nojs-note">Open this file in a browser to see the charts.</p>
   <p class="def static-note">Showing the last 12 months across every app. Open this file in a browser to filter the charts.</p>
 
+  <div class="filter-empty" hidden><p role="status"></p><button type="button" id="f-clear">Clear filters</button></div>
   <div class="filters" role="group" aria-label="Filter the charts">
     <div class="fgroup time-filter"><span class="flabel" id="f-time-label">Time</span><button type="button" id="f-range" popovertarget="f-range-menu" aria-labelledby="f-time-label f-range-value" aria-expanded="false"><span id="f-range-value">12 months</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div id="f-range-menu" popover="auto" role="dialog" aria-label="Choose a time range">
@@ -1713,6 +1721,7 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
       <h3 id="coverage-title">Data coverage</h3>
     </div>
     <p>One local review can read Codex, Claude Code, Cursor and Antigravity sessions on this computer. To include sessions from web apps in a local review, add an export. Claude Code and Codex cloud sessions, including ones started from a phone, run on remote machines and aren't included. A Claude Code session you drive from your phone with Remote Control runs on this computer, so it is.</p>
+      <p id="scope-read-issues" class="def" hidden></p>
       <div class="tl" id="tl-sources"></div>
       <div class="tl-axis" id="tl-axis"></div>
       <div class="tl-legend"><span><i class="seg-data"></i>Data</span><span><i style="background:var(--seg-track)"></i>No sessions</span><span><i class="seg-out"></i>Outside what Second Look can see</span></div>
@@ -2115,6 +2124,7 @@ stackTables();
     gemini_web: ["takeout.google.com → My Activity → Gemini Apps.", "Deselect all, then check My Activity. In All activity data included, deselect all and check Gemini Apps.", "In Multiple formats, set Activity records to JSON. Select Next step, then Create export. Google emails you a download link.", "Your export contains MyActivity.json. The separate Gemini checkbox exports Gems only."],
   };
   const dayLabel = iso => new Date(iso + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
+  const readStatus = src => src.read_issue === "partial" ? "Partly read" : src.read_issue === "invalid_export" ? "Export not recognized" : "Couldn’t open history";
   const scopeCard = (label, title, body, steps = [], align = "") =>
     `<span class="term" tabindex="0"${align ? ` data-align="${align}"` : ""}>${label}<span class="term-card" role="tooltip"><span class="card-h">${title}</span>${body}${steps.map(s => `<span class="card-step">${s}</span>`).join("")}</span></span>`;
   const keepSteps = () => SCOPE.retention_days < 365 ? ["Say <code>keep a year of logs</code> and Second Look raises it to 365 days for you."] : ["Earlier weeks can't be recovered."];
@@ -2140,6 +2150,7 @@ stackTables();
     const plural = n => `${n} ${n === 1 ? "session" : "sessions"} read`;
     const localHtml = ["codex", "claude_code", "cursor", "antigravity"].map(id => {
       const s = src(id), label = name(SOURCES, id), n = count(id);
+      if (s.read_issue) return row(label, `<p class="as-t">${readStatus(s)}</p><p class="def"><a href="#scope-details">View data coverage</a></p>`);
       if (s.state === "not_found") return row(label, `<p class="def">Not found on this computer</p>`);
       if (s.state === "not_readable") return row(label, `<p class="as-t">Not readable here</p><p class="def">Run Second Look on your computer to include it.</p>`);
       if (id === "claude_code") {
@@ -2154,7 +2165,8 @@ stackTables();
     const chatHtml = ["claude_ai", "gemini_web", "chatgpt"].map(id => {
       const s = src(id), [first, ...more] = EXPORT_STEPS[id], m = first.match(/^(.*?→[^.]*)\.\s*(.*)$/);
       const path = m ? m[1] : first, rest = (m && m[2] ? [m[2]] : []).concat(more);
-      const added = s.state === "export" ? `<p class="as-t">Added · latest session ${dayLabel(s.latest_session || s.to)}. A newer export adds later sessions.</p>` : "";
+      const added = s.read_issue ? `<p class="as-t">${readStatus(s)}</p>`
+        : s.state === "export" ? `<p class="as-t">${s.latest_session || s.to ? "Added · latest session " + dayLabel(s.latest_session || s.to) : "Export included"}. A newer export adds later sessions.</p>` : "";
       return row(name(SOURCES, id), `${added}<p class="as-t">${path}</p>${rest.map(t => `<p class="def">${t}</p>`).join("")}`);
     }).join("");
     locals.forEach(el => { el.innerHTML = localHtml; });
@@ -2166,21 +2178,28 @@ stackTables();
       let a = null; for (let w = 0; w <= WEEKS; w++) { const has = on.has(w) && w >= out; if (has && a == null) a = w; if (!has && a != null) { parts.push(`<i class="seg-data" style="left:${a / WEEKS * 100}%;width:${(w - a) / WEEKS * 100}%"></i>`); a = null; } }
       return parts.join(""); };
     const row = (label, track, status) => `<div class="tl-row"><span class="tl-name">${label}</span><div class="track">${track}</div><div class="tl-status">${status}</div></div>`;
+    const actionDetails = (action, label, body) => `<details class="export-action">
+      <summary aria-label="${action} for ${label}"><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>${action}</summary>
+      ${body}</details>`;
     const status = (src, on) => {
       const label = name(SOURCES, src.id), first = on.size ? Math.min(...on) : null, last = on.size ? Math.max(...on) : null;
       const steps = EXPORT_STEPS[src.id];
       const dailyDates = rows.filter(r => r.s === src.id).flatMap(r => r.days || []).map(d => d.date).filter(d => d <= reportTo);
       const latest = src.latest_session && src.latest_session <= reportTo ? src.latest_session : dailyDates.sort().at(-1);
-      if (steps && (src.state === "missing" || src.state === "export")) {
+      if (steps && (src.state === "missing" || src.state === "export" || src.read_issue)) {
         const added = src.state === "export";
-        const range = added ? latest ? `Latest included session: ${dayLabel(latest)}` : "Export included · latest session unknown" : "Export needed";
-        const action = added ? "Replace export" : "Add export";
-        return `<span>${range}</span><details class="export-action">
-          <summary aria-label="${action} for ${label}"><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>${action}</summary>
+        const range = src.read_issue ? readStatus(src) : added ? latest ? `Latest included session: ${dayLabel(latest)}` : "Export included · latest session unknown" : "Export needed";
+        const action = added || src.read_issue ? "Replace export" : "Add export";
+        return `<span>${range}</span>` + actionDetails(action, label, `
           ${steps.map(step => `<p>${step}</p>`).join("")}
           <p>Download the file, then return to your assistant and attach the export. A new review creates a separate report; this saved report stays as it is.</p>
-          <div class="field"><button type="button" class="copy" aria-live="polite">Copy</button><pre>Add my ${label} export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div>
-        </details>`;
+          <div class="field"><button type="button" class="copy" aria-live="polite">Copy</button><pre>Add my ${label} export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div>`);
+      }
+      if (src.read_issue) {
+        const detail = src.id === "cursor"
+          ? "<p>Open Second Look in Codex and say <code>check my Cursor access</code> to run a read-only check.</p>"
+          : `<p>Ask your assistant to check access to your ${label} logs, then run another review once it can read them.</p>`;
+        return `<span>${readStatus(src)}</span>` + actionDetails("How to fix", label, detail);
       }
       if (src.state === "missing") return "Export needed";
       if (src.state === "not_found") return scopeCard("Not found", `${label} isn't on this computer`, `Nothing to do if you don't use it.`, [], "end");
@@ -2194,10 +2213,16 @@ stackTables();
     };
     const sources = SCOPE.sources.map(src => {
       const on = activeWeeks(src.id, "sessions"), whole = ["missing", "not_readable"].includes(src.state);
-      const track = whole ? `<i class="seg-out" style="left:0;width:100%"></i>` : segs(on, src.cut ? Math.max(0, idxOf(src.cut)) : 0);
+      const unknown = whole || src.read_issue;
+      const track = (unknown ? `<i class="seg-out" style="left:0;width:100%"></i>` : "")
+        + segs(on, !unknown && src.cut ? Math.max(0, idxOf(src.cut)) : 0);
       return {label: name(SOURCES, src.id), track, status: status(src, on)};
     });
     document.getElementById("tl-sources").innerHTML = sources.map(src => row(src.label, src.track, src.status)).join("");
+    const affected = SCOPE.sources.filter(src => src.read_issue).length;
+    const issues = document.getElementById("scope-read-issues");
+    issues.hidden = !affected;
+    issues.textContent = affected ? `Second Look couldn’t fully read ${affected} ${affected === 1 ? "source" : "sources"}. This report includes the sessions it could read. The number of missing sessions is unknown.` : "";
     const q = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(f * (WEEKS - 1))).map(i => weeks[i].toLocaleDateString("en-US", {month: "short", year: i === 0 || i === WEEKS - 1 ? "numeric" : undefined}));
     document.getElementById("tl-axis").innerHTML = `<span></span><span>${q.map(t => `<span>${t}</span>`).join("")}</span><span></span>`;
 
@@ -2362,7 +2387,8 @@ stackTables();
     const verdict = !g.say || !compared.length ? "" : g.say[good.length && bad.length ? 2 : good.length ? 0 : bad.length ? 1 : 3];
     const alreadySaid = r => g.id === "usage" && r.m.id === "longshare" && !r.empty && !r.unmeasured;
     const named = g.noDetail ? [] : [...bad, ...good, ...context].filter(r => !alreadySaid(r)).slice(0, 2);
-    const said = [g.opens ? g.opens(i0, rs) : "", verdict].filter(Boolean);
+    const brief = rs.find(r => r.m.id === "briefed" && r.briefRead);
+    const said = [g.opens ? g.opens(i0, rs) : "", verdict || brief?.briefRead].filter(Boolean);
     if (named.length) said.push(`${cap(listed(named.map(clause)))}.`);
     if (g.id !== "usage" && named.length && compared.length > named.length && compared.every(r => named.includes(r) || !moved(r))) said.push("The rest held steady.");
     let lead = !rows.length ? "No data." : none ? "No sessions match these filters." : said.join(" ");
@@ -2371,9 +2397,9 @@ stackTables();
     const also = t => { lead += (lead ? " " : "") + t; };
     if (!none && noCmp("coverage").length) also("Source coverage changed between periods, so those results are not compared.");
     if (!none && noCmp("custom").length) also("Comparisons need at least eight complete weeks in the custom range.");
-    if (!none && young.length) also(only ? "A trend needs 8 weeks of data, and there isn’t that much here yet." : "Some of this needs more weeks of data.");
+    if (!none && young.some(r => r !== brief)) also(only ? "A trend needs 8 weeks of data, and there isn’t that much here yet." : "Some of this needs more weeks of data.");
     if (!none && fewNow.length) also(only ? "Too few sessions in the last 4 weeks to compare." : "Some of this has too few recent sessions to compare.");
-    if (!none && fewThen.length) also(only ? "Too few sessions in the 4 weeks before to compare." : "Some of this has too few earlier sessions to compare.");
+    if (!none && fewThen.some(r => r !== brief)) also(only ? "Too few sessions in the 4 weeks before to compare." : "Some of this has too few earlier sessions to compare.");
     if (unlogged.length && !none) also("Some of this needs Claude Code or Codex.");
     const defaultView = !state.custom && state.range === DEFAULT_RANGE && state.source === "all" && state.cat === "all" && state.project === null;
     const hasComparison = compared.some(r => !r.empty && !r.unmeasured) && !noCmp("coverage").length;
@@ -2392,6 +2418,17 @@ stackTables();
     const left = rs.filter(r => r.leftOut), note = panel.querySelector(".grp-note");
     const drawnHere = rs.filter(r => !r.empty && !r.unmeasured);
     if (left.length && !none) { note.hidden = false; const rest = drawnHere.filter(r => !r.leftOut); note.textContent = !rest.length ? `${left.length === 1 ? "This chart counts" : "These charts count"} Claude Code and Codex only.` : `${listed(rest.map(r => r.m.title))} ${rest.length === 1 ? "counts" : "count"} ${state.source !== "all" ? "the app you picked" : "all your apps"}. ${left.length === 1 ? "The other counts" : "The others count"} only Claude Code and Codex.`; }
+    if (brief && !none) {
+      const scope = [];
+      if (state.source !== "all") scope.push(`This view counts ${name(SOURCES, state.source)} sessions.`);
+      const lastDay = sunOf(weeks[viewEnd - 1]);
+      if (SCOPE.through && SCOPE.through > isoDay(lastDay)) scope.push(`The chart includes complete weeks through ${mon(lastDay)}.`);
+      if (scope.length) {
+        note.textContent = scope.join(" ");
+        note.hidden = false;
+        panel.appendChild(note);
+      }
+    }
     // slipping charts first; the caller redraws them in this order
     const order = {bad: 0, good: 1, flat: 2};
     return {slips: bad.length, ordered: [...rs].sort((a, b) => order[trendOf(a)] - order[trendOf(b)] || size(b) - size(a))};
@@ -2561,7 +2598,7 @@ stackTables();
     const open = GROUPS.find(g => g.id === id);
     if (open) habitsTitle.textContent = open.title;
     // the filters sit between the open group's summary and its charts
-    document.getElementById("grp-" + id)?.querySelector(".grp-sum")?.after(filtersEl);
+    document.getElementById("grp-" + id)?.querySelector(".grp-sum")?.after(filterEmpty, filtersEl);
   }
   // a question in the sidebar opens Habits & usage on that question
   questionsEl.addEventListener("click", e => {
@@ -2644,6 +2681,8 @@ stackTables();
   });
   const resetFilters = () => { state.source = "all"; state.cat = "all"; state.project = null; state.custom = null; state.range = DEFAULT_RANGE; render(); rangeEl.focus({preventScroll: true}); };
   document.getElementById("f-reset").addEventListener("click", resetFilters);
+  const filterEmpty = trendsEl.querySelector(".filter-empty");
+  document.getElementById("f-clear").addEventListener("click", resetFilters);
   const projectOk = r => state.project === null || r.p === state.project;
   const selectedRows = () => !state.custom ? rows.filter(projectOk) : rows.filter(projectOk).flatMap(r => {
     const {from, to} = state.custom;
@@ -2763,7 +2802,8 @@ stackTables();
     const sameScope = sourceSet(viewEnd - 4, viewEnd - 1) === sourceSet(viewEnd - 8, viewEnd - 5);
     const cmpA = sameScope && customComparable && first >= 0 && first <= viewEnd - 8 ? windowVal(m, totals, viewEnd - 8, viewEnd - 5) : null;
     const sample = sampleOf(m), sampleIn = (a, b) => sample ? sumRows(totals.slice(Math.max(0, a), Math.max(0, b + 1)), [sample])[sample] : Infinity;
-    const enoughNow = sampleIn(viewEnd - 4, viewEnd - 1) >= MIN_CHANGE, enoughThen = sampleIn(viewEnd - 8, viewEnd - 5) >= MIN_CHANGE;
+    const nowSample = sampleIn(viewEnd - 4, viewEnd - 1), thenSample = sampleIn(viewEnd - 8, viewEnd - 5);
+    const enoughNow = nowSample >= MIN_CHANGE, enoughThen = thenSample >= MIN_CHANGE;
     const dlt = enoughNow && enoughThen ? deltaText(m, cmpA, lastA) : null;
     const noCmp = dlt ? null : lastA == null ? "few_now" : !customComparable ? "custom" : !sameScope ? "coverage" : first > viewEnd - 8 ? "young" : !enoughNow ? "few_now" : "few_then";
     const card = document.createElement("div"); card.className = "chart"; card.dataset.id = m.id;
@@ -2807,7 +2847,13 @@ stackTables();
     }
     // a share tops out at 100%, so its axis never rounds up past it
     // the two marked numbers are the table's windows, so they show even when that one week has no point on the line
-    const kThen = viewEnd - 5 - i0, kNow = viewEnd - 1 - i0, vThen = kThen >= 0 ? cmpA : null, vNow = lastA;
+    const kThen = viewEnd - 5 - i0, kNow = viewEnd - 1 - i0, vThen = kThen >= 0 && dlt ? cmpA : null, vNow = lastA;
+    const rateFloor = m.floor || (m.den && !["usage", "prompts"].includes(m.den) ? m.den : null);
+    const earlierGap = rateFloor && vNow != null && sameScope && customComparable && thenSample > 0 && thenSample < MIN_DEN;
+    const app = state.source === "all" ? "" : name(SOURCES, state.source) + " ";
+    const briefRead = m.id === "briefed" && earlierGap && !state.custom
+      ? `You opened ${Math.round(vNow * nowSample).toLocaleString()} of your last ${nowSample.toLocaleString()} qualifying ${app}sessions with a brief. It’s too early to say whether that’s up or down.`
+      : "";
     const ymax = Math.min(niceMax(Math.max(...vals, vThen ?? 0, vNow ?? 0, m.den ? 0.05 : 1) * 1.08, m.fmt === count ? [1, 2, 4, 8, 10] : undefined), m.fmt === pct ? 1 : Infinity);
     const xOf = k => L + (W - L - R) * (idx.length === 1 ? 0.5 : k / (idx.length - 1));
     const ms = msLayout(i0, W, !!opts.nameAll), MS_ROW = msRow(), msRows = opts.rows ?? ms.rows;
@@ -2823,10 +2869,13 @@ stackTables();
       const show = span > 52 ? k % Math.max(1, Math.ceil(span / 5)) === 0 : span <= 4 ? true : span <= 13 ? k % 4 === 0 : d.getDate() <= 7 && (span <= 26 ? d.getMonth() % 2 === 0 : [0, 3, 6, 9].includes(d.getMonth()));
       if (show) add("text", {x: x(k), y: Hh - 6, "text-anchor": k === idx.length - 1 ? "end" : "middle"}).textContent = span <= 13 ? mon(d) : d.toLocaleDateString("en-US", {month: "short", ...(span > 52 ? {year: "2-digit"} : {})});
     });
-    if (scopeAt) {
-      const pid = "hatch-" + m.id, pat = add("pattern", {id: pid, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"});
+    const pid = "hatch-" + m.id;
+    if (scopeAt || earlierGap) {
+      const pat = add("pattern", {id: pid, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"});
       const ln = document.createElementNS(NS, "line"); ln.setAttribute("x1", 0); ln.setAttribute("y1", 0); ln.setAttribute("x2", 0); ln.setAttribute("y2", 6);
       ln.setAttribute("stroke", "var(--faint)"); ln.setAttribute("stroke-width", 1); ln.setAttribute("opacity", 0.35); pat.appendChild(ln);
+    }
+    if (scopeAt) {
       add("rect", {x: L, y: T, width: x(scopeAt.k) - L, height: Hh - T - B, fill: `url(#${pid})`});
       add("line", {x1: x(scopeAt.k), x2: x(scopeAt.k), y1: T, y2: Hh - B, stroke: "var(--faint)", "stroke-dasharray": "3 3", "stroke-width": 1.5});
     }
@@ -2894,6 +2943,27 @@ stackTables();
     hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move); hit.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") leave(); });
     card.hideTip = leave;
     const plot = document.createElement("div"); plot.className = "chart-plot"; plot.appendChild(svg);
+    if (earlierGap) {
+      const start = viewEnd - 8 - i0;
+      const step = (W - L - R) / Math.max(1, idx.length - 1);
+      const left = Math.max(L, x(start) - step / 2), right = Math.min(W - R, x(kThen) + step / 2);
+      const title = m.fmt === pct ? "Too few sessions to show a rate" : "Too few sessions to show a value";
+      const dates = `${mon(weeks[viewEnd - 8])}–${mon(sunOf(weeks[viewEnd - 5]))}`;
+      const details = `${dates} had ${thenSample} qualifying ${app}${thenSample === 1 ? "session" : "sessions"}. The chart needs at least ${MIN_DEN}.`;
+      const inPlot = start >= 0 && !isPhone() && (right - left) >= 160 && raw.slice(start, kThen + 1).every(v => v == null);
+      if (start >= 0) {
+        const band = add("rect", {x: left, y: T, width: right - left, height: Hh - T - B, rx: 4, class: "comparison-gap",
+          fill: `url(#${pid})`, stroke: "var(--faint)", "stroke-dasharray": "3 3"});
+        svg.insertBefore(band, svg.querySelector('path[stroke="var(--series)"]'));
+      }
+      const note = document.createElement("p");
+      note.className = inPlot ? "def comparison-gap-copy" : "def comparison-gap-note";
+      note.innerHTML = `<strong>${title}</strong>${details}`;
+      if (inPlot) {
+        Object.assign(note.style, {left: left / W * 100 + "%", width: (right - left) / W * 100 + "%", top: (T + Hh - B) / 2 / Hh * 100 + "%"});
+        plot.appendChild(note);
+      } else card.appendChild(note);
+    }
     if (scopeAt) {
       const at = x(scopeAt.k) / W * 100, label = name(SOURCES, scopeAt.id), d = mon(weeks[idx[scopeAt.k]]);
       const lab = document.createElement("span"), late = at > 55; lab.className = "scope-at" + (late ? " late" : "");
@@ -2924,7 +2994,7 @@ stackTables();
     card.appendChild(plot); card.appendChild(tip);
     card.appendChild(chartData(m.title + " by week", ["Week", "Value", "Sessions"], idx.map((wi, k) => [mon(weeks[wi]), raw[k] == null ? gapText(wi, sessionsIn[k]) : m.fmt(raw[k]), sessionsIn[k]])));
     document.getElementById(m.el).appendChild(card);
-    return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, leftOut};
+    return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, leftOut, briefRead};
   }
 
   // share bars; a picked row stays bright and the others dim
@@ -2986,14 +3056,14 @@ stackTables();
         return gs.length ? `${listed(gs.map(g => `“${g.title}”`))} ${many ? "are" : "is"} hidden because ${WHY[w](many)}.` : ""; }).filter(Boolean);
       groupsEl.insertAdjacentHTML("beforeend", `<p class="def grp-hidden">${lines.join(" ")}</p>`);
     }
-    // nothing matches: one line and a way back
+    // nothing matches: one report-wide count and a way back
     trendsEl.toggleAttribute("data-empty", !nIn);
     const pick = shown.find(g => g.id === state.picked) || shown[0];
     showGroup(pick.id);
-    if (!nIn && rows.length) {
-      document.getElementById("grp-" + pick.id).insertAdjacentHTML("beforeend", `<div class="filter-empty"><p>No included sessions match these filters.</p><p class="def">${rows.reduce((n, r) => n + r.sessions, 0).toLocaleString()} sessions are available outside this selection.</p><button type="button" id="f-clear">Clear filters</button></div>`);
-      document.getElementById("f-clear").addEventListener("click", resetFilters);
-    }
+    const outside = nIn ? 0 : rows.reduce((n, r) => n + r.sessions, 0);
+    filterEmpty.hidden = !outside;
+    filterEmpty.querySelector("p").textContent = outside ? `No sessions match these filters. ${outside.toLocaleString()} ${outside === 1 ? "session in this report is" : "sessions in this report are"} outside them.` : "";
+    trendsEl.toggleAttribute("data-filter-empty", !!outside);
 
     const sun = i => sunOf(weeks[i]);
     const windows = viewEnd < 8 ? "Not enough complete weeks to compare" : `${mon(weeks[viewEnd - 4])} – ${mon(sun(viewEnd - 1))} vs ${mon(weeks[viewEnd - 8])} – ${mon(sun(viewEnd - 5))}`;

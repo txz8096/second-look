@@ -276,8 +276,9 @@ reads “Reuse across AI apps”; setup and support vary by app. Delete sample s
 and replace the scope line with measured facts. Not-included and unreadable skill
 files use their own honest copy, without claiming verified absence.
 
-`#part-2[data-findings-state="none"]` uses `.briefs-empty` for adequate evidence with no
-recommendation; remove sample cards. Sparse evidence sets `data-findings-state="sparse"` and uses
+`#part-2[data-findings-state="none"]` uses `.briefs-empty` for adequate evidence with “No
+recommendation this time.” and a link to trends. Remove sample cards. Sparse evidence sets
+`data-findings-state="sparse"` and uses
 `.briefs-sparse`: "No recommendations yet because of limited sessions.", View data coverage, the sample
 report banner (`.sample-callout`: "See a report with more history" and a filled accent "View sample
 report" button, the page's one noticeable action), then "Add more AI sessions from different sources" with two groups: "Apps on this computer" (one
@@ -286,7 +287,10 @@ in Claude Code, Codex or Cursor). The Overview's `data-history="sparse"` shows t
 and section under "What this review includes", in place of the chart, follow-up
 and destinations. It's a scope-specific limit, not a claim that everything is good. No session evidence produces an assistant preflight,
 before a saved findings report. Only offer a skills check when readable saved skill files exist.
-Keep examples separate. Rich permission and parse diagnostics remain deferred pending measured
-collector support. Latest included session dates come from parsed records; a file timestamp
-never establishes source coverage. Filtered-empty states retain the active controls and a
-reset, and do not become report-wide absence claims.
+Keep examples separate. When a source read fails, Data coverage shows a measured source
+count and recovery disclosures on affected rows. Draw recorded weeks over the existing
+unavailable-history treatment. Latest included session dates come from parsed records.
+Filtered-empty states show the count outside the selection and Clear filters above the
+active controls. A supported current rate keeps its “now” marker when a comparison is
+unavailable. Mark an earlier window below the rate floor with a dashed band and explain
+the dates, count and minimum. Place the explanation under the plot when it has too little room.
