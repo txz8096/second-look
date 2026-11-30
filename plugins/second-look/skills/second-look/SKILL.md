@@ -1013,7 +1013,7 @@ or `assign-folder APP ABSOLUTE_FOLDER PROJECT`. These operations honor the user'
 ask again when the requested grouping is clear. Regenerate with the all-history collector afterward.
 When a folder move cannot be verified, ask whether it is the same project before assigning it. Never
 change findings or recommendations merely because a chart filter changes. Filtered-empty copy says no included sessions match, names the verified outside
-count and offers Clear filters. It does not imply missing coverage or no activity elsewhere.
+count. The filter row’s Clear button resets the selection. It does not imply missing coverage or no activity elsewhere.
 
 An updated export creates a new report snapshot. Recompute its review summary and activity
 chart from included evidence and retain the standard Recommendations, Skills, Habits & usage

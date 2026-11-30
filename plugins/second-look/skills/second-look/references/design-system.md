@@ -290,7 +290,8 @@ before a saved findings report. Only offer a skills check when readable saved sk
 Keep examples separate. When a source read fails, Data coverage shows a measured source
 count and recovery disclosures on affected rows. Draw recorded weeks over the existing
 unavailable-history treatment. Latest included session dates come from parsed records.
-Filtered-empty states show the count outside the selection and Clear filters above the
-active controls. A supported current rate keeps its “now” marker when a comparison is
-unavailable. Mark an earlier window below the rate floor with a dashed band and explain
-the dates, count and minimum. Place the explanation under the plot when it has too little room.
+Filtered-empty states show the count outside the selection above the filter row. The
+row’s Clear button resets the selection. A supported current rate keeps its “now” marker
+when a comparison is unavailable. Mark an earlier window below the rate floor with a dashed
+band and explain the dates, count and minimum. Place the explanation under the plot when
+it has too little room.
