@@ -279,12 +279,12 @@ files use their own honest copy, without claiming verified absence.
 
 `#part-2[data-findings-state="none"]` uses `.briefs-empty` for adequate evidence with no
 recommendation; remove sample cards. Sparse evidence sets `data-findings-state="sparse"` and uses
-`.briefs-sparse`: the measured scope, "No recommendations yet because of limited sessions.", View data coverage, the sample
+`.briefs-sparse`: "No recommendations yet because of limited sessions.", View data coverage, the sample
 report banner (`.sample-callout`: "See a report with more history" and a filled accent "View sample
 report" button, the page's one noticeable action), then "Add more AI sessions from different sources" with two groups: "Apps on this computer" (one
 row per local app, read automatically) and "Web apps" (step 1, download an export; step 2, add it
 in Claude Code, Codex or Cursor). The Overview's `data-history="sparse"` shows the same sample banner
-and section under a scope line and "What this review includes", in place of the chart, follow-up
+and section under "What this review includes", in place of the chart, follow-up
 and destinations. It's a scope-specific limit, not a claim that everything is good. No session evidence produces an assistant preflight,
 before a saved findings report. Only offer a skills check when readable saved skill files exist.
 Keep examples separate. Rich permission and parse diagnostics remain deferred pending measured

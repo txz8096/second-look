@@ -662,7 +662,6 @@ td.best { color: var(--accent); font-weight: 600; }
 /* Too little evidence for a recommendation: say what was read and point to Data coverage. */
 #part-2[data-findings-state="sparse"] > :not(.part-head):not(.briefs-sparse), #part-2[data-findings-state="sparse"] .headline { display: none; }
 #part-2[data-findings-state="sparse"] .briefs-sparse { display: grid; gap: 8px; }
-.briefs-sparse > .part-meta { margin-bottom: 8px; }
 .briefs-sparse > .sample-callout { margin-top: 16px; }
 /* the sample report banner on few-session pages: one noticeable action */
 .sample-callout { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); }
@@ -691,8 +690,7 @@ a.btn-accent:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .as-keep .fix-status { margin: 0; }
 @media (max-width: 600px) { .as-row { grid-template-columns: 1fr; gap: 4px; } }
 /* Few sessions on the Overview: the same parts as the sparse Recommendations result */
-.sparse-only, .overview-sparse { display: none; }
-#overview[data-history="sparse"] .sparse-only { display: block; }
+.overview-sparse { display: none; }
 #overview[data-history="sparse"] .overview-sparse { display: grid; gap: 24px; }
 #overview[data-history="sparse"] > :is(.work-mix, #last-cycle, .explore) { display: none; }
 .overview-sparse .add-sessions { margin-top: 8px; }
@@ -1123,7 +1121,6 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   <div class="opening">
     <h1>Your latest review</h1>
     <p class="summary">Over the past year, you’ve gotten better at explaining what you want, and the AI misreads you less. Lately the Streak redesign pulled the other way: you’ve been checking prototypes less and starting over more often.</p>
-    <p class="sum-meta sparse-only">3 Codex sessions · Oct 26–Nov 8, 2026</p>
   </div>
 
 <!-- Few sessions: set data-history="sparse" on #overview. What was read, the sample report and where more sessions could come from replace the chart, follow-up and destinations. -->
@@ -1363,7 +1360,7 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
   </article>
 
   <div class="briefs-empty"><p>Nothing to recommend this time.</p><p class="def">Your trends and usage are still in the report.</p><a href="#part-1">View trends →</a></div>
-  <div class="briefs-sparse"><p class="part-meta">3 Codex sessions, Oct 26–Nov 8.</p><p>No recommendations yet because of limited sessions.</p><a href="#scope-details">View data coverage</a>
+  <div class="briefs-sparse"><p>No recommendations yet because of limited sessions.</p><a href="#scope-details">View data coverage</a>
     <div class="sample-callout"><p>See a report with more history</p><a class="btn-accent" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a></div>
     <section class="add-sessions" aria-labelledby="add-sessions-h">
       <h3 id="add-sessions-h">Add more AI sessions from different sources</h3>

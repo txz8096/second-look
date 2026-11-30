@@ -60,9 +60,7 @@ function fewSessions() {
   html = replace(html, 'id="overview" data-history="full"', 'id="overview" data-history="sparse"');
   html = replace(html, /<p class="summary">[^\n]*<\/p>/,
     '<p class="summary">These sessions show how you used Codex for coding and research. It’s too early to describe a recurring habit.</p>');
-  html = replace(html, '3 Codex sessions · Oct 26–Nov 8, 2026', `3 Codex sessions · ${dates}, 2026`);
   html = replace(html, '3 sessions from Codex · Oct 26–Nov 8', `3 sessions from Codex · ${dates}`);
-  html = replace(html, '3 Codex sessions, Oct 26–Nov 8.', `3 Codex sessions, ${dates}.`);
   html = replace(html, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
   html = replace(html, scopeSlot, `const SCOPE = ${JSON.stringify(scope)};`);
   html = replace(html, /const MILESTONES = [^\n]+;/, 'const MILESTONES = [];');
