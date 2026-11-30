@@ -20,7 +20,7 @@ const fixture = (name, limits) => {
 };
 const none = () => Array.from({length: 7}, () => Array(6).fill(0));
 const blank = () => Array.from({length: 7}, () => Array(6).fill(null));
-const week = apps => ({from: '2026-10-26', to: '2026-11-01', review_from: '2026-10-20', apps});
+const week = apps => ({from: '2026-11-30', to: '2026-12-06', review_from: '2026-11-24', apps});
 const claude = (hits, more = {}) => ({id: 'claude_code', hits, since_review: hits.length, split: hits.length ? {work: 70, reread: 30, redo: 0} : null, cells: none(), ...more});
 const codex = (hits, more = {}) => ({id: 'codex', hits, since_review: hits.length, split: hits.length ? {work: 100, reread: 0, redo: 0} : null, cells: blank(), peak: null, next: null, ...more});
 const at = (day, slot, long = false, model = null) => ({day, slot, long, model});
@@ -70,7 +70,7 @@ try {
   let page = await open(sample);
   await question(page, 'usage');
   let read = await text(page);
-  for (const line of ['5-hour limits in the last week Oct 19–25',
+  for (const line of ['5-hour limits in the last week Nov 23–29',
     'You hit the Claude Code 5-hour limit 4 times, all on weekday afternoons. Codex reached 100% of its 5-hour limit once.',
     'Tuesday to Thursday, 12–6pm took 43% of your Claude Code usage, and all 4 limits hit then. Each came in a very long Opus session.',
     'Codex reached 100% once, on Wednesday between 3 and 6pm. Your next fullest 5-hour window reached 63%, on Thursday evening.',
@@ -89,7 +89,7 @@ try {
   const choose = (id, value) => page.evaluate(([i, v]) => { const el = document.getElementById(i); el.value = v; el.dispatchEvent(new Event('change', {bubbles: true})); }, [id, value]);
   const values = id => page.locator(`#${id} option`).evaluateAll(list => list.map(o => o.value));
   const apps = await values('f-source'), kinds = await values('f-cat'), projects = await values('f-project');
-  for (const range of ['4 weeks', '12 months', ['2026-10-19', '2026-10-25'], ['2026-10-21', '2026-10-21'], ['2025-11-03', '2025-11-03']]) {
+  for (const range of ['4 weeks', '12 months', ['2026-11-23', '2026-11-29'], ['2026-11-25', '2026-11-25'], ['2025-12-08', '2025-12-08']]) {
     await page.locator('#f-range').click();
     if (typeof range === 'string') await page.locator('#f-presets button').filter({hasText: range}).click();
     else { await page.locator('#f-from').fill(range[0]); await page.locator('#f-to').fill(range[1]); await page.locator('#f-apply').click(); }
@@ -103,7 +103,7 @@ try {
 
   const cases = [
     ['claude-only', week([claude([at(3, 1, true, 'Opus')], {since_review: 5, cells: none().map((l, d) => d === 3 ? [0, .12, 0, 0, 0, .003] : l)}), codex([], {peak: 63, cells: blank().map((l, d) => d === 4 ? [null, null, null, null, 63, null] : l)})]), 1,
-      ['Oct 26 – Nov 1', 'You hit the Claude Code 5-hour limit once, on Thursday morning. Codex peaked at 63% of its 5-hour limit.', 'Your busiest time was Thursday, 9am–12pm, with 12% of your Claude Code usage. The limit came in a very long Opus session.', '<1%']],
+      ['Nov 30 – Dec 6', 'You hit the Claude Code 5-hour limit once, on Thursday morning. Codex peaked at 63% of its 5-hour limit.', 'Your busiest time was Thursday, 9am–12pm, with 12% of your Claude Code usage. The limit came in a very long Opus session.', '<1%']],
     ['spread-out', week([claude([at(0, 0), at(6, 5, true, 'Opus')])]), 1, ['You hit the Claude Code 5-hour limit twice.']],
     ['two-evenings', week([claude([at(5, 4, true, 'Opus'), at(6, 5, true, 'Sonnet')], {cells: none().map((l, d) => d > 4 ? [0, 0, 0, 0, .2, .3] : l)})]), 1,
       ['twice, both on weekend evenings.', 'Saturday to Sunday, 6pm–12am took 100% of your Claude Code usage, and both limits hit then. Each came in a very long session.']],
