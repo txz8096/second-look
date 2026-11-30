@@ -36,7 +36,7 @@ Each finding points to evidence from your sessions and gives you a change to try
 
 ### Claude Code, Codex, and Cursor
 
-Needs macOS or Linux and Python 3. Windows isn't supported yet; the [claude.ai version](#claudeai) works from any computer.
+The local installer requires macOS or Linux and Python 3. On Windows, use the [claude.ai version](#claudeai) to review your claude.ai chats in the browser.
 
 Open Claude Code, Codex, or Cursor and paste this prompt.
 
