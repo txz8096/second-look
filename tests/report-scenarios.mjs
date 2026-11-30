@@ -1,0 +1,102 @@
+// Local-only QA previews. Keep the generated HTML outside the site and skill so
+// the live sample, installed skill, and release zip never include these fixtures.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {runInNewContext} from 'node:vm';
+
+const source = fs.readFileSync(
+  new URL('../plugins/second-look/skills/second-look/report-template.html', import.meta.url),
+  'utf8',
+);
+
+function replace(html, target, value) {
+  assert.ok(typeof target === 'string' ? html.includes(target) : target.test(html),
+    `Report template target missing: ${target}`);
+  return html.replace(target, () => value);
+}
+
+function readSlot(target) {
+  const match = source.match(target);
+  assert.ok(match, `Report template slot missing: ${target}`);
+  return match[1];
+}
+
+const scopeSlot = /const SCOPE = (\{[\s\S]*?\});/;
+const sampleScope = JSON.parse(readSlot(scopeSlot));
+const cubeSlot = 'const CUBE = sampleCube();';
+
+function withoutRecommendations(html, state) {
+  html = replace(html, 'id="part-2" data-findings-state="available"',
+    `id="part-2" data-findings-state="${state}"`);
+  html = replace(html, /  <article id="p-rules"[\s\S]*?(?=  <div class="briefs-empty">)/, '');
+  html = replace(html, /    <p class="headline">Vague prototype starts[^\n]*\n/, '');
+  html = replace(html, /^<section id="last-cycle"[^>]*>[\s\S]*?<\/section>\n/m, '');
+  html = replace(html, 'Six recommendations, led by your rules, prototype starts and final checks, plus three more.',
+    state === 'sparse' ? 'See what this review could include.' : 'Nothing to recommend this time.');
+  html = replace(html, '<span class="def">Recommendation 3, checking beta work before it ships, works better with it.</span>', '');
+  html = replace(html, '    <a href="#part-2">See repeat work you could save as a skill →</a>\n', '');
+  html = replace(html, /  <div class="auto-next" id="automate-next">[\s\S]*?(?=  <div class="split">)/, '');
+  return replace(html, /const LIMIT_RECS = [^\n]+;/, 'const LIMIT_RECS = {};');
+}
+
+function fewSessions() {
+  const dates = 'Oct 12–25';
+  const rows = [
+    ['2026-10-12', '2026-10-12', 'coding'],
+    ['2026-10-19', '2026-10-21', 'coding'],
+    ['2026-10-19', '2026-10-25', 'research'],
+  ].map(([week, date, category]) => {
+    const counts = {sessions: 1, briefable: 1, build: 1, logged: 1};
+    return {week, source: 'codex', category, project: '', ...counts, days: [{date, ...counts}]};
+  });
+  const scope = {...sampleScope, sources: sampleScope.sources.map(({id, state}) => ({
+    id, state: state === 'export' ? 'missing' : state,
+  }))};
+
+  let html = withoutRecommendations(source, 'sparse');
+  html = replace(html, 'id="overview" data-history="full"', 'id="overview" data-history="sparse"');
+  html = replace(html, /<p class="summary">[^\n]*<\/p>/,
+    '<p class="summary">These sessions show how you used Codex for coding and research. It’s too early to describe a recurring habit.</p>');
+  html = replace(html, '3 Codex sessions · Oct 26–Nov 8, 2026', `3 Codex sessions · ${dates}, 2026`);
+  html = replace(html, '3 sessions from Codex · Oct 26–Nov 8', `3 sessions from Codex · ${dates}`);
+  html = replace(html, '3 Codex sessions, Oct 26–Nov 8.', `3 Codex sessions, ${dates}.`);
+  html = replace(html, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
+  html = replace(html, scopeSlot, `const SCOPE = ${JSON.stringify(scope)};`);
+  html = replace(html, /const MILESTONES = [^\n]+;/, 'const MILESTONES = [];');
+  return replace(html, 'const LIMITS = sampleLimits();', 'const LIMITS = null;');
+}
+
+function claude30Days() {
+  // Keep the sample's non-Claude history and prune only the expired Claude weeks.
+  const end = readSlot(/(const END = "[^"]+";)/);
+  const sources = readSlot(/(const SOURCES = [^\n]+;)/);
+  const categories = readSlot(/(const CATS = [^\n]+;)/);
+  const build = readSlot(/(const BUILD = [^\n]+;)/);
+  const sampleCube = readSlot(/(function sampleCube\(\) \{[\s\S]*?\n  \})\n\n  \/\/ the template's sample limits/);
+  const cube = runInNewContext([end, sources, categories, build, sampleCube, 'sampleCube()'].join('\n'));
+  // A review on Oct 28 keeps logs from Sep 28 and ends with the complete week of Oct 19.
+  const cut = '2026-09-28';
+  const scope = {retention_days: 30, sources: sampleScope.sources.map(source =>
+    source.id === 'claude_code' ? {...source, cut} : source)};
+  const rows = cube.filter(row => row.source !== 'claude_code' || row.week >= cut);
+  const html = replace(source, scopeSlot, `const SCOPE = ${JSON.stringify(scope)};`);
+  return replace(html, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
+}
+
+const scenarios = {
+  full: source,
+  'few-sessions': fewSessions(),
+  'claude-30-days': claude30Days(),
+  'no-findings': withoutRecommendations(source, 'none'),
+};
+const output = process.env.SECOND_LOOK_QA_DIR ||
+  fs.mkdtempSync(path.join(os.tmpdir(), 'second-look-scenarios-'));
+fs.mkdirSync(output, {recursive: true});
+for (const [name, html] of Object.entries(scenarios)) {
+  const file = path.join(output, name + '.html');
+  fs.writeFileSync(file, html);
+  console.log(pathToFileURL(file).href);
+}

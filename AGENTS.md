@@ -23,6 +23,8 @@ The product is the source of truth: `SKILL.md`, the scripts and `report-template
 | Release zip | `second-look.zip` on the latest GitHub release, linked from the README's claude.ai install | Holds a copy of the skill from release day. See "Shipping" |
 | Word list | `GLOSSARY.md` | The report's words and the ones to avoid |
 
+Scenario previews live only in `tests/report-scenarios.mjs`. Run `node tests/report-scenarios.mjs` to generate them in a temp folder. Never move the previews into `src/`, `public/`, or the skill folder. The live sample report stays the single full-history sample.
+
 These must match everywhere they appear:
 
 - The product name, always title case: Second Look. Paths, commands and the skill id stay `second-look`, and the wordmark artwork stays as drawn
