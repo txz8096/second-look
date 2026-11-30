@@ -157,7 +157,7 @@ const main = fixture('sample', source);
   assert.equal(await page.locator('.briefs-sparse .btn-accent').getAttribute('href'),'https://txz8096.github.io/second-look/sample-report.html');
   assert.equal(await page.locator('.briefs-sparse .btn-accent').evaluate(n=>getComputedStyle(n).color),'rgb(10, 10, 10)');
   await page.evaluate(()=>document.documentElement.dataset.mode='light');
-  assert.equal(await page.locator('.briefs-sparse .btn-accent').evaluate(n=>getComputedStyle(n).color),'rgb(255, 255, 255)');
+  assert.deepEqual(await page.locator('.briefs-sparse .btn-accent').evaluate(n=>{const c=getComputedStyle(n);return [c.color,c.backgroundColor,c.borderTopColor];}),['rgb(10, 10, 10)','rgb(242, 167, 184)','rgb(176, 42, 85)']);
   await page.locator('.briefs-sparse .sample-callout').screenshot({path:path.join(output,'sample-callout-light.png')});
   await page.evaluate(()=>delete document.documentElement.dataset.mode);
   assert.equal(await page.locator('#part-2 .as-local .as-row').nth(1).evaluate(n=>getComputedStyle(n).borderTopWidth),'1px');
