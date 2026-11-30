@@ -1,4 +1,4 @@
 {
-  "revision": 28,
-  "benefit": "When a review has too few sessions, it shows where more could come from: apps already on your computer, keeping a year of Claude Code logs, and exports from claude.ai, ChatGPT and Gemini."
+  "revision": 29,
+  "benefit": "The few-sessions page is shorter: one line says why there are no recommendations, then where more sessions could come from."
 }

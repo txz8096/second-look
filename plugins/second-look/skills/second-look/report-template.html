@@ -1322,18 +1322,16 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
   </article>
 
   <div class="briefs-empty"><p>Nothing to recommend this time.</p><p class="def">Your trends and usage are still in the report.</p><a href="#part-1">View trends →</a></div>
-  <div class="briefs-sparse"><p class="part-meta">3 Codex sessions, Oct 26–Nov 8.</p><p>No recommendations yet.</p><p class="def">Nothing in these 3 sessions points to a change worth making. Older history could show a pattern, or it could confirm this.</p><a href="#scope-details">View data coverage</a>
+  <div class="briefs-sparse"><p class="part-meta">3 Codex sessions, Oct 26–Nov 8.</p><p>No recommendations yet because of limited sessions.</p><a href="#scope-details">View data coverage</a>
     <div class="dests"><a class="dest" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener"><span class="dest-text"><span class="dest-t">See a report with more history</span><span class="dest-d">Explore patterns and comparisons in a separate example report.</span></span><span class="dest-go">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span></a></div>
     <section class="add-sessions" aria-labelledby="add-sessions-h">
-      <div class="as-head"><h3 id="add-sessions-h">Add more AI sessions</h3><p class="def">More sessions help Second Look find patterns and compare weeks. Here’s where more of yours could come from.</p></div>
-      <div class="as-group"><div class="as-head"><h4>Apps on this computer</h4><p class="def">Second Look reads these on its own. Nothing to download.</p></div>
-        <div class="as-list" id="as-local"></div>
-        <p class="def">Cloud sessions and sessions on another computer leave no logs here, so they aren’t counted.</p></div>
+      <h3 id="add-sessions-h">Add more AI sessions</h3>
+      <div class="as-group"><div class="as-head"><h4>Apps on this computer</h4><p class="def">Second Look reads these on its own. Nothing to download. Cloud sessions and sessions on another computer leave no logs here, so they aren’t counted.</p></div>
+        <div class="as-list" id="as-local"></div></div>
       <div class="as-group"><div class="as-head"><h4>Web apps</h4><p class="def">claude.ai, ChatGPT and Gemini keep your sessions online, so they take two steps.</p></div>
         <div class="as-step"><p class="as-step-t">1. Download an export from each app you use</p><div class="as-list" id="as-chat"></div></div>
         <div class="as-step"><p class="as-step-t">2. Add it to your history in Claude Code, Codex or Cursor</p><p class="def">Attach the downloaded ZIP and paste this request.</p>
-          <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Add this export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div>
-          <p class="def">A new review creates a separate report. These three apps don’t record usage.</p></div></div>
+          <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Add this export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div></div></div>
     </section></div>
 </div>
 
@@ -2141,7 +2139,7 @@ stackTables();
         return row(label, `<p class="as-t">${title}</p><p class="def">${detail}</p>${canKeep(id) ? `<section class="try as-keep" aria-label="Keep a year of Claude Code logs"${keepAttrs(id)}>${keepActions(id)}</section>` : ""}`);
       }
       const keeps = id === "antigravity" ? "" : `${label} keeps every session, so these are all of them. `;
-      return row(label, `<p class="as-t">${n ? plural(n) : "No sessions yet"}</p><p class="def">${n ? keeps : ""}Each session you start adds to your next review.</p>`);
+      return row(label, `<p class="as-t">${n ? plural(n) : "No sessions yet"}</p><p class="def">${n ? keeps + "Each one" : "Each session"} you start adds to your next review.</p>`);
     }).join("");
     chat.innerHTML = ["claude_ai", "gemini_web", "chatgpt"].map(id => {
       const s = src(id), [first, ...more] = EXPORT_STEPS[id], m = first.match(/^(.*?→[^.]*)\.\s*(.*)$/);
