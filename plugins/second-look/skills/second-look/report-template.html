@@ -317,7 +317,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 :root[data-mode="light"] {
   --bg: #FAFAFA; --surface: #FFFFFF; --surface-2: #F5F5F5; --fg: #0A0A0A; --muted: #525252; --faint: #6B6B6B; --term-quiet: #A3A3A3;
   --line: rgb(0 0 0 / .1); --line-strong: rgb(0 0 0 / .15); --primary: #171717; --on-primary: #FAFAFA;
-  --accent: #B02A55; --accent-strong: #8A1F42;
+  --accent: #B02A55; --accent-strong: #8A1F42; --on-accent: #FFFFFF;
   --accent-soft: rgb(176 42 85 / .07); --accent-soft-2: rgb(176 42 85 / .28);
   --p1: #C81E2B;
   --code-bg: #F5F5F5; --term-code: rgb(255 255 255 / .16); --drawer-shadow: rgb(0 0 0 / .14);
@@ -663,7 +663,13 @@ td.best { color: var(--accent); font-weight: 600; }
 #part-2[data-findings-state="sparse"] > :not(.part-head):not(.briefs-sparse), #part-2[data-findings-state="sparse"] .headline { display: none; }
 #part-2[data-findings-state="sparse"] .briefs-sparse { display: grid; gap: 8px; }
 .briefs-sparse > .part-meta { margin-bottom: 8px; }
-.briefs-sparse > .dests { margin-top: 16px; }
+.briefs-sparse > .sample-callout { margin-top: 16px; }
+/* the sample report banner on few-session pages: one noticeable action */
+.sample-callout { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); }
+.sample-callout > p { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+a.btn-accent { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r-8); background: var(--accent); color: var(--on-accent); font-size: 14px; line-height: 20px; font-weight: 600; text-decoration: none; }
+a.btn-accent:hover { opacity: .9; }
+a.btn-accent:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Add more AI sessions: apps read on this computer, then chat-app exports in two steps */
 .add-sessions { display: grid; gap: 32px; margin-top: 24px; }
 .add-sessions h3 { font-size: 20px; line-height: 1.4; }
@@ -1128,7 +1134,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
     <div class="ri-rows"><div class="ri-row"><span>Coding</span><span>2 sessions</span></div><div class="ri-row"><span>Research</span><span>1 session</span></div></div>
     <p class="def">Briefed starts isn’t calculated: 3 qualifying sessions are included, and it needs at least 5. Other measures use their own rules.</p>
   </section>
-  <div class="dests"><a class="dest" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener"><span class="dest-text"><span class="dest-t">See a report with more history</span><span class="dest-d">Explore patterns and comparisons in a separate example report.</span></span><span class="dest-go">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span></a></div>
+  <div class="sample-callout"><p>See a report with more history</p><a class="btn-accent" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a></div>
   <section class="add-sessions" aria-labelledby="add-sessions-ov-h">
     <h3 id="add-sessions-ov-h">Add more AI sessions</h3>
     <div class="as-group"><div class="as-head"><h4>Apps on this computer</h4><p class="def">Second Look reads these on its own. Nothing to download. Cloud sessions and sessions on another computer leave no logs here, so they aren’t counted.</p></div>
@@ -1358,7 +1364,7 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
 
   <div class="briefs-empty"><p>Nothing to recommend this time.</p><p class="def">Your trends and usage are still in the report.</p><a href="#part-1">View trends →</a></div>
   <div class="briefs-sparse"><p class="part-meta">3 Codex sessions, Oct 26–Nov 8.</p><p>No recommendations yet because of limited sessions.</p><a href="#scope-details">View data coverage</a>
-    <div class="dests"><a class="dest" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener"><span class="dest-text"><span class="dest-t">See a report with more history</span><span class="dest-d">Explore patterns and comparisons in a separate example report.</span></span><span class="dest-go">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span></a></div>
+    <div class="sample-callout"><p>See a report with more history</p><a class="btn-accent" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a></div>
     <section class="add-sessions" aria-labelledby="add-sessions-h">
       <h3 id="add-sessions-h">Add more AI sessions</h3>
       <div class="as-group"><div class="as-head"><h4>Apps on this computer</h4><p class="def">Second Look reads these on its own. Nothing to download. Cloud sessions and sessions on another computer leave no logs here, so they aren’t counted.</p></div>
