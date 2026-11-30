@@ -1,4 +1,4 @@
 {
-  "revision": 26,
-  "benefit": "Reports with scheduling and deleted-history controls pass the layout check without changing those controls."
+  "revision": 27,
+  "benefit": "A first review with only a few sessions says it's too early for recommendations and links to Data coverage, instead of looking empty."
 }
