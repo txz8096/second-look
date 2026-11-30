@@ -735,8 +735,6 @@ button#f-range { display: inline-flex; justify-content: space-between; align-ite
 button:disabled { cursor: default; opacity: .5; }
 .filters > .coverage-hint { flex-basis: 100%; }
 .filters > .fsum { margin-left: auto; white-space: nowrap; text-align: right; }
-.filter-empty { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
-.filter-empty button { padding: 4px 0; border: 0; color: var(--accent); background: none; text-decoration: underline; }
 #trends[data-filter-empty] .grp-sum { display: none; }
 .comparison-gap { pointer-events: none; }
 .comparison-gap-copy { position: absolute; top: 50%; transform: translateY(-50%); padding: 8px 12px; font-size: 13px; }
@@ -1585,7 +1583,7 @@ Wait for my yes before you update either one.</pre></div></div></details>
   <p class="def nojs-note">Open this file in a browser to see the charts.</p>
   <p class="def static-note">Showing the last 12 months across every app. Open this file in a browser to filter the charts.</p>
 
-  <div class="filter-empty" hidden><p role="status"></p><button type="button" id="f-clear">Clear filters</button></div>
+  <p class="filter-empty" role="status" hidden></p>
   <div class="filters" role="group" aria-label="Filter the charts">
     <div class="fgroup time-filter"><span class="flabel" id="f-time-label">Time</span><button type="button" id="f-range" popovertarget="f-range-menu" aria-labelledby="f-time-label f-range-value" aria-expanded="false"><span id="f-range-value">12 months</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
     <div id="f-range-menu" popover="auto" role="dialog" aria-label="Choose a time range">
@@ -2699,7 +2697,6 @@ stackTables();
   const resetFilters = () => { state.source = "all"; state.cat = "all"; state.project = null; state.custom = null; state.range = DEFAULT_RANGE; render(); rangeEl.focus({preventScroll: true}); };
   document.getElementById("f-reset").addEventListener("click", resetFilters);
   const filterEmpty = trendsEl.querySelector(".filter-empty");
-  document.getElementById("f-clear").addEventListener("click", resetFilters);
   const projectOk = r => state.project === null || r.p === state.project;
   const selectedRows = () => !state.custom ? rows.filter(projectOk) : rows.filter(projectOk).flatMap(r => {
     const {from, to} = state.custom;
@@ -3073,13 +3070,13 @@ stackTables();
         return gs.length ? `${listed(gs.map(g => `“${g.title}”`))} ${many ? "are" : "is"} hidden because ${WHY[w](many)}.` : ""; }).filter(Boolean);
       groupsEl.insertAdjacentHTML("beforeend", `<p class="def grp-hidden">${lines.join(" ")}</p>`);
     }
-    // nothing matches: one report-wide count and a way back
+    // Show the report-wide count when no sessions match.
     trendsEl.toggleAttribute("data-empty", !nIn);
     const pick = shown.find(g => g.id === state.picked) || shown[0];
     showGroup(pick.id);
     const outside = nIn ? 0 : rows.reduce((n, r) => n + r.sessions, 0);
     filterEmpty.hidden = !outside;
-    filterEmpty.querySelector("p").textContent = outside ? `No sessions match these filters. ${outside.toLocaleString()} ${outside === 1 ? "session in this report is" : "sessions in this report are"} outside them.` : "";
+    filterEmpty.textContent = outside ? `No sessions match these filters. ${outside.toLocaleString()} ${outside === 1 ? "session in this report is" : "sessions in this report are"} outside them.` : "";
     trendsEl.toggleAttribute("data-filter-empty", !!outside);
 
     const sun = i => sunOf(weeks[i]);

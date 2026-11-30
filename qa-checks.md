@@ -23,5 +23,5 @@
 - [ ] Unknown stays last even when it contains more sessions than each named project; legacy rows remain counted.
 - [ ] At 1440, 1280, 720, 375 and 320px, `.filters.scrollWidth <= .filters.clientWidth` and the document does not overflow horizontally; at mobile widths, select targets are at least 44px tall.
 - [ ] Select Project, App and Work, then change Time: selections persist; counts, charts and tables use the project. Switching all five Habits tabs preserves the same count and filter selection.
-- [ ] `#f-reset` restores All projects, All apps, All work and the default Time; `#f-clear` does the same from a no-match result.
+- [ ] The filter row’s Clear button (`#f-reset`) restores All projects, All apps, All work and the default Time, including from a no-match result.
 - [ ] On production, cold-load `/second-look/sample-report.html#part-1`, choose Unknown, then clear; no uncaught browser errors occur. Served HTML matches the committed report template.
