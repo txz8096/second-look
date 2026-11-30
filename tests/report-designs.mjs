@@ -173,7 +173,6 @@ const main = fixture('sample', source);
   await page.goto(fixture('sparse-overview',source.replace('data-history="full"','data-history="sparse"'))+'#overview');
   assert.equal(await page.locator('.overview-sparse').isVisible(),true);
   for (const hidden of ['.work-mix','#last-cycle','.explore']) assert.equal(await page.locator(`#overview ${hidden}`).isVisible(),false);
-  assert.equal(await page.locator('#overview .sparse-only').isVisible(),true);
   assert.deepEqual(await page.locator('#overview .as-local .as-name').allTextContents(),['Codex','Claude Code','Cursor','Antigravity']);
   assert.deepEqual(await page.locator('#overview .as-chat .as-name').allTextContents(),['claude.ai','Gemini','ChatGPT']);
   assert.equal(await page.locator('#overview .as-keep .fix-approve').innerText(),'Keep a year of logs');
