@@ -147,8 +147,21 @@ const main = fixture('sample', source);
   await page.goto(fixture('sparse-findings',source.replace('data-findings-state="available"','data-findings-state="sparse"'))+'#part-2');
   assert.equal(await page.locator('.briefs-sparse').isVisible(),true);assert.equal(await page.locator('.briefs-empty').isVisible(),false);
   assert.equal(await page.locator('#part-2 .icard').first().isVisible(),false);assert.equal(await page.locator('#part-2 .headline').isVisible(),false);
+  assert.deepEqual(await page.locator('#as-local .as-name').allTextContents(),['Codex','Claude Code','Cursor','Antigravity']);
+  assert.deepEqual(await page.locator('#as-chat .as-name').allTextContents(),['claude.ai','Gemini','ChatGPT']);
+  assert.equal(await page.locator('#as-local .as-keep .fix-approve').innerText(),'Keep a year of logs');
+  assert.equal(await page.locator('#as-local .as-row').filter({hasText:'Antigravity'}).locator('.def').innerText(),'Not found on this computer');
+  assert.equal(await page.locator('#as-chat .as-row').first().locator('.as-t').last().innerText(),'Settings → Privacy → Export data');
+  assert.equal(await page.locator('.add-sessions button.copy').isVisible(),true);
+  assert.equal(await page.locator('#as-local .as-row').nth(1).evaluate(n=>getComputedStyle(n).borderTopWidth),'1px');
   await page.locator('#part-2').screenshot({path:path.join(output,'sparse-findings.png')});
-  await page.locator('.briefs-sparse a').click();
+  for (const width of [390,320]) {
+   await page.setViewportSize({width,height:1000});
+   assert.equal(await page.locator('.add-sessions').evaluate(n=>n.scrollWidth<=n.clientWidth),true);
+   await page.locator('#part-2').screenshot({path:path.join(output,`sparse-findings-${width}.png`)});
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  await page.locator('.briefs-sparse > a[href="#scope-details"]').click();
   assert.equal(await page.locator('#scope-details').isVisible(),true);assert.equal(await page.locator('#coverage-return').isVisible(),true);
   await page.goto(main);assert.equal(await page.locator('#work-mix .work-mix-week').count(),13);
   assert.deepEqual(await page.locator('.explore .dest-t').allTextContents(),['Recommendations','Skills','Habits & usage']);

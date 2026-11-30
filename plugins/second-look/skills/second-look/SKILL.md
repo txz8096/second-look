@@ -829,9 +829,11 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
   do not invent recommendations. If evidence is sparse instead (too few sessions to support a
   recommendation), set `#part-2` to `data-findings-state="sparse"` and fill the built-in
   `.briefs-sparse` result with the measured scope ("3 Codex sessions, Oct 26–Nov 8.") and the
-  session count in its sentence. Its link opens Data coverage, where each source's Add export
-  steps live; don't repeat export steps on this page. Retain supported observations and charts,
-  and omit weak claims. These are different outcomes.
+  session count in its sentence. Below it, "Add more AI sessions" fills itself from `SCOPE` and
+  the cube: each app on this computer with what was read (and "Keep a year of logs" while
+  Claude Code keeps less than a year), then each web app’s export steps and the request to
+  paste. Don't edit those rows by hand. Retain supported observations and charts, and omit weak
+  claims. These are different outcomes.
 - **First review.** Same report, no extra sections. "Following up on your last review" is deleted, and each chart shows whatever
   weeks exist. A first review usually still has earlier data: Claude Code keeps 30 days, Codex
   and Cursor keep everything, so compare with the window before from logs whenever it exists.

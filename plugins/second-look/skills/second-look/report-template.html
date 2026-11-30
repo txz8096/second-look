@@ -663,6 +663,27 @@ td.best { color: var(--accent); font-weight: 600; }
 #part-2[data-findings-state="sparse"] > :not(.part-head):not(.briefs-sparse), #part-2[data-findings-state="sparse"] .headline { display: none; }
 #part-2[data-findings-state="sparse"] .briefs-sparse { display: grid; gap: 8px; }
 .briefs-sparse > .part-meta { margin-bottom: 8px; }
+.briefs-sparse > .dests { margin-top: 16px; }
+/* Add more AI sessions: apps read on this computer, then chat-app exports in two steps */
+.add-sessions { display: grid; gap: 32px; margin-top: 24px; }
+.add-sessions h3 { font-size: 20px; line-height: 1.4; }
+.add-sessions h4 { font-size: 16px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
+.as-head { display: grid; gap: 4px; }
+.as-group, .as-step { display: grid; gap: 12px; }
+.as-group { gap: 20px; }
+.as-group > .as-head + .as-list { margin-top: -8px; }
+.as-step-t { font-size: 14px; font-weight: 500; line-height: 20px; }
+.as-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); padding: 0 20px; }
+.as-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 20px; padding: 16px 0; }
+.as-row + .as-row { border-top: 1px solid var(--line); }
+.as-name { font-weight: 600; }
+.as-status { display: grid; gap: 4px; min-width: 0; font-size: 14px; line-height: 20px; }
+.as-status p { margin: 0; }
+.as-status .as-t { font-weight: 500; }
+.try.as-keep { gap: 8px; padding: 0; background: none; border: 0; border-radius: 0; margin-top: 8px; }
+.as-keep .fix-actions { flex-wrap: wrap; gap: 8px 12px; }
+.as-keep .fix-status { margin: 0; }
+@media (max-width: 600px) { .as-row { grid-template-columns: 1fr; gap: 4px; } }
 /* Verified skill absence uses the discovery component; unknown access keeps its own copy. */
 .skills-empty { display: none; }
 #part-3[data-skills-state="none"] > :not(.part-head):not(.skills-empty), #part-3[data-skills-state="none"] .headline { display: none; }
@@ -1301,7 +1322,19 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
   </article>
 
   <div class="briefs-empty"><p>Nothing to recommend this time.</p><p class="def">Your trends and usage are still in the report.</p><a href="#part-1">View trends →</a></div>
-  <div class="briefs-sparse"><p class="part-meta">3 Codex sessions, Oct 26–Nov 8.</p><p>No recommendations yet.</p><p class="def">Nothing in these 3 sessions points to a change worth making. Older history could show a pattern, or it could confirm this.</p><a href="#scope-details">View data coverage</a></div>
+  <div class="briefs-sparse"><p class="part-meta">3 Codex sessions, Oct 26–Nov 8.</p><p>No recommendations yet.</p><p class="def">Nothing in these 3 sessions points to a change worth making. Older history could show a pattern, or it could confirm this.</p><a href="#scope-details">View data coverage</a>
+    <div class="dests"><a class="dest" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener"><span class="dest-text"><span class="dest-t">See a report with more history</span><span class="dest-d">Explore patterns and comparisons in a separate example report.</span></span><span class="dest-go">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span></a></div>
+    <section class="add-sessions" aria-labelledby="add-sessions-h">
+      <div class="as-head"><h3 id="add-sessions-h">Add more AI sessions</h3><p class="def">More sessions help Second Look find patterns and compare weeks. Here’s where more of yours could come from.</p></div>
+      <div class="as-group"><div class="as-head"><h4>Apps on this computer</h4><p class="def">Second Look reads these on its own. Nothing to download.</p></div>
+        <div class="as-list" id="as-local"></div>
+        <p class="def">Cloud sessions and sessions on another computer leave no logs here, so they aren’t counted.</p></div>
+      <div class="as-group"><div class="as-head"><h4>Web apps</h4><p class="def">claude.ai, ChatGPT and Gemini keep your sessions online, so they take two steps.</p></div>
+        <div class="as-step"><p class="as-step-t">1. Download an export from each app you use</p><div class="as-list" id="as-chat"></div></div>
+        <div class="as-step"><p class="as-step-t">2. Add it to your history in Claude Code, Codex or Cursor</p><p class="def">Attach the downloaded ZIP and paste this request.</p>
+          <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Add this export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div>
+          <p class="def">A new review creates a separate report. These three apps don’t record usage.</p></div></div>
+    </section></div>
 </div>
 
 <!-- SKILLS (#part-3) -->
@@ -2087,6 +2120,37 @@ stackTables();
     if (usage) { const u = usageCut(id); if (u != null) return u; }
     return src.cut ? Math.max(0, idxOf(src.cut)) : null; };
 
+  // Add more AI sessions, in the sparse Recommendations result: each local app's status, then each web app’s export steps
+  let addSessionsDone = false;
+  function renderAddSessions() {
+    const local = document.getElementById("as-local"), chat = document.getElementById("as-chat");
+    if (addSessionsDone || !local || !chat) return;
+    addSessionsDone = true;
+    const src = id => SCOPE.sources.find(s => s.id === id) || {id, state: "not_found"};
+    const count = id => rows.filter(r => r.s === id).reduce((n, r) => n + (r.sessions || 0), 0);
+    const row = (label, body) => `<div class="as-row"><span class="as-name">${esc(label)}</span><div class="as-status">${body}</div></div>`;
+    const plural = n => `${n} ${n === 1 ? "session" : "sessions"} read`;
+    local.innerHTML = ["codex", "claude_code", "cursor", "antigravity"].map(id => {
+      const s = src(id), label = name(SOURCES, id), n = count(id);
+      if (s.state === "not_found") return row(label, `<p class="def">Not found on this computer</p>`);
+      if (s.state === "not_readable") return row(label, `<p class="as-t">Not readable here</p><p class="def">Run Second Look on your computer to include it.</p>`);
+      if (id === "claude_code") {
+        const title = n ? plural(n) : canKeep(id) ? `No sessions in the last ${SCOPE.retention_days} days` : "No sessions yet";
+        const detail = canKeep(id) ? `Claude Code deletes its logs after ${SCOPE.retention_days} days. Keep a year from now on, and your next reviews can look further back. Weeks already deleted stay gone.`
+          : "Claude Code keeps a year of logs, so each session you start adds to your next review.";
+        return row(label, `<p class="as-t">${title}</p><p class="def">${detail}</p>${canKeep(id) ? `<section class="try as-keep" aria-label="Keep a year of Claude Code logs"${keepAttrs(id)}>${keepActions(id)}</section>` : ""}`);
+      }
+      const keeps = id === "antigravity" ? "" : `${label} keeps every session, so these are all of them. `;
+      return row(label, `<p class="as-t">${n ? plural(n) : "No sessions yet"}</p><p class="def">${n ? keeps : ""}Each session you start adds to your next review.</p>`);
+    }).join("");
+    chat.innerHTML = ["claude_ai", "gemini_web", "chatgpt"].map(id => {
+      const s = src(id), [first, ...more] = EXPORT_STEPS[id], m = first.match(/^(.*?→[^.]*)\.\s*(.*)$/);
+      const path = m ? m[1] : first, rest = (m && m[2] ? [m[2]] : []).concat(more);
+      const added = s.state === "export" ? `<p class="as-t">Added · latest session ${dayLabel(s.latest_session || s.to)}. A newer export adds later sessions.</p>` : "";
+      return row(name(SOURCES, id), `${added}<p class="as-t">${path}</p>${rest.map(t => `<p class="def">${t}</p>`).join("")}`);
+    }).join("");
+  }
+
   function renderScope() {
     const segs = (on, out) => { const parts = []; if (out > 0) parts.push(`<i class="seg-out" style="left:0;width:${out / WEEKS * 100}%"></i>`);
       let a = null; for (let w = 0; w <= WEEKS; w++) { const has = on.has(w) && w >= out; if (has && a == null) a = w; if (!has && a != null) { parts.push(`<i class="seg-data" style="left:${a / WEEKS * 100}%;width:${(w - a) / WEEKS * 100}%"></i>`); a = null; } }
@@ -2854,6 +2918,7 @@ stackTables();
     // back out of the group while the groups redraw
     groupsEl.before(filtersEl);
     renderScope();
+    renderAddSessions();
     if (!state.custom) { viewEnd = WEEKS; viewStart = state.range === "all" ? WEEKS - historyWeeks : Math.max(0, WEEKS - state.range); }
     const i0 = viewStart, filteredRows = selectedRows();
     document.getElementById("f-range-value").textContent = rangeLabel();
