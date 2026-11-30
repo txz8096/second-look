@@ -826,8 +826,12 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
 - **No actionable findings.** When adequate evidence reveals nothing worth recommending, set
   `#part-2` to `data-findings-state="none"`. Keep its heading, verified scope and built-in
   `.briefs-empty` result. Delete the sample cards, recommendation panels and their links elsewhere;
-  do not invent recommendations. If evidence is sparse instead, explain that limit, retain
-  supported observations and charts, and omit weak claims. These are different outcomes.
+  do not invent recommendations. If evidence is sparse instead (too few sessions to support a
+  recommendation), set `#part-2` to `data-findings-state="sparse"` and fill the built-in
+  `.briefs-sparse` result with the measured scope ("3 Codex sessions, Oct 26–Nov 8.") and the
+  session count in its sentence. Its link opens Data coverage, where each source's Add export
+  steps live; don't repeat export steps on this page. Retain supported observations and charts,
+  and omit weak claims. These are different outcomes.
 - **First review.** Same report, no extra sections. "Following up on your last review" is deleted, and each chart shows whatever
   weeks exist. A first review usually still has earlier data: Claude Code keeps 30 days, Codex
   and Cursor keep everything, so compare with the window before from logs whenever it exists.

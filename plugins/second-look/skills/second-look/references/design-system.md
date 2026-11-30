@@ -278,8 +278,9 @@ and replace the scope line with measured facts. Not-included and unreadable skil
 files use their own honest copy, without claiming verified absence.
 
 `#part-2[data-findings-state="none"]` uses `.briefs-empty` for adequate evidence with no
-recommendation; remove sample cards. Sparse evidence gets a scope-specific limit,
-not a claim that everything is good. No session evidence produces an assistant preflight,
+recommendation; remove sample cards. Sparse evidence sets `data-findings-state="sparse"` and uses
+`.briefs-sparse`: the measured scope, "No recommendations yet.", why, and View data coverage. It's a
+scope-specific limit, not a claim that everything is good. No session evidence produces an assistant preflight,
 before a saved findings report. Only offer a skills check when readable saved skill files exist.
 Keep examples separate. Rich permission and parse diagnostics remain deferred pending measured
 collector support. Latest included session dates come from parsed records; a file timestamp

@@ -656,9 +656,13 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 td .def { display: block; margin-top: 4px; }
 td.best { color: var(--accent); font-weight: 600; }
 
-.briefs-empty { display: none; }
+.briefs-empty, .briefs-sparse { display: none; }
 #part-2[data-findings-state="none"] > :not(.part-head):not(.briefs-empty), #part-2[data-findings-state="none"] .headline { display: none; }
 #part-2[data-findings-state="none"] .briefs-empty { display: grid; gap: 8px; }
+/* Too little evidence for a recommendation: say what was read and point to Data coverage. */
+#part-2[data-findings-state="sparse"] > :not(.part-head):not(.briefs-sparse), #part-2[data-findings-state="sparse"] .headline { display: none; }
+#part-2[data-findings-state="sparse"] .briefs-sparse { display: grid; gap: 8px; }
+.briefs-sparse > .part-meta { margin-bottom: 8px; }
 /* Verified skill absence uses the discovery component; unknown access keeps its own copy. */
 .skills-empty { display: none; }
 #part-3[data-skills-state="none"] > :not(.part-head):not(.skills-empty), #part-3[data-skills-state="none"] .headline { display: none; }
@@ -1297,6 +1301,7 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
   </article>
 
   <div class="briefs-empty"><p>Nothing to recommend this time.</p><p class="def">Your trends and usage are still in the report.</p><a href="#part-1">View trends →</a></div>
+  <div class="briefs-sparse"><p class="part-meta">3 Codex sessions, Oct 26–Nov 8.</p><p>No recommendations yet.</p><p class="def">Nothing in these 3 sessions points to a change worth making. Older history could show a pattern, or it could confirm this.</p><a href="#scope-details">View data coverage</a></div>
 </div>
 
 <!-- SKILLS (#part-3) -->
