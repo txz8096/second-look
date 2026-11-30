@@ -74,7 +74,22 @@ works. You can ask for a different interval any time. [Scheduling options](#faq)
 <details>
 <summary>Installer instructions for assistants</summary>
 
-If a user asks you to install Second Look, follow these steps. Don't skip the first two.
+If a user asks you to install Second Look, identify the app you're running in and
+whether you can run commands on their computer. Check the operating system only
+when you have local shell access. Give the user the steps for their setup.
+
+- **Local Claude Code, Codex, or Cursor on macOS or Linux:** Run the installer
+  steps below. Check for Python 3 first.
+- **claude.ai:** Guide them through the [skill ZIP upload](#claudeai). The user
+  needs to upload the ZIP through Customize → Skills.
+- **Native Windows, ChatGPT, or a cloud-only session:** Explain that this session
+  cannot perform the supported local install. If they want to review claude.ai
+  chats, give them the [skill ZIP upload](#claudeai). If they want to review
+  ChatGPT chats, explain how to [export and import them](#add-your-claudeai-chatgpt-and-gemini-history)
+  using a local Second Look install on macOS or Linux. If you're unsure which
+  chats they want to review and that affects the next step, ask them.
+
+For a supported local install, follow these steps. Don't skip the first two.
 
 1. Run the installer in check mode. It changes nothing.
 
