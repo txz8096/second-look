@@ -34,40 +34,9 @@ Each finding points to evidence from your sessions and gives you a change to try
 
 ## Quick start
 
-### Claude Code, Codex, and Cursor
+Paste this into your AI assistant.
 
-Needs macOS or Linux and Python 3. Windows isn't supported yet; the [claude.ai version](#claudeai) works from any computer.
-
-Open Claude Code, Codex, or Cursor and paste this prompt.
-
-> Install Second Look from [github.com/txz8096/second-look](https://github.com/txz8096/second-look)
-
-<a id="claudeai"></a>
-
-### claude.ai
-
-1. Download [`second-look.zip`](https://github.com/txz8096/second-look/releases/latest/download/second-look.zip).
-2. In claude.ai, turn on code execution. Open **Customize → Skills**, click **+**,
-   choose **Create skill → Upload a skill**, and upload the ZIP.
-3. Turn on chat search and memory so Second Look can read past chats and remember your
-   profile.
-
-A review started in claude.ai covers your claude.ai chats. To include ChatGPT or
-Gemini history, [add browser history](#add-your-claudeai-chatgpt-and-gemini-history) to a local review.
-
-<a id="run-it"></a>
-
-### Run your first review
-
-Ask for **“a Second Look”** or type `/second-look` in Claude Code. The first
-review starts with four short setup questions. You can narrow the scope by
-asking for “just my Cursor sessions” or “since Oct 1.” Reviews use your existing AI quota.
-
-Before each report, Second Look checks for an available skill update. When it finds one, it explains what changed and asks whether to use it for this review. Scheduled reviews keep running with the installed version when you’re away.
-
-Below your first full report link, Second Look asks whether you’d like a review every two weeks.
-Choose **Yes, every two weeks** or **No, thanks** in chat. In a text-only chat, a simple yes or no
-works. You can ask for a different interval any time. [Scheduling options](#faq) depend on the app.
+> Help me install Second Look using https://github.com/txz8096/second-look#for-ai-assistants. Then tell me how to start my first review.
 
 <a id="for-ai-assistants"></a>
 
@@ -75,8 +44,10 @@ works. You can ask for a different interval any time. [Scheduling options](#faq)
 <summary>Installer instructions for assistants</summary>
 
 If a user asks you to install Second Look, identify the app you're running in and
-whether you can run commands on their computer. Check the operating system only
-when you have local shell access. Give the user the steps for their setup.
+whether you can run commands on their computer. A cloud shell cannot see the
+user's local session files. Check the operating system when you have local shell
+access. If the right path depends on which chats they want to review, ask them.
+Give the next step for their setup.
 
 - **Local Claude Code, Codex, or Cursor on macOS or Linux:** Run the installer
   steps below. Check for Python 3 first.
@@ -84,10 +55,11 @@ when you have local shell access. Give the user the steps for their setup.
   needs to upload the ZIP through Customize → Skills.
 - **Native Windows, ChatGPT, or a cloud-only session:** Explain that this session
   cannot perform the supported local install. If they want to review claude.ai
-  chats, give them the [skill ZIP upload](#claudeai). If they want to review
-  ChatGPT chats, explain how to [export and import them](#add-your-claudeai-chatgpt-and-gemini-history)
-  using a local Second Look install on macOS or Linux. If you're unsure which
-  chats they want to review and that affects the next step, ask them.
+  chats, give them the [skill ZIP upload](#claudeai). For Claude Code, Codex,
+  Cursor or Antigravity history, point them to a supported local assistant on
+  the computer where those logs are saved. For ChatGPT or Gemini chats, explain
+  how to [export and import them](#add-your-claudeai-chatgpt-and-gemini-history)
+  using a local Second Look install on macOS or Linux.
 
 For a supported local install, follow these steps. Don't skip the first two.
 
@@ -182,6 +154,45 @@ You can limit a review to an app, project, or date range. Using AI apps at work?
 </details>
 
 ## FAQ
+
+<a id="claudeai"></a>
+
+<details>
+<summary><b>Can I install it manually?</b></summary>
+
+**Claude Code, Codex, and Cursor.** The local installer requires macOS or Linux
+and Python 3. Follow the [installer steps](#for-ai-assistants), starting with
+check mode.
+
+**claude.ai.** Use a browser, including on Windows.
+
+1. Download [`second-look.zip`](https://github.com/txz8096/second-look/releases/latest/download/second-look.zip).
+2. In claude.ai, turn on code execution. Open **Customize → Skills**, click **+**,
+   choose **Create skill → Upload a skill**, and upload the ZIP.
+3. Turn on chat search and memory so Second Look can read past chats and remember your
+   profile.
+
+A review started in claude.ai covers your claude.ai chats. To include ChatGPT or
+Gemini history, [add browser history](#add-your-claudeai-chatgpt-and-gemini-history) to a local review.
+
+</details>
+
+<a id="run-it"></a>
+
+<details>
+<summary><b>How do I start my first review?</b></summary>
+
+Ask for **“a Second Look”** or type `/second-look` in Claude Code. The first
+review starts with four short setup questions. You can narrow the scope by
+asking for “just my Cursor sessions” or “since Oct 1.” Reviews use your existing AI quota.
+
+Before each report, Second Look checks for an available skill update. When it finds one, it explains what changed and asks whether to use it for this review. Scheduled reviews keep running with the installed version when you’re away.
+
+Below your first full report link, Second Look asks whether you’d like a review every two weeks.
+Choose **Yes, every two weeks** or **No, thanks** in chat. In a text-only chat, a simple yes or no
+works. You can ask for a different interval any time. [Scheduling options](#faq) depend on the app.
+
+</details>
 
 <details>
 <summary><b>Do I need to install it in every app?</b></summary>
