@@ -684,6 +684,20 @@ td.best { color: var(--accent); font-weight: 600; }
 .as-keep .fix-actions { flex-wrap: wrap; gap: 8px 12px; }
 .as-keep .fix-status { margin: 0; }
 @media (max-width: 600px) { .as-row { grid-template-columns: 1fr; gap: 4px; } }
+/* Few sessions on the Overview: the same parts as the sparse Recommendations result */
+.sparse-only, .overview-sparse { display: none; }
+#overview[data-history="sparse"] .sparse-only { display: block; }
+#overview[data-history="sparse"] .overview-sparse { display: grid; gap: 24px; }
+#overview[data-history="sparse"] > :is(.work-mix, #last-cycle, .explore) { display: none; }
+.overview-sparse .add-sessions { margin-top: 8px; }
+.review-includes { gap: 12px; }
+.ri-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
+.ri-head h2 { font-size: 16px; line-height: 1.5; letter-spacing: 0; }
+.ri-head a { font-size: 14px; }
+.review-includes > p { margin: 0; font-size: 14px; line-height: 20px; }
+.ri-rows { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.ri-row { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 20px; }
+.ri-row > span:first-child { color: var(--muted); }
 /* Verified skill absence uses the discovery component; unknown access keeps its own copy. */
 .skills-empty { display: none; }
 #part-3[data-skills-state="none"] > :not(.part-head):not(.skills-empty), #part-3[data-skills-state="none"] .headline { display: none; }
@@ -1099,11 +1113,32 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <main class="wrap" id="main" tabindex="-1">
 
 <!-- OVERVIEW (#overview) -->
-<div class="page" id="overview">
+<div class="page" id="overview" data-history="full">
   <div class="opening">
     <h1>Your latest review</h1>
     <p class="summary">Over the past year, you’ve gotten better at explaining what you want, and the AI misreads you less. Lately the Streak redesign pulled the other way: you’ve been checking prototypes less and starting over more often.</p>
+    <p class="sum-meta sparse-only">3 Codex sessions · Oct 26–Nov 8, 2026</p>
   </div>
+
+<!-- Few sessions: set data-history="sparse" on #overview. What was read, the sample report and where more sessions could come from replace the chart, follow-up and destinations. -->
+<div class="overview-sparse">
+  <section class="icard review-includes" aria-labelledby="review-includes-h">
+    <div class="ri-head"><h2 id="review-includes-h">What this review includes</h2><a href="#scope-details">View data coverage →</a></div>
+    <p>3 sessions from Codex · Oct 26–Nov 8</p>
+    <div class="ri-rows"><div class="ri-row"><span>Coding</span><span>2 sessions</span></div><div class="ri-row"><span>Research</span><span>1 session</span></div></div>
+    <p class="def">Briefed starts isn’t calculated: 3 qualifying sessions are included, and it needs at least 5. Other measures use their own rules.</p>
+  </section>
+  <div class="dests"><a class="dest" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener"><span class="dest-text"><span class="dest-t">See a report with more history</span><span class="dest-d">Explore patterns and comparisons in a separate example report.</span></span><span class="dest-go">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span></a></div>
+  <section class="add-sessions" aria-labelledby="add-sessions-ov-h">
+    <h3 id="add-sessions-ov-h">Add more AI sessions</h3>
+    <div class="as-group"><div class="as-head"><h4>Apps on this computer</h4><p class="def">Second Look reads these on its own. Nothing to download. Cloud sessions and sessions on another computer leave no logs here, so they aren’t counted.</p></div>
+      <div class="as-list as-local"></div></div>
+    <div class="as-group"><div class="as-head"><h4>Web apps</h4><p class="def">claude.ai, ChatGPT and Gemini keep your sessions online, so they take two steps.</p></div>
+      <div class="as-step"><p class="as-step-t">1. Download an export from each app you use</p><div class="as-list as-chat"></div></div>
+      <div class="as-step"><p class="as-step-t">2. Add it to your history in Claude Code, Codex or Cursor</p><p class="def">Attach the downloaded ZIP and paste this request.</p>
+        <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Add this export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div></div></div>
+  </section>
+</div>
 
 <section class="icard work-mix" aria-labelledby="work-mix-title">
   <h2 id="work-mix-title">What you use AI for</h2>
@@ -1327,9 +1362,9 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
     <section class="add-sessions" aria-labelledby="add-sessions-h">
       <h3 id="add-sessions-h">Add more AI sessions</h3>
       <div class="as-group"><div class="as-head"><h4>Apps on this computer</h4><p class="def">Second Look reads these on its own. Nothing to download. Cloud sessions and sessions on another computer leave no logs here, so they aren’t counted.</p></div>
-        <div class="as-list" id="as-local"></div></div>
+        <div class="as-list as-local"></div></div>
       <div class="as-group"><div class="as-head"><h4>Web apps</h4><p class="def">claude.ai, ChatGPT and Gemini keep your sessions online, so they take two steps.</p></div>
-        <div class="as-step"><p class="as-step-t">1. Download an export from each app you use</p><div class="as-list" id="as-chat"></div></div>
+        <div class="as-step"><p class="as-step-t">1. Download an export from each app you use</p><div class="as-list as-chat"></div></div>
         <div class="as-step"><p class="as-step-t">2. Add it to your history in Claude Code, Codex or Cursor</p><p class="def">Attach the downloaded ZIP and paste this request.</p>
           <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Add this export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div></div></div>
     </section></div>
@@ -2121,14 +2156,14 @@ stackTables();
   // Add more AI sessions, in the sparse Recommendations result: each local app's status, then each web app’s export steps
   let addSessionsDone = false;
   function renderAddSessions() {
-    const local = document.getElementById("as-local"), chat = document.getElementById("as-chat");
-    if (addSessionsDone || !local || !chat) return;
+    const locals = document.querySelectorAll(".as-local"), chats = document.querySelectorAll(".as-chat");
+    if (addSessionsDone || !locals.length) return;
     addSessionsDone = true;
     const src = id => SCOPE.sources.find(s => s.id === id) || {id, state: "not_found"};
     const count = id => rows.filter(r => r.s === id).reduce((n, r) => n + (r.sessions || 0), 0);
     const row = (label, body) => `<div class="as-row"><span class="as-name">${esc(label)}</span><div class="as-status">${body}</div></div>`;
     const plural = n => `${n} ${n === 1 ? "session" : "sessions"} read`;
-    local.innerHTML = ["codex", "claude_code", "cursor", "antigravity"].map(id => {
+    const localHtml = ["codex", "claude_code", "cursor", "antigravity"].map(id => {
       const s = src(id), label = name(SOURCES, id), n = count(id);
       if (s.state === "not_found") return row(label, `<p class="def">Not found on this computer</p>`);
       if (s.state === "not_readable") return row(label, `<p class="as-t">Not readable here</p><p class="def">Run Second Look on your computer to include it.</p>`);
@@ -2141,12 +2176,14 @@ stackTables();
       const keeps = id === "antigravity" ? "" : `${label} keeps every session, so these are all of them. `;
       return row(label, `<p class="as-t">${n ? plural(n) : "No sessions yet"}</p><p class="def">${n ? keeps + "Each one" : "Each session"} you start adds to your next review.</p>`);
     }).join("");
-    chat.innerHTML = ["claude_ai", "gemini_web", "chatgpt"].map(id => {
+    const chatHtml = ["claude_ai", "gemini_web", "chatgpt"].map(id => {
       const s = src(id), [first, ...more] = EXPORT_STEPS[id], m = first.match(/^(.*?→[^.]*)\.\s*(.*)$/);
       const path = m ? m[1] : first, rest = (m && m[2] ? [m[2]] : []).concat(more);
       const added = s.state === "export" ? `<p class="as-t">Added · latest session ${dayLabel(s.latest_session || s.to)}. A newer export adds later sessions.</p>` : "";
       return row(name(SOURCES, id), `${added}<p class="as-t">${path}</p>${rest.map(t => `<p class="def">${t}</p>`).join("")}`);
     }).join("");
+    locals.forEach(el => { el.innerHTML = localHtml; });
+    chats.forEach(el => { el.innerHTML = chatHtml; });
   }
 
   function renderScope() {
