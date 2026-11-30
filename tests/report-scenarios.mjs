@@ -29,6 +29,7 @@ const sampleScope = JSON.parse(readSlot(scopeSlot));
 const cubeSlot = 'const CUBE = sampleCube();';
 
 function withoutRecommendations(html, state) {
+  html = replace(html, /const HABIT_NOTES = \{[\s\S]*?\};/, 'const HABIT_NOTES = {};');
   html = replace(html, 'id="part-2" data-findings-state="available"',
     `id="part-2" data-findings-state="${state}"`);
   html = replace(html, /  <article id="p-rules"[\s\S]*?(?=  <div class="briefs-empty">)/, '');
@@ -88,7 +89,8 @@ const scenarios = {
   full: source,
   'few-sessions': fewSessions(),
   'claude-30-days': claude30Days(),
-  'no-findings': withoutRecommendations(source, 'none'),
+  'no-findings': replace(withoutRecommendations(source, 'none'), /<p class="summary">[^\n]*<\/p>/,
+    '<p class="summary">You gave the AI more to go on up front over the past year and needed fewer corrections. This review found no clear next step to recommend.</p>'),
 };
 const output = process.env.SECOND_LOOK_QA_DIR ||
   fs.mkdtempSync(path.join(os.tmpdir(), 'second-look-scenarios-'));

@@ -28,14 +28,14 @@ export function Hero() {
         <div className="hero-stage xl:h-[600px]">
           <a
             href={links.sampleReport}
-            className="hero-shot block aspect-[15/7] overflow-hidden rounded-xl border border-rule mask-b-from-55% mask-b-to-95% xl:aspect-auto xl:h-[560px] xl:w-[1200px]"
+            className="hero-shot block aspect-[120/61] overflow-hidden rounded-xl border border-rule mask-b-from-55% mask-b-to-95% xl:aspect-auto xl:h-[560px] xl:w-[1200px]"
             aria-label="Open the sample Second Look report"
           >
             <Image
               src={links.reportPreview}
               alt="A sample Second Look review of made-up sessions, with a chart of what you use AI for"
               width={1440}
-              height={672}
+              height={732}
               loading="eager"
               fetchPriority="high"
               unoptimized

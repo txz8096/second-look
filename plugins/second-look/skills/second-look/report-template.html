@@ -1120,7 +1120,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <div class="page" id="overview" data-history="full">
   <div class="opening">
     <h1>Your latest review</h1>
-    <p class="summary">Over the past year, you’ve gotten better at explaining what you want, and the AI misreads you less. Lately the Streak redesign pulled the other way: you’ve been checking prototypes less and starting over more often.</p>
+    <p class="summary">Recent restarts clustered in prototype work. On Streak’s settings screen, the AI started building before it knew who would use it. Giving the AI more to go on up front is worth keeping: over the past year, you’ve done it more often and needed fewer corrections. On your next big prototype, try agreeing on who it’s for and what it needs to do before building. See if you get through the first pass without starting over.</p>
   </div>
 
 <!-- Few sessions: set data-history="sparse" on #overview. What was read, the sample report and where more sessions could come from replace the chart, follow-up and destinations. -->
@@ -2340,11 +2340,30 @@ stackTables();
     unattended: {rose: "more of your work is running on its own", fell: "less of your work is running on its own", up: "more sessions started without you", down: "fewer sessions started without you"},
     setups: {rose: "you’re setting up more repeating jobs", fell: "you’re setting up fewer repeating jobs", up: "more sessions set up a repeating job", down: "fewer sessions set up a repeating job"},
     parallel: {rose: "more work is running side by side", fell: "less work is running side by side", up: "more sessions ran something side by side", down: "fewer sessions ran something side by side"},
-    sessions: {rose: "you’re using AI more", fell: "you’re using AI less", up: "more sessions per week", down: "fewer sessions per week"},
+    sessions: {rose: "you’re starting more sessions", fell: "you’re starting fewer sessions", up: "more sessions per week", down: "fewer sessions per week"},
     longshare: {rose: "very long sessions are taking more of your usage", fell: "very long sessions are taking less of your usage", up: "very long sessions took more of your usage", down: "very long sessions took less of your usage"},
     starttokens: {rose: "more is loading before you type", fell: "less is loading before you type", up: "more loaded before your first message", down: "less loaded before your first message"},
   };
   const groupsEl = document.getElementById("groups");
+  // Replace these sample notes with session-backed takeaways for the default view.
+  const HABIT_NOTES = {
+    "clear": "On Streak’s settings screen, the audience and technical constraints came up after the AI started building. On the next substantial prototype, agree on the audience and what the screen must do first, then see whether it gets through the first pass without a restart.",
+    "check": "Several Streak beta prototypes went out with no final check recorded in the session. Before sharing the next one, record one behavior that must work and check it after the last edit.",
+    "usage": "In two of your longest sessions, work continued across projects and carried earlier context along. Try a short handoff and a fresh session at the next project switch, then compare usage per message on similar work."
+  };
+  const HABIT_TRIALS = {
+    briefed: "On the next similar task, give the goal and what done looks like up front. See whether you need fewer corrections.",
+    corrections: "Before the AI starts the next similar task, ask it to restate your goal. See whether you need fewer corrections once work starts.",
+    restarts: "Before the next substantial task, agree on what a successful first pass looks like. See whether you get through it without starting over.",
+    retyped: "Pick one instruction you keep typing and try it as a saved rule. See whether you still need to repeat it.",
+    checked: "Pick one behavior that must work and ask for evidence that it does before you share the next result.",
+    agentchecked: "Ask the AI to run one relevant check after its last edit and show the result before it wraps up.",
+    uncheckedships: "Before the next save or ship, ask for the result of a check run after the last edit.",
+    readheavy: "On the next task with lots to read, hand one self-contained lookup to a helper and see whether fewer lookups stay in your main session.",
+    repeats: "Try saving the steps for one recurring request. See whether you can run it next time without retyping the instructions.",
+    longshare: "When you switch tasks, try carrying a short handoff into a fresh session. Compare usage per message on similar work.",
+    starttokens: "Check what loads before your first message. If you find something you rarely use, try disabling it in one app and compare what the next fresh session loads."
+  };
   // "What you could automate next" sits under the automation group's charts
   const autoNext = document.getElementById("automate-next");
   const trendOf = r => !r.dlt || r.m.better === "none" || r.dlt.flat ? "flat" : ((r.m.better === "up") === (r.dlt.v > 0) ? "good" : "bad");
@@ -2374,10 +2393,11 @@ stackTables();
     // answer the group's question first, then name at most two changes in plain words. Metric names stay on the charts
     const compared = rs.filter(r => r.dlt);
     const verdict = !g.say || !compared.length ? "" : g.say[good.length && bad.length ? 2 : good.length ? 0 : bad.length ? 1 : 3];
-    const named = g.noDetail ? [] : [...bad, ...good, ...context].slice(0, 2);
+    const alreadySaid = r => g.id === "usage" && r.m.id === "longshare" && !r.empty && !r.unmeasured;
+    const named = g.noDetail ? [] : [...bad, ...good, ...context].filter(r => !alreadySaid(r)).slice(0, 2);
     const said = [g.opens ? g.opens(i0, rs) : "", verdict].filter(Boolean);
     if (named.length) said.push(`${cap(listed(named.map(clause)))}.`);
-    if (named.length && compared.length > named.length && compared.every(r => named.includes(r) || !moved(r))) said.push("The rest held steady.");
+    if (g.id !== "usage" && named.length && compared.length > named.length && compared.every(r => named.includes(r) || !moved(r))) said.push("The rest held steady.");
     let lead = !rows.length ? "No data." : none ? "No sessions match these filters." : said.join(" ");
     // why part of the group has no comparison: too little history, or too few sessions in one of the two windows
     const only = !said.length && [young, fewNow, fewThen].filter(a => a.length).length === 1;
@@ -2388,6 +2408,17 @@ stackTables();
     if (!none && fewNow.length) also(only ? "Too few sessions in the last 4 weeks to compare." : "Some of this has too few recent sessions to compare.");
     if (!none && fewThen.length) also(only ? "Too few sessions in the 4 weeks before to compare." : "Some of this has too few earlier sessions to compare.");
     if (unlogged.length && !none) also("Some of this needs Claude Code or Codex.");
+    const defaultView = !state.custom && state.range === DEFAULT_RANGE && state.source === "all" && state.cat === "all" && state.project === null;
+    const hasComparison = compared.some(r => !r.empty && !r.unmeasured) && !noCmp("coverage").length;
+    if (!none && hasComparison) {
+      const trial = bad.find(r => !r.empty && !r.unmeasured && HABIT_TRIALS[r.m.id]);
+      const improved = id => good.some(r => r.m.id === id && !r.empty && !r.unmeasured);
+      let followUp = trial && HABIT_TRIALS[trial.m.id];
+      if (!followUp && improved("briefed") && improved("corrections")) followUp = "Fuller opening briefs coincided with fewer corrections. Keep giving the goal and what done looks like up front, and see if that holds on similar tasks.";
+      if (!followUp && rs.some(r => r.m.id === "longshare" && r.dlt && !r.empty && r.lastA >= 0.5)) followUp = HABIT_TRIALS.longshare;
+      const takeaway = (defaultView && HABIT_NOTES[g.id]) || followUp;
+      if (takeaway) also(takeaway);
+    }
     const panel = document.getElementById("grp-" + g.id);
     panel.querySelector(".grp-sum").textContent = lead;
     // the coverage note, said once for the whole group
@@ -2414,8 +2445,10 @@ stackTables();
   // the answer to where usage goes, from the share very long sessions took in the last 4 weeks
   function usageRead(i0, rs) {
     const long = rs.find(r => r.m.id === "longshare");
-    if (!long || long.lastA == null) return "";
-    return long.lastA >= 0.5 ? "Most of your usage goes to very long sessions." : "Very long sessions take less than half of your usage.";
+    if (!long || long.lastA == null || long.empty || long.unmeasured) return "";
+    const window = viewEnd - i0 < 4 ? "the dates shown" : "the latest four weeks shown";
+    const change = long.dlt && !long.dlt.flat ? `, ${long.dlt.v > 0 ? "up" : "down"} from ${pct(long.cmpA)} in the four weeks before` : "";
+    return `Very long sessions accounted for ${pct(long.lastA)} of measured usage in ${window}${change}.`;
   }
   function handoffCard(i0) {
     const {kinds, total} = handoffKinds(i0);

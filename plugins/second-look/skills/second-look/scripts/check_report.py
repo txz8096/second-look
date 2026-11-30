@@ -55,12 +55,16 @@ FORBIDDEN = {
 
 # left over from the template's sample; the template itself is exempt
 SAMPLE = {
+    "In two of your longest sessions, work continued across projects": "Habits & usage still has template notes; replace HABIT_NOTES",
+    "On Streak’s settings screen, the audience and technical constraints came up": "Habits & usage still has template notes; replace HABIT_NOTES",
+    "Several Streak beta prototypes went out with no final check recorded": "Habits & usage still has template notes; replace HABIT_NOTES",
     "CUBE = sampleCube()": "the charts still use the template's sample data; replace sampleCube() with the collector's cube",
     "LIMITS = sampleLimits()": "the 5-hour limits still use the template's sample data; replace sampleLimits() with the collector's limits, or null",
     "Streak redesign starts": "MILESTONES still holds the template's sample milestones; use the person's own, or []",
     "This is a sample report": "the sidebar note still says this is a sample report",
     "report-opt-sample": "the report menu still holds the template's sample dates; run report_menu.py, or on claude.ai use a plain label",
     "you’ve gotten better at explaining what you want": "the summary is still the template's sample text",
+    "Recent restarts clustered in prototype work": "the summary is still the template's sample text",
     "Check the job tracker and summarize what changed": "the automation list still holds the template's sample rows",
 }
 WEEK = re.compile(r"\d{4}-\d{2}-\d{2}$")
@@ -188,7 +192,7 @@ def limit_problems(html, end):
 
 
 def summary_problems(html):
-    """The summary is plain words: what happened, with the numbers left to the charts."""
+    """Keep the summary in everyday language and leave metric values to the charts."""
     m = re.search(r'<p class="summary">(.*?)</p>', html, re.S)
     if not m:
         return []
