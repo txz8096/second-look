@@ -767,8 +767,6 @@ go in the sidebar's "References" list.
   In a week when neither filled up, it's one sentence with the count since the last review. Fill `LIMIT_RECS`
   with the cards that act on each app's limits, by card id and what each covers (`["p-long", "long sessions"]`), or
   leave an app's list empty. On claude.ai, set `LIMITS` to `null` and the section hides.
-- **Activity since your last review** (with its dates; on a first review, "Activity, <dates>"): the visible
-  "By app" and "Skills and commands" tables, counted over the same dates. It carries no usage-limit line.
 
 **Sidebar note** (`#side-about`, at the bottom of the sidebar). Replace the sample sentences with the method in one short sentence ("Read from your AI logs and exports, with secrets removed."), and list what you actually used under "Guidance and references", one per line, each linked to its original source (`<a href="…" target="_blank" rel="noopener noreferrer">`; this list lives here, not under tables). Link the page itself, never a search or a secondhand summary; leave an item unlinked only when it has no public page, such as the user's own files. On claude.ai, add the profile and the Log entry after that list.
 
