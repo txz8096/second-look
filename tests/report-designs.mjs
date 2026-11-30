@@ -178,6 +178,7 @@ const main = fixture('sample', source);
   assert.deepEqual(await page.locator('#overview .as-chat .as-name').allTextContents(),['claude.ai','Gemini','ChatGPT']);
   assert.equal(await page.locator('#overview .as-keep .fix-approve').innerText(),'Keep a year of logs');
   assert.equal(await page.locator('#overview .sample-callout .btn-accent').isVisible(),true);
+  assert.deepEqual(await page.locator('.add-sessions h3').allTextContents(),['Add more AI sessions from different sources','Add more AI sessions from different sources']);
   await page.locator('#overview').screenshot({path:path.join(output,'sparse-overview.png')});
   for (const width of [390,320]) {
    await page.setViewportSize({width,height:1000});
