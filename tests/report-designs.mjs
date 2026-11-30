@@ -153,6 +153,13 @@ const main = fixture('sample', source);
   assert.equal(await page.locator('#part-2 .as-local .as-row').filter({hasText:'Antigravity'}).locator('.def').innerText(),'Not found on this computer');
   assert.equal(await page.locator('#part-2 .as-chat .as-row').first().locator('.as-t').last().innerText(),'Settings → Privacy → Export data');
   assert.equal(await page.locator('#part-2 .add-sessions button.copy').isVisible(),true);
+  assert.equal(await page.locator('.briefs-sparse .btn-accent').innerText(),'View sample report');
+  assert.equal(await page.locator('.briefs-sparse .btn-accent').getAttribute('href'),'https://txz8096.github.io/second-look/sample-report.html');
+  assert.equal(await page.locator('.briefs-sparse .btn-accent').evaluate(n=>getComputedStyle(n).color),'rgb(10, 10, 10)');
+  await page.evaluate(()=>document.documentElement.dataset.mode='light');
+  assert.deepEqual(await page.locator('.briefs-sparse .btn-accent').evaluate(n=>{const c=getComputedStyle(n);return [c.color,c.backgroundColor,c.borderTopColor];}),['rgb(10, 10, 10)','rgb(242, 167, 184)','rgb(176, 42, 85)']);
+  await page.locator('.briefs-sparse .sample-callout').screenshot({path:path.join(output,'sample-callout-light.png')});
+  await page.evaluate(()=>delete document.documentElement.dataset.mode);
   assert.equal(await page.locator('#part-2 .as-local .as-row').nth(1).evaluate(n=>getComputedStyle(n).borderTopWidth),'1px');
   await page.locator('#part-2').screenshot({path:path.join(output,'sparse-findings.png')});
   for (const width of [390,320]) {
@@ -170,6 +177,7 @@ const main = fixture('sample', source);
   assert.deepEqual(await page.locator('#overview .as-local .as-name').allTextContents(),['Codex','Claude Code','Cursor','Antigravity']);
   assert.deepEqual(await page.locator('#overview .as-chat .as-name').allTextContents(),['claude.ai','Gemini','ChatGPT']);
   assert.equal(await page.locator('#overview .as-keep .fix-approve').innerText(),'Keep a year of logs');
+  assert.equal(await page.locator('#overview .sample-callout .btn-accent').isVisible(),true);
   await page.locator('#overview').screenshot({path:path.join(output,'sparse-overview.png')});
   for (const width of [390,320]) {
    await page.setViewportSize({width,height:1000});
