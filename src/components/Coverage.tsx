@@ -3,12 +3,12 @@ import { links } from "@/lib/site";
 import { FeatureSection, ReportExcerpt } from "./ReportExamples";
 
 const sampleCoverage = [
-  { app: "claude.ai", status: "Export · Oct 19", spans: [[0, 52]] },
-  { app: "Claude Code", status: "Since Jun 29", spans: [[35, 52]], outside: 35 },
-  { app: "Codex", status: "Since Apr 20", spans: [[25, 52]] },
-  { app: "Cursor", status: "Since Feb 9", spans: [[15, 52]] },
+  { app: "claude.ai", status: "Latest · Nov 23", spans: [[0, 52]] },
+  { app: "Claude Code", status: "Since Aug 3", spans: [[35, 52]], outside: 35 },
+  { app: "Codex", status: "Latest · Nov 24", spans: [[0, 52]] },
+  { app: "Cursor", status: "Latest · Nov 25", spans: [[15, 52]] },
   { app: "Antigravity", status: "Not found", spans: [] },
-  { app: "ChatGPT", status: "Export · Oct 12", spans: [[0, 48], [49, 51]], outside: 0, after: 51 },
+  { app: "ChatGPT", status: "Latest · Nov 16", spans: [[0, 51]], after: 51 },
   { app: "Gemini", status: "Export needed", spans: [], outside: 52 },
 ];
 
@@ -29,11 +29,11 @@ export function Coverage() {
     >
       <ReportExcerpt title="Data coverage">
         <div className="px-4 py-4 sm:px-6">
-          <p className="sr-only">Sample coverage from October 2025 to October 2026.</p>
+          <p className="sr-only">Sample coverage from December 2025 to November 2026.</p>
           <div aria-hidden="true" className="hidden items-center gap-2 pb-2 text-xs text-text-3 sm:grid sm:grid-cols-[100px_minmax(0,1fr)_112px]">
             <span>App</span>
             <div className="flex justify-between gap-1">
-              <span>Oct ’25</span><span>Jan</span><span>Apr</span><span>Jul</span><span>Oct ’26</span>
+              <span>Dec ’25</span><span>Mar</span><span>Jun</span><span>Aug</span><span>Nov ’26</span>
             </div>
             <span>Coverage</span>
           </div>

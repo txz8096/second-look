@@ -43,11 +43,11 @@ function withoutRecommendations(html, state) {
 }
 
 function fewSessions() {
-  const dates = 'Oct 12–25';
+  const dates = 'Nov 16–29';
   const rows = [
-    ['2026-10-12', '2026-10-12', 'coding'],
-    ['2026-10-19', '2026-10-21', 'coding'],
-    ['2026-10-19', '2026-10-25', 'research'],
+    ['2026-11-16', '2026-11-16', 'coding'],
+    ['2026-11-23', '2026-11-25', 'coding'],
+    ['2026-11-23', '2026-11-29', 'research'],
   ].map(([week, date, category]) => {
     const counts = {sessions: 1, briefable: 1, build: 1, logged: 1};
     return {week, source: 'codex', category, project: '', ...counts, days: [{date, ...counts}]};
@@ -75,8 +75,8 @@ function claude30Days() {
   const build = readSlot(/(const BUILD = [^\n]+;)/);
   const sampleCube = readSlot(/(function sampleCube\(\) \{[\s\S]*?\n  \})\n\n  \/\/ the template's sample limits/);
   const cube = runInNewContext([end, sources, categories, build, sampleCube, 'sampleCube()'].join('\n'));
-  // A review on Oct 28 keeps logs from Sep 28 and ends with the complete week of Oct 19.
-  const cut = '2026-09-28';
+  // A review on Dec 2 keeps logs from Nov 2 and ends with the complete week of Nov 23.
+  const cut = '2026-11-02';
   const scope = {retention_days: 30, sources: sampleScope.sources.map(source =>
     source.id === 'claude_code' ? {...source, cut} : source)};
   const rows = cube.filter(row => row.source !== 'claude_code' || row.week >= cut);

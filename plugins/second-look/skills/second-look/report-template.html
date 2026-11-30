@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Second Look · Oct 12 – 25, 2026</title>
+<title>Second Look · Nov 16 – 29, 2026</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230A0A0A'/%3E%3Cpath fill='%23F2A7B8' transform='matrix(1.45 0 0 1.45 10.1 55.2)' d='M15.89 0.8Q10.56 0.8 7.39 -0.88Q4.21 -2.56 2.75 -5.12Q1.28 -7.68 1.07 -10.24H9.28Q9.55 -8.85 10.43 -7.71Q11.31 -6.56 12.77 -5.92Q14.24 -5.28 16.32 -5.28Q18.88 -5.28 20 -6.16Q21.12 -7.04 21.12 -8.43Q21.12 -9.71 20.08 -10.59Q19.04 -11.47 16.69 -12.21L12.85 -13.49Q10.08 -14.45 7.73 -15.6Q5.39 -16.75 3.97 -18.56Q2.56 -20.37 2.56 -23.25Q2.56 -27.52 5.81 -30.16Q9.07 -32.8 15.04 -32.8Q19.36 -32.8 22.11 -31.47Q24.85 -30.13 26.24 -27.92Q27.63 -25.71 27.84 -23.04H19.95Q19.68 -24.96 18.35 -26Q17.01 -27.04 14.72 -27.04Q12.64 -27.04 11.6 -26.24Q10.56 -25.44 10.56 -24.05Q10.56 -22.67 11.68 -21.76Q12.8 -20.85 15.09 -20.11L18.93 -18.88Q21.71 -18.03 24.03 -16.88Q26.35 -15.73 27.73 -13.89Q29.12 -12.05 29.12 -9.12Q29.12 -4.64 25.73 -1.92Q22.35 0.8 15.89 0.8Z'/%3E%3C/svg%3E">
@@ -740,7 +740,7 @@ button:disabled { cursor: default; opacity: .5; }
 .filter-empty { margin-top: 12px; }
 .filter-coverage { font-size: 13px; }
 .filter-coverage:hover { color: var(--accent-strong); }
-/* which apps and weeks the charts count, in a card on hover or focus of View data coverage */
+/* report-wide app coverage, shown on hover or focus of View data coverage */
 .coverage-anchor { position: relative; display: inline-block; }
 .coverage-card { position: absolute; z-index: 50; top: calc(100% + 8px); left: 0; box-sizing: border-box; width: 360px; max-width: calc(100vw - 32px);
   display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-8); background: var(--surface); box-shadow: 0 8px 24px var(--drawer-shadow);
@@ -1075,7 +1075,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
     <span class="pill ok early">Early access</span>
   </div>
   <div class="bar-actions">
-    <!-- report-menu --><details class="report-menu" id="report-menu"><summary class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Oct 25<span class="report-year">, 2026</span></span><svg class="report-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul class="report-list"><li><a class="report-opt" href="#overview" aria-current="page">Oct 25, 2026<span class="report-opt-note">Latest</span></a></li><li><span class="report-opt report-opt-sample">Oct 11, 2026</span></li><li><span class="report-opt report-opt-sample">Sep 27, 2026</span></li></ul></details><!-- /report-menu -->
+    <!-- report-menu --><details class="report-menu" id="report-menu"><summary class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Nov 29<span class="report-year">, 2026</span></span><svg class="report-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul class="report-list"><li><a class="report-opt" href="#overview" aria-current="page">Nov 29, 2026<span class="report-opt-note">Latest</span></a></li><li><span class="report-opt report-opt-sample">Nov 15, 2026</span></li><li><span class="report-opt report-opt-sample">Nov 1, 2026</span></li></ul></details><!-- /report-menu -->
     <a class="feedback" id="report-issue" href="https://github.com/txz8096/second-look/issues/new" target="_blank" rel="noopener" title="Report an issue on GitHub. Leave your prompts out of it.">Feedback</a>
     <button type="button" class="theme-btn" id="theme-btn" role="switch" aria-checked="false" aria-label="Light mode" title="Switch to light mode"><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
@@ -1228,7 +1228,7 @@ Show me each rule and where it goes in each app, and wait for my yes before savi
       <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code, Codex, Cursor, claude.ai</p></div>
     <p class="ic-summary">Your first message names a screen to build but leaves out who will use it, what success looks like or which tools to use. Those decisions arrive over the next few messages, so the assistant starts building before the brief is complete and some work starts over in a new session.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">In the last 4 weeks, 16 of your 25 <span class="term" tabindex="0" aria-describedby="def-restarts-part2">restarts<span class="term-card" role="tooltip" id="def-restarts-part2">A new session that opens with mostly the same request as one from the last two days, in the same app. It usually means the first try went off track.</span></span> were prototype sessions, including 4 Streak settings-screen sessions on Oct 14–15. In those 4 weeks, 44% of prototype sessions opened with a brief.
+      <div class="body"><div class="ic-ev">In the last 4 weeks, 16 of your 25 <span class="term" tabindex="0" aria-describedby="def-restarts-part2">restarts<span class="term-card" role="tooltip" id="def-restarts-part2">A new session that opens with mostly the same request as one from the last two days, in the same app. It usually means the first try went off track.</span></span> were prototype sessions, including 4 Streak settings-screen sessions on Nov 18–19. In those 4 weeks, 44% of prototype sessions opened with a brief.
     <blockquote>“build the settings screen for streak, make it look good and hook up reminders”</blockquote>
     <p class="def">How 3 of the 4 settings-screen restarts opened. The next 5–8 messages each added a missing piece, like who it was for or the stack.</p></div></div>
     </details>
@@ -1253,7 +1253,7 @@ Before saving, check for an equivalent rule and keep my other instructions. Show
       <p class="ic-tags"><span class="conf val">Hunch</span> Claude Code, Codex, claude.ai</p></div>
     <p class="ic-summary">Some Streak beta work is shared once the screen looks finished, without a critique or <span class="term" tabindex="0" aria-describedby="def-test-part2">test<span class="term-card" role="tooltip" id="def-test-part2">A check that the code really works, run by the AI or by you.</span></span> recorded in the session. There is no clear account of which behavior was checked or which assumptions still need review before other people use it.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">3 prototypes went into the Streak beta with no check in the session, Oct 6–20. In the last 4 weeks, checking in prototype sessions fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times.</div></div>
+      <div class="body"><div class="ic-ev">3 prototypes went into the Streak beta with no check in the session, Nov 10–24. In the last 4 weeks, checking in prototype sessions fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times.</div></div>
     </details>
     <section class="try" id="try-trust" aria-labelledby="try-trust-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
@@ -1339,7 +1339,7 @@ Show me each change and the file it goes in, and wait for my yes before changing
       <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code</p></div>
     <p class="ic-summary">You worked on load time for the portfolio site in 6 sessions, each with a different request. A new Fable model came out after your last attempt, so the same goal may go further with a fresh plan.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">In the last 4 weeks, 6 Claude Code sessions asked to make the portfolio site load faster, the latest on Oct 21. The best result a session stated was 2.4 seconds to first view. The new Fable model came out on Oct 22, per Anthropic’s release notes.</div></div>
+      <div class="body"><div class="ic-ev">In the last 4 weeks, 6 Claude Code sessions asked to make the portfolio site load faster, the latest on Nov 25. The best result a session stated was 2.4 seconds to first view. The new Fable model came out on Oct 22, per Anthropic’s release notes.</div></div>
     </details>
     <section class="try" id="try-retry" aria-labelledby="try-retry-h" data-app="claude-desktop" data-app-name="Claude Code">
       <div class="try-head"><div class="try-text">
@@ -1378,7 +1378,7 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
   <div class="part-head">
     <h2>Keep your skills current</h2>
     <p class="headline">Three of your seven <span class="term" tabindex="0" aria-describedby="def-skill-part3">skills<span class="term-card" role="tooltip" id="def-skill-part3">A skill is a saved set of steps the AI follows the same way each time.</span></span> give wrong information today.</p>
-    <p class="part-meta">Checked Oct 25: 7 skills you wrote, 17 you installed. Couldn’t read your Cursor skills folder, so any skills there aren’t counted.</p>
+    <p class="part-meta">Checked Nov 29: 7 skills you wrote, 17 you installed. Couldn’t read your Cursor skills folder, so any skills there aren’t counted.</p>
   </div>
 
   <section id="fix-first">
@@ -1655,7 +1655,7 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
   <section class="limits" id="limits"><div id="limits-body"></div></section>
 
   <section class="usage">
-    <div class="sec-head"><h3>Activity since your last review</h3><span class="muted">Oct 12–25</span></div>
+    <div class="sec-head"><h3>Activity since your last review</h3><span class="muted">Nov 16–29</span></div>
     <div class="activity-group">
       <h4>By app</h4>
       <div class="tbl"><table>
@@ -1689,7 +1689,7 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
   <h2>Settings</h2>
   <section class="icard" id="review-schedule" aria-labelledby="schedule-settings-title">
     <h3 id="schedule-settings-title">Review schedule</h3>
-    <p id="sample-schedule-summary" aria-live="polite">Next review Nov 8</p>
+    <p id="sample-schedule-summary" aria-live="polite">Next review Dec 13</p>
     <div class="schedule-fields">
       <label>Frequency
         <select id="sample-frequency">
@@ -1875,7 +1875,7 @@ stackTables();
 
   // ---- report data: a real report replaces these values with the collector's output ----
   // END: the Monday of the last complete week, "YYYY-MM-DD" (the collector's last_complete_week). The charts retain all available weeks up to it.
-  const END = "2026-10-19";
+  const END = "2026-11-23";
   // CUBE: the collector's "cube" array, pasted as is: [{"week": "YYYY-MM-DD", "source": "claude_code", "category": "coding", "project": "Atlas", "sessions": 3, ...}, ...]
   // Keep all historical rows. Only weeks after END are excluded from charts.
   const CUBE = sampleCube();
@@ -1883,11 +1883,11 @@ stackTables();
   // state: logs | export | missing (an export not added) | not_found (app not on this computer) | not_readable (a claude.ai run)
   // cut: the first day Second Look has for a source whose earlier data was deleted
   const SCOPE = {"retention_days": 30, "sources": [
-    {"id": "claude_ai", "state": "export", "to": "2026-10-19", "latest_session": "2026-10-19"}, {"id": "claude_code", "state": "logs", "cut": "2026-06-29"},
+    {"id": "claude_ai", "state": "export", "to": "2026-11-23", "latest_session": "2026-11-23"}, {"id": "claude_code", "state": "logs", "cut": "2026-08-03"},
     {"id": "codex", "state": "logs"}, {"id": "cursor", "state": "logs"}, {"id": "antigravity", "state": "not_found"},
-    {"id": "chatgpt", "state": "export", "to": "2026-10-12", "latest_session": "2026-10-12"}, {"id": "gemini_web", "state": "missing"}]};
+    {"id": "chatgpt", "state": "export", "to": "2026-11-16", "latest_session": "2026-11-16"}, {"id": "gemini_web", "state": "missing"}]};
   // MILESTONES: dated changes the person made, drawn as lines on every chart: [{"week": "YYYY-MM-DD", "label": "..."}], or [] for none
-  const MILESTONES = [{"week": "2026-03-09", "label": "First skill"}, {"week": "2026-07-13", "label": "Saved global rules"}, {"week": "2026-09-28", "label": "Streak redesign starts"}];
+  const MILESTONES = [{"week": "2026-04-13", "label": "First skill"}, {"week": "2026-08-17", "label": "Saved global rules"}, {"week": "2026-11-02", "label": "Streak redesign starts"}];
 
   // LIMITS: the collector's "limits" object, pasted as is, or null on claude.ai
   const LIMITS = sampleLimits();
@@ -2053,7 +2053,7 @@ stackTables();
   const clamp = v => Math.max(0, Math.min(1, v));
   const base = {
     claude_ai: i => ramp(9, 19, i, 0, 51), chatgpt: i => ramp(7, 1.5, i, 0, 51),
-    claude_code: i => i < 35 ? 0 : 15, codex: i => i < 25 ? 0 : ramp(1, 3, i, 25, 51), cursor: i => i < 15 ? 0 : ramp(1, 3, i, 15, 51),
+    claude_code: i => i < 35 ? 0 : 15, codex: i => i < 35 ? 12 : ramp(1, 3, i, 25, 51), cursor: i => i < 15 ? 0 : ramp(1, 3, i, 15, 51),
   };
   const mix = src => {
     return {
@@ -2089,6 +2089,9 @@ stackTables();
   };
   const rows = [];
   for (let i = 0; i < WEEKS; i++) SOURCES.filter(([src]) => base[src]).forEach(([src]) => {
+    // Earlier Codex sessions give log-based charts data throughout the sample.
+    const earlyCodex = src === "codex" && i < 35;
+    const priorSeed = seed, priorSeedA = seedA;
     const m = mix(src), tot = Object.values(m).reduce((a, b) => a + b, 0), n = base[src](i);
     CATS.forEach(([c]) => {
       const sessions = rr(n * m[c] / tot * (0.85 + rnd() * 0.3));
@@ -2107,10 +2110,12 @@ stackTables();
         build: BUILD.has(c) ? sessions : 0, checked: rr(sessions * check), restarts: rr(sessions * restart),
         retyped: rr(sessions * retype), skilled: rr(sessions * skill), ...agentChecks(src, c, sessions, i), ...automation(src, sessions, i), ...usage(src, sessions, i)});
     });
+    if (earlyCodex) { seed = priorSeed; seedA = priorSeedA; }
   });
   // Illustrative days preserve the sample’s weekly totals and source cutoff dates.
-  return rows.map(row => {
-    const sourceTo = row.source === "claude_ai" ? "2026-10-19" : row.source === "chatgpt" ? "2026-10-12" : null;
+  const exportEnds = {claude_ai: "2026-11-23", chatgpt: "2026-11-16"};
+  return rows.filter(row => !exportEnds[row.source] || row.week <= exportEnds[row.source]).map(row => {
+    const sourceTo = exportEnds[row.source];
     const span = sourceTo ? Math.min(7, Math.max(1, Math.round((new Date(sourceTo + "T00:00:00") - new Date(row.week + "T00:00:00")) / 864e5) + 1)) : 7;
     const count = Math.min(span, row.sessions), days = [];
     let allocated = 0;
@@ -2129,7 +2134,7 @@ stackTables();
   function sampleLimits() {
     const share = [[1, 3, 4, 5, 2, 1], [1, 3, 5, 9, 3, 1], [0, 3, 7, 10, 3, 1], [1, 3, 4, 8, 2, 1], [0, 2, 3, 4, 1, 0], [0, 1, 1, 2, 1, 1], [0, 0, 1, 1, 1, 0]];
     const hit = (day, slot) => ({day, slot, long: true, model: "Opus"}), n = null;
-    return {from: "2026-10-19", to: "2026-10-25", review_from: "2026-10-12", apps: [
+    return {from: "2026-11-23", to: "2026-11-29", review_from: "2026-11-16", apps: [
       {id: "claude_code", hits: [hit(1, 3), hit(2, 2), hit(2, 3), hit(3, 3)], since_review: 4, split: {work: 48, reread: 41, redo: 11},
         cells: share.map(day => day.map(v => v / 100))},
       {id: "codex", hits: [{day: 2, slot: 3, long: false, model: n}], since_review: 1, split: {work: 57, reread: 36, redo: 7}, peak: 100, next: {percent: 63, day: 3, slot: 4},
@@ -2220,43 +2225,30 @@ stackTables();
       if (last < WEEKS - 3) return `No sessions since ${mon(weeks[last])}`;
       return first === 0 ? "Full year" : `Since ${mon(weeks[first])}`;
     };
-    const srcRows = SCOPE.sources.map(src => {
+    const sources = SCOPE.sources.map(src => {
       const on = activeWeeks(src.id, "sessions"), whole = ["missing", "not_readable"].includes(src.state);
-      return row(name(SOURCES, src.id), whole ? `<i class="seg-out" style="left:0;width:100%"></i>` : segs(on, src.cut ? Math.max(0, idxOf(src.cut)) : 0), status(src, on));
+      const track = whole ? `<i class="seg-out" style="left:0;width:100%"></i>` : segs(on, src.cut ? Math.max(0, idxOf(src.cut)) : 0);
+      return {label: name(SOURCES, src.id), track, status: status(src, on)};
     });
-    document.getElementById("tl-sources").innerHTML = srcRows.join("");
+    document.getElementById("tl-sources").innerHTML = sources.map(src => row(src.label, src.track, src.status)).join("");
     const q = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(f * (WEEKS - 1))).map(i => weeks[i].toLocaleDateString("en-US", {month: "short", year: i === 0 || i === WEEKS - 1 ? "numeric" : undefined}));
     document.getElementById("tl-axis").innerHTML = `<span></span><span>${q.map(t => `<span>${t}</span>`).join("")}</span><span></span>`;
 
-    // which apps and weeks the charts count, shown when View data coverage is hovered or focused
-    const seen = [], absent = [], unreadable = [];
-    SCOPE.sources.forEach(src => {
-      const label = name(SOURCES, src.id), on = activeWeeks(src.id, "sessions");
-      if (src.state === "missing") { absent.push(src); return; }
-      if (src.state === "not_readable") { unreadable.push(label); return; }
-      if (src.state === "not_found" || !on.size) return;
-      if (src.cut) seen.push(`${label} ${cutCard(src, `since ${dayLabel(src.cut)}`)}`);
-      else if (Math.min(...on) === 0) seen.push(`a full year of ${label}`);
-      else seen.push(`${label} since ${mon(weeks[Math.min(...on)])}`);
-    });
-    let line = seen.length ? seen.join("; ").replace(/^./, c => c.toUpperCase()) + "." : "";
-    if (absent.length) {
-      const names = absent.map(s => name(SOURCES, s.id)), list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
-      const steps = absent.flatMap(s => (EXPORT_STEPS[s.id] || []).slice(0, 1).map(t => `${name(SOURCES, s.id)}: ${t}`));
-      line += ` ${scopeCard(`${list} ${names.length > 1 ? "aren't" : "isn't"} added`, names.length > 1 ? "These apps aren't added yet" : `${list} isn't added yet`, "Add them and their history joins every trend below.", steps)}.`;
-    }
-    if (unreadable.length) line += ` ${scopeCard(`${listed(unreadable)} can’t be read here`, "Run Second Look on your computer", "These apps keep their history on your computer, which a claude.ai run can’t open.")}.`;
-    // the card is plain text: the term cards inside the line would nest one card in another
-    const plain = document.createElement("div");
-    plain.innerHTML = line.trim();
-    plain.querySelectorAll(".term-card").forEach(n => n.remove());
+    // Reuse the Settings statuses and dates. The tooltip only shows their visible text.
     const coverageCard = document.getElementById("coverage-card");
-    coverageCard.textContent = "";
-    if (plain.textContent.trim()) {
+    coverageCard.replaceChildren();
+    if (sources.length) {
       const head = document.createElement("span");
       head.className = "card-h";
       head.textContent = "Data coverage";
-      coverageCard.append(head, plain.textContent.trim());
+      coverageCard.append(head);
+      sources.forEach(src => {
+        const status = document.createElement("span");
+        status.innerHTML = src.status;
+        status.querySelectorAll(".term-card, details").forEach(el => el.remove());
+        status.textContent = `${src.label} · ${status.textContent.trim()}`;
+        coverageCard.append(status);
+      });
     }
   }
 

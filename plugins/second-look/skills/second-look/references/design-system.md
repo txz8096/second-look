@@ -79,7 +79,8 @@ An app bar, a sidebar and one page at a time, from the "Compact App Bar" designs
 6. How your habits are changing (`#part-1`, last despite its id): the page title is the open question
    (“How your habits are changing” with scripts off), then `#trends`: the open group shows its summary (12px above and below),
    the filters and its charts (see "Chart groups"). Under the filters, hovering or focusing View data coverage opens a
-   360px card, "Data coverage" over one plain line of which apps and weeks the charts count; Escape dismisses it,
+   360px card, "Data coverage" over one line per app with the same report-wide date or status as Settings.
+   These lines stay the same across all five views and filter selections. Escape dismisses the card,
    and the link goes to Data coverage in Settings. On the usage question's page, "5-hour limits in the last week" follows (see "5-hour limits").
    Then comes "Activity since your last review". `scripts/prerender.py` saves the drawn charts, bars and tables into
    the file and marks the section `data-static`, which hides the filters and shows a note.
