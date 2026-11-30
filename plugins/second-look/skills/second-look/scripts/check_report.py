@@ -324,8 +324,12 @@ def main():
         elif len(htmllib.unescape(re.sub(r"<[^>]+>", "", prompt[1]))) > 1800:
             problems.append(f'{pid}: keep the prompt under 1,800 characters so it fits in the app link')
         for line in savings:
-            if re.search(r"\babout\b", line, re.I) and 'class="saves-how"' not in line:
-                problems.append(f'this saving needs its working in the same line, in a <span class="saves-how">: "{re.sub(r"<[^>]+>", "", line).strip()}"')
+            if not re.search(r"\babout\b", line, re.I):
+                continue
+            trigger = re.search(r'<span class="term" tabindex="0" aria-describedby="([^"]+)">', line)
+            tooltip = re.search(r'<span class="term-card" role="tooltip" id="([^"]+)">.*?<span class="saves-how">\s*[^\s<]', line, re.S)
+            if not trigger or not tooltip or trigger[1] != tooltip[1]:
+                problems.append(f'{pid}: put the savings calculation in a tooltip linked from the focusable estimate')
     cards = re.findall(r'<article\b[^>]*class="icard[^"]*"[^>]*>\s*<div class="ic-head">(?:<span class="rank">(\d+)</span>)?', html)
     if cards != [str(i + 1) for i in range(len(cards))]:
         problems.append('number the pattern cards 1, 2, 3 in order: <span class="rank">1</span> first in each .ic-head')

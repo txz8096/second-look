@@ -35,6 +35,31 @@ try {
     const cards = page.locator('#part-2 > .icard');
     assert.equal(await cards.count(), 6);
     assert.equal(await page.getByText('What happens', {exact: true}).count(), 0);
+    assert.equal(await page.locator('#part-2 .try-saves .term-card').count(), 4);
+    assert.doesNotMatch(await page.locator('#trends').textContent(), /Savings are estimates|one odd week|spot-checks a dozen sessions/);
+    for (const estimate of await page.locator('#part-2 .try-saves > .term').all()) {
+      const tooltip = estimate.locator('.term-card');
+      assert.equal(await estimate.getAttribute('aria-describedby'), await tooltip.getAttribute('id'));
+      assert.equal(await tooltip.isVisible(), false);
+      await estimate.hover();
+      assert.equal(await tooltip.isVisible(), true);
+      const anchorBox = await estimate.boundingBox();
+      const tooltipBox = await tooltip.boundingBox();
+      assert.ok(tooltipBox.x >= 0 && tooltipBox.x + tooltipBox.width <= width);
+      if (width === 1440) assert.ok(tooltipBox.x > anchorBox.x + anchorBox.width);
+      await page.keyboard.press('Escape');
+      assert.equal(await tooltip.isVisible(), false);
+      await page.mouse.move(0, 0);
+      await estimate.focus();
+      assert.equal(await tooltip.isVisible(), true);
+      await estimate.blur();
+      assert.equal(await tooltip.isVisible(), false);
+    }
+    const savings = page.locator('#try-brief .saves-how');
+    assert.match(await savings.textContent(), /2 fewer restarts per week × 15 minutes/);
+    await page.locator('#try-brief .term').hover();
+    await page.locator('#try-brief').screenshot({path: path.join(output, `${width}-${theme}-savings-tooltip.png`)});
+    await page.mouse.move(0, 0);
     for (const card of await cards.all()) {
       const summary = card.locator(':scope > .ic-summary');
       const title = await card.locator('h3').innerText();

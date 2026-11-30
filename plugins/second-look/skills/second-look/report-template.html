@@ -914,6 +914,24 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 .term-card .card-step { display: block; margin-top: 6px; }
 .term-card code { font-size: 12px; background: var(--term-code); padding: 0 4px; border-radius: 4px; }
 
+.try-saves > .term { position: relative; text-decoration-style: dotted; text-decoration-color: currentColor; }
+.try-saves > .term > .term-card { top: calc(100% + 8px); width: 320px; max-width: calc(100vw - 32px); margin-top: 0;
+  padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-10); background: var(--surface); color: var(--fg);
+  font-size: 14px; line-height: 20px; }
+.try-saves > .term > .term-card::before { top: -8px; height: 8px; }
+@media (min-width: 1100px) {
+  .try-saves > .term > .term-card { top: 0; left: calc(100% + 12px); }
+  .try-saves > .term > .term-card::before { top: 0; right: 100%; left: -12px; height: 100%; }
+}
+@media print {
+  .try-saves > .term { display: inline; text-decoration: none; }
+  .try-saves > .term > .term-card { position: static; display: inline; margin: 0; padding: 0; border: 0; background: none;
+    color: inherit; font: inherit; box-shadow: none; opacity: 1; visibility: visible; }
+  .try-saves .term-card .card-h, .try-saves > .term > .term-card::before { display: none; }
+  .try-saves .term-card::after { content: ")"; }
+  .try-saves .saves-how::before { content: " ("; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   button, .chev, .term-card { transition: none; transform: none; }
   button:active { transform: none; }
@@ -1211,7 +1229,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
     <section class="try" id="try-rules" aria-labelledby="try-rules-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
         <h4 id="try-rules-h">Ask Codex to fill gaps in your saved rules across the AI apps you use.</h4>
-        <p class="try-saves">Saves retyping about 7 instructions a week, plus the extra AI replies each one triggers.<span class="saves-how"> Total time saved isn't measured.</span></p>
+        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-rules">Saves retyping about 7 instructions a week<span class="term-card" role="tooltip" id="saves-rules"><span class="card-h">How this is estimated</span><span class="saves-how">This estimate counts instructions you repeated across apps. It also avoids the extra replies they trigger. Total time saved isn’t measured.</span></span></span></p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
@@ -1239,7 +1257,7 @@ Show me each rule and where it goes in each app, and wait for my yes before savi
     <section class="try" id="try-brief" aria-labelledby="try-brief-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
         <h4 id="try-brief-h">Ask Codex to set up a rule that starts substantial prototype work with an approved brief.</h4>
-        <p class="try-saves">Saves about 30 minutes a week<span class="saves-how"> by avoiding about 2 restarts, each with 15 minutes of setup to repeat.</span></p>
+        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-brief">Saves about 30 minutes a week<span class="term-card" role="tooltip" id="saves-brief"><span class="card-h">How this is estimated</span><span class="saves-how">About 2 fewer restarts per week × 15 minutes of repeated setup per restart.</span></span></span></p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
@@ -1262,7 +1280,7 @@ Before saving, check for an equivalent rule and keep my other instructions. Show
     <section class="try" id="try-trust" aria-labelledby="try-trust-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
         <h4 id="try-trust-h">Ask Codex to set up a skill that checks beta work whenever you say “ship it”.</h4>
-        <p class="try-saves">Means fewer fixes after launch<span class="saves-how">, because the check runs on its own in Codex and Claude Code before you share.</span></p>
+        <p class="try-saves">Means fewer fixes after launch, because the check runs on its own in Codex and Claude Code before you share.</p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
@@ -1291,7 +1309,7 @@ Before saving, check whether I already have a skill or rule that does this. Show
     <section class="try" id="try-long" aria-labelledby="try-long-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
         <h4 id="try-long-h">Ask Codex to set up a rule that offers a handoff and a fresh session when you switch projects.</h4>
-        <p class="try-saves">Saves about a tenth of your Claude Code and Codex usage<span class="saves-how">: very long sessions took 61% of it, and starting fresh could cut about a sixth of that.</span></p>
+        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-long">Saves about a tenth of your Claude Code and Codex usage<span class="term-card" role="tooltip" id="saves-long"><span class="card-h">How this is estimated</span><span class="saves-how">Very long sessions took 61% of your usage. Starting fresh could cut about one sixth of that.</span></span></span></p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
@@ -1314,7 +1332,7 @@ Before saving, check for an equivalent rule and keep my other instructions. Show
     <section class="try" id="try-model" aria-labelledby="try-model-h" data-app="claude-desktop" data-app-name="Claude Code">
       <div class="try-head"><div class="try-text">
         <h4 id="try-model-h">Ask Claude Code to change your model settings so simple work runs on a cheaper model.</h4>
-        <p class="try-saves">Saves about a tenth of your Claude Code usage<span class="saves-how"> by running short sessions, which took 14% of it, on a cheaper model.</span></p>
+        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-model">Saves about a tenth of your Claude Code usage<span class="term-card" role="tooltip" id="saves-model"><span class="card-h">How this is estimated</span><span class="saves-how">Short sessions accounted for 14% of usage. The estimate assumes moving them to a cheaper model.</span></span></span></p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
       <div class="tbl"><table class="unlabeled">
@@ -1348,7 +1366,7 @@ Show me each change and the file it goes in, and wait for my yes before changing
     <section class="try" id="try-retry" aria-labelledby="try-retry-h" data-app="claude-desktop" data-app-name="Claude Code">
       <div class="try-head"><div class="try-text">
         <h4 id="try-retry-h">Ask Claude Code, on the new Fable model, to plan your next round of page-speed experiments.</h4>
-        <p class="try-saves">A fresh try at work you’ve spent 6 sessions on.<span class="saves-how"> The gain isn’t known until you run an experiment.</span></p>
+        <p class="try-saves">A fresh try at work you’ve spent 6 sessions on. The gain isn’t known until you run an experiment.</p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
@@ -1654,7 +1672,6 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
       <tbody></tbody></table></div>
       <p class="def">Pink marks where each habit is strongest.</p></div>
   </details>
-  <p class="def">Savings are estimates: your counts × a typical time, or your share of usage × what a recommendation could cut. Each line is a 4-week running value, so one odd week can’t swing it. Each review, Second Look spot-checks a dozen sessions, and you can correct a label at the next review.</p>
 </section>
 
   <section class="limits" id="limits"><div id="limits-body"></div></section>
