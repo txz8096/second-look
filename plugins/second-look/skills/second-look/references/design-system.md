@@ -82,7 +82,7 @@ An app bar, a sidebar and one page at a time, from the "Compact App Bar" designs
    360px card, "Data coverage" over one line per app with the same report-wide date or status as Settings.
    These lines stay the same across all five views and filter selections. Escape dismisses the card,
    and the link goes to Data coverage in Settings. On the usage question's page, "5-hour limits in the last week" follows (see "5-hour limits").
-   Then comes "Activity since your last review". `scripts/prerender.py` saves the drawn charts, bars and tables into
+   `scripts/prerender.py` saves the drawn charts, bars and tables into
    the file and marks the section `data-static`, which hides the filters and shows a note.
    The script clears the mark, sets `data-live` and redraws with live filters. With neither
    mark (scripts off, nothing prerendered), the section shows one line, "Open this file in a
@@ -201,9 +201,7 @@ keeps the card on screen and lets Escape close it.
 <span class="term" tabindex="0" aria-describedby="def-briefed">Briefed starts<span class="term-card" role="tooltip" id="def-briefed">…</span></span>
 ```
 
-In prose, wrap the first
-mention of each habit once inside a card body, and in "Activity since your
-last review". Skip the summary and part headlines, and skip a term the sentence already defines. Wrap the words the sentence uses, even when they aren't the habit's name: "corrections",
+In prose, wrap the first mention of each habit once inside a card body. Skip the summary and part headlines, and skip a term the sentence already defines. Wrap the words the sentence uses, even when they aren't the habit's name: "corrections",
 "Claude misread you only six times", "start with a real brief". Metric column headers in tables carry a card too (`def-<habit>-tools`, `def-<habit>-work`). Skip other headings, table cells and
 chart text (each chart carries a short definition line, and its title opens a card from `METRICS` in the template script). One card per habit per section, so a
 paragraph never shows the same card twice. Ids are `def-<habit>-<section>`, for example

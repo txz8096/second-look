@@ -495,8 +495,6 @@ section { display: grid; gap: 14px; }
 .part-meta { font-size: 14px; color: var(--muted); }
 
 /* the recommendations from the last review: a card per decision, one short result per recommendation, the detail folded */
-.activity-group { margin-top: 20px; }
-.activity-group h4 { margin: 0 0 8px; }
 .work-mix { margin-block: 24px; }
 .work-mix-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0; color: var(--muted); font-size: 13px; }
 .work-mix-legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -840,7 +838,6 @@ table.heat tr > :first-child { position: sticky; left: 0; width: 48px; backgroun
 #limits-body .brow { grid-template-columns: 160px minmax(0, 1fr) 48px; box-sizing: border-box; }
 .limit-recs { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.sec-head + .activity-group { margin-top: 16px; }
 @media print { .heat-cell, .heat-swatch, .limit-tag { print-color-adjust: exact; -webkit-print-color-adjust: exact; } table.heat { min-width: 0; } }
 /* data scope timeline */
 .tl-row, .tl-axis { display: grid; grid-template-columns: 112px minmax(0, 1fr) 190px; gap: 16px; }
@@ -1653,36 +1650,6 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
 </section>
 
   <section class="limits" id="limits"><div id="limits-body"></div></section>
-
-  <section class="usage">
-    <div class="sec-head"><h3>Activity since your last review</h3><span class="muted">Nov 16–29</span></div>
-    <div class="activity-group">
-      <h4>By app</h4>
-      <div class="tbl"><table>
-        <thead><tr><th>App</th><th class="num">Sessions</th><th class="num">Messages</th><th class="num">Typical message (characters)</th><th class="num">Corrections</th></tr></thead>
-        <tbody>
-          <tr><td>claude.ai</td><td class="num">36</td><td class="num">204</td><td class="num">212</td><td class="num">20</td></tr>
-          <tr><td>Claude Code</td><td class="num">31</td><td class="num">249</td><td class="num">148</td><td class="num">33</td></tr>
-          <tr><td>Codex</td><td class="num">6</td><td class="num">54</td><td class="num">96</td><td class="num">8</td></tr>
-          <tr><td>Cursor</td><td class="num">6</td><td class="num">54</td><td class="num">41</td><td class="num">7</td></tr>
-          <tr><td>ChatGPT</td><td class="num">3</td><td class="num">15</td><td class="num">158</td><td class="num">1</td></tr>
-        </tbody></table></div>
-    </div>
-    <div class="activity-group">
-      <h4>Skills and commands</h4><p class="def">6 used · 1 unused for 60+ days</p>
-      <div class="tbl"><table>
-        <thead><tr><th>Skill</th><th class="num">Runs</th></tr></thead>
-        <tbody>
-          <tr><td>ui-review</td><td class="num">7</td></tr>
-          <tr><td>pr-review</td><td class="num">5</td></tr>
-          <tr><td>beta-feedback-synth</td><td class="num">3</td></tr>
-          <tr><td>metrics-check</td><td class="num">2</td></tr>
-          <tr><td>release-notes</td><td class="num">2</td></tr>
-          <tr><td>explain-like-pm</td><td class="num">1</td></tr>
-          <tr><td>test-plan</td><td class="num">0 <span class="muted">· unused 60 days</span></td></tr>
-        </tbody></table></div>
-    </div>
-  </section>
 </div>
 
 <div class="part page" id="settings">

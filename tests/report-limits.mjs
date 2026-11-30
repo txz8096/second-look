@@ -46,9 +46,10 @@ try {
     for (const id of ['clear', 'check', 'delegate', 'automate']) {
       await question(page, id);
       assert.equal(await page.locator('#limits').isVisible(), false, `${id} hides the limits`);
-      assert.equal(await page.getByText('Activity since your last review').isVisible(), true);
+      assert.equal(await page.getByText('Activity since your last review', {exact: true}).count(), 0);
     }
     await question(page, 'usage');
+    assert.equal(await page.getByText('Activity since your last review', {exact: true}).count(), 0);
     assert.equal(await page.locator('#limits').isVisible(), true);
     assert.equal(await page.locator('table.heat').count(), 2);
     assert.equal(await page.locator('table.heat[data-app="claude_code"] .limit-tag').count(), 4);
@@ -133,7 +134,7 @@ try {
     page = await open(fixture('none', limits));
     await question(page, 'usage');
     assert.equal(await page.locator('#limits').isVisible(), false);
-    assert.equal(await page.getByText('Activity since your last review').isVisible(), true);
+    assert.equal(await page.getByText('Activity since your last review', {exact: true}).count(), 0);
     assert.deepEqual(page.errors, []);
     await page.close();
   }
