@@ -420,10 +420,9 @@ first if the part's headline says so.
   session, and the model mix below.
 - **How to write it.** "About 30 minutes a week", "About a tenth of your Claude Code usage". Always "about". With
   no count behind it, name what it saves in words ("Fewer fixes after launch") and give no number.
-  Show the working for every number in the same line, wrapped in a `.saves-how` span inside `.try-saves`
-  that continues the sentence or adds one more at the same level: "Saves about 30 minutes a week<span
-  class="saves-how"> by avoiding about 2 restarts, each with 15 minutes of setup to repeat.</span>" Use
-  their real counts, and say what's assumed.
+  In `.try-saves`, leave the estimate visible. Put its working in the "How this is estimated" tooltip
+  using the sample's `.term`, `.term-card` and `.saves-how` markup. Give the tooltip a unique ID and
+  reference it from the focusable estimate's `aria-describedby`. Use their real counts and say what's assumed.
   Never present a guess as measured. A usage saving names the apps it covers, since only Claude Code
   and Codex log usage.
 
