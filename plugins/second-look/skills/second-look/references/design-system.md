@@ -281,7 +281,7 @@ files use their own honest copy, without claiming verified absence.
 recommendation; remove sample cards. Sparse evidence sets `data-findings-state="sparse"` and uses
 `.briefs-sparse`: the measured scope, "No recommendations yet because of limited sessions.", View data coverage, the sample
 report banner (`.sample-callout`: "See a report with more history" and a filled accent "View sample
-report" button, the page's one noticeable action), then "Add more AI sessions" with two groups: "Apps on this computer" (one
+report" button, the page's one noticeable action), then "Add more AI sessions from different sources" with two groups: "Apps on this computer" (one
 row per local app, read automatically) and "Web apps" (step 1, download an export; step 2, add it
 in Claude Code, Codex or Cursor). The Overview's `data-history="sparse"` shows the same sample banner
 and section under a scope line and "What this review includes", in place of the chart, follow-up

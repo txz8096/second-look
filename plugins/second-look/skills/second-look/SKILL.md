@@ -828,14 +828,14 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
   `.briefs-empty` result. Delete the sample cards, recommendation panels and their links elsewhere;
   do not invent recommendations. If evidence is sparse instead (too few sessions to support a
   recommendation), set `#part-2` to `data-findings-state="sparse"` and fill the built-in
-  `.briefs-sparse` result with the measured scope ("3 Codex sessions, Oct 26–Nov 8."). Below it, "Add more AI sessions" fills itself from `SCOPE` and
+  `.briefs-sparse` result with the measured scope ("3 Codex sessions, Oct 26–Nov 8."). Below it, "Add more AI sessions from different sources" fills itself from `SCOPE` and
   the cube: each app on this computer with what was read (and "Keep a year of logs" while
   Claude Code keeps less than a year), then each web app’s export steps and the request to
   paste. Don't edit those rows by hand. Set `#overview` to `data-history="sparse"` in the same
   report: its summary says there's useful evidence but it's too early to describe a recurring
   habit; fill the `.sparse-only` scope line and "What this review includes" (sessions per app
   and kind of work, and which measures aren't calculated and why). The Overview then shows the
-  sample report and the same "Add more AI sessions" section instead of the chart, follow-up
+  sample report and the same "Add more AI sessions from different sources" section instead of the chart, follow-up
   and destinations. Retain supported observations and charts, and omit weak
   claims. These are different outcomes.
 - **First review.** Same report, no extra sections. "Following up on your last review" is deleted, and each chart shows whatever
