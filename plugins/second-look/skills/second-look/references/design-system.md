@@ -195,8 +195,8 @@ otherwise name the benefit and say total time saved isn't measured.
 ## Habit terms
 
 Habit names carry a dashed underline, quieter on chart titles
-(`--term-quiet`). Hover or keyboard focus opens a card that says how the habit is counted. The
-first "skills" in part 3's headline carries one too. Everyday words such as session, model, test and ship get no card. It's pure CSS, so it works in viewers that block scripts; the script only
+(`--term-quiet`). Hover or keyboard focus opens a card that says how the habit is counted.
+Everyday words such as session, model, test, ship and skill get no card. It's pure CSS, so it works in viewers that block scripts; the script only
 keeps the card on screen and lets Escape close it.
 
 ```html
@@ -217,7 +217,6 @@ Use these definitions word for word:
 | Restarts | A new session that opens with mostly the same request as one from the last two days, in the same app. It usually means the first try went off track. |
 | Rules retyped per week | A rule typed by hand, like “use tables” or “no filler”. If you type it more than once, it belongs in the saved instructions of every app you use. |
 | Long-session share | Share of your usage from very long sessions, about a novel’s worth of text or more. Each message there makes the AI re-read the whole session first, so they use up your limit fastest. Starting fresh between tasks lowers it. Claude Code and Codex only. |
-| Skill | A skill is a saved set of steps the AI follows the same way each time. |
 
 Chart titles carry their own cards, in `METRICS` in the template script.
 
