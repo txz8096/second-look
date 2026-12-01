@@ -656,8 +656,8 @@ describe what was observed and say when it's too early to draw a pattern.
 
 **Habit terms.** Wrap the first mention of each habit once inside a card body, even when the prose
 words it differently ("misread you", "a real brief"). Skip the term when the sentence already
-defines it. Skip the summary and part headlines. In part 2's pattern cards, also wrap the first session,
-model, test, ship and skill, in a `p` or `dd`. See "Habit terms" in the design system.
+defines it. Skip the summary and part headlines. Leave everyday words such as session, model, test
+and ship unwrapped. See "Habit terms" in the design system.
 
 **App bar and sidebar.** Set the review's date in `.report-date`. Locally, once the report is saved in `~/.second-look/reports/` as `<end-date>.html`, run `python3 scripts/report_menu.py <report.html>`. It fills the menu in every saved report, so they can all reach each other, and shows a plain label when there's only one. On claude.ai, replace everything between the `report-menu` comments with `<p class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Oct 25<span class="report-year">, 2026</span></span></p>`, because an artifact has no folder of saved reports. Keep the Feedback link (`#report-issue`, https://github.com/txz8096/second-look/issues/new) and the light and dark switch (`#theme-btn`) as they are. Keep sidebar labels free of counts or badges. On desktop keep the sidebar pinned below the app bar and sized to the viewport, with its method, Guidance and references, and About links at the viewport bottom. Scroll long reference lists inside the sidebar, so the report never has to be scrolled to reach About. On phones it remains a viewport-height drawer with the same pinned footer.
 
