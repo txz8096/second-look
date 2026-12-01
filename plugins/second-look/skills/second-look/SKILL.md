@@ -672,7 +672,7 @@ unhidden: it says recurring reviews are off and suggests one, with Frequency, Ru
 and Open in <app>. Select the runner the reader used most in this review. List only Codex
 and Claude Code among its runners, and only the ones in this review. If neither is, replace the
 suggestion with one sentence: ask their assistant to set up a recurring Second Look review. Show
-the coverage timeline under Data coverage. Explain which sources are read locally
+the coverage timeline under Report sources. Explain which sources are read locally
 and which need an export. On claude.ai, omit the Review schedule section when the
 schedule is unknown and tailor export instructions to the current review.
 
@@ -712,9 +712,9 @@ words it differently ("misread you", "a real brief"). Skip the term when the sen
 defines it. Skip the summary and part headlines. Leave everyday words such as session, model, test,
 ship and skill unwrapped. See "Habit terms" in the design system.
 
-**App bar and sidebar.** Set the review's date in `.report-date`. Locally, once the report is saved in `~/.second-look/reports/` as `<end-date>.html`, run `python3 scripts/report_menu.py <report.html>`. It fills the menu in every saved report, so they can all reach each other, and shows a plain label when there's only one. On claude.ai, replace everything between the `report-menu` comments with `<p class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Oct 25<span class="report-year">, 2026</span></span></p>`, because an artifact has no folder of saved reports. Keep the Feedback link (`#report-issue`, https://github.com/txz8096/second-look/issues/new) and the light and dark switch (`#theme-btn`) as they are. Keep sidebar labels free of counts or badges. On desktop keep the sidebar pinned below the app bar and sized to the viewport, with its method, Guidance and references, and About links at the viewport bottom. Scroll long reference lists inside the sidebar, so the report never has to be scrolled to reach About. On phones it remains a viewport-height drawer with the same pinned footer.
+**App bar and sidebar.** Set the review's date in `.report-date`. Locally, once the report is saved in `~/.second-look/reports/` as `<end-date>.html`, run `python3 scripts/report_menu.py <report.html>`. It fills the menu in every saved report, so they can all reach each other, and shows a plain label when there's only one. On claude.ai, replace everything between the `report-menu` comments with `<p class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Oct 25<span class="report-year">, 2026</span></span></p>`, because an artifact has no folder of saved reports. Keep the Feedback link (`#report-issue`, https://github.com/txz8096/second-look/issues/new) and the light and dark switch (`#theme-btn`) as they are. Keep sidebar labels free of counts or badges. On desktop keep the sidebar pinned below the app bar and sized to the viewport, with the compact footer at the viewport bottom. On phones it remains a viewport-height drawer with the same pinned footer.
 
-**Overview** (`#overview`). The `h1` stays "Your latest review". Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Data coverage in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills repeats the Skills page's headline. Habits & usage says what the charts cover and over how long.
+**Overview** (`#overview`). The `h1` stays "Your latest review". Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills repeats the Skills page's headline. Habits & usage says what the charts cover and over how long.
 
 **Recommendations based on your AI sessions** (`#part-2`). A headline with the biggest finding and how many recommendations
 follow. If a much quicker recommendation goes first, the headline says so. "Following up on your last review" (`#last-cycle`) sits on the Overview, only when an
@@ -795,12 +795,11 @@ in order: Skill, Where, Status, Details. Keep the `skill-inventory` class on bot
 count skills in the summaries as "need attention", "up to date", and "unverified".
 Group multiple skills in one row only when they share the app list, status, and details.
 Use the chip styles in the template and keep details short and specific. Counts agree across all
-of it. Keep the tap definition on the first "skills" in the headline.
+of it. Keep the headline as plain text.
 Outside the skill inventories, when every row of a column says the same thing, drop the column
-and say it once. Dated sources
-go in the sidebar's "References" list.
+and say it once. Link dated sources beside the finding they support.
 
-**How your habits are changing** (`#part-1`). The id stays `#part-1`. No headline; the summary already tells the story. The five questions sit in the sidebar under Habits & usage, and the page title becomes the open question; the script builds both from `GROUPS`. The filters’ View data coverage link opens a card on hover or focus and goes to Data coverage in Settings. The card repeats the report-wide per-app dates and statuses from Settings across all five views and filter selections.
+**How your habits are changing** (`#part-1`). The id stays `#part-1`. No headline; the summary already tells the story. The five questions sit in the sidebar under Habits & usage, and the page title becomes the open question; the script builds both from `GROUPS`. The filters’ View report sources link opens a card on hover or focus and goes to Report sources in Settings. The card repeats the report-wide per-app dates and statuses from Settings across all five views and filter selections.
 
 - **Chart accessibility.** Use as few chart colors as needed: pink for independent single-series charts and separately labeled bars; additional hues only to distinguish overlapping or stacked categories, with clear legends or direct labels. Keep the template’s stable stacked-category mappings. Overview exposes each week’s total and category counts in a tooltip on hover, keyboard focus or tap, and preserves a visually hidden equivalent table for screen readers and a visible table in print. The tooltip stays open while hovered, dismisses with Escape or an outside tap, and stays within the viewport. Across all chart types and screens, do not add a persistent “View chart data” link or disclosure by default. Add separate data access only when a clear user need calls for it; keep essential values accessible through direct labels, accessible tooltips or equivalent screen-reader data. Use solid fills and the original chart geometry: no added outlines, hatch patterns or line underlays. The tables provide the same information without relying on color; do not remove them or fade essential marks. Missing chart values stay missing. Run `scripts/check_chart_palette.py` before publishing; inspect both themes and phone layouts.
 - **Habits over time** (`#trends`), filled from the cube. Its charts sit in five
@@ -843,7 +842,7 @@ go in the sidebar's "References" list.
   with the cards that act on each app's limits, by card id and what each covers (`["p-long", "long sessions"]`), or
   leave an app's list empty. On claude.ai, set `LIMITS` to `null` and the section hides.
 
-**Sidebar note** (`#side-about`, at the bottom of the sidebar). Replace the sample sentences with the method in one short sentence ("Read from your AI logs and exports, with secrets removed."), and list what you actually used under "Guidance and references", one per line, each linked to its original source (`<a href="…" target="_blank" rel="noopener noreferrer">`; this list lives here, not under tables). Link the page itself, never a search or a secondhand summary; leave an item unlinked only when it has no public page, such as the user's own files. On claude.ai, add the profile and the Log entry after that list.
+**Sidebar footer** (`#side-about`). Keep the Report sources link to `#scope-details`, the “Removed detected secrets” tooltip, and About Second Look. Keep the sources this report used and their dates or statuses in Settings. Link guidance to the original page alongside the finding it supports. On claude.ai, add the profile and the Log entry after the footer links.
 
 Reports contain real prompts. Keep them private unless the user chooses to share one, and
 remove anything about other people before they do.
@@ -887,7 +886,7 @@ Say "usage", never "cost" or "spend": most people are on a plan, not paying per 
 
 Every report marks the edges of its data, so no one reads a gap as a habit. The template draws
 it from one `SCOPE` object in its trends script, next to the cube: a plain one-line summary
-in the card on the Habits filters' View data coverage link, the timeline under Data coverage in Settings, a dashed
+in the card on the Habits filters' View report sources link, the timeline under Report sources in Settings, a dashed
 start line on any chart whose data begins at a scope limit, and a dashed "Needs Claude Code or Codex" panel
 for a chart its apps can't give. Each dashed term opens a card with the reason and the
 steps to add the data. When an app deleted its older logs inside the Overview chart's 13 weeks, the chart
@@ -905,7 +904,7 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
 - **On claude.ai,** mark Claude Code, Codex, Cursor and Antigravity `not_readable`, and
   claude.ai `export` only when they uploaded `conversations.json`.
 - Cloud sessions (Claude Code or Codex in the cloud, including ones started from a phone) and
-  sessions on another computer or SSH host leave no logs here. The Data coverage text already
+  sessions on another computer or SSH host leave no logs here. The Report sources text already
   says so; keep that sentence. If someone says they mostly work in cloud sessions, tell them in
   one line that those weeks may look quiet, and never read the gap as a habit. Remote Control
   sessions run on this computer and are read like any other.

@@ -28,7 +28,7 @@ export function Coverage() {
         </a>
       }
     >
-      <ReportExcerpt title="Data coverage">
+      <ReportExcerpt title="Report sources">
         <div className="px-4 py-4 sm:px-6">
           <p className="sr-only">Sample coverage from December 2025 to November 2026.</p>
           <div aria-hidden="true" className="hidden items-center gap-2 pb-2 text-xs text-text-3 sm:grid sm:grid-cols-[100px_minmax(0,1fr)_112px]">
