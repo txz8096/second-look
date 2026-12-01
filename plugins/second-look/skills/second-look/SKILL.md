@@ -308,14 +308,21 @@ ready to paste; why, in one line with a dated source; and where the change goes.
 Goal: every skill they wrote stays true to their current facts, uses current capabilities
 and still works on current models.
 
-1. **Inventory.** List the skills in each `skill_dirs` folder and in any project
-   `.cursor/skills` or `.agents/skills`. Split them into skills they wrote and skills
-   installed from others (a LICENSE, a README with a repo link, or another author's
-   copyright means installed). For each one: length, last edit, runs in the last 2 weeks
-   and 90 days, and whether it has tests. Flag broken folders (no SKILL.md) and the same
-   skill installed twice. For installed skills with a source repo, shallow-clone it and
-   compare: Current, Behind (with the source's last update), or Not checked. Recommend
-   updating from source. Never edit installed skills in place.
+1. **Inventory.** List the skills in the profile’s `skill_dirs` and supported skill folders for
+   the active project. Record where each copy was found: Claude Code for `~/.claude/skills`
+   and project `.claude/skills`, Codex for `~/.agents/skills` and project `.agents/skills`,
+   Cursor for its user and project skill folders, and claude.ai for skills found through
+   its inventory. Use the app names in the **Where** column. When multiple verified app
+   paths point to the same skill folder, resolve the links and count one installation.
+   List all verified apps for that installation. A separate copy of the same skill can
+   be a duplicate. For a custom folder whose app you can’t establish, report its specific
+   location and explain the coverage gap in the scan note. Flag broken folders with no
+   SKILL.md. Split skills into those they wrote and those installed from others (a LICENSE,
+   a README with a repo link, or another author’s copyright means installed). Record length,
+   last edit, runs in the last 2 weeks and 90 days, and whether a skill has tests.
+   For installed skills, compare with the source repo when reachable and state the latest
+   update when it’s newer than the installed copy. Propose updating from source.
+   Never edit installed skills in place.
 2. **Fact check.** Compare factual claims in their skills (names, numbers, dates, product
    facts, team details) with their `context_file` and what they've told you. A conflict is
    a P1. Quote the line and propose the edit. When the fact is about them personally, leave
@@ -333,8 +340,12 @@ and still works on current models.
    lean, with long material in references. Deterministic steps are scripts.
 5. **Tests.** If a skill has evals, rerun them when a model changed since the last review
    and report any drop. If it has none, suggest 3–5 test prompts for the most-used skills.
-6. **Status per skill:** Stale (a wrong fact or broken behavior), Review (an update is
-   available), Minor, or Current.
+6. **Status per skill:** Use **Needs attention** for a stale fact, broken behavior, a minor
+   issue, a source update, or separate duplicate copies. Use **Up to date** when the
+   review found no issue or confirmed an installed copy matches its source. Use
+   **Couldn’t verify** when a required check couldn’t be completed and no issue was confirmed.
+   Give the specific finding or reason in Details. Keep the original finding and priority
+   when deciding which fixes go first.
 
 ## 2. Habit evidence
 
@@ -721,15 +732,19 @@ Keep each recommendation's bet, metric and
 keep-it-if rule in the log.
 
 **Keep your skills current** (`#part-3`). A one-sentence headline with how many skills are
-wrong today (count every skill marked Stale, and a wrong fact is Stale); the scan date and anything
+giving wrong information today (count confirmed stale facts or instructions); the scan date and anything
 you couldn't read, named as a place ("your Cursor skills folder"), with what that means for the
-counts. "Skills to fix" (`#fix-first`; issue, fix), blockers first, then biggest impact. Installed skills that are only Behind their source share one row ("23 installed skills have updates", fix: update them from source), with the list in "Skills you installed from others"; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
+counts. "Skills to fix" (`#fix-first`; issue, fix), blockers first, then biggest impact. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), with the list in "Skills you installed from others"; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
 goes low. Keep each prompt under 1,800 characters, as on a recommendation. Never show a diff.
 "Worth a look" (issue, why it matters, how sure, next step), including the
-starting-context row from "Usage" when it applies. Next steps are something they can do, or an inline recommendation as in "Skills to fix". Collapsed "Skills you wrote" (a status table, with the counts in its summary line);
-collapsed "Skills you installed from others". Counts agree across all of it. Keep the tap
-definition on the first "skills" in the headline.
-When every row of a column says the same thing, drop the column and say it once. Dated sources
+starting-context row from "Usage" when it applies. Next steps are something they can do, or an inline recommendation as in "Skills to fix". Collapsed "Skills you wrote" and "Skills you installed from others" use the same four columns
+in order: Skill, Where, Status, Details. Keep the `skill-inventory` class on both tables and
+count skills in the summaries as "need attention", "up to date", and "unverified".
+Group multiple skills in one row only when they share the app list, status, and details.
+Use the chip styles in the template and keep details short and specific. Counts agree across all
+of it. Keep the tap definition on the first "skills" in the headline.
+Outside the skill inventories, when every row of a column says the same thing, drop the column
+and say it once. Dated sources
 go in the sidebar's "References" list.
 
 **How your habits are changing** (`#part-1`). The id stays `#part-1`. No headline; the summary already tells the story. The five questions sit in the sidebar under Habits & usage, and the page title becomes the open question; the script builds both from `GROUPS`. The filters’ View data coverage link opens a card on hover or focus and goes to Data coverage in Settings. The card repeats the report-wide per-app dates and statuses from Settings across all five views and filter selections.
