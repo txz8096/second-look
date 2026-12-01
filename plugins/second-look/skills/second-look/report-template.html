@@ -413,7 +413,7 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
 .schedule-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .schedule-note { flex: 1 1 240px; min-width: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
 @media print { #review-schedule { display: none !important; } }
-.side-about { display: grid; flex-shrink: 0; margin-top: auto; padding: 8px 12px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 20px; color: var(--muted); }
+.side-about { position: relative; display: grid; flex-shrink: 0; margin-top: auto; padding: 8px 12px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 20px; color: var(--muted); }
 .side-about-link { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 4px 0; text-decoration: none; }
 .side-about-link:hover, .side-about-link.report-sources-link { text-decoration: underline; text-underline-offset: 3px; }
 .side-about-link svg { flex: none; }
@@ -421,9 +421,8 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
   .side { gap: 12px; padding: 12px; }
   .side-about { padding-inline: 0; }
 }
-.redaction-note { position: relative; width: fit-content; }
 .redaction-term, .redaction-term:hover { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; padding: 0; text-decoration: underline dotted; text-underline-offset: 3px; }
-.redaction-tooltip { display: none; position: absolute; z-index: 2; bottom: 100%; left: 0; width: min(216px, calc(100vw - 56px)); box-sizing: border-box; padding: 12px; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
+.redaction-tooltip { display: none; position: absolute; z-index: 2; bottom: 100%; left: 12px; width: min(216px, calc(100vw - 56px)); box-sizing: border-box; padding: 12px; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
 .redaction-note:hover .redaction-tooltip, .redaction-note:focus-within .redaction-tooltip { display: block; }
 .wrap { display: grid; align-content: start; gap: 32px; box-sizing: border-box; width: 100%; max-width: 1184px; min-width: 0; margin: 0 auto; padding: 32px 48px; outline: 0; }
 .page { display: grid; gap: 32px; min-width: 0; }
