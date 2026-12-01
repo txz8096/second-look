@@ -21,12 +21,21 @@ const title = "Second Look";
 const description =
   "Second Look reviews your AI sessions across your apps, finds recurring patterns, and makes recommendations to try.";
 
-// Link previews in Slack, iMessage and LinkedIn read these; there is no share image yet.
+// Link previews in Slack, iMessage and LinkedIn read these. Crawlers need an absolute
+// image URL, so the share image points at the production site.
+const siteUrl = "https://txz8096.github.io/second-look";
+const shareImage = {
+  url: `${siteUrl}/og.png`,
+  width: 1200,
+  height: 630,
+  alt: "Second Look: find what slows down your AI workflow",
+};
+
 export const metadata: Metadata = {
   title,
   description,
-  openGraph: { title, description, siteName: title, type: "website" },
-  twitter: { card: "summary", title, description },
+  openGraph: { title, description, siteName: title, type: "website", url: siteUrl, images: [shareImage] },
+  twitter: { card: "summary_large_image", title, description, images: [shareImage.url] },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
