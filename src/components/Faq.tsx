@@ -4,11 +4,6 @@ import { Container, SectionHeading } from "./ui";
 
 const faqs = [
   {
-    q: "Can I install it manually?",
-    a: "The local installer requires macOS or Linux and Python 3. You can also upload the skill ZIP to claude.ai in a browser, including on Windows.",
-    link: { href: `${links.github}#claudeai`, label: "Manual installation steps" },
-  },
-  {
     q: "Which AI apps does it support?",
     a: "Claude Code, Codex, Cursor and Antigravity are read directly. You can also add exports from claude.ai, ChatGPT and Gemini. Start a review from Claude Code, Codex or Cursor on the computer where your sessions are saved.",
   },
@@ -41,11 +36,6 @@ export function Faq() {
                 <Minus size={22} className="hidden shrink-0 text-accent group-open:block" aria-hidden="true" />
               </summary>
               <p className="pt-3.5 pb-1 font-body text-base leading-[1.55] text-dark-text-2">{item.a}</p>
-              {item.link && (
-                <a href={item.link.href} className="inline-flex min-h-11 items-center font-body text-base text-accent underline-offset-4 hover:underline">
-                  {item.link.label}
-                </a>
-              )}
             </details>
           ))}
         </div>

@@ -23,6 +23,7 @@ export function Opportunities() {
       id="opportunities"
       title="Typing the same instructions again?"
       description="Second Look finds what you keep retyping and helps you save it as rules."
+      sampleAnchor="p-rules"
     >
       <div className="flex flex-col gap-6 lg:gap-0">
         {recommendations.map(({ anchor, title, suggestion, benefit }, index) => (

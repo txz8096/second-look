@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
-import { Container, SectionHeading } from "./ui";
+import { links } from "@/lib/site";
+import { Container, SectionHeading, TextLink } from "./ui";
 
-export function FeatureSection({ id, title, description, link, children }: {
+export function FeatureSection({ id, title, description, sampleAnchor, link, children }: {
   id: string;
   title: string;
   description: string;
+  sampleAnchor: string;
   link?: ReactNode;
   children: ReactNode;
 }) {
@@ -14,7 +16,10 @@ export function FeatureSection({ id, title, description, link, children }: {
         <div className="feature-copy flex min-w-0 flex-col gap-5" data-reveal="entrance">
           <SectionHeading size="feature">{title}</SectionHeading>
           <p className="font-body text-base leading-[1.55] text-text-2">{description}</p>
-          {link}
+          <div className="flex flex-col items-start">
+            {link}
+            <TextLink href={`${links.sampleReport}#${sampleAnchor}`}>View sample report</TextLink>
+          </div>
         </div>
         <div className="hero-stage min-w-0 lg:flex lg:min-h-[520px] lg:flex-col lg:justify-center xl:-mr-14" data-reveal="entrance">
           <div className="feature-shot">{children}</div>

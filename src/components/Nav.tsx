@@ -10,9 +10,14 @@ export function Nav() {
   return (
     <header className="sticky top-0 z-50 border-b border-rule bg-paper">
       <nav className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-6 px-5 py-5 md:px-10 xl:px-[120px]">
-        <a href="#top" className="flex min-h-11 items-center gap-3">
-          <Wordmark className="h-7 w-auto md:h-8" />
-        </a>
+        <div className="flex shrink-0 items-center gap-3">
+          <a href="#top" className="inline-flex min-h-11 items-center">
+            <Wordmark className="h-7 w-auto md:h-8" />
+          </a>
+          <span className="hidden h-5 items-center whitespace-nowrap rounded-full border border-rule px-2 text-xs leading-none font-medium text-ink sm:inline-flex">
+            Early access
+          </span>
+        </div>
         <div className="flex items-center gap-8">
           <ul className="hidden items-center gap-8 lg:flex">
             {navLinks.map((link) => (

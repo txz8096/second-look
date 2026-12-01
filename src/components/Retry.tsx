@@ -23,7 +23,7 @@ function GoalExample() {
                 <span className="size-3 shrink-0 rounded-full bg-neutral-400" />
                 <span className="h-px flex-1 bg-white/15" />
               </div>
-              <span className="text-xs whitespace-nowrap text-neutral-500 sm:text-[13px]"><span className="sr-only">Session on </span>{date}</span>
+              <span className="text-xs text-neutral-500 sm:text-[13px] sm:whitespace-nowrap"><span className="sr-only">Session on </span>{date}</span>
             </li>
           ))}
           <li className="flex w-11 shrink-0 flex-col gap-2 sm:w-[72px]">
@@ -44,8 +44,9 @@ export function Retry() {
   return (
     <FeatureSection
       id="retry"
-      title="Still chasing the same goal?"
+      title="New model released? Retry an old task."
       description="Second Look flags goals to retry when a new model ships."
+      sampleAnchor="p-retry"
     >
       <div className="flex flex-col gap-6 lg:gap-0">
         <GoalExample />

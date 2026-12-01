@@ -1,8 +1,7 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { links } from "@/lib/site";
-import { GithubIcon } from "./Icons";
-import { Container, PrimaryButton, SecondaryButton } from "./ui";
+import { Container, PrimaryButton, TextLink } from "./ui";
 
 export function Hero() {
   return (
@@ -16,13 +15,10 @@ export function Hero() {
             Second Look reviews your AI sessions across your apps, finds recurring patterns, and makes recommendations to try.
           </p>
           <div className="hero-in flex flex-wrap items-center gap-3 pt-3" style={{ "--hero-delay": "160ms" } as CSSProperties}>
-            <PrimaryButton href={links.sampleReport}>
-              Sample report
-            </PrimaryButton>
-            <SecondaryButton href={links.github}>
-              <GithubIcon size={18} />
+            <PrimaryButton href="#install">
               Get the skill
-            </SecondaryButton>
+            </PrimaryButton>
+            <TextLink href={links.sampleReport}>View sample report</TextLink>
           </div>
         </div>
         <div className="hero-stage xl:h-[600px]">

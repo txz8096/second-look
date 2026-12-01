@@ -20,10 +20,11 @@ export function Coverage() {
     <FeatureSection
       id="coverage"
       title="Which of your AI chats made it into the review?"
-      description="Second Look finds patterns across all your AI apps."
+      description="Second Look finds patterns across the AI apps it can read."
+      sampleAnchor="scope-details"
       link={
-        <a href={`${links.github}#supported-apps`} className="inline-flex min-h-11 items-center gap-2 self-start text-accent underline-offset-4 hover:underline">
-          Coverage details on GitHub <ArrowUpRight size={18} aria-hidden="true" />
+        <a href={`${links.github}#supported-apps`} className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-accent underline-offset-4 hover:underline">
+          Coverage details on GitHub <ArrowUpRight size={16} aria-hidden="true" />
         </a>
       }
     >

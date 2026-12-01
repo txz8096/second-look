@@ -36,16 +36,16 @@ const buttonBase =
 export function PrimaryButton({ className = "", ...props }: ComponentProps<"a">) {
   return (
     <a
-      className={`${buttonBase} bg-accent px-6 py-[15px] text-base text-on-accent hover:bg-accent/90 ${className}`}
+      className={`${buttonBase} min-h-11 bg-accent px-5 py-3 text-sm text-on-accent hover:bg-accent/90 ${className}`}
       {...props}
     />
   );
 }
 
-export function SecondaryButton({ className = "", ...props }: ComponentProps<"a">) {
+export function TextLink({ className = "", ...props }: ComponentProps<"a">) {
   return (
     <a
-      className={`${buttonBase} border border-ink px-[22px] py-[14px] text-base text-ink hover:bg-ink/5 ${className}`}
+      className={`inline-flex min-h-11 w-fit items-center font-body text-sm font-semibold text-accent underline-offset-4 hover:underline ${className}`}
       {...props}
     />
   );
