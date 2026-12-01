@@ -16,7 +16,7 @@ export function Hero() {
           </p>
           <div className="hero-in flex flex-wrap items-center gap-3 pt-3" style={{ "--hero-delay": "160ms" } as CSSProperties}>
             <PrimaryButton href="#install">
-              Get the skill
+              Install
             </PrimaryButton>
             <TextLink href={links.sampleReport}>View sample report</TextLink>
           </div>

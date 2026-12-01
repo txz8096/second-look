@@ -38,7 +38,7 @@ export function Nav({ variant = "home" }: { variant?: "home" | "not-found" }) {
             href={`${homePrefix}#install`}
             className={`inline-flex min-h-11 items-center rounded-md bg-accent py-2.5 font-body leading-[1.25] font-medium whitespace-nowrap text-on-accent transition-[background-color,scale] duration-150 ease-out hover:bg-accent/90 motion-safe:active:scale-[0.97] ${isNotFound ? "px-3 text-sm lg:px-[18px] lg:text-[15px]" : "px-[18px] text-[15px]"}`}
           >
-            Get the skill
+            Install
           </a>
         </div>
       </nav>
