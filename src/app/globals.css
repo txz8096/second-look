@@ -127,6 +127,46 @@ body {
     animation: rise-in 900ms var(--ease-out-strong) backwards;
   }
 }
+/* The hero's rotating tool name. Words wait below the slot, rise in, then leave upward;
+   clip-path hides them outside the slot without moving the line's baseline. */
+:root {
+  --ease-in-out-strong: cubic-bezier(0.65, 0, 0.35, 1);
+}
+.rotating-word {
+  display: inline-grid;
+  clip-path: inset(-0.12em -0.5em);
+}
+.rotating-word-item {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(100%);
+}
+.tool-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+}
+.tool-lockup-svg {
+  flex: none;
+}
+.rotating-word-item[data-state="on"] {
+  opacity: 1;
+  transform: none;
+}
+.rotating-word-item[data-state="out"] {
+  transform: translateY(-100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rotating-word-item[data-state] {
+    transition:
+      transform 600ms var(--ease-in-out-strong),
+      opacity 600ms var(--ease-in-out-strong);
+  }
+}
+
 /* Hidden until RevealOnScroll marks them; without scripting they simply show. */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   [data-reveal=""] {

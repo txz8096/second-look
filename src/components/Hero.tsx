@@ -1,7 +1,15 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { links } from "@/lib/site";
+import { RotatingWord } from "./RotatingWord";
+import { ToolLockup } from "./ToolLogos";
 import { Container, PrimaryButton, TextLink } from "./ui";
+
+// A subset of the supported tools in the README's tool table; five make one loop of about 15 seconds.
+const heroTools = (["claudeCode", "codex", "cursor", "antigravity", "chatgpt"] as const).map((tool) => ({
+  id: tool,
+  content: <ToolLockup tool={tool} />,
+}));
 
 export function Hero() {
   return (
@@ -9,7 +17,8 @@ export function Hero() {
       <Container className="grid gap-10 py-16 xl:grid-cols-[400px_minmax(0,1fr)] xl:items-center xl:gap-12">
         <div className="flex flex-col gap-5">
           <h1 className="hero-in font-display text-[40px] leading-[1.04] font-bold tracking-[-1.4px] text-ink" style={{ "--hero-delay": "0ms" } as CSSProperties}>
-            Find what slows down your AI workflow
+            Find what slows down your work in{" "}
+            <RotatingWord items={heroTools} label="Claude Code, Codex, Cursor, Antigravity and ChatGPT" />
           </h1>
           <p className="hero-in pt-1 font-body text-base leading-[1.55] text-text-2" style={{ "--hero-delay": "80ms" } as CSSProperties}>
             Second Look reviews your AI sessions across your apps, finds recurring patterns, and makes recommendations to try.
