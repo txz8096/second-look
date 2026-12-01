@@ -413,23 +413,17 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
 .schedule-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .schedule-note { flex: 1 1 240px; min-width: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
 @media print { #review-schedule { display: none !important; } }
-.side-about { display: grid; flex-shrink: 0; gap: 4px; margin-top: auto; padding: 16px 12px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 20px; color: var(--muted); }
-.side-about details.nested { border-block: 0; }
-.side-about details.nested > summary { align-items: center; color: var(--muted); }
-.side-about details.nested > summary:hover { color: var(--fg); }
-.side-about details.nested .chev { margin-top: 0; }
-.side-about ul { display: grid; max-height: max(48px, min(30dvh, calc(100dvh - 540px))); overflow-y: auto; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.side-about li a { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
-.side-about li a:hover { color: var(--fg); text-decoration-color: currentColor; }
-.side-about-link { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 8px 0; text-decoration: none; }
-.side-about-link:hover { text-decoration: underline; }
+.side-about { position: relative; display: grid; flex-shrink: 0; margin-top: auto; padding: 8px 12px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 20px; color: var(--muted); }
+.side-about-link { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 4px 0; text-decoration: none; }
+.side-about-link:hover, .side-about-link.report-sources-link { text-decoration: underline; text-underline-offset: 3px; }
 .side-about-link svg { flex: none; }
 @media screen and (max-height: 560px) {
   .side { gap: 12px; padding: 12px; }
-  .side-about { padding: 12px 0 0; }
-  .side-about > p { max-height: 40px; overflow-y: auto; }
-  .side-about ul { max-height: 48px; }
+  .side-about { padding-inline: 0; }
 }
+.redaction-term, .redaction-term:hover { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; padding: 0; text-decoration: underline dotted; text-underline-offset: 3px; }
+.redaction-tooltip { display: none; position: absolute; z-index: 2; bottom: 100%; left: 12px; width: min(216px, calc(100vw - 56px)); box-sizing: border-box; padding: 12px; color: var(--fg); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; }
+.redaction-note:hover .redaction-tooltip, .redaction-note:focus-within .redaction-tooltip { display: block; }
 .wrap { display: grid; align-content: start; gap: 32px; box-sizing: border-box; width: 100%; max-width: 1184px; min-width: 0; margin: 0 auto; padding: 32px 48px; outline: 0; }
 .page { display: grid; gap: 32px; min-width: 0; }
 .paged .page:not(.on) { display: none; }
@@ -663,7 +657,7 @@ td.best { color: var(--accent); font-weight: 600; }
 .briefs-empty, .briefs-sparse { display: none; }
 #part-2[data-findings-state="none"] > :not(.part-head):not(.briefs-empty), #part-2[data-findings-state="none"] .headline { display: none; }
 #part-2[data-findings-state="none"] .briefs-empty { display: grid; gap: 8px; }
-/* Too little evidence for a recommendation: say what was read and point to Data coverage. */
+/* Too little evidence for a recommendation: say what was read and point to Report sources. */
 #part-2[data-findings-state="sparse"] > :not(.part-head):not(.briefs-sparse), #part-2[data-findings-state="sparse"] .headline { display: none; }
 #part-2[data-findings-state="sparse"] .briefs-sparse { display: grid; gap: 8px; }
 .briefs-sparse > .sample-callout { margin-top: 16px; }
@@ -747,7 +741,7 @@ button:disabled { cursor: default; opacity: .5; }
 .comparison-gap-copy strong, .comparison-gap-note strong { display: block; font-weight: 500; color: var(--fg); }
 .filter-coverage { font-size: 13px; }
 .filter-coverage:hover { color: var(--accent-strong); }
-/* report-wide app coverage, shown on hover or focus of View data coverage */
+/* report-wide app coverage, shown on hover or focus of View report sources */
 .coverage-anchor { position: relative; display: inline-block; }
 .coverage-card { position: absolute; z-index: 50; top: calc(100% + 8px); left: 0; box-sizing: border-box; width: 360px; max-width: calc(100vw - 32px);
   display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-8); background: var(--surface); box-shadow: 0 8px 24px var(--drawer-shadow);
@@ -953,12 +947,11 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   body.side-open::after { opacity: 1; visibility: visible; transition: opacity .16s; }
 }
 @media (prefers-reduced-motion: reduce) { .side, body::after { transition: none !important; } }
-/* on paper the sidebar's note prints after the report, opened by the beforeprint script */
+/* On paper the sidebar footer prints after the report. */
 @media print {
   .shell { display: flex; flex-direction: column; }
   .side, .side-closed .side { position: static; order: 1; display: block; width: auto; height: auto; min-height: 0; overflow: visible; visibility: visible; transform: none; padding: 0 48px 32px; background: none; border: 0; box-shadow: none; }
   .side-nav { display: none; }
-  .side-about ul { max-height: none; overflow: visible; }
   .work-mix-tooltip { display: none; }
   .chart-values { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
   .chart:has(> .chart-values) { grid-row: span 6; }
@@ -1120,22 +1113,11 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
     <a href="#settings" data-page="settings">Settings</a>
   </nav>
   <div class="side-about" id="side-about">
-    <p>This is a sample report. A real report reads your AI logs and exports, with secrets removed.</p>
-    <details class="nested">
-      <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span>References</span></summary>
-      <ul>
-        <li><a href="https://academy.claude.com/tutorials/the-ai-fluency-index" target="_blank" rel="noopener noreferrer">Anthropic’s AI Fluency Index</a></li>
-        <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview" target="_blank" rel="noopener noreferrer">Anthropic’s prompting guide</a></li>
-        <li><a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener noreferrer">Claude Code best practices</a></li>
-        <li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview" target="_blank" rel="noopener noreferrer">Agent Skills docs</a></li>
-        <li><a href="https://code.claude.com/docs/en/changelog" target="_blank" rel="noopener noreferrer">Claude Code changelog</a></li>
-        <li><a href="https://code.claude.com/docs/en/plugin-evals" target="_blank" rel="noopener noreferrer">Anthropic on plugin evals (Sep 2026)</a></li>
-        <li><a href="https://claude.com/resources/articles/improving-skill-creator-test-measure-and-refine-agent-skills" target="_blank" rel="noopener noreferrer">Anthropic on skill-creator evals (Mar 2026)</a></li>
-        <li><a href="https://claude.com/resources/articles/claude-design-stays-on-brand-for-daily-work" target="_blank" rel="noopener noreferrer">Anthropic on Claude Design (Jun 2026)</a></li>
-        <li><a href="https://learn.chatgpt.com/docs/build-skills" target="_blank" rel="noopener noreferrer">Codex skills docs</a></li>
-        <li><a href="https://cursor.com/docs/skills" target="_blank" rel="noopener noreferrer">Cursor skills docs</a></li>
-      </ul>
-    </details>
+    <a class="side-about-link report-sources-link" href="#scope-details">Report sources</a>
+    <div class="redaction-note">
+      Removed detected <button class="redaction-term" type="button" aria-describedby="redaction-tooltip">secrets</button>
+      <div class="redaction-tooltip" id="redaction-tooltip" role="tooltip">Second Look hides matches for common API key, access <code>token</code>, password, and email patterns before quoting sessions.</div>
+    </div>
     <a class="side-about-link" href="https://txz8096.github.io/second-look/" target="_blank" rel="noopener">About Second Look<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
   </div>
 </aside>
@@ -1152,7 +1134,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <!-- Few sessions: set data-history="sparse" on #overview. What was read, the sample report and where more sessions could come from replace the chart, follow-up and destinations. -->
 <div class="overview-sparse">
   <section class="icard review-includes" aria-labelledby="review-includes-h">
-    <div class="ri-head"><h2 id="review-includes-h">What this review includes</h2><a href="#scope-details">View data coverage →</a></div>
+    <div class="ri-head"><h2 id="review-includes-h">What this review includes</h2><a href="#scope-details">View report sources →</a></div>
     <p>3 sessions from Codex · Oct 26–Nov 8</p>
     <div class="ri-rows"><div class="ri-row"><span>Coding</span><span>2 sessions</span></div><div class="ri-row"><span>Research</span><span>1 session</span></div></div>
     <p class="def">Briefed starts isn’t calculated: 3 qualifying sessions are included, and it needs at least 5. Other measures use their own rules.</p>
@@ -1173,7 +1155,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   <h2 id="work-mix-title">What you use AI for</h2>
   <p class="def">Sessions per week by kind of work · Last 13 complete weeks</p>
   <div id="work-mix"></div>
-  <p class="def"><a href="#scope-details">View data coverage</a></p>
+  <p class="def"><a href="#scope-details">View report sources</a></p>
 </section>
 
 <section id="last-cycle" data-needs-prior aria-labelledby="last-cycle-h">
@@ -1386,7 +1368,7 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
   </article>
 
   <div class="briefs-empty"><p>No recommendation this time.</p><p class="def">Your trends and usage are still in the report.</p><a href="#part-1">View trends →</a></div>
-  <div class="briefs-sparse"><p>No recommendations yet because of limited sessions.</p><a href="#scope-details">View data coverage</a>
+  <div class="briefs-sparse"><p>No recommendations yet because of limited sessions.</p><a href="#scope-details">View report sources</a>
     <div class="sample-callout"><p>See a report with more history</p><a class="btn-accent" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a></div>
     <section class="add-sessions" aria-labelledby="add-sessions-h">
       <h3 id="add-sessions-h">Add more AI sessions from different sources</h3>
@@ -1603,7 +1585,7 @@ Wait for my yes before you update either one.</pre></div></div></details>
     <div class="fgroup project-filter"><label class="flabel" for="f-project">Project</label><select id="f-project"></select></div>
     <button type="button" id="f-reset" aria-label="Clear all filters" disabled>Clear</button>
     <span class="fsum" id="f-sum" role="status" aria-live="polite" aria-atomic="true"></span>
-    <div class="coverage-hint"><span class="coverage-anchor"><a class="filter-coverage" href="#scope-details" aria-describedby="coverage-card">View data coverage</a><span class="coverage-card" id="coverage-card" role="tooltip"></span></span></div>
+    <div class="coverage-hint"><span class="coverage-anchor"><a class="filter-coverage" href="#scope-details" aria-describedby="coverage-card">View report sources</a><span class="coverage-card" id="coverage-card" role="tooltip"></span></span></div>
   </div>
 
   <div id="groups"></div>
@@ -1736,9 +1718,12 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
   <section class="icard" id="scope-details" aria-labelledby="coverage-title">
     <div class="coverage-heading">
       <a id="coverage-return" href="#overview" aria-label="Back to previous view" title="Back" hidden>←</a>
-      <h3 id="coverage-title">Data coverage</h3>
+      <h3 id="coverage-title">Report sources</h3>
     </div>
-    <p>One local review can read Codex, Claude Code, Cursor and Antigravity sessions on this computer. To include sessions from web apps in a local review, add an export. Claude Code and Codex cloud sessions, including ones started from a phone, run on remote machines and aren't included. A Claude Code session you drive from your phone with Remote Control runs on this computer, so it is.</p>
+    <details class="nested"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>How sources are read</span></summary>
+      <p>One local review can read Codex, Claude Code, Cursor and Antigravity sessions on this computer. To include sessions from web apps in a local review, add an export. Claude Code and Codex cloud sessions, including ones started from a phone, run on remote machines and aren't included. A Claude Code session you drive from your phone with Remote Control runs on this computer, so it is.</p>
+      <p>Second Look hides matches for common API key, access <code>token</code>, password, and email patterns before quoting sessions.</p>
+    </details>
       <p id="scope-read-issues" class="def" hidden></p>
       <div class="tl" id="tl-sources"></div>
       <div class="tl-axis" id="tl-axis"></div>
@@ -2168,7 +2153,7 @@ stackTables();
     const plural = n => `${n} ${n === 1 ? "session" : "sessions"} read`;
     const localHtml = ["codex", "claude_code", "cursor", "antigravity"].map(id => {
       const s = src(id), label = name(SOURCES, id), n = count(id);
-      if (s.read_issue) return row(label, `<p class="as-t">${readStatus(s)}</p><p class="def"><a href="#scope-details">View data coverage</a></p>`);
+      if (s.read_issue) return row(label, `<p class="as-t">${readStatus(s)}</p><p class="def"><a href="#scope-details">View report sources</a></p>`);
       if (s.state === "not_found") return row(label, `<p class="def">Not found on this computer</p>`);
       if (s.state === "not_readable") return row(label, `<p class="as-t">Not readable here</p><p class="def">Run Second Look on your computer to include it.</p>`);
       if (id === "claude_code") {
@@ -2250,7 +2235,7 @@ stackTables();
     if (sources.length) {
       const head = document.createElement("span");
       head.className = "card-h";
-      head.textContent = "Data coverage";
+      head.textContent = "Report sources";
       coverageCard.append(head);
       sources.forEach(src => {
         const status = document.createElement("span");
@@ -3326,7 +3311,6 @@ function goTo(id, scroll = true) {
   };
   window.addEventListener("popstate", fromAddress);
   fromAddress();
-  window.addEventListener("beforeprint", () => side.querySelectorAll("details").forEach(d => { d.open = true; }));
   const evidencePrintState = new Map();
   window.addEventListener("beforeprint", () => {
     document.querySelectorAll("details.ic-evidence, .ic-evidence details, details.ic-rule-comparison, details.try-prompt").forEach(d => {
