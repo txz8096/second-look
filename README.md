@@ -230,7 +230,7 @@ from your phone with Remote Control runs on your computer, so it is.
 
 Only what's on your computer or what you hand it: local Claude Code, Codex, Cursor and
 Antigravity logs, the claude.ai, ChatGPT and Gemini exports you download yourself, and your
-skill and config files for the skills check. Sources it can't open are marked "Not checked" in the report.
+skill and config files for the skills check. The report names sources it couldn't read.
 </details>
 
 <details>

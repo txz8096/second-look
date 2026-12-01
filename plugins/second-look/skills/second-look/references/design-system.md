@@ -75,7 +75,9 @@ An app bar, a sidebar and one page at a time, from the "Compact App Bar" designs
 4. Recommendations based on your AI sessions (`#part-2`): headline, then pattern cards
    (`article.icard`), each ending in its recommendation panel with Open in <app> in the panel's head.
 5. Keep your skills current (`#part-3`): headline, scan line, "Skills to fix" (`#fix-first`, every fix an inline recommendation in its row, with the same editable prompt; no pink panels below the table), "Worth a look" (its other fixes and next steps as inline recommendations),
-   collapsed "Skills you wrote", collapsed installed skills.
+   collapsed "Skills you wrote" and "Skills you installed from others", each with Skill, Where,
+   Status, and Details. Align the columns, list verified apps in Where, and name the specific
+   finding or verification gap in Details.
 6. How your habits are changing (`#part-1`, last despite its id): the page title is the open question
    (“How your habits are changing” with scripts off), then `#trends`: the open group shows its summary (12px above and below), with a supported explanation, habit worth keeping or experiment when available,
    the filters and its charts (see "Chart groups"). Session-backed notes appear in the default view. Active filters recalculate observations and any suggested experiment from the visible data. Under the filters, hovering or focusing View data coverage opens a
@@ -227,10 +229,10 @@ Chart titles carry their own cards, in `METRICS` in the template script.
 
 - How sure, for patterns, recommendations and skill findings alike: Sure · Likely · Hunch. Each opens a
   one-line meaning on hover or tap.
-- State pills: Stale · Review · Minor · Current · Behind · Broken · Duplicate · Not checked ·
-  High · Medium · Low
+- Skill status pills: Needs attention · Up to date · Couldn’t verify.
+- Other state pills: High · Medium · Low.
 - The app bar's "Early access" chip, fixed in the template
-- Chip weights: Sure, Likely and Hunch share one neutral fill (`--surface-2`, `--fg` text); the word says how sure. Stale, Broken and High are red outlines.
+- Chip weights: Sure, Likely and Hunch share one neutral fill (`--surface-2`, `--fg` text); the word says how sure. Needs attention uses the primary fill, Up to date a neutral outline, and Couldn’t verify the secondary fill. High uses a red outline.
 - Chip size: 20px tall, 12px text, 8px side padding, the text centred by a flex box with a 1em line height.
 
 ## Removed on purpose (don't bring back)

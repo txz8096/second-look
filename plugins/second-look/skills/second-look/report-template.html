@@ -646,6 +646,12 @@ details.ic-rule-comparison > .body { padding-bottom: 0; }
 .try .tbl { border-radius: var(--r-8); background: var(--bg); }
 table.unlabeled thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
+/* The two skill inventories share column positions when both are open. */
+.skill-inventory { table-layout: fixed; }
+.skill-inventory th { box-sizing: border-box; }
+.skill-inventory th:first-child { width: 26%; }
+.skill-inventory th:nth-child(2) { width: 17%; }
+.skill-inventory th:nth-child(3) { width: 128px; }
 th, td { text-align: left; vertical-align: top; padding: 12px 8px; border-bottom: 1px solid var(--line); }
 tbody tr:last-child :is(th, td) { border-bottom: 0; }
 th:first-child, td:first-child { padding-left: 16px; }
@@ -1517,33 +1523,30 @@ Wait for my yes before you update either one.</pre></div></div></details>
   </section>
 
   <details>
-    <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="sum-title">Skills you wrote</span><span class="sum-meta">3 stale · 1 to review · 1 minor · 2 current</span></span></summary>
-    <div class="body"><div class="tbl"><table>
-      <thead><tr><th>Skill</th><th>Where</th><th>Status</th><th>What’s out of date</th></tr></thead>
+    <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="sum-title">Skills you wrote</span><span class="sum-meta">5 need attention · 2 up to date</span></span></summary>
+    <div class="body"><div class="tbl"><table class="skill-inventory">
+      <thead><tr><th scope="col">Skill</th><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead>
       <tbody>
-        <tr><td>release-notes</td><td>claude.ai</td><td><span class="pill p1">Stale</span></td><td>Pricing tiers, description, no tests</td></tr>
-        <tr><td>pr-review</td><td>This computer</td><td><span class="pill p1">Stale</span></td><td>Names a tool that doesn’t exist</td></tr>
-        <tr><td>beta-feedback-synth</td><td>claude.ai</td><td><span class="pill p1">Stale</span></td><td>Team size, no tests</td></tr>
-        <tr><td>ui-review</td><td>claude.ai</td><td><span class="pill p2">Review</span></td><td>App list; loads too much at once</td></tr>
-        <tr><td>metrics-check</td><td>claude.ai</td><td><span class="pill p3">Minor</span></td><td>Example query names an old table</td></tr>
-        <tr><td>explain-like-pm, test-plan</td><td>claude.ai</td><td><span class="pill ok">Current</span></td><td>Nothing found</td></tr>
+        <tr><td>release-notes</td><td>claude.ai</td><td><span class="pill p2">Needs attention</span></td><td>Last quarter’s pricing tiers, outdated description, no tests.</td></tr>
+        <tr><td>pr-review</td><td>Claude Code</td><td><span class="pill p2">Needs attention</span></td><td>Names a tool that doesn’t exist.</td></tr>
+        <tr><td>beta-feedback-synth</td><td>claude.ai</td><td><span class="pill p2">Needs attention</span></td><td>Lists 4 engineers. Your notes say 6. No tests.</td></tr>
+        <tr><td>ui-review</td><td>claude.ai</td><td><span class="pill p2">Needs attention</span></td><td>Omits Claude Design. Loads all three platform guides at once.</td></tr>
+        <tr><td>metrics-check</td><td>claude.ai</td><td><span class="pill p2">Needs attention</span></td><td>Example query uses an old table.</td></tr>
+        <tr><td>explain-like-pm, test-plan</td><td>claude.ai</td><td><span class="pill ok">Up to date</span></td><td>No issues found.</td></tr>
       </tbody></table></div></div>
   </details>
   <details>
-    <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="sum-title">Skills you installed from others</span><span class="sum-meta">2 behind their source · 1 broken · 1 duplicate · 2 current · 11 not checked</span></span></summary>
-    <div class="body">
-      <div class="tbl"><table>
-        <thead><tr><th>Skill</th><th>Status</th><th>Detail</th></tr></thead>
-        <tbody>
-          <tr><td>commit-message</td><td><span class="pill p2">Behind</span></td><td>You have v2.7.0 from Jul 13. The source was rewritten through Oct 16.</td></tr>
-          <tr><td>pdf-tools</td><td><span class="pill p2">Behind</span></td><td>Source updated Jul 2, after you installed it Jun 4.</td></tr>
-          <tr><td>mermaid-diagrams</td><td><span class="pill p1">Broken</span></td><td>Missing its main file, so it never loads.</td></tr>
-          <tr><td>api-docs</td><td><span class="pill p2">Duplicate</span></td><td>The claude.ai copy is older than the one on your computer.</td></tr>
-          <tr><td>skill-creator, tailwind-components</td><td><span class="pill ok">Current</span></td><td>Match their sources.</td></tr>
-          <tr><td>11 others</td><td><span class="pill p3">Not checked</span></td><td>No source link, so there’s nothing to compare against.</td></tr>
-        </tbody></table></div>
-      <p class="def">Update these from their source. Edits you make to them get overwritten.</p>
-    </div>
+    <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="sum-title">Skills you installed from others</span><span class="sum-meta">4 need attention · 2 up to date · 11 unverified</span></span></summary>
+    <div class="body"><div class="tbl"><table class="skill-inventory">
+      <thead><tr><th scope="col">Skill</th><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead>
+      <tbody>
+        <tr><td>commit-message</td><td>Claude Code</td><td><span class="pill p2">Needs attention</span></td><td>Installed v2.7.0 on Jul 13. Source rewritten through Oct 16.</td></tr>
+        <tr><td>pdf-tools</td><td>Codex</td><td><span class="pill p2">Needs attention</span></td><td>Installed Jun 4. Source updated Jul 2.</td></tr>
+        <tr><td>mermaid-diagrams</td><td>Claude Code</td><td><span class="pill p2">Needs attention</span></td><td>Missing SKILL.md, so the skill can’t load.</td></tr>
+        <tr><td>api-docs</td><td>claude.ai, Claude Code</td><td><span class="pill p2">Needs attention</span></td><td>The claude.ai copy is older.</td></tr>
+        <tr><td>skill-creator, tailwind-components</td><td>Claude Code, Codex</td><td><span class="pill ok">Up to date</span></td><td>Match their sources.</td></tr>
+        <tr><td>11 others</td><td>Codex</td><td><span class="pill p3">Couldn’t verify</span></td><td>No source link for comparison.</td></tr>
+      </tbody></table></div></div>
   </details>
   <div class="skills-empty">
     <p>You haven’t saved any skills yet.</p>

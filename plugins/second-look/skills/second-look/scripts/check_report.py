@@ -22,7 +22,7 @@ REQUIRED_TEXT = [
 # how sure, for patterns, recommendations and skill findings alike
 CHIPS = {"Sure", "Likely", "Hunch"}
 PILLS = {
-    "Stale", "Review", "Minor", "Current", "Behind", "Broken", "Duplicate", "Not checked",
+    "Needs attention", "Up to date", "Couldn’t verify",
     "High", "Medium", "Low",
 }
 FORBIDDEN = {
@@ -357,8 +357,9 @@ def main():
         if label.strip() not in CHIPS:
             problems.append(f'unknown how-sure chip "{label.strip()}"')
     for label in re.findall(r'class="pill [a-z0-9]+">([^<]+)<', html):
-        if label.strip() not in PILLS:
-            problems.append(f'unknown state pill "{label.strip()}"')
+        label = htmllib.unescape(label).strip()
+        if label not in PILLS:
+            problems.append(f'unknown state pill "{label}"')
 
     # status colours never grade the user's habits
     if re.search(r'class="[^"]*\b(up-bad|down-good|chg-good|chg-bad)\b', html):
