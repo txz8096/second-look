@@ -1,4 +1,4 @@
 {
-  "revision": 41,
-  "benefit": "See where each skill is available and get a sharing recommendation that checks for existing copies first."
+  "revision": 42,
+  "benefit": "See what a review is reading and how far along it is, with a short line after each step and a note when a step runs slow or an app can't be read."
 }

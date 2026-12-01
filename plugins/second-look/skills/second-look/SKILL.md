@@ -214,6 +214,59 @@ they named and mark the log entry `(scoped)`.
 | Afterwards | Deliver the report and offer the optional 30-minute walkthrough. On the first review, place the scheduling invitation directly below the report link. | Close with one question: which recommendation they want to try |
 | Log | New dated entry, then run `python3 scripts/schedule.py reviewed` | Entry marked `(scoped)`. Don't run `reviewed`; the schedule doesn't move |
 
+### Progress while it runs
+
+A review takes a while, and a silent chat reads as a stall. Post short progress lines so they
+know what's being read and that it's still moving.
+
+1. **One opening line.** Name the apps, the date range, how many skills you'll check and roughly
+   how long it takes. Until the run has been timed, say "a few minutes", never a number.
+2. **One line after each step.** Past tense, with the number that step found: sessions read
+   per app, skills that need fixes, repeat requests found. No progress bars; a chat can't
+   update a line in place.
+3. **Never silent for more than 2 minutes.** If a step runs past 2 minutes, post one line
+   saying it's still going, why it's slow, and that nothing is wrong.
+4. **A failed source doesn't stop the run.** Say which app couldn't be read, what the report
+   will be missing, and how to include it next time, then carry on. Stop only for the cases
+   this file already says to stop for, such as a missing `report-template.html`.
+5. **Scheduled runs post no progress.** Nobody is watching. Finish as the task prompt says.
+6. **6 to 8 lines for the whole run.** Don't explain how it works, and skip filler like
+   "Working hard on it".
+
+The lines a local run shows (numbers are examples; use what the step found):
+
+```
+Starting your Second Look review: Claude Code, Codex and Cursor sessions from Nov 17 to Dec 1, plus your 9 skills. This usually takes a few minutes. I'll post a line after each step.
+
+Read 166 sessions: Claude Code 120, Codex 34, Cursor 12. Gemini needs an export, so it's not in this review.
+Checked your 9 skills: 3 need fixes.
+Looked at how you brief, correct and check your work.
+Found 4 requests you keep making by hand.
+Building your report and checking its layout…
+Your report is ready and open in your browser.
+```
+
+A slow step:
+
+```
+Still reading Cursor history. It's large (2,400 sessions), so this step takes longer. Nothing's wrong.
+```
+
+An app that couldn't be read:
+
+```
+Couldn't read Cursor's history: the app blocked access. The review continues without it, and the report will show Cursor as missing. To include it next time, say "check my Cursor access".
+```
+
+Before a first run, the four profile questions open with:
+
+```
+Before your first review, 4 quick questions about what you build and where your skills live. About a minute.
+```
+
+On claude.ai, the opening line names past chats as the source and adds the one line from
+"Where you're running" about what you can't see from there.
+
 ## Recurring reviews
 
 ### After the first report
