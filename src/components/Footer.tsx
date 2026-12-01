@@ -5,12 +5,14 @@ const footerLinks = [
   { label: "GitHub", href: links.github },
 ];
 
-export function Footer() {
+export function Footer({ variant = "home" }: { variant?: "home" | "not-found" }) {
+  const isNotFound = variant === "not-found";
+
   return (
     <footer className="border-t border-rule bg-paper">
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-5 py-5 md:flex-row md:items-center md:justify-between md:px-10 xl:px-[120px]">
+      <div className={`mx-auto flex w-full max-w-[1440px] flex-col px-5 md:flex-row md:items-center md:justify-between md:px-10 xl:px-[120px] ${isNotFound ? "gap-1 py-4 md:py-2" : "gap-5 py-5"}`}>
         <div className="flex items-center gap-5">
-          <Wordmark className="h-8 w-auto shrink-0" />
+          {!isNotFound && <Wordmark className="h-8 w-auto shrink-0" />}
           <p className="font-body text-sm text-text-2">Open source · MIT License</p>
         </div>
         <ul className="flex flex-wrap gap-7">
