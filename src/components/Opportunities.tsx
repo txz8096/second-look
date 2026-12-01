@@ -27,7 +27,7 @@ export function Opportunities() {
     >
       <div className="flex flex-col gap-6 lg:gap-0">
         {recommendations.map(({ anchor, title, suggestion, benefit }, index) => (
-          <ReportExcerpt key={anchor} title="Recommendation" className={`w-full max-w-[456px] ${index > 0 ? "lg:relative lg:-mt-3 lg:ml-64" : ""}`}>
+          <ReportExcerpt key={anchor} title="Recommendation" className={`w-full max-w-[456px] ${index > 0 ? "lg:relative lg:-mt-3 lg:self-end" : ""}`}>
             <div className="flex flex-col items-start gap-3 px-4 py-5 sm:px-6">
               <h4 className="font-display text-lg leading-snug font-bold">{title}</h4>
               <p className="text-sm leading-relaxed text-text-2">{suggestion}</p>

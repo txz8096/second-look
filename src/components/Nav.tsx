@@ -12,7 +12,7 @@ export function Nav({ variant = "home" }: { variant?: "home" | "not-found" }) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-rule bg-paper">
-      <nav className={`mx-auto flex w-full max-w-[1440px] items-center justify-between px-5 md:px-10 xl:px-[120px] ${isNotFound ? "gap-3 py-3 lg:py-4" : "gap-6 py-5"}`}>
+      <nav className={`mx-auto flex w-full max-w-[1440px] items-center justify-between px-5 md:px-10 xl:pl-[120px] ${isNotFound ? "gap-3 py-3 lg:py-4 xl:pr-[120px]" : "gap-6 py-5 xl:pr-16"}`}>
         <div className="flex shrink-0 items-center gap-3">
           <a href={isNotFound ? links.home : "#top"} className="inline-flex min-h-11 items-center">
             <Wordmark className={isNotFound ? "h-7 w-auto min-[360px]:h-8" : "h-7 w-auto md:h-8"} />

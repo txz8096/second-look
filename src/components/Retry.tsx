@@ -50,7 +50,7 @@ export function Retry() {
     >
       <div className="flex flex-col gap-6 lg:gap-0">
         <GoalExample />
-        <ReportExcerpt title="Recommendation" tone="report" className="w-full max-w-[480px] lg:relative lg:-mt-2 lg:ml-[232px]">
+        <ReportExcerpt title="Recommendation" tone="report" className="w-full max-w-[480px] lg:relative lg:-mt-2 lg:self-end">
           <div className="flex flex-col items-start gap-3 px-4 py-5 sm:px-6">
             <h4 className="font-display text-lg leading-snug font-bold">A new model could push your page speed further</h4>
             <p className="text-sm leading-relaxed text-text-2">Ask Claude Code, on the new Fable model, to plan your next round of page-speed experiments.</p>
