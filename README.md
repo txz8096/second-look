@@ -1,14 +1,16 @@
 # Second Look
 
-**Performance review for how you work with AI.**
+**Find what slows down your AI workflow.**
 
 Second Look reviews your AI sessions across your apps, finds recurring patterns, and makes recommendations to try.
 
-> **Early access.** You can try Second Look today. Setup and reports may change as the skill evolves. If something breaks or a recommendation misses the mark, [open an issue](https://github.com/txz8096/second-look/issues/new).
+**[Get the skill](#quick-start)** · **[View sample report](https://txz8096.github.io/second-look/sample-report.html)** · [Website](https://txz8096.github.io/second-look/)
 
-[Website](https://txz8096.github.io/second-look/) ·
-[Sample report](https://txz8096.github.io/second-look/sample-report.html) ·
-[Quick start](#quick-start) · [Privacy](#privacy)
+Early access · Open source · [Privacy](#privacy)
+
+[![Second Look sample report overview showing what you use AI for](public/sample-report-preview.png)](https://txz8096.github.io/second-look/sample-report.html)
+
+The sample report uses fictional sessions.
 
 <a id="what-you-get"></a>
 <a id="what-a-review-shows-you"></a>
@@ -17,13 +19,17 @@ Second Look reviews your AI sessions across your apps, finds recurring patterns,
 
 ## What a review helps you improve
 
-- **“I’ve explained this before.”** Spot instructions you keep repeating and decide which belong in a standing rule, a skill, or a hook.
-- **“What should I hand off?”** Look at where you step in, what you check, and which recurring tasks you could give to AI.
-- **“Where did all that usage go?”** See how much usage comes from long chats that carry history across tasks. In the fictional sample report, **very long sessions accounted for 61% of estimated Claude Code and Codex usage over four weeks.**
-- **“Would a new model do better?”** When a new model comes out, see the goals you keep working on, like making a site load faster, with a prompt that asks the new model to plan your next experiments.
-- **“Are my skills still current?”** Find stale instructions in files like `CLAUDE.md`, `AGENTS.md`, and `.cursor/rules`, along with broken or duplicate skills.
+- **Typing the same instructions again?** See which rules you repeat and which apps are missing them, so you can save them before the next session. [See the saved-rules recommendation](https://txz8096.github.io/second-look/sample-report.html#p-rules).
+- **Restarting work after the first try?** See where missing details led to corrections or restarts. For a prototype, the report might suggest agreeing on who it's for and what done looks like before the assistant builds. [See the prototype brief recommendation](https://txz8096.github.io/second-look/sample-report.html#p-brief).
+- **Why do a few sessions eat up so much usage?** See how much of your estimated Claude Code and Codex usage comes from long sessions. The report might suggest a short handoff and a fresh session when you switch projects. [See the long-session recommendation](https://txz8096.github.io/second-look/sample-report.html#p-long).
+- **Are your skills current?** Find stale facts, outdated tool instructions, and duplicate copies. The report points you to the skill and suggests what to change. [See the skills check](https://txz8096.github.io/second-look/sample-report.html#fix-first).
+- **Is an old goal worth another try?** When a new model ships in an app you used for that goal, get a prompt that starts from the work you've already done. [See the page-speed recommendation](https://txz8096.github.io/second-look/sample-report.html#p-retry).
 
-Each finding points to evidence from your sessions and gives you a change to try. The next review checks how it held up.
+## What you get in the report
+
+The **Overview** shows what you use AI for and which apps and dates the review could see. **Habits & usage** tracks how you brief, correct, and check AI over time. **Recommendations** gives you changes to try. **Skills** shows which skills need attention. [See data coverage](https://txz8096.github.io/second-look/sample-report.html#scope-details).
+
+Open a finding to see the evidence from your sessions. When you want to try a recommendation, take its prompt into your assistant and approve any changes there. The next review checks whether the pattern changed.
 
 <a id="try-your-first-review"></a>
 <a id="try-second-look"></a>
@@ -37,6 +43,8 @@ Each finding points to evidence from your sessions and gives you a change to try
 Paste this into your AI assistant.
 
 > Help me install Second Look using https://github.com/txz8096/second-look#for-ai-assistants. Then tell me how to start my first review.
+
+Once it's installed, ask for **"a Second Look"**. You can start with one app or project.
 
 <a id="for-ai-assistants"></a>
 
