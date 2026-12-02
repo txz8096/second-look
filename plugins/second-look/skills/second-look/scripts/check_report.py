@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Check a Second Look report against the Second Look design system before publishing.
 
-Usage: python3 check_report.py REPORT.html [--template report-template.html]
+Usage: python3 check_report.py REPORT.html --candidates CANDIDATES.json [--template report-template.html]
 Exit 0 when it passes; prints each problem and exits 1 otherwise.
 """
 import argparse, datetime as dt, hashlib, html as htmllib, json, os, re, shutil, subprocess, sys, tempfile
+
+from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_TEMPLATE = os.path.join(os.path.dirname(HERE), "report-template.html")
@@ -258,15 +260,112 @@ def style_of(html):
     return m
 
 
+AREAS = ("briefing", "verification", "context", "repeat_work", "usage", "delegation")
+
+
+class PatternCards(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self.ids = set()
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "article":
+            attrs = dict(attrs)
+            if "icard" in (attrs.get("class") or "").split():
+                self.ids.add(attrs.get("id") or "")
+
+
+def candidate_problems(html, path):
+    if path is None:
+        return ["candidates.json is required: record what this review considered (see SKILL.md)"]
+    try:
+        with open(path, encoding="utf-8") as f:
+            record = json.load(f)
+    except OSError:
+        return ["candidates.json is missing or unreadable"]
+    except (ValueError, UnicodeError):
+        return ["candidates.json is not valid JSON"]
+    if not isinstance(record, dict):
+        return ["candidates.json must contain a review record"]
+
+    problems = []
+    required = {"review": dict, "areas": dict, "candidates": list, "openers_reviewed": int}
+    for key, kind in required.items():
+        if key not in record:
+            problems.append(f"candidates.json is missing {key}")
+        elif type(record[key]) is not kind:
+            problems.append(f"candidates.json has invalid {key}")
+    if problems:
+        return problems
+
+    areas = record["areas"]
+    for area in AREAS:
+        verdict = areas.get(area)
+        if area not in areas:
+            problems.append(f"candidates.json is missing area {area}")
+        elif not isinstance(verdict, dict):
+            problems.append(f"area {area} must record a status and note")
+        else:
+            if verdict.get("status") not in ("checked", "not_available"):
+                problems.append(f"area {area} has an invalid status")
+            if not nonblank(verdict.get("note")):
+                problems.append(f"area {area} needs a note")
+    repeat = areas.get("repeat_work")
+    if record["openers_reviewed"] < 0:
+        problems.append("openers_reviewed must be nonnegative")
+    elif isinstance(repeat, dict) and repeat.get("status") == "checked" and record["openers_reviewed"] == 0:
+        problems.append("repeat_work is checked but openers_reviewed is 0")
+
+    cards = PatternCards(html).ids
+    linked = set()
+    for i, candidate in enumerate(record["candidates"], 1):
+        if not isinstance(candidate, dict):
+            problems.append(f"candidate {i} must be an object")
+            continue
+        fields = ["id", "area", "pattern", "evidence", "decision", "reason"]
+        if candidate.get("decision") == "kept":
+            fields.append("card")
+        for field in fields:
+            if field not in candidate:
+                problems.append(f"candidate {i} is missing {field}")
+        if candidate.get("area") not in AREAS:
+            problems.append(f"candidate {i} has an unknown area")
+        if candidate.get("decision") not in ("kept", "dropped"):
+            problems.append(f"candidate {i} has an invalid decision")
+        if not nonblank(candidate.get("reason")):
+            problems.append(f"candidate {i} needs a reason")
+        evidence = candidate.get("evidence")
+        valid_evidence = isinstance(evidence, list) and all(map(nonblank, evidence))
+        if not valid_evidence:
+            problems.append(f"candidate {i} needs a list of evidence IDs or metric blocks")
+        if candidate.get("decision") == "kept":
+            card = candidate.get("card")
+            if not nonblank(card) or card not in cards:
+                problems.append(f"kept candidate {i} must point to a report pattern card")
+            else:
+                linked.add(card)
+            if valid_evidence and len(evidence) < 2 and not (evidence and ":" not in evidence[0]):
+                problems.append(f"kept candidate {i} needs at least two evidence IDs or one metric block")
+    for card in sorted(cards - linked):
+        problems.append(f"pattern card {card or '(missing id)'} has no kept candidate")
+    return problems
+
+
+def nonblank(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("report")
+    ap.add_argument("--candidates", help="review candidate record (required)")
     ap.add_argument("--template", default=DEFAULT_TEMPLATE)
     a = ap.parse_args()
     html = open(a.report, encoding="utf-8").read()
     # charts drawn by prerender.py are the template script's own output; check only what was written
     html = re.sub(r'(<section id="trends" data-static="">).*?(</section>)', r"\1\2", html, count=1, flags=re.S)
-    problems = []
+    problems = candidate_problems(html, a.candidates)
 
     styles = style_of(html)
     if len(styles) != 1:

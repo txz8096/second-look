@@ -76,7 +76,7 @@ message, so quote only what a finding needs.
 | `log.md` | One entry per review: snapshot, findings, the recommendations they picked and how each will be judged, and goals worth retrying with the model each was last tried on |
 | `history.json` | Weekly habit rows with daily totals, and when each usage limit filled up, kept longer than the apps keep their own logs |
 | `exports/claude/conversations.json`, `exports/chatgpt/conversations.json`, `exports/gemini/MyActivity.json` | Data exports for historical trends |
-| `reports/` | Saved reports, when they aren't published as artifacts |
+| `reports/` | Saved reports and their private candidate records |
 | `schedule.json` | Recurring review setting: on or off, days between reviews, how they run, date of the last review, date of the last report they opened |
 
 Files that ship with this skill:
@@ -88,7 +88,7 @@ Files that ship with this skill:
 | `references/design-system.md` | Both | Tokens, type, layout and allowed labels. Read it; don't rebuild from it |
 | `scripts/collect.py` | Local | Reads Claude Code, Codex, Grok Build and Antigravity logs and the three data exports |
 | `scripts/prerender.py` | Local | Draws the year charts and the data coverage card into the report so they show where scripts are blocked |
-| `scripts/check_report.py` | Both | Design check. Must print "Design check passed." before you publish |
+| `scripts/check_report.py` | Both | Checks the report design and its candidate record. Must print "Design check passed." before you publish |
 | `scripts/report_menu.py` | Local | Lists every saved report in each report's "Latest report" menu |
 | `scripts/open_report.py` | Local | Opens a finished report in the user's own browser |
 | `scripts/add_export.py` | Local | Finds a claude.ai, ChatGPT or Gemini export and files it in `~/.second-look/exports` |
@@ -503,7 +503,10 @@ and still works on current models.
 
 Rank findings. P1: a wrong fact in a skill, a broken skill, or a habit that recurred 3+
 times and cost real time. P2: an available update or a smaller habit. P3: housekeeping.
-Drop findings with weak evidence.
+Drop findings with weak evidence. Record every finding you considered as a candidate. Use the
+collector's evidence IDs. A kept candidate needs at least two IDs, or the block name of a
+single aggregate metric it rests on (for example, `usage.long_sessions`). On claude.ai, use
+the chat IDs from past-chat search as evidence, prefixed with `claude_ai:`.
 
 ## Saving time and usage
 
@@ -555,7 +558,13 @@ other apps. Never suggest a cheaper model for career, legal, medical or money wo
 Goal: work that comes back on a rhythm, or the same way every time, stops depending on them
 to remember and retype it. Local only, from Claude Code and Codex.
 
-Read the `automation` block from the all-history run, since repeats need history to show up:
+Read every opener in `automation.opener_sample` from the review-window run, even when
+`repeats` is empty. Within each project, look for the same intent in different words, such
+as the same task restarted or the same edit asked for again. Record each pattern as a kept
+or dropped candidate with a reason. Count the openers you read in `openers_reviewed`.
+
+Read the other fields in the `automation` block from the all-history run, since repeats need
+history to show up:
 
 | Field | What it is |
 |---|---|
@@ -609,6 +618,29 @@ this: every review checks for it, so never propose a separate task that watches 
    for a newer model. With no new model, log the goals and give them no card.
 
 ## 4. The report
+
+After the evidence passes, before writing the report, write the candidate record next to
+the HTML. Locally, use `~/.second-look/reports/<report name>.candidates.json`. On claude.ai,
+write `candidates.json` next to the report in the sandbox. Keep the record private.
+
+On claude.ai, mark `repeat_work` and `usage` as `not_available`: claude.ai doesn't log how a
+chat started or which tools ran, and it doesn't share usage counts. Locally, if there are
+no eligible openers, mark `repeat_work` as `not_available` and say why.
+
+```json
+{
+  "review": {"date": "YYYY-MM-DD", "window": ["YYYY-MM-DD", "YYYY-MM-DD"], "app": "Claude Code | Codex | Grok Build | claude.ai", "model": "<model id or 'unknown'>", "effort": "<reasoning effort or 'unknown'>"},
+  "areas": {
+    "briefing":    {"status": "checked | not_available", "note": "<what was read, or why it's not available>"},
+    "verification":{...}, "context":{...}, "repeat_work":{...}, "usage":{...}, "delegation":{...}
+  },
+  "openers_reviewed": <int>,
+  "candidates": [
+    {"id": "c1", "area": "<one of the six areas>", "pattern": "<one line>", "evidence": ["<evidence id>", ...],
+     "decision": "kept | dropped", "reason": "<one line>", "card": "<id of the article.icard in the report, only when kept>"}
+  ]
+}
+```
 
 One HTML file with report pages (Overview, Recommendations, Skills, Habits & usage) and a Settings page, built from `report-template.html` and named "Second Look · <start> – <end>".
 Lead with the answer, then the evidence.
@@ -684,8 +716,8 @@ explains its tokens, type, radii, structure and the parts removed on purpose.
   changes nothing. If it says the chart script failed, open the report in a browser, fix the
   error the console shows, and run it again. Rerun it after any change to the data or the
   automation rows. Skip it on claude.ai, where artifacts run scripts.
-- Run `python3 scripts/check_report.py <report.html>`. Fix every problem it lists and run it
-  again. Publish only when it prints "Design check passed."
+- Run `python3 scripts/check_report.py <report.html> --candidates <candidates.json>`. Fix every problem it lists
+  and run it again. Publish only when it prints "Design check passed."
 - If the template is missing, say so and stop.
 - On claude.ai, publish the filled template as an HTML artifact, from its first line
   through the closing `</script>`, in order.
@@ -1057,6 +1089,8 @@ entry in a Log section at the end of the report.
 
 ```
 ## 2026-10-25 (covers Oct 12 – 25)            ← add "(scoped)" for scoped reviews
+Run: <app> · <model> · effort <effort>
+Candidates: <kept> kept · <dropped> dropped · <openers_reviewed> openers read
 Skills: 1 stale · 3 review · 3 current
 Snapshot (last 4 weeks): 41 sessions a week · 52% briefed · 1.2 corrections/10 · 15% restarts · 7 rules retyped a week · 61% long-session usage
 Repeats: 3 kept (job tracker summary ×6, voice rewrite ×5, report checker ×4) · 2 dropped

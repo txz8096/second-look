@@ -3,7 +3,7 @@
 The source of truth is `report-template.html` (a filled-in sample report).
 Build every report from a copy of it. Keep its doctype and `<html lang>` lines, charset and viewport lines, `<style>` block, font links, logo and scripts
 exactly as they are. Without the viewport line, phones render the page at desktop width and shrink the text. Change only the text, the table rows, the cards and the data values at the top of the trends script (`END`, `CUBE`, `SCOPE`, `MILESTONES`).
-`scripts/check_report.py` also fails a report whose text uses a banned word, that still has the template's sample data, whose script has a syntax error, whose `END` doesn't match its cube or is the week in progress, whose cube repeats a row, whose summary quotes a metric or has term cards, or whose cube or scope has a source id the script doesn't know. Names and quotes from their own sessions are left out of the word check.
+`scripts/check_report.py` also fails a report whose text uses a banned word, that still has the template's sample data, whose script has a syntax error, whose `END` doesn't match its cube or is the week in progress, whose cube repeats a row, whose summary quotes a metric or has term cards, or whose cube or scope has a source id the script doesn't know. Names and quotes from their own sessions are left out of the word check. It also fails a report if the candidate record is missing or skips an area, a pattern card has no kept candidate, or a kept candidate cites too little evidence.
 `scripts/check_report.py` fails any report whose styles differ from the template.
 The `<style>` block is one layer, written in page order. Change a rule where it lives; don't
 append overrides at the end.

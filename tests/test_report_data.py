@@ -17,6 +17,8 @@ def module(name):
     spec.loader.exec_module(value)
     return value
 
+SAMPLE_CANDIDATES = Path(__file__).with_name('fixtures') / 'sample-candidates.json'
+
 collect = module('collect')
 check = module('check_report')
 prerender = module('prerender')
@@ -31,7 +33,7 @@ class ReportDataTests(unittest.TestCase):
     def test_report_checker_accepts_template_with_utility_controls(self):
         template = Path(check.DEFAULT_TEMPLATE)
         result = subprocess.run(
-            [sys.executable, str(SCRIPTS / 'check_report.py'), str(template)],
+            [sys.executable, str(SCRIPTS / 'check_report.py'), str(template), '--candidates', str(SAMPLE_CANDIDATES)],
             capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -43,7 +45,8 @@ class ReportDataTests(unittest.TestCase):
             path = Path(folder) / 'report.html'
             path.write_text(missing_savings)
             result = subprocess.run(
-                [sys.executable, str(SCRIPTS / 'check_report.py'), str(path), '--template', str(path)],
+                [sys.executable, str(SCRIPTS / 'check_report.py'), str(path), '--template', str(path),
+                 '--candidates', str(SAMPLE_CANDIDATES)],
                 capture_output=True, text=True,
             )
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
