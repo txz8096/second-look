@@ -1,4 +1,4 @@
 {
-  "revision": 59,
-  "benefit": "The report's first page is now titled Report Overview, matching the Overview link in the sidebar, and every page's title now sits the same 12px above its summary, so the pages read as one set."
+  "revision": 60,
+  "benefit": "Every page's summary now uses the same type as the Overview summary, so the Recommendations, Skills and Habits pages open with the same easy-to-read lead instead of smaller grey text."
 }

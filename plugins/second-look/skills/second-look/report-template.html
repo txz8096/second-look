@@ -533,7 +533,8 @@ section { display: grid; gap: 14px; }
 .part { gap: 20px; scroll-margin-top: 20px; }
 .part-head { display: grid; gap: 12px; }
 .part-head h2 { font-size: 32px; line-height: 1.25; }
-.part-head .headline { font-size: 16px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+/* every page summary looks the same: the Overview summary, the part headlines and the open habit group's summary */
+.part-head .headline { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
 /* the Skills summary: a lead line, one bullet per group of who the broken skills affect, then where the table starts */
 .part-head div.headline { display: grid; gap: 8px; }
 .part-head div.headline p { margin: 0; }
@@ -806,7 +807,7 @@ button:disabled { cursor: default; opacity: .5; }
 .grp-panel { display: grid; gap: 8px; }
 .grp-panel.off { display: none; }
 .grp-title { display: none; font-size: 20px; }
-.grp-sum { font-size: 16px; line-height: 1.5; text-wrap: pretty; margin: 12px 0; }
+.grp-sum { font-size: 20px; line-height: 1.5; text-wrap: pretty; margin: 12px 0; }
 .grp-note { margin-bottom: 4px; }
 .multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 0 12px; margin-top: 12px; }
 /* each chart is a card whose five rows line up across its row, so plots share a baseline. The gap is a margin: an empty row must add nothing */
@@ -1030,7 +1031,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   a.dest { flex-direction: column; align-items: flex-start; gap: 12px; }
   .brand-logo { height: 26px; }
   .early { display: none; }
-  .summary { font-size: 17px; }
+  .summary, .part-head .headline, .grp-sum { font-size: 17px; }
   .part-head h2 { font-size: 28px; }
   .chart { grid-row: auto; grid-template-rows: none; }
   .chart > * { grid-row: auto !important; }
@@ -1068,7 +1069,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   .heat-legend, .limit-tag, .eyebrow, .flabel, th, .gapnote, .scope-at, .tl-axis, button.copy, .term-card code, .bval, .work-mix-week, .work-mix-week:hover, .work-mix-week:active { font-size: 13px; }
   .def, .sum-meta, .part-meta, .fsum, .tl-status, .tl-legend, .tip, .tip-pop, .term-card,
     .side-about, table, pre, details.nested > summary, .grp-read { font-size: 14px; }
-  .tl-name, .ic-summary, .ic-ev, .grp-sum { font-size: 16px; }
+  .tl-name, .ic-summary, .ic-ev { font-size: 16px; }
   .fix-actions button { min-height: 44px; }
   /* in a table row on a phone the link goes under the line, so the line keeps the full width and the link a 44px tap target */
   .try-inline .try-head { flex-direction: column; gap: 0; }
@@ -1479,9 +1480,9 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
     <div class="headline">
       <p>Of the 24 skills checked on Nov 29, five need a fix:</p>
       <ul>
-        <li><b>Two</b> affect work other people see, such as changelogs and checks before release.</li>
-        <li><b>One</b> affects your team’s planning.</li>
-        <li><b>Two</b> affect only your own sessions.</li>
+        <li>Two affect work other people see, such as changelogs and checks before release.</li>
+        <li>One affects your team’s planning.</li>
+        <li>Two affect only your own sessions.</li>
       </ul>
       <p>The table starts with the ones other people see.</p>
     </div>

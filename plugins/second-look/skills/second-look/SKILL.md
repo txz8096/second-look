@@ -858,7 +858,7 @@ line gives how many skills the review checked, the scan date, and how many need 
 count as the rows in "Skills to fix" ("Of the 24 skills checked on Nov 29, five need a fix:"). Then
 one bullet per group of who a broken skill affects, in this order, leaving out empty groups: work
 other people see, their team's work, only their own sessions. Each bullet starts with its count in
-bold. The first bullet gives up to two kinds of output as examples, taken from the skills' own text
+plain text. The first bullet gives up to two kinds of output as examples, taken from the skills' own text
 ("such as changelogs and checks before release"). Never name skills in the summary: the table does,
 so it stays three bullets at most however many skills need a fix. Place a skill by what its own text
 says its output feeds; when that's unclear, place it in "only your own sessions", so the summary
@@ -872,7 +872,7 @@ goes low. Keep each prompt under 1,800 characters, as on a recommendation. Never
 "Worth a look" (issue, why it matters, how sure, next step), surest first (Sure, then Likely, then Hunch), including the
 starting-context row from "Usage" when it applies. Next steps are something they can do, or an inline recommendation as in "Skills to fix".
 The page lists only skills with something to fix or watch; there is no list of every skill.
-Counts agree across the summary and rows. Keep the summary as plain text apart from its bold counts.
+Counts agree across the summary and rows. Keep the summary as plain text, counts included.
 When every row of a column says the same thing, drop the column
 and say it once. Link dated sources beside the finding they support.
 

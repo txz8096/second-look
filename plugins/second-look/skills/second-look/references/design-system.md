@@ -40,9 +40,9 @@ Inter for body text and Manrope for headings. Use JetBrains Mono for code and qu
 | Role | Size |
 |---|---|
 | Part title (`.part-head h2`) | 32px |
-| Summary, section headings | 20px |
+| Summary (the Overview summary, part headlines and the open chart group's summary all look the same: regular, `--fg`), section headings | 20px (summaries 17px on phones) |
 | Pattern title | 18px |
-| Part headline, recommendation panel title, chart and panel titles, chart group summary | 16px |
+| Recommendation panel title, chart and panel titles | 16px |
 | Card text, tables, tabs, notes | 14px |
 | Labels (sentence case, weight 500, muted), code, small notes | 13px |
 | Chips | 12px |
