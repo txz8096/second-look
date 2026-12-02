@@ -534,6 +534,10 @@ section { display: grid; gap: 14px; }
 .part-head { display: grid; gap: 8px; }
 .part-head h2 { font-size: 32px; line-height: 1.25; }
 .part-head .headline { font-size: 16px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+/* the Skills summary: a lead line, one bullet per group of who the broken skills affect, then where the table starts */
+.part-head div.headline { display: grid; gap: 8px; }
+.part-head div.headline p { margin: 0; }
+.part-head div.headline ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .part-meta { font-size: 14px; color: var(--muted); }
 
 /* the recommendations from the last review: a card per decision, one short result per recommendation, the detail folded */
@@ -1267,7 +1271,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
     <h2 id="explore-h">Explore your report</h2>
     <div class="dests">
       <a class="dest" href="#part-2"><span class="dest-text"><span class="dest-t">Recommendations</span><span class="dest-d">Six recommendations, led by your rules, prototype starts and final checks, plus three more.</span></span><span class="dest-go">View recommendations<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
-      <a class="dest" href="#part-3"><span class="dest-text"><span class="dest-t">Skills</span><span class="dest-d">Three of your seven skills give wrong information today.</span></span><span class="dest-go">Review skills<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
+      <a class="dest" href="#part-3"><span class="dest-text"><span class="dest-t">Skills</span><span class="dest-d">Five need a fix, and two affect work other people see.</span></span><span class="dest-go">Review skills<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
       <a class="dest" href="#part-1"><span class="dest-text"><span class="dest-t">Habits &amp; usage</span><span class="dest-d">How you brief, check, refine and use your apps over time.</span></span><span class="dest-go">View trends<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
     </div>
   </section>
@@ -1472,8 +1476,16 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
 <div class="part page" id="part-3" data-skills-state="available">
   <div class="part-head">
     <h2>Keep your skills current</h2>
-    <p class="headline">Three of your seven skills give wrong information today.</p>
-    <p class="part-meta">Checked Nov 29: 7 skills you wrote, 17 you installed. Couldn’t read your Grok Build skills folder, so any skills there aren’t counted.</p>
+    <div class="headline">
+      <p>Of the 24 skills checked on Nov 29, five need a fix:</p>
+      <ul>
+        <li><b>Two</b> affect work other people see, such as changelogs and checks before release.</li>
+        <li><b>One</b> affects your team’s planning.</li>
+        <li><b>Two</b> affect only your own sessions.</li>
+      </ul>
+      <p>The table starts with the ones other people see.</p>
+    </div>
+    <p class="part-meta">Second Look couldn’t open your Grok Build skills folder, so skills there weren’t checked.</p>
   </div>
 
   <section id="fix-first">
@@ -1481,16 +1493,6 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
     <div class="tbl"><table>
       <thead><tr><th>Issue</th><th>Fix</th></tr></thead>
       <tbody>
-        <tr><td><b>pr-review</b> names a tool that doesn’t exist, so the visual check can get skipped<span class="def">Recommendation 3, checking beta work before it ships, works better with it.</span></td><td><section class="try try-inline" id="fix-pr-review" aria-label="Fix: pr-review" data-app="claude-desktop" data-app-name="Claude Code">
-          <div class="try-head"><div class="try-text">
-            <p class="try-line">Ask Claude Code to correct the tool names in your pr-review skill (5&nbsp;min).</p>
-            <p class="fix-status" role="status" aria-live="polite"></p>
-          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
-          <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
-            <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Update my pr-review skill. Its tool table names the wrong agent. Change the two column headings to "Claude desktop (built-in browser)" and "Claude Code, Codex, Grok Build and others".
-Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
-        </section></td></tr>
         <tr><td><b>release-notes</b> still lists last quarter’s pricing tiers<span class="def">Its output goes into every changelog.</span></td><td><section class="try try-inline" id="fix-release-notes" aria-label="Fix: release-notes" data-app="copy" data-app-name="claude.ai">
           <div class="try-head"><div class="try-text">
             <p class="try-line">Ask claude.ai to replace the old pricing table in your release-notes skill (5&nbsp;min).</p>
@@ -1499,6 +1501,16 @@ Then tell me in plain words what changed, and wait for my yes before you save it
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
 <pre>Update my release-notes skill. Delete the pricing table and put this line in its place: "Read prices from docs/pricing.md. Never keep a copy here."
+Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
+        </section></td></tr>
+        <tr><td><b>pr-review</b> names a tool that doesn’t exist, so the visual check can get skipped<span class="def">Recommendation 3, checking beta work before it ships, works better with it.</span></td><td><section class="try try-inline" id="fix-pr-review" aria-label="Fix: pr-review" data-app="claude-desktop" data-app-name="Claude Code">
+          <div class="try-head"><div class="try-text">
+            <p class="try-line">Ask Claude Code to correct the tool names in your pr-review skill (5&nbsp;min).</p>
+            <p class="fix-status" role="status" aria-live="polite"></p>
+          </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
+          <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
+            <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
+<pre>Update my pr-review skill. Its tool table names the wrong agent. Change the two column headings to "Claude desktop (built-in browser)" and "Claude Code, Codex, Grok Build and others".
 Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
         </section></td></tr>
         <tr><td><b>beta-feedback-synth</b> says the team has 4 engineers; your notes say 6</td><td><section class="try try-inline" id="fix-beta-feedback-synth" aria-label="Fix: beta-feedback-synth" data-app="copy" data-app-name="claude.ai">

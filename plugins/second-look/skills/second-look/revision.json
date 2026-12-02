@@ -1,4 +1,4 @@
 {
-  "revision": 57,
-  "benefit": "The Skills page now shows only what to fix and what to keep an eye on, without the long lists of every skill you wrote or installed."
+  "revision": 58,
+  "benefit": "The Skills page now opens with a short summary of how many skills need a fix and who each group affects, so you can see at a glance which fixes reach other people and start there."
 }

@@ -197,7 +197,7 @@ const main = fixture('sample', source);
   assert.equal(await page.locator('#part-3 > details').count(), 0, 'Skills page has no collapsed skill lists');
   await page.setViewportSize({width:1440,height:1000});
 
-  await page.goto(fixture('empty-skills',source.replace('data-skills-state="available"','data-skills-state="none"').replace(/<p class="part-meta">Checked Nov 29:[\s\S]*?<\/p>/, '<p class="part-meta">Example data · Saved skill folders checked and readable; no skill files found.</p>'))+'#part-3');
+  await page.goto(fixture('empty-skills',source.replace('data-skills-state="available"','data-skills-state="none"').replace(/<p class="part-meta">Second Look couldn’t open[\s\S]*?<\/p>/, '<p class="part-meta">Example data · Saved skill folders checked and readable; no skill files found.</p>'))+'#part-3');
   assert.equal(await page.locator('.skills-empty').isVisible(),true);assert.equal(await page.locator('#fix-first').isVisible(),false);
   assert.deepEqual(await page.locator('.skill-resources a').allTextContents(),['skills.shCommunity directory · Browse skills and installation instructions↗','Anthropic skillsAnthropic · Browse skills for Claude and learn how to install them↗','Skill authoring best practicesClaude Docs · Naming, descriptions, structure and testing↗']);
   assert.equal(await page.locator('.skill-resources .dest').nth(1).evaluate(n=>getComputedStyle(n).borderTopWidth),'1px');
