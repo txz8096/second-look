@@ -30,7 +30,7 @@ const usageByDay = [
   { day: "Sun", shares: [0, 0, 1, 1, 1, 0], limitBands: [] },
 ];
 
-const skillPrompt = 'Update my pr-review skill. Its tool table names the wrong agent. Change the two column headings to "Claude desktop (built-in browser)" and "Claude Code, Codex, Cursor and others".\nThen tell me in plain words what changed, and wait for my yes before you save it.';
+const skillPrompt = 'Update my pr-review skill. Its tool table names the wrong agent. Change the two column headings to "Claude desktop (built-in browser)" and "Claude Code, Codex, Grok Build and others".\nThen tell me in plain words what changed, and wait for my yes before you save it.';
 
 const skillFindings = [
   { name: "pr-review", issue: "Names a tool that doesn’t exist.", anchor: "fix-pr-review" },

@@ -1,11 +1,16 @@
 import type { ReactNode } from "react";
+import { Unbounded } from "next/font/google";
 import { links } from "@/lib/site";
 import { toolBrandPaths as p } from "./toolBrandPaths";
 
 // Each supported tool drawn as its own brand lockup: mark plus official wordmark, in the versions
 // made for dark backgrounds. Sizes are in em so the lockups scale with the headline around them.
 // ChatGPT has no vector wordmark available, so its name is set in the page's own type.
+// Grok Build is Cursor's new name (Nov 30, 2026); it keeps Cursor's mark. Until an official wordmark
+// ships, the name is set in Unbounded, the closest free match to the Cursor wordmark's letters.
 // public/brand/antigravity.svg is the same package's antigravity-color.svg.
+
+const grokBuildType = Unbounded({ subsets: ["latin"], weight: "500" });
 
 type Shape = { d: string; fill?: string };
 
@@ -48,10 +53,12 @@ const lockups = {
       <Mark viewBox="2 1 86.9 22" height="0.74em" shapes={[{ d: p.codexWordmark }]} />
     </span>
   ),
-  cursor: (
+  grokBuild: (
     <span className="tool-lockup">
       <Mark viewBox="1.47 0 21.05 24" height="0.8em" shapes={[{ d: p.cursorMark }]} />
-      <Mark viewBox="2 2 119 20" height="0.7em" shapes={[{ d: p.cursorWordmark }]} />
+      <span className={grokBuildType.className} style={{ fontSize: "0.72em", textTransform: "uppercase", letterSpacing: "-0.01em" }}>
+        Grok Build
+      </span>
     </span>
   ),
   antigravity: (
