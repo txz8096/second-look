@@ -144,7 +144,8 @@ To file one by hand instead, put `conversations.json` in `~/.second-look/exports
 - **Local collection with zero network requests.** The Python scripts read logs and exports on your computer and local reviews save reports in `~/.second-look/`. Your assistant processes the review through your model provider under your existing account settings.
 - **Update checks.** The installer and ZIP editions request public version information from GitHub. The check sends no session content.
 - **Automatic redaction.** Pattern matching removes common secrets such as API keys, tokens, and passwords before quoting sessions. Read the report before sharing it.
-- **No extra account or infrastructure.** Second Look uses the assistant you already have and has no server of its own.
+- **Feedback leaves only when you press Send.** The report makes no request until you send something from its Feedback form. It sends the topic you pick, the report section, your note and any image you add. It never sends recommendation titles or session details on its own. Feedback and screenshots go to a private inbox only the maintainer can read. Reports opened on claude.ai can't reach that inbox, so their Feedback link opens GitHub Issues instead.
+- **No extra account.** Second Look uses the assistant you already have. Its only server is that feedback inbox.
 
 <details>
 <summary>Inspect what the collector reads</summary>
@@ -245,7 +246,7 @@ skill and config files for the skills check. The report names sources it couldn'
 <summary><b>Where does it run, and is anything uploaded?</b></summary>
 
 It runs on your machine, and reports are saved in `~/.second-look/`. Nothing goes to Second
-Look, because there's no Second Look server. The review runs inside your assistant, so what
+Look unless you send feedback from a report, and then only what you enter. The review runs inside your assistant, so what
 it reads goes to your model provider like any other message you send, under your existing
 account settings. See [Privacy](#privacy).
 </details>
@@ -383,7 +384,7 @@ keep your reports. If you used the plugin, run `/plugin uninstall second-look`.
 
 To work on the website: `npm install`, then `npm run dev`.
 
-Found a problem? [Open an issue](https://github.com/txz8096/second-look/issues/new).
+Found a problem? Press Feedback in any report, or [open an issue](https://github.com/txz8096/second-look/issues/new).
 
 ## License
 

@@ -1,0 +1,40 @@
+name = "second-look-feedback"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+# The report posts to the workers.dev address. The inbox lives on feedback.mommyvibestudio.com,
+# where Cloudflare Access guards /inbox*.
+workers_dev = true
+routes = [{ pattern = "feedback.mommyvibestudio.com", custom_domain = true }]
+
+# Feedback rows. Create with `npx wrangler d1 create second-look-feedback`, then paste the id here.
+[[d1_databases]]
+binding = "DB"
+database_name = "second-look-feedback"
+database_id = "2b188895-4f37-42eb-91a4-0680543760db"
+
+# Screenshots. Private: the bucket has no public access, and only the signed-in inbox reads it.
+[[r2_buckets]]
+binding = "SHOTS"
+bucket_name = "second-look-feedback-shots"
+
+# Ten sends a minute from one address.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+# The weekly digest goes through Email Routing to a verified address. DIGEST_FROM and DIGEST_TO are secrets.
+[[send_email]]
+name = "MAIL"
+
+# Mondays at 16:00 UTC. The digest is skipped when nothing new arrived.
+[triggers]
+crons = ["0 16 * * 1"]
+
+[vars]
+# The inbox URL the digest links to, for example https://second-look-feedback.<account>.workers.dev/inbox
+INBOX_URL = "https://feedback.mommyvibestudio.com/inbox"
+# Cloudflare Access protects /inbox. Fill both after creating the Access application.
+ACCESS_TEAM_DOMAIN = "divine-sun-7ff1.cloudflareaccess.com"
+ACCESS_AUD = "11cf84d5f28179b87eee113ca10a140f98046ea78207dfd378ce2c4afdcdf394"

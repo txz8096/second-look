@@ -352,8 +352,54 @@ a.report-opt:hover { background: var(--surface-2); color: var(--fg); }
 a.report-opt[aria-current] { background: var(--surface-2); font-weight: 500; }
 .report-opt-note { color: var(--muted); font-size: 13px; font-weight: 400; }
 .report-opt-sample { color: var(--muted); }
-a.feedback { display: flex; align-items: center; min-height: 40px; box-sizing: border-box; padding: 8px 12px; color: var(--fg); font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: none; }
-a.feedback:hover { color: var(--accent); }
+.feedback, button.feedback { display: flex; align-items: center; min-height: 40px; height: auto; box-sizing: border-box; padding: 8px 12px; border: 0; border-radius: var(--r-8); background: none; color: var(--fg); font: 500 14px/20px var(--sans); text-decoration: none; }
+.feedback:hover, button.feedback:hover, button.feedback[aria-expanded="true"] { border: 0; background: none; color: var(--accent); }
+/* the feedback popover: the reader picks what it's about, adds a note or image, and sends it */
+.fb { position: fixed; top: 72px; right: 24px; z-index: 60; width: 480px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 88px); overflow-y: auto; box-sizing: border-box; padding: 24px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-14); box-shadow: 0 1px 2px var(--drawer-shadow), 0 12px 32px var(--drawer-shadow); text-align: left; }
+.fb-form, .fb-done { display: grid; gap: 20px; }
+.fb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fb-head h2 { margin: 0; font: 600 18px/1.4 var(--display); }
+button.fb-x { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: -6px -6px 0 0; padding: 0; border: 0; background: none; color: var(--muted); }
+button.fb-x:hover { border: 0; background: var(--surface-2); color: var(--fg); }
+.fb fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.fb-field { display: grid; gap: 8px; }
+.fb-field > label:not(.fb-shot), .fb-field > legend { padding: 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+.fb-field > legend { margin-bottom: 8px; }
+.fb-opt { color: var(--muted); font-weight: 400; }
+.fb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.fb-chip { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 32px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-pill); font-size: 14px; line-height: 20px; white-space: nowrap; cursor: pointer; }
+.fb-chip:hover { background: var(--surface-2); }
+.fb-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.fb-chip svg { display: none; color: var(--accent); }
+.fb-chip:has(input:checked) { background: var(--accent-soft); border-color: var(--accent-soft-2); }
+.fb-chip:has(input:checked) svg { display: block; }
+.fb-chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fb-select { position: relative; }
+.fb-select select { width: 100%; height: 40px; padding: 0 36px 0 12px; -webkit-appearance: none; appearance: none; background: var(--bg); border-color: var(--line-strong); font-weight: 400; cursor: pointer; }
+.fb-select svg { position: absolute; top: 50%; right: 12px; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.fb textarea { display: block; width: 100%; min-height: 88px; box-sizing: border-box; padding: 12px; resize: vertical; background: var(--bg); color: var(--fg); border: 1px solid var(--line-strong); border-radius: var(--r-8); font: 14px/20px var(--sans); }
+.fb textarea::placeholder { color: var(--faint); }
+.fb textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fb-shot { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-8); cursor: pointer; }
+.fb-shot:hover, .fb-shot.over { background: var(--surface-2); }
+.fb-shot:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fb-shot input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.fb-shot > svg { flex: none; color: var(--accent); }
+.fb-shot-t { display: grid; gap: 4px; font-size: 14px; line-height: 20px; }
+.fb-shot-t b { font-weight: 500; }
+.fb-shot-t span { color: var(--muted); }
+.fb-thumb { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--line-strong); border-radius: var(--r-8); }
+.fb-thumb img { flex: none; width: 64px; height: 48px; object-fit: cover; border-radius: var(--r-4); background: var(--surface-2); }
+.fb-thumb-name { flex: 1; min-width: 0; overflow: hidden; color: var(--muted); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.fb-err { margin: 0; color: var(--p1); font-size: 14px; line-height: 20px; }
+.fb-actions { display: flex; align-items: center; gap: 8px; }
+button.fb-send { padding: 0 16px; background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+button.fb-send:hover { background: var(--primary); border-color: var(--primary); opacity: .9; }
+button.fb-send:disabled { cursor: default; opacity: .6; }
+button.fb-quiet { padding: 0 16px; border: 0; background: none; color: var(--muted); }
+button.fb-quiet:hover { border: 0; background: var(--surface-2); color: var(--fg); }
+.fb-done p { margin: 0; color: var(--muted); font-size: 14px; line-height: 20px; }
+@media print { .fb, button.feedback { display: none !important; } }
 button.theme-btn { display: none; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: var(--muted); }
 button.theme-btn:hover { border: 0; background: var(--surface-2); color: var(--fg); }
 .paged button.theme-btn { display: flex; }
@@ -967,8 +1013,11 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   .report-pick, details.report-menu > summary { padding: 0; background: none; border: 0; }
   details.report-menu > summary { gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 4px; }
   .bar-actions { gap: 4px; }
-  a.feedback { padding: 8px; white-space: nowrap; }
+  .feedback, button.feedback { min-height: 44px; padding: 8px; white-space: nowrap; }
   button.theme-btn { width: 40px; height: 44px; }
+  .fb { right: 16px; left: 16px; width: auto; max-width: none; padding: 20px 16px; }
+  .fb-chip { height: 40px; }
+  .fb-select select, .fb-actions button { min-height: 44px; }
   a.report-opt { min-height: 44px; box-sizing: border-box; }
   .report-pick-t, .report-year { display: none; }
   .wrap { padding: 24px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
@@ -1076,7 +1125,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   .bar-brand { gap: 8px; padding: 0 4px 0 12px; }
   .brand-logo { height: 18px; }
   .bar-actions { gap: 0; }
-  a.feedback { padding: 8px 4px; }
+  .feedback, button.feedback { padding: 8px 4px; }
   button.theme-btn { width: 32px; }
 }
 </style>
@@ -1095,10 +1144,48 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   </div>
   <div class="bar-actions">
     <!-- report-menu --><details class="report-menu" id="report-menu"><summary class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Nov 29<span class="report-year">, 2026</span></span><svg class="report-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul class="report-list"><li><a class="report-opt" href="#overview" aria-current="page">Nov 29, 2026<span class="report-opt-note">Latest</span></a></li><li><span class="report-opt report-opt-sample">Nov 15, 2026</span></li><li><span class="report-opt report-opt-sample">Nov 1, 2026</span></li></ul></details><!-- /report-menu -->
-    <a class="feedback" id="report-issue" href="https://github.com/txz8096/second-look/issues/new" target="_blank" rel="noopener" title="Report an issue on GitHub. Leave your prompts out of it.">Feedback</a>
+    <button type="button" class="feedback" id="report-issue" aria-haspopup="dialog" aria-expanded="false" aria-controls="fb" hidden>Feedback</button>
+    <noscript><a class="feedback" href="https://github.com/txz8096/second-look/issues/new" target="_blank" rel="noopener" title="Report an issue on GitHub. Leave your prompts out of it.">Feedback</a></noscript>
     <button type="button" class="theme-btn" id="theme-btn" role="switch" aria-checked="false" aria-label="Light mode" title="Switch to light mode"><svg class="sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
 </header>
+<!-- feedback: nothing leaves the report until the reader presses Send; data-endpoint is the write-only inbox -->
+<div class="fb" id="fb" role="dialog" aria-labelledby="fb-title" data-endpoint="https://second-look-feedback.txz8096.workers.dev/v1/feedback" hidden>
+  <form class="fb-form" id="fb-form" novalidate>
+    <div class="fb-head"><h2 id="fb-title">Help us improve</h2><button type="button" class="fb-x" data-fb-close aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <fieldset class="fb-field">
+      <legend>What’s this about?</legend>
+      <div class="fb-chips">
+        <label class="fb-chip"><input type="radio" name="kind" value="broke"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Something broke</label>
+        <label class="fb-chip"><input type="radio" name="kind" value="missed"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>A recommendation missed</label>
+        <label class="fb-chip"><input type="radio" name="kind" value="unclear"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Hard to understand</label>
+        <label class="fb-chip"><input type="radio" name="kind" value="idea"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>An idea</label>
+        <label class="fb-chip"><input type="radio" name="kind" value="liked"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Something I liked</label>
+        <label class="fb-chip"><input type="radio" name="kind" value="else"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Something else</label>
+      </div>
+    </fieldset>
+    <div class="fb-field" id="fb-section-f" hidden>
+      <label for="fb-section" id="fb-section-l">Where did it break?</label>
+      <div class="fb-select"><select id="fb-section" name="section"><option value="overview">Overview</option><option value="recommendations">Recommendations</option><option value="skills">Skills</option><option value="habits">Habits &amp; usage</option><option value="settings">Settings</option></select><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>
+    </div>
+    <div class="fb-field" id="fb-note-f">
+      <label for="fb-note"><span id="fb-note-l">What would you like to share?</span> <span class="fb-opt" id="fb-note-opt" hidden>Optional</span></label>
+      <textarea id="fb-note" name="note" maxlength="4000" rows="3" placeholder="Write your feedback here."></textarea>
+    </div>
+    <div class="fb-field" id="fb-shot-f">
+      <label class="fb-shot" id="fb-shot"><input type="file" id="fb-file" accept="image/png,image/jpeg,image/webp,image/gif"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 5h6M19 2v6M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg><span class="fb-shot-t"><b>A screenshot helps most</b><span>Paste, drop or choose an image.</span></span></label>
+      <div class="fb-thumb" id="fb-thumb" hidden><img id="fb-thumb-img" alt="Your screenshot"><span class="fb-thumb-name" id="fb-thumb-name"></span><button type="button" class="fb-quiet" id="fb-remove">Remove</button></div>
+      <p class="def">Only what you enter here and the image you add are sent.</p>
+    </div>
+    <p class="fb-err" id="fb-err" role="alert" hidden></p>
+    <div class="fb-actions"><button type="submit" class="fb-send" id="fb-send" disabled>Send</button><button type="button" class="fb-quiet" data-fb-close>Cancel</button></div>
+  </form>
+  <div class="fb-done" id="fb-done" hidden>
+    <div class="fb-head"><h2 tabindex="-1" id="fb-done-t">Thanks, it’s sent</h2><button type="button" class="fb-x" data-fb-close aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <p>Your feedback arrived. You can close this or send more.</p>
+    <div class="fb-actions"><button type="button" class="fb-send" data-fb-close>Close</button><button type="button" class="fb-quiet" id="fb-more">Send more</button></div>
+  </div>
+</div>
 
 <div class="shell">
 <aside class="side" id="side">
@@ -3371,5 +3458,160 @@ function goTo(id, scroll = true) {
     coverage.addEventListener("pointerenter", () => coverage.classList.remove("dismissed"));
     coverage.addEventListener("focusin", () => coverage.classList.remove("dismissed"));
   }
+})();
+
+// ---- feedback: the popover makes no request until the reader presses Send ----
+(function () {
+  const $ = id => document.getElementById(id);
+  const btn = $("report-issue"), box = $("fb");
+  if (!btn || !box) return;
+  btn.hidden = false;
+  const form = $("fb-form"), done = $("fb-done"), send = $("fb-send"), err = $("fb-err");
+  const note = $("fb-note"), section = $("fb-section"), file = $("fb-file"), zone = $("fb-shot"), thumb = $("fb-thumb");
+  // each chip asks its own questions; section names stand in for titles, which can hold private details
+  const KINDS = {
+    broke: {section: "Where did it break?", label: "Anything to add?", optional: true, hint: "What happened just before it broke?"},
+    missed: {section: "Where was it?", label: "Anything to add?", optional: true, hint: "What did you expect instead?", prefer: "recommendations"},
+    unclear: {section: "Which part was unclear?", label: "Anything to add?", optional: true, hint: "Which words or numbers were hard to follow?"},
+    idea: {label: "What would you like to do?", hint: "Describe the idea and when you would use it."},
+    liked: {section: "Which part worked well?", label: "What worked well for you?", hint: "Tell us what you would like us to keep."},
+    else: {label: "What would you like to share?", hint: "Write your feedback here."},
+  };
+  const PAGES = {overview: "overview", "part-2": "recommendations", "part-3": "skills", "part-1": "habits", settings: "settings"};
+  const MAX = 5 * 1024 * 1024, EDGE = 2560;
+  let image = null, draftId = null, sending = false;
+  // one id per draft, so a retry updates the same entry instead of adding a second one
+  const newId = () => {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+  };
+  const kind = () => (form.querySelector('input[name="kind"]:checked') || {}).value;
+  const showErr = msg => { err.textContent = msg || ""; err.hidden = !msg; };
+
+  const pick = () => {
+    const k = KINDS[kind()];
+    if (!k) return;
+    $("fb-section-f").hidden = !k.section;
+    if (k.section) {
+      $("fb-section-l").textContent = k.section;
+      if (!section.dataset.touched) {
+        const here = PAGES[document.body.dataset.page] || "overview";
+        section.value = k.prefer && !["recommendations", "skills"].includes(here) ? k.prefer : here;
+      }
+    }
+    $("fb-note-l").textContent = k.label;
+    $("fb-note-opt").hidden = !k.optional;
+    note.placeholder = k.hint;
+    send.disabled = sending;
+    showErr("");
+  };
+  form.addEventListener("change", e => {
+    if (e.target.name === "kind") pick();
+    if (e.target === section) section.dataset.touched = "1";
+    if (e.target === file && file.files[0]) setImage(file.files[0]);
+  });
+
+  // screenshots: paste, drop or choose; large ones are scaled down before they're attached
+  const shrink = async f => {
+    if (f.type === "image/gif" || typeof createImageBitmap !== "function") return f;
+    const bmp = await createImageBitmap(f), scale = Math.min(1, EDGE / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && f.size <= MAX * 0.8) return f;
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    const g = c.getContext("2d");
+    g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise(r => c.toBlob(b => r(b || f), "image/jpeg", 0.85));
+  };
+  const clearImage = () => {
+    if (image) URL.revokeObjectURL($("fb-thumb-img").src);
+    image = null; file.value = ""; thumb.hidden = true; zone.hidden = false;
+  };
+  const setImage = async f => {
+    if (!f || !/^image\/(png|jpeg|webp|gif)$/.test(f.type)) { showErr("Add a PNG, JPEG, WebP or GIF image."); return; }
+    let blob = f;
+    try { blob = await shrink(f); } catch (e) { blob = f; }
+    if (blob.size > MAX) { showErr("That image is over 5 MB. Try a smaller one."); return; }
+    clearImage();
+    image = blob;
+    $("fb-thumb-img").src = URL.createObjectURL(blob);
+    $("fb-thumb-name").textContent = (f.name && f.name !== "image.png" ? f.name : "Pasted image") + " · " + Math.max(1, Math.round(blob.size / 1024)) + " KB";
+    zone.hidden = true; thumb.hidden = false;
+    showErr("");
+  };
+  $("fb-remove").addEventListener("click", () => { clearImage(); zone.focus(); });
+  document.addEventListener("paste", e => {
+    if (box.hidden || form.hidden) return;
+    const item = Array.from(e.clipboardData ? e.clipboardData.items : []).find(i => i.kind === "file" && i.type.startsWith("image/"));
+    if (item) { e.preventDefault(); setImage(item.getAsFile()); }
+  });
+  box.addEventListener("dragover", e => { if (!form.hidden) { e.preventDefault(); zone.classList.add("over"); } });
+  box.addEventListener("dragleave", e => { if (!box.contains(e.relatedTarget)) zone.classList.remove("over"); });
+  box.addEventListener("drop", e => {
+    zone.classList.remove("over");
+    if (form.hidden) return;
+    e.preventDefault();
+    if (e.dataTransfer.files[0]) setImage(e.dataTransfer.files[0]);
+  });
+
+  // open and close; closing keeps the draft until it's sent
+  const reset = () => {
+    form.reset(); clearImage(); draftId = null; delete section.dataset.touched;
+    $("fb-section-f").hidden = true;
+    $("fb-note-l").textContent = "What would you like to share?"; $("fb-note-opt").hidden = true;
+    note.placeholder = "Write your feedback here.";
+    send.disabled = true; send.textContent = "Send"; showErr("");
+    form.hidden = false; done.hidden = true;
+  };
+  const open = () => {
+    box.hidden = false; btn.setAttribute("aria-expanded", "true");
+    if (!draftId) draftId = newId();
+    if (!form.hidden) { if (kind()) pick(); (form.querySelector('input[name="kind"]:checked') || form.querySelector('input[name="kind"]')).focus(); }
+    else $("fb-done-t").focus();
+  };
+  const close = (focus = true) => {
+    if (box.hidden) return;
+    box.hidden = true; btn.setAttribute("aria-expanded", "false");
+    if (!done.hidden) reset();
+    if (focus) btn.focus();
+  };
+  btn.addEventListener("click", () => { if (box.hidden) open(); else close(); });
+  box.addEventListener("click", e => { if (e.target.closest("[data-fb-close]")) close(); });
+  $("fb-more").addEventListener("click", () => { reset(); draftId = newId(); form.querySelector('input[name="kind"]').focus(); });
+  document.addEventListener("click", e => { if (!box.hidden && !box.contains(e.target) && !btn.contains(e.target)) close(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !box.hidden) close(); });
+
+  // Send: the first and only request; the receipt shows once the inbox has saved it
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    const k = kind();
+    if (sending || !k) return;
+    if (!KINDS[k].optional && !note.value.trim()) { showErr("Add a few words before you send."); note.focus(); return; }
+    const fd = new FormData();
+    fd.append("id", draftId || (draftId = newId()));
+    fd.append("kind", k);
+    if (KINDS[k].section) fd.append("section", section.value);
+    fd.append("note", note.value.trim());
+    if (image) fd.append("image", image, "screenshot." + (image.type.split("/")[1] || "png"));
+    sending = true; send.disabled = true; send.textContent = "Sending…"; showErr("");
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
+    let res = null;
+    try {
+      if (box.dataset.endpoint) res = await fetch(box.dataset.endpoint, {method: "POST", body: fd, credentials: "omit", referrerPolicy: "no-referrer", signal: ctl.signal});
+    } catch (e) { res = null; }
+    clearTimeout(timer);
+    sending = false; send.disabled = false;
+    if (res && res.ok) {
+      form.hidden = true; done.hidden = false;
+      if (!box.hidden) $("fb-done-t").focus();
+      return;
+    }
+    send.textContent = "Try again";
+    showErr(!res ? "Couldn’t reach the feedback inbox. Your draft is still here."
+      : res.status === 429 ? "Too many sends in a row. Wait a minute, then try again."
+      : res.status === 413 ? "That image is too large. Remove it or try a smaller one."
+      : "The inbox couldn’t save this. Your draft is still here.");
+  });
 })();
 </script>
