@@ -396,7 +396,7 @@ and still works on current models.
    the active project. Record where each copy was found: Claude Code for `~/.claude/skills`
    and project `.claude/skills`, Codex for `~/.agents/skills` and project `.agents/skills`,
    Grok Build for its user and project skill folders, and claude.ai for skills found through
-   its inventory. Use the app names in the **Where** column. When multiple verified app
+   its inventory. Name each copy by its app. When multiple verified app
    paths point to the same skill folder, resolve the links and count one installation.
    List all verified apps for that installation. A separate copy of the same skill can
    be a duplicate. For a custom folder whose app you can’t establish, report its specific
@@ -428,7 +428,9 @@ and still works on current models.
    issue, a source update, or separate duplicate copies. Use **Up to date** when the
    review found no issue or confirmed an installed copy matches its source. Use
    **Couldn’t verify** when a required check couldn’t be completed and no issue was confirmed.
-   Give the specific finding or reason in Details. Keep the original finding and priority
+   A skill that needs attention appears in a row of "Skills to fix" or "Worth a look"; an
+   up-to-date skill gets no row. When a check couldn’t run, say in the scan line how many
+   skills it left unchecked and why. Keep the original finding and priority
    when deciding which fixes go first.
 
 ## 2. Habit evidence
@@ -854,16 +856,13 @@ keep-it-if rule in the log.
 **Keep your skills current** (`#part-3`). A one-sentence headline with how many skills are
 giving wrong information today (count confirmed stale facts or instructions); the scan date and anything
 you couldn't read, named as a place ("your Grok Build skills folder"), with what that means for the
-counts. The two tables split findings by one test: a skill confirmed to give wrong information or not work today (a conflicting fact, a broken folder, a source update) goes in "Skills to fix"; everything else, including a suspected but unconfirmed problem, goes in "Worth a look". Under each heading keep the template's one-line `.sec-note` as written, since it tells the reader which kind of finding the table holds. "Skills to fix" (`#fix-first`; issue, fix), blockers first, then biggest impact. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), with the list in "Skills you installed from others"; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
+counts. The two tables split findings by one test: a skill confirmed to give wrong information or not work today (a conflicting fact, a broken folder, a source update) goes in "Skills to fix"; everything else, including a suspected but unconfirmed problem, goes in "Worth a look". Under each heading keep the template's one-line `.sec-note` as written, since it tells the reader which kind of finding the table holds. "Skills to fix" (`#fix-first`; issue, fix), blockers first, then biggest impact. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), and its prompt names every one; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
 goes low. Keep each prompt under 1,800 characters, as on a recommendation. Never show a diff.
 "Worth a look" (issue, why it matters, how sure, next step), surest first (Sure, then Likely, then Hunch), including the
-starting-context row from "Usage" when it applies. Next steps are something they can do, or an inline recommendation as in "Skills to fix". Collapsed "Skills you wrote" and "Skills you installed from others" use the same four columns
-in order: Skill, Where, Status, Details. Keep the `skill-inventory` class on both tables and
-count skills in the summaries as "need attention", "up to date", and "unverified".
-Group multiple skills in one row only when they share the app list, status, and details.
-Use the chip styles in the template and keep details short and specific. Counts agree across all
-of it. Keep the headline as plain text.
-Outside the skill inventories, when every row of a column says the same thing, drop the column
+starting-context row from "Usage" when it applies. Next steps are something they can do, or an inline recommendation as in "Skills to fix".
+The page lists only skills with something to fix or watch; there is no list of every skill.
+Counts agree across the headline, scan line and rows. Keep the headline as plain text.
+When every row of a column says the same thing, drop the column
 and say it once. Link dated sources beside the finding they support.
 
 **How your habits are changing** (`#part-1`). The id stays `#part-1`. No headline; the summary already tells the story. The five questions sit in the sidebar under Habits & usage, and the page title becomes the open question; the script builds both from `GROUPS`. The filters’ View report sources link opens a card on hover or focus and goes to Report sources in Settings. The card repeats the report-wide per-app dates and statuses from Settings across all five views and filter selections.
