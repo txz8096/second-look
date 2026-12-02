@@ -40,7 +40,7 @@ Open a finding to see the evidence from your sessions. When you want to try a re
 
 ## Quick start
 
-Paste this into your AI assistant.
+Paste this into your AI apps like Codex, Claude Code...
 
 > Help me install Second Look using https://github.com/txz8096/second-look#for-ai-assistants. Then tell me how to start my first review.
 
