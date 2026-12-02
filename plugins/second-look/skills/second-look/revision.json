@@ -1,4 +1,4 @@
 {
-  "revision": 58,
-  "benefit": "The Skills page now opens with a short summary of how many skills need a fix and who each group affects, so you can see at a glance which fixes reach other people and start there."
+  "revision": 59,
+  "benefit": "The report's first page is now titled Report Overview, matching the Overview link in the sidebar, and every page's title now sits the same 12px above its summary, so the pages read as one set."
 }
