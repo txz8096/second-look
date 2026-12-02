@@ -7,7 +7,7 @@ const sampleCoverage = [
   { app: "claude.ai", status: "Latest · Nov 23", spans: [[0, 52]] },
   { app: "Claude Code", status: "Since Aug 3", spans: [[35, 52]], outside: 35 },
   { app: "Codex", status: "Latest · Nov 24", spans: [[0, 52]] },
-  { app: "Cursor", status: "Latest · Nov 25", spans: [[15, 52]] },
+  { app: "Grok Build", status: "Latest · Nov 25", spans: [[15, 52]] },
   { app: "Antigravity", status: "Not found", spans: [] },
   { app: "ChatGPT", status: "Latest · Nov 16", spans: [[0, 51]], after: 51 },
   { app: "Gemini", status: "Export needed", spans: [], outside: 52 },
@@ -21,7 +21,7 @@ export function Coverage() {
     <FeatureSection
       id="coverage"
       title="Does it work with your AI apps?"
-      description="Second Look reads Claude Code, Codex, Cursor and Antigravity, plus exports from claude.ai, ChatGPT and Gemini."
+      description="Second Look reads Claude Code, Codex, Grok Build and Antigravity, plus exports from claude.ai, ChatGPT and Gemini."
       sampleAnchor="scope-details"
       link={
         <TextLink href={`${links.github}#supported-apps`}>

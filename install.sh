@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the Second Look skill for Claude Code, Codex and Cursor.
+# Installs the Second Look skill for Claude Code, Codex and Grok Build.
 #
 #   curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh | bash
 #
@@ -51,13 +51,13 @@ cursor_db = [p for p in (
 apps = [
     ("Claude Code", os.path.isdir(os.path.join(home, ".claude")), "~/.claude/projects", lambda: sessions(".claude/projects/*/*.jsonl")),
     ("Codex", os.path.isdir(os.path.join(home, ".codex")), "~/.codex/sessions", lambda: sessions(".codex/sessions/**/*.jsonl")),
-    ("Cursor", os.path.isdir(os.path.join(home, ".cursor")) or bool(cursor_db), "Cursor's local database",
+    ("Grok Build", os.path.isdir(os.path.join(home, ".cursor")) or bool(cursor_db), "Grok Build's local database",
      lambda: "chat database found" if cursor_db else "no chat database yet"),
     ("Antigravity", any(os.path.isdir(os.path.join(home, ".gemini", d)) for d in ("antigravity-cli", "antigravity", "antigravity-ide")),
      "~/.gemini/antigravity-cli", lambda: sessions(".gemini/antigravity*/brain/*/.system_generated/logs")),
 ]
 # Second Look reads Antigravity's logs but doesn't install into it
-LINKED = {"Claude Code": "~/.claude", "Codex": "~/.codex", "Cursor": "~/.cursor"}
+LINKED = {"Claude Code": "~/.claude", "Codex": "~/.codex", "Grok Build": "~/.cursor"}
 exports = [(name, os.path.join(home, ".second-look/exports", rel)) for name, rel in
            (("claude.ai export", "claude/conversations.json"), ("ChatGPT export", "chatgpt/conversations.json"),
             ("Gemini export", "gemini/MyActivity.json"))]
@@ -135,7 +135,7 @@ link() {
 }
 link "$HOME/.claude" "Claude Code"
 link "$HOME/.codex" "Codex"
-link "$HOME/.cursor" "Cursor"
+link "$HOME/.cursor" "Grok Build"
 
 # Claude Code deletes sessions after 30 days by default. A 12-month view needs them kept.
 if [ -d "$HOME/.claude" ] && [ "$current_retention" -lt 365 ] && [ "$retention" != "no" ]; then

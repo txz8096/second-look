@@ -49,7 +49,7 @@ Inter for body text and Manrope for headings. Use JetBrains Mono for code and qu
 
 Running text, tables, charts and code blocks all use the full column. Pasted text and the automation counts are set in JetBrains Mono; a quoted prompt sits on a neutral rule beside what came of it.
 
-A list of AI apps anywhere in the report separates the names with commas, never middle dots: "Claude Code, Codex, Cursor, claude.ai".
+A list of AI apps anywhere in the report separates the names with commas, never middle dots: "Claude Code, Codex, Grok Build, claude.ai".
 
 No uppercase labels. On phones (680px and narrower) the template raises the floor: small text 14px, card body 16px, chart axis text 12px, and buttons, chips and
 section toggles at least 44px tall, and Copy sits in the block's left corner, clear of the
@@ -280,7 +280,7 @@ recommendation this time.” and a link to trends. Remove sample cards. Sparse e
 report banner (`.sample-callout`: "See a report with more history" and a filled accent "View sample
 report" button, the page's one noticeable action), then "Add more AI sessions from different sources" with two groups: "Apps on this computer" (one
 row per local app, read automatically) and "Web apps" (step 1, download an export; step 2, add it
-in Claude Code, Codex or Cursor). The Overview's `data-history="sparse"` shows the same sample banner
+in Claude Code, Codex or Grok Build). The Overview's `data-history="sparse"` shows the same sample banner
 and section under "What this review includes", in place of the chart, follow-up
 and destinations. It's a scope-specific limit, not a claim that everything is good. No session evidence produces an assistant preflight,
 before a saved findings report. Only offer a skills check when readable saved skill files exist.

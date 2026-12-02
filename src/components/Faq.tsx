@@ -5,7 +5,7 @@ import { Container, SectionHeading } from "./ui";
 const faqs = [
   {
     q: "Which AI apps does it support?",
-    a: "Claude Code, Codex, Cursor and Antigravity are read directly. You can also add exports from claude.ai, ChatGPT and Gemini. Start a review from Claude Code, Codex or Cursor on the computer where your sessions are saved.",
+    a: "Claude Code, Codex, Grok Build and Antigravity are read directly. You can also add exports from claude.ai, ChatGPT and Gemini. Start a review from Claude Code, Codex or Grok Build on the computer where your sessions are saved.",
   },
   {
     q: "What does it read?",

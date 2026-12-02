@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Weekly evidence collector for the Second Look skill.
 
-Reads local session logs from Claude Code, Codex, Cursor and Antigravity, plus any
+Reads local session logs from Claude Code, Codex, Grok Build and Antigravity, plus any
 claude.ai, ChatGPT or Gemini data exports you pass in, and prints a compact JSON
 summary: counts, tool and skill usage, unused skills, repeated instructions, correction
 signals and a few trimmed prompt samples. Nothing leaves the machine.
@@ -1565,7 +1565,7 @@ def main():
     ap.add_argument("--claude-export", help="path to claude.ai export conversations.json")
     ap.add_argument("--chatgpt-export", help="path to ChatGPT export conversations.json")
     ap.add_argument("--gemini-export", help="path to Google Takeout My Activity/Gemini Apps/MyActivity.json")
-    ap.add_argument("--check-cursor-access", action="store_true", help="check only the local Cursor source without updating Second Look history")
+    ap.add_argument("--check-cursor-access", action="store_true", help="check only the local Grok Build source without updating Second Look history")
     args = ap.parse_args()
     since = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc) if args.all_history else dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=args.days)
 
