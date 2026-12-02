@@ -1,4 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { links } from "@/lib/site";
 
 export function Container({
   className = "",
@@ -45,8 +47,17 @@ export function PrimaryButton({ className = "", ...props }: ComponentProps<"a">)
 export function TextLink({ className = "", ...props }: ComponentProps<"a">) {
   return (
     <a
-      className={`inline-flex min-h-11 w-fit items-center font-body text-sm font-semibold text-accent underline-offset-4 hover:underline ${className}`}
+      className={`inline-flex min-h-11 w-fit items-center gap-2 font-body text-base text-accent underline-offset-4 hover:underline ${className}`}
       {...props}
     />
+  );
+}
+
+export function SampleReportLink({ anchor }: { anchor?: string }) {
+  return (
+    <TextLink href={anchor ? `${links.sampleReport}#${anchor}` : links.sampleReport} target="_blank" rel="noopener noreferrer">
+      Sample report <ArrowUpRight size={18} aria-hidden="true" />
+      <span className="sr-only">(opens in a new tab)</span>
+    </TextLink>
   );
 }

@@ -18,8 +18,8 @@ export default function Home() {
         <Hero />
         <Opportunities />
         <Approach />
-        <Coverage />
         <Retry />
+        <Coverage />
         <Install />
         <Privacy />
         <Faq />

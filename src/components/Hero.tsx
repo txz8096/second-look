@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { links } from "@/lib/site";
 import { RotatingWord } from "./RotatingWord";
 import { ToolLockup } from "./ToolLogos";
-import { Container, PrimaryButton, TextLink } from "./ui";
+import { Container, PrimaryButton, SampleReportLink } from "./ui";
 
 // A subset of the supported tools in the README's tool table; five make one loop of about 15 seconds.
 const heroTools = (["claudeCode", "codex", "cursor", "antigravity", "chatgpt"] as const).map((tool) => ({
@@ -27,7 +27,7 @@ export function Hero() {
             <PrimaryButton href="#install">
               Install
             </PrimaryButton>
-            <TextLink href={links.sampleReport}>View sample report</TextLink>
+            <SampleReportLink />
           </div>
         </div>
         <div className="hero-stage xl:h-[600px]">

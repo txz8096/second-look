@@ -139,7 +139,7 @@ function UsageExample() {
 
 function SkillsExample() {
   return (
-    <ReportExcerpt title="Skills to fix" description="Three sample fixes" tone="report">
+    <ReportExcerpt title="Skills to fix" tone="report">
       <ul className="px-4 py-3 sm:px-6">
         {skillFindings.map(({ name, issue, anchor }, index) => (
           <li key={name} className="border-b border-rule py-3 last:border-b-0">
@@ -177,7 +177,7 @@ export function Approach() {
     <>
       <FeatureSection
         id="approach"
-        title="Why do a few chats eat up so much usage?"
+        title="Why do a few sessions eat up so much usage?"
         description="Second Look finds what makes you hit your usage limits."
         sampleAnchor="part-1"
       >
