@@ -1,4 +1,4 @@
 {
-  "revision": 60,
-  "benefit": "On Habits & usage, each question's summary now sits 12px under its title, the same as every other page, so the answer reads as part of the question."
+  "revision": 61,
+  "benefit": "Every page's summary now uses the same type as the Overview summary, so the Recommendations, Skills and Habits pages open with the same easy-to-read lead instead of smaller grey text."
 }
