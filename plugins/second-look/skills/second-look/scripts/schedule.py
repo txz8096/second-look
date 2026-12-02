@@ -45,8 +45,8 @@ REPORT_NAME = re.compile(r"(\d{4}-\d{2}-\d{2})\.html")
 
 HEADLESS_PROMPT = (
     "Run a full Second Look review using the skill at ~/.agents/skills/second-look (read its "
-    "SKILL.md first). Nobody is watching this run, so don't ask questions: if there's no profile, "
-    "stop and write a one-line note to ~/.second-look/reports/needs-setup.txt. Otherwise build and "
+    "SKILL.md first). Nobody is watching this run, so don't ask questions. Use available evidence "
+    "for any missing profile details. Build and "
     "check the report, save it to ~/.second-look/reports/, append the log entry, and run "
     "`python3 ~/.agents/skills/second-look/scripts/schedule.py reviewed`. Don't edit any file "
     "outside ~/.second-look."
