@@ -1,4 +1,4 @@
 {
-  "revision": 61,
-  "benefit": "Every page's summary now uses the same type as the Overview summary, so the Recommendations, Skills and Habits pages open with the same easy-to-read lead instead of smaller grey text."
+  "revision": 62,
+  "benefit": "Every page's summary now sits 12px below its title and 12px above what comes next, so the Overview chart, the first recommendation and the Habits filters all start the same distance from the summary."
 }
