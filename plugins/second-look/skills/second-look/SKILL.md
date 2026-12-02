@@ -62,7 +62,7 @@ Use ordinary language and only promise what the update actually delivers. If the
 
 Wait for their choice. If they skip, continue immediately. If they approve, use their original installation method. For the standard shared copy, run the official installer from a temporary directory with `--no-retention`. For marketplace installs use the host updater. On claude.ai, link to the latest release ZIP from the README and ask them to upload it in Customize → Skills. Verify the active revision and reread the updated SKILL.md before continuing this same review. If the host needs a new chat, give them a resume prompt preserving their review dates and scope. If the update fails, explain briefly and offer to finish with the installed copy.
 
-For unattended reviews, generate the scheduled report with the installed copy. If an update is available, mention its benefit in the delivery message and offer it for the next review.
+For unattended reviews, install a confirmed update before the review without asking. The local background job (`schedule.py`) installs a newer shared copy before it starts the review, so the check usually finds it current. In an app's scheduled task, update with the original installation method above: the official installer with `--no-retention` for the shared copy, or the host updater for a marketplace install. Verify the active revision and reread SKILL.md before continuing. If the update fails or the host can't install it unattended (a claude.ai release ZIP needs an upload), finish with the installed copy and mention the update's benefit in the delivery message. When an update was installed, name its benefit in one line of the delivery message.
 
 ## Files
 

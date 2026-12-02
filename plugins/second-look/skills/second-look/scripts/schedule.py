@@ -6,7 +6,8 @@ Three ways a review can recur, set up after the first report:
   app       A scheduled task in the Claude desktop app or the Codex app runs the review.
             This script only records the cadence, so `status` knows when the next one is due.
   headless  A daily local job (launchd on macOS, cron on Linux) runs `check`. When a review is
-            due, it starts Claude Code or Codex without a window to run the review, then opens
+            due, it installs any newer Second Look from main, then starts Claude Code or Codex
+            without a window to run the review, then opens
             the report in their browser and shows a notification that it's ready.
   notify    The same daily job only shows a notification that a review is due.
 
@@ -21,7 +22,7 @@ Usage: python3 schedule.py set --days 14 --method app --app "Claude desktop"
 Add --dry-run (or set SECOND_LOOK_DRY_RUN=1) to print scheduler, agent and notification actions
 without running them.
 """
-import argparse, datetime as dt, json, os, plistlib, re, shlex, shutil, subprocess, sys
+import argparse, datetime as dt, json, os, plistlib, re, shlex, shutil, subprocess, sys, tempfile
 
 HOME = os.path.expanduser("~")
 DIR = os.path.join(HOME, ".second-look")
@@ -41,6 +42,9 @@ STALE_EXPORT_DAYS = 90
 EXPORTS = (("claude.ai", "claude/conversations.json"), ("ChatGPT", "chatgpt/conversations.json"),
            ("Gemini", "gemini/MyActivity.json"))
 HEADLESS_TIMEOUT = 45 * 60
+UPDATE_TIMEOUT = 5 * 60
+IN_JOB = "SECOND_LOOK_IN_JOB"
+INSTALLER = "https://raw.githubusercontent.com/txz8096/second-look/main/install.sh"
 REPORT_NAME = re.compile(r"(\d{4}-\d{2}-\d{2})\.html")
 
 HEADLESS_PROMPT = (
@@ -251,9 +255,57 @@ def ready_message(opened=False):
     return "Your review is ready. Ask your assistant for a Second Look to go through it. " + saved
 
 
+def installed_revision():
+    try:
+        with open(os.path.join(SKILL, "revision.json")) as f:
+            return json.load(f)["revision"]
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def update_skill(out, dry=False):
+    """Before a scheduled review, install a newer shared skill from main. Returns the new revision or None.
+
+    A failed check or install leaves the installed copy in place, so the review still runs.
+    """
+    checker = os.path.join(SKILL, "scripts", "check_update.py")
+    if not os.path.exists(checker):
+        return None
+    try:
+        found = json.loads(subprocess.run([sys.executable, checker, "main"], capture_output=True,
+                                          text=True, timeout=60).stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        found = {"status": "unavailable"}
+    if found.get("status") != "available":
+        out.write("Update check: %s.\n" % found.get("status", "unavailable"))
+        return None
+    if dry:
+        print("would update Second Look to revision %s" % found["revision"])
+        return found["revision"]
+    before = installed_revision()
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            installer = os.path.join(tmp, "install.sh")
+            subprocess.run(["curl", "-fsSL", "-o", installer, INSTALLER], check=True, timeout=UPDATE_TIMEOUT,
+                           stdout=out, stderr=subprocess.STDOUT)
+            # IN_JOB stops the installer's `refresh` from reloading the launchd job running this code
+            subprocess.run(["bash", installer, "--no-retention"], cwd=tmp, check=True, timeout=UPDATE_TIMEOUT,
+                           stdout=out, stderr=subprocess.STDOUT, env=dict(os.environ, **{IN_JOB: "1"}))
+    except (OSError, subprocess.SubprocessError) as e:
+        out.write("Update failed, reviewing with the installed copy: %s\n" % e)
+        return None
+    after = installed_revision()
+    if after is None or before is not None and after <= before:
+        out.write("Update didn't change the installed revision (%s).\n" % after)
+        return None
+    out.write("Updated Second Look from revision %s to %s.\n" % (before, after))
+    return after
+
+
 def run_headless(s, dry):
     cmd = agent_command(s["agent"], s["agent_path"])
     if dry:
+        update_skill(sys.stdout, dry)
         print("would run:", " ".join(cmd[:2]), "...")
         _, report = latest_report()
         notify(ready_message(bool(report) and open_in_browser(report, dry)) + stale_exports(), dry)
@@ -261,6 +313,8 @@ def run_headless(s, dry):
     os.makedirs(os.path.join(DIR, "reports"), exist_ok=True)
     log = os.path.join(DIR, "reports", "run-%s.log" % today().isoformat())
     with open(log, "w") as out:
+        update_skill(out)
+        out.flush()
         try:
             code = subprocess.run(cmd, cwd=DIR, stdout=out, stderr=subprocess.STDOUT,
                                   timeout=HEADLESS_TIMEOUT).returncode
@@ -335,7 +389,11 @@ def main():
         due = next_due(s)
         print("Review recorded." + (" Next one on %s." % due if due else ""))
     elif a.command == "refresh":
-        if s.get("enabled") and s.get("method") in ("headless", "notify"):
+        if os.environ.get(IN_JOB) == "1":
+            # the daily job is updating itself: swap in the new script, keep the job running
+            if os.path.exists(JOB_SCRIPT) and not os.path.samefile(SCRIPT, JOB_SCRIPT) and not a.dry_run:
+                shutil.copy2(SCRIPT, JOB_SCRIPT)
+        elif s.get("enabled") and s.get("method") in ("headless", "notify"):
             if os.path.exists(JOB_SCRIPT) and not os.path.samefile(SCRIPT, JOB_SCRIPT):
                 os.remove(JOB_SCRIPT)
             job_on(a.dry_run)

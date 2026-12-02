@@ -3,6 +3,7 @@ import datetime as dt
 import io
 from pathlib import Path
 import sys
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -32,3 +33,75 @@ class ScheduleTests(unittest.TestCase):
 
             self.assertEqual(run("2026-12-01", *opt_in), "2026-12-12")
             self.assertEqual(run("2026-12-12", "reviewed"), "2026-12-26")
+
+
+class ScheduledUpdateTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        root = Path(self.folder.name)
+        self.skill = root / "skill"
+        (self.skill / "scripts").mkdir(parents=True)
+        (self.skill / "scripts" / "check_update.py").write_text("")
+        self.revision(50)
+        patcher = patch.multiple(schedule, SKILL=str(self.skill), DIR=str(root / "state"),
+                                 STATE=str(root / "state" / "schedule.json"),
+                                 JOB_SCRIPT=str(root / "state" / "schedule.py"))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def revision(self, n):
+        (self.skill / "revision.json").write_text('{"revision": %d}' % n)
+
+    def fake_run(self, check_result, install_ok=True, installed=51):
+        calls = []
+        def run(cmd, **kw):
+            calls.append((cmd, kw))
+            if cmd[1].endswith("check_update.py"):
+                return subprocess.CompletedProcess(cmd, 0, stdout=check_result)
+            if cmd[0] == "bash":
+                if not install_ok:
+                    raise subprocess.CalledProcessError(1, cmd)
+                self.revision(installed)
+            return subprocess.CompletedProcess(cmd, 0)
+        return calls, run
+
+    def test_installs_an_available_update_inside_the_job(self):
+        calls, run = self.fake_run('{"status": "available", "revision": 51, "benefit": "x"}')
+        out = io.StringIO()
+        with patch.object(schedule.subprocess, "run", side_effect=run):
+            self.assertEqual(schedule.update_skill(out), 51)
+        installer = [c for c in calls if c[0][0] == "bash"][0]
+        self.assertIn("--no-retention", installer[0])
+        self.assertEqual(installer[1]["env"][schedule.IN_JOB], "1")
+        self.assertIn("from revision 50 to 51", out.getvalue())
+
+    def test_current_copy_is_left_alone(self):
+        calls, run = self.fake_run('{"status": "current"}')
+        with patch.object(schedule.subprocess, "run", side_effect=run):
+            self.assertIsNone(schedule.update_skill(io.StringIO()))
+        self.assertEqual(len(calls), 1)
+
+    def test_failed_install_keeps_the_installed_copy(self):
+        _, run = self.fake_run('{"status": "available", "revision": 51, "benefit": "x"}', install_ok=False)
+        out = io.StringIO()
+        with patch.object(schedule.subprocess, "run", side_effect=run):
+            self.assertIsNone(schedule.update_skill(out))
+        self.assertIn("reviewing with the installed copy", out.getvalue())
+
+    def test_review_runs_after_the_update_even_when_it_fails(self):
+        order = []
+        with patch.object(schedule, "update_skill", side_effect=lambda out, dry=False: order.append("update")), \
+             patch.object(schedule.subprocess, "run",
+                          side_effect=lambda cmd, **kw: order.append("review") or subprocess.CompletedProcess(cmd, 1)), \
+             patch.object(schedule, "notify"):
+            schedule.run_headless({"agent": "claude", "agent_path": "claude"}, False)
+        self.assertEqual(order, ["update", "review"])
+
+    def test_refresh_inside_the_job_does_not_reload_it(self):
+        with patch.dict(schedule.os.environ, {schedule.IN_JOB: "1"}), \
+             patch.object(schedule, "job_on") as job_on, \
+             patch.object(sys, "argv", ["schedule.py", "refresh"]):
+            schedule.save(dict(schedule.load(), enabled=True, method="headless"))
+            schedule.main()
+        job_on.assert_not_called()
