@@ -1,4 +1,4 @@
 {
-  "revision": 59,
-  "benefit": "The report's first page is now titled Report Overview, matching the Overview link in the sidebar, and every page's title now sits the same 12px above its summary, so the pages read as one set."
+  "revision": 60,
+  "benefit": "On Habits & usage, each question's summary now sits 12px under its title, the same as every other page, so the answer reads as part of the question."
 }

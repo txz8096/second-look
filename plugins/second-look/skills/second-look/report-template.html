@@ -807,6 +807,9 @@ button:disabled { cursor: default; opacity: .5; }
 .grp-panel.off { display: none; }
 .grp-title { display: none; font-size: 20px; }
 .grp-sum { font-size: 16px; line-height: 1.5; text-wrap: pretty; margin: 12px 0; }
+/* Habits & usage has no headline in its part head: the open question's summary is the first thing under the title, 12px down like every page's summary */
+#part-1 { gap: 12px; }
+#trends[data-live] .grp-sum { margin-top: 0; }
 .grp-note { margin-bottom: 4px; }
 .multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 0 12px; margin-top: 12px; }
 /* each chart is a card whose five rows line up across its row, so plots share a baseline. The gap is a margin: an empty row must add nothing */
