@@ -1,4 +1,4 @@
 {
-  "revision": 55,
-  "benefit": "Each recommendation prompt in a saved report opens with one editor again, instead of a second empty box under it."
+  "revision": 56,
+  "benefit": "Installed skills that a review couldn't check against their source now show where they came from, when you last updated them and why the check didn't run, such as no network access in the app."
 }

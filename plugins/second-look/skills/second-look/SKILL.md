@@ -402,10 +402,15 @@ and still works on current models.
    be a duplicate. For a custom folder whose app you can’t establish, report its specific
    location and explain the coverage gap in the scan note. Flag broken folders with no
    SKILL.md. Split skills into those they wrote and those installed from others (a LICENSE,
-   a README with a repo link, or another author’s copyright means installed). Record length,
-   last edit, runs in the last 2 weeks and 90 days, and whether a skill has tests.
+   a README with a repo link, or another author’s copyright means installed). A skill listed
+   in `~/.agents/.skill-lock.json`, which the `npx skills` installer writes, is also
+   installed: read its `source` repo, `skillPath` and `updatedAt` there, even with no
+   network. Record length, last edit, runs in the last 2 weeks and 90 days, and whether a
+   skill has tests.
    For installed skills, compare with the source repo when reachable and state the latest
-   update when it’s newer than the installed copy. Propose updating from source.
+   update when it’s newer than the installed copy. For a lock-file skill, find the newest
+   commit that touched its folder (`https://api.github.com/repos/<source>/commits?path=<folder of skillPath>&per_page=1`)
+   and compare its date with `updatedAt`. Propose updating from source.
    Never edit installed skills in place.
 2. **Fact check.** Compare factual claims in their skills (names, numbers, dates, product
    facts, team details) with what they've told you and their `context_file` if verified. A conflict is
@@ -428,7 +433,11 @@ and still works on current models.
    issue, a source update, or separate duplicate copies. Use **Up to date** when the
    review found no issue or confirmed an installed copy matches its source. Use
    **Couldn’t verify** when a required check couldn’t be completed and no issue was confirmed.
-   Give the specific finding or reason in Details. Keep the original finding and priority
+   Give the specific finding or reason in Details. For Couldn’t verify, say what is known
+   and which check didn’t run and why, such as "From emilkowalski/skills, updated Jun 8 ·
+   source not checked: no network access in this app". When one cause blocked many
+   skills, also say it once in the scan note with how to include them next time (for
+   example, run the review in an app with network access). Keep the original finding and priority
    when deciding which fixes go first.
 
 ## 2. Habit evidence
