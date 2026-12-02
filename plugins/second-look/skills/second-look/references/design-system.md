@@ -47,7 +47,7 @@ Inter for body text and Manrope for headings. Use JetBrains Mono for code and qu
 | Labels (sentence case, weight 500, muted), code, small notes | 13px |
 | Chips | 12px |
 
-Every page title sits 12px above the summary or headline under it (`.opening` on the Overview, `.part-head` on the other pages).
+Every page title sits 12px above the summary or headline under it (`.opening` on the Overview, `.part-head` on the other pages; on Habits & usage, the open question's `.grp-sum`).
 
 Running text, tables, charts and code blocks all use the full column. Pasted text and the automation counts are set in JetBrains Mono; a quoted prompt sits on a neutral rule beside what came of it.
 
