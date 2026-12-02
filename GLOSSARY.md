@@ -4,7 +4,7 @@ Second Look reviews how a person works with AI apps and tracks their habits over
 
 ## App
 
-An AI product where you work, such as Codex, Claude Code or Cursor. A tool call is an action an assistant takes, such as reading a file. A helper agent handles a task in a separate session.
+An AI product where you work, such as Codex, Claude Code or Grok Build (formerly Cursor; call it Grok Build). A tool call is an action an assistant takes, such as reading a file. A helper agent handles a task in a separate session.
 
 ## Session
 
@@ -13,7 +13,7 @@ An exchange with an AI, from your first message until you start a new session. U
 ## Project
 
 A group of sessions associated with recorded project or workspace information. Verified local folders
-in Claude Code, Codex and Cursor qualify without Git; worktrees use their main repository.
+in Claude Code, Codex and Grok Build qualify without Git; worktrees use their main repository.
 Matching names combine across apps unless the user separates them. Stable IDs preserve identity;
 display labels may change. Full paths are not retained. **Unknown** means usable project information
 was unavailable, including unresolved older history; it does not mean the session had no project.

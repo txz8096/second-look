@@ -22,7 +22,7 @@ A review runs in four steps, then the report:
 
 Check first, then follow the matching column everywhere below.
 
-| | Local (Claude Code, Codex, Cursor) | claude.ai |
+| | Local (Claude Code, Codex, Grok Build) | claude.ai |
 |---|---|---|
 | How to tell | You can run shell commands on the user's computer | No access to their computer. You may have code execution in a sandbox, past-chat search and memory |
 | Sessions to read | `scripts/collect.py` | The past-chat tools (`conversation_search`, `recent_chats`), plus any `conversations.json` they upload |
@@ -33,7 +33,7 @@ Check first, then follow the matching column everywhere below.
 | Report | Built from `report-template.html` and checked | Same, then published as an artifact |
 
 On claude.ai, say in one line what you can't see, for example: "I can't read your Claude
-Code, Cursor or Antigravity logs from here. Run Second Look there for those."
+Code, Grok Build or Antigravity logs from here. Run Second Look there for those."
 
 **claude.ai preflight.** Before any work, check three things and say which are missing:
 
@@ -86,7 +86,7 @@ Files that ship with this skill:
 | `report-template.html` | Both | The only source for the report's design. Copy it and change content only |
 | `second-look-logo.svg` | Both | The wordmark. The template already inlines it |
 | `references/design-system.md` | Both | Tokens, type, layout and allowed labels. Read it; don't rebuild from it |
-| `scripts/collect.py` | Local | Reads Claude Code, Codex, Cursor and Antigravity logs and the three data exports |
+| `scripts/collect.py` | Local | Reads Claude Code, Codex, Grok Build and Antigravity logs and the three data exports |
 | `scripts/prerender.py` | Local | Draws the year charts and the data coverage card into the report so they show where scripts are blocked |
 | `scripts/check_report.py` | Both | Design check. Must print "Design check passed." before you publish |
 | `scripts/report_menu.py` | Local | Lists every saved report in each report's "Latest report" menu |
@@ -116,12 +116,12 @@ controls → Export data. Gemini, takeout.google.com → My Activity, filtered t
 format JSON (the "Gemini" option exports Gems only). Each arrives as a zip by email,
 usually within a day.
 
-## Checking Cursor history access
+## Checking Grok Build history access
 
-When asked to “check my Cursor access”, run `python3 scripts/collect.py --check-cursor-access`
-from the skill folder in a local assistant. It checks only the local Cursor source and reports
+When asked to “check my Grok Build access” (or “check my Cursor access”), run `python3 scripts/collect.py --check-cursor-access`
+from the skill folder in a local assistant. It checks only the local Grok Build source and reports
 its status and readable session count. If access is limited, guide the user to check access or
-retry in a local assistant that can read the history. Keep Cursor, permissions and saved Second
+retry in a local assistant that can read the history. Keep Grok Build, permissions and saved Second
 Look history as they are during the check.
 
 ## First run: the profile
@@ -169,7 +169,7 @@ Give two choices: **Yes, keep a year**, described as "Changes one setting in
 ~/.claude/settings.json. Weeks already deleted stay gone.", and **No, thanks**. In text-only
 chats, ask the same question and accept a plain yes or no. On yes, make the change as "Keep a
 year of logs" (under Data scope) describes, from whichever app you're in. Claude Code, Codex,
-Cursor and Antigravity can all write the file. Then set `SCOPE.retention_days` in this report
+Grok Build and Antigravity can all write the file. Then set `SCOPE.retention_days` in this report
 to 365, so its Overview names the deleted weeks without offering the change again. If you
 can't write the file, give the steps below. On no, leave it. The Overview chart still offers
 the change.
@@ -203,7 +203,7 @@ stops to ask; it builds the next report.
 
 Every review is a full review: all their apps, everything since the last review (or the last
 14 days if there's none), the full skill check and the full report. Narrow it only when they
-name a narrower scope ("just my Cursor sessions", "since Oct 1"); then scope the window to what
+name a narrower scope ("just my Grok Build sessions", "since Oct 1"); then scope the window to what
 they named and mark the log entry `(scoped)`.
 
 | | Full review (default) | Scoped review (only when they ask) |
@@ -236,9 +236,9 @@ know what's being read and that it's still moving.
 The lines a local run shows (numbers are examples; use what the step found):
 
 ```
-Starting your Second Look review: Claude Code, Codex and Cursor sessions from Nov 17 to Dec 1, plus your 9 skills. This usually takes a few minutes. I'll post a line after each step.
+Starting your Second Look review: Claude Code, Codex and Grok Build sessions from Nov 17 to Dec 1, plus your 9 skills. This usually takes a few minutes. I'll post a line after each step.
 
-Read 166 sessions: Claude Code 120, Codex 34, Cursor 12. Gemini needs an export, so it's not in this review.
+Read 166 sessions: Claude Code 120, Codex 34, Grok Build 12. Gemini needs an export, so it's not in this review.
 Checked your 9 skills: 3 need fixes.
 Looked at how you brief, correct and check your work.
 Found 4 requests you keep making by hand.
@@ -249,13 +249,13 @@ Your report is ready and open in your browser.
 A slow step:
 
 ```
-Still reading Cursor history. It's large (2,400 sessions), so this step takes longer. Nothing's wrong.
+Still reading Grok Build history. It's large (2,400 sessions), so this step takes longer. Nothing's wrong.
 ```
 
 An app that couldn't be read:
 
 ```
-Couldn't read Cursor's history: the app blocked access. The review continues without it, and the report will show Cursor as missing. To include it next time, say "check my Cursor access".
+Couldn't read Grok Build's history: the app blocked access. The review continues without it, and the report will show Grok Build as missing. To include it next time, say "check my Grok Build access".
 ```
 
 Before a first run, the four profile questions open with:
@@ -302,7 +302,7 @@ exists. Confirm the next review or reminder date from the scheduler once setup s
 | Claude desktop app (you have `create_scheduled_task`) | A scheduled task (details below) | `schedule.py set --days N --method app --app "Claude desktop"` |
 | Codex app | A scheduled task in Codex. If you can't create it yourself, walk them through it: Scheduled → New task, paste the task prompt below, set it to repeat every N days or weeks, choose this computer as where it runs | `schedule.py set --days N --method app --app "Codex app"` |
 | Local background job (terminal, or the desktop fallback below) with the `claude` or `codex` command | A daily local job that runs the review without a window when it's due, then opens the report in their browser and notifies them it's ready | `schedule.py set --days N --method headless --agent claude` (or `codex`) |
-| Anything else (Cursor, Antigravity, or if they'd rather not run reviews unattended) | A notification when a review is due | `schedule.py set --days N --method notify` |
+| Anything else (Grok Build, Antigravity, or if they'd rather not run reviews unattended) | A notification when a review is due | `schedule.py set --days N --method notify` |
 | claude.ai | Suggest a claude.ai scheduled task with the task prompt below. Say it will only see their claude.ai chats | Nothing to run |
 
 Automatic local reviews read their local apps, Antigravity included, and the exports in
@@ -310,7 +310,7 @@ Automatic local reviews read their local apps, Antigravity included, and the exp
 their history only updates when they download a fresh export. The daily job's notifications
 remind them when an export is over 90 days old.
 
-Cursor's Automations run in the cloud and can't read the session logs on their computer, so
+Grok Build's Automations run in the cloud and can't read the session logs on their computer, so
 don't use them for this.
 
 **Task prompt** (for app scheduled tasks): "Run a full Second Look review using the skill at
@@ -364,7 +364,7 @@ and still works on current models.
 1. **Inventory.** List the skills in the profile’s `skill_dirs` and supported skill folders for
    the active project. Record where each copy was found: Claude Code for `~/.claude/skills`
    and project `.claude/skills`, Codex for `~/.agents/skills` and project `.agents/skills`,
-   Cursor for its user and project skill folders, and claude.ai for skills found through
+   Grok Build for its user and project skill folders, and claude.ai for skills found through
    its inventory. Use the app names in the **Where** column. When multiple verified app
    paths point to the same skill folder, resolve the links and count one installation.
    List all verified apps for that installation. A separate copy of the same skill can
@@ -384,7 +384,7 @@ and still works on current models.
 3. **Release scan.** Search what changed since the last review (look back 4 weeks to be
    safe), scoped to their `focus`. Sources, newest first: the Claude Code changelog,
    Anthropic news, Claude model releases, the Agent Skills docs, the Codex changelog, the
-   Cursor changelog and the Antigravity release notes. Use practitioner posts only to
+   Grok Build changelog and the Antigravity release notes. Use practitioner posts only to
    confirm details. Keep an item only if it changes one of their skills or their process,
    and name the skill, the exact edit, and the source with its date. "Nothing relevant" is a fine result.
    Also note every new model released in the window that an app they use now offers, with its
@@ -405,8 +405,8 @@ and still works on current models.
 **Local:**
 
 1. Run `python3 scripts/collect.py --days 14` (or the window) from this skill's folder. It
-   reads Claude Code (`~/.claude/projects`), Codex (`~/.codex/sessions`), Cursor's local
-   database and Antigravity transcripts (`~/.gemini/antigravity-cli/brain`, plus the app's
+   reads Claude Code (`~/.claude/projects`), Codex (`~/.codex/sessions`), Grok Build's local
+   database (formerly Cursor; still at Cursor's paths) and Antigravity transcripts (`~/.gemini/antigravity-cli/brain`, plus the app's
    folders when it writes the same files) and prints JSON: sessions, prompts, corrections,
    briefed starts, restarts, rules retyped, skill runs, and trimmed prompt samples with
    secrets removed. Blocks that cover Claude Code and Codex only, the apps that log tokens
@@ -429,7 +429,7 @@ and still works on current models.
    Note restarts, corrections, restated preferences, and polished output accepted without a
    check.
 3. **Context drift.** Compare `context_file` with `~/.claude/CLAUDE.md`,
-   `~/.codex/AGENTS.md`, Cursor rules and `~/.gemini/GEMINI.md` (Antigravity). Note which rules
+   `~/.codex/AGENTS.md`, Grok Build rules and `~/.gemini/GEMINI.md` (Antigravity). Note which rules
    each app is missing.
 4. **Available history.** Run `python3 scripts/collect.py --all-history --trend --state-dir ~/.second-look`, adding
    `--review-from YYYY-MM-DD` (the window's first day; leave it out on a first review), and
@@ -510,7 +510,7 @@ model for new sessions, switching up with `/model` for hard work (or `opusplan`,
 Opus and builds on Sonnet, for someone who plans first); `model:` on helper agents and skills that
 only read or repeat simple steps; and effort left at its default, since it already adjusts to each
 step. It names what's already set, shows each change and waits for a yes. Elsewhere, give the way
-to switch: `/model` in Codex, the model menu in Cursor. Add "If you correct a cheaper model twice,
+to switch: `/model` in Codex, the model menu in Grok Build. Add "If you correct a cheaper model twice,
 move up a level", because a retry can cost more than the difference. The next review checks corrections
 in the sessions they moved. Logs show the model only for Claude Code and Codex, so make no claim about
 other apps. Never suggest a cheaper model for career, legal, medical or money work.
@@ -786,7 +786,7 @@ keep-it-if rule in the log.
 
 **Keep your skills current** (`#part-3`). A one-sentence headline with how many skills are
 giving wrong information today (count confirmed stale facts or instructions); the scan date and anything
-you couldn't read, named as a place ("your Cursor skills folder"), with what that means for the
+you couldn't read, named as a place ("your Grok Build skills folder"), with what that means for the
 counts. "Skills to fix" (`#fix-first`; issue, fix), blockers first, then biggest impact. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), with the list in "Skills you installed from others"; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
 goes low. Keep each prompt under 1,800 characters, as on a recommendation. Never show a diff.
 "Worth a look" (issue, why it matters, how sure, next step), including the
@@ -880,7 +880,7 @@ Say "usage", never "cost" or "spend": most people are on a plan, not paying per 
   limits and spent credits don't count. Weekly and model limits are in `limit_hits` as evidence for a card; they
   have no heat map. An app's limit can also be used outside these logs (claude.ai, another computer), so
   say what the logs show took that usage, never that it caused the limit.
-- Cursor, Antigravity, claude.ai, ChatGPT and Gemini don't record usage. Say so once.
+- Grok Build, Antigravity, claude.ai, ChatGPT and Gemini don't record usage. Say so once.
 
 ## Data scope
 
@@ -901,7 +901,7 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
   older logs were deleted. `collect.py` sets it for Claude Code when its logs reach back to the
   `cleanupPeriodDays` limit. When `history.json` holds Claude Code weeks from before
   `oldest_claude_log`, set `cut` to the first of those weeks instead.
-- **On claude.ai,** mark Claude Code, Codex, Cursor and Antigravity `not_readable`, and
+- **On claude.ai,** mark Claude Code, Codex, Grok Build and Antigravity `not_readable`, and
   claude.ai `export` only when they uploaded `conversations.json`.
 - Cloud sessions (Claude Code or Codex in the cloud, including ones started from a phone) and
   sessions on another computer or SSH host leave no logs here. The Report sources text already
@@ -919,7 +919,7 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
   Preserve its platform-inclusive “Reuse across AI apps” copy. Link repeat work to `#part-2`
   only when that page contains relevant supported evidence; otherwise omit that link.
   If files were not included, say “No saved skills were included in this review.” If unreadable,
-  name the affected folder when known, for example “Couldn’t read your Cursor skills folder, so any skills there aren’t counted.” Explain how to include them or check access
+  name the affected folder when known, for example “Couldn’t read your Grok Build skills folder, so any skills there aren’t counted.” Explain how to include them or check access
   in their assistant; neither state proves absence. Keep available session findings.
 - **No actionable findings.** When adequate evidence reveals nothing worth recommending, set
   `#part-2` to `data-findings-state="none"`. Keep its heading, verified scope and built-in
@@ -940,7 +940,7 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
   claims. These are different outcomes.
 - **First review.** Same report, no extra sections. "Following up on your last review" is deleted, and each chart shows whatever
   weeks exist. A first review usually still has earlier data: Claude Code keeps 30 days, Codex
-  and Cursor keep everything, so compare with the window before from logs whenever it exists.
+  and Grok Build keep everything, so compare with the window before from logs whenever it exists.
 
 **"Keep a year of logs."** When they ask, say yes to the first-run question, or arrive from the
 report's "Keep a year of logs" button, set `cleanupPeriodDays` to 365 in `~/.claude/settings.json`,
@@ -1067,7 +1067,7 @@ partial-week counts exact. Legacy weekly-only history supports complete weeks; t
 why an unsupported partial-week range cannot apply. Never split or prorate real weekly totals.
 Keep app/work/project selections when time changes. Counts, charts and share tables use the same
 selection. Project options show every project in the saved data, ordered by session count, with Unknown last.
-Claude Code, Codex and Cursor use verified local folder metadata, including ordinary non-Git
+Claude Code, Codex and Grok Build use verified local folder metadata, including ordinary non-Git
 folders. Folders an app creates per document or chat (named with a random ID) and scratch folders are
 not projects. Repository subfolders and worktrees map to their repository root. Native project membership
 in cloud exports remains unverified and is not inferred. Unknown means no usable membership metadata.

@@ -1146,7 +1146,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
       <div class="as-list as-local"></div></div>
     <div class="as-group"><div class="as-head"><h4>Web apps</h4><p class="def">claude.ai, ChatGPT and Gemini keep your sessions online, so they take two steps.</p></div>
       <div class="as-step"><p class="as-step-t">1. Download an export from each app you use</p><div class="as-list as-chat"></div></div>
-      <div class="as-step"><p class="as-step-t">2. Add it to your history in Claude Code, Codex or Cursor</p><p class="def">Attach the downloaded ZIP and paste this request.</p>
+      <div class="as-step"><p class="as-step-t">2. Add it to your history in Claude Code, Codex or Grok Build</p><p class="def">Attach the downloaded ZIP and paste this request.</p>
         <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Add this export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div></div></div>
   </section>
 </div>
@@ -1196,15 +1196,15 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 
   <article id="p-rules" class="icard">
     <div class="ic-head"><span class="rank">1</span><h3>You retype the same rules across your apps</h3>
-      <p class="ic-tags"><span class="conf strong">Sure</span> Claude Code, Codex, Cursor, claude.ai, ChatGPT</p></div>
-    <p class="ic-summary">Your preferences are saved in Claude Code and claude.ai, but Codex, Cursor and ChatGPT have gaps. You end up adding instructions about output format, documentation and prototype tools during the session instead of having them available from the start.</p>
+      <p class="ic-tags"><span class="conf strong">Sure</span> Claude Code, Codex, Grok Build, claude.ai, ChatGPT</p></div>
+    <p class="ic-summary">Your preferences are saved in Claude Code and claude.ai, but Codex, Grok Build and ChatGPT have gaps. You end up adding instructions about output format, documentation and prototype tools during the session instead of having them available from the start.</p>
     <div class="ic-disclosures">
       <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-        <div class="body"><div class="ic-ev">You retyped rules 27 times in the last 4 weeks. “just show the diff, skip the recap” alone came up in 9 sessions. Codex and ChatGPT are missing all 4 of your rules, Cursor 2.</div></div>
+        <div class="body"><div class="ic-ev">You retyped rules 27 times in the last 4 weeks. “just show the diff, skip the recap” alone came up in 9 sessions. Codex and ChatGPT are missing all 4 of your rules, Grok Build 2.</div></div>
       </details>
       <details class="nested ic-rule-comparison"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Which apps have which rules</span></summary>
         <div class="body"><div class="tbl"><table>
-          <thead><tr><th>Rule</th><th>Claude Code</th><th>Codex</th><th>Cursor</th><th>claude.ai</th><th>ChatGPT</th></tr></thead>
+          <thead><tr><th>Rule</th><th>Claude Code</th><th>Codex</th><th>Grok Build</th><th>claude.ai</th><th>ChatGPT</th></tr></thead>
           <tbody>
             <tr><td>Confirm the plan before editing</td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>—</td></tr>
             <tr><td>Show changes, not whole files</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>—</td></tr>
@@ -1220,7 +1220,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
         <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Use the rules below as my standing preferences. In Codex and ChatGPT, save all four. In Cursor, add only the rules on showing changes and linking official docs. Keep equivalent rules in Claude Code and claude.ai. Use each app’s supported settings at the scope where I use these preferences. Preserve my other instructions and flag conflicts before editing.
+<pre>Use the rules below as my standing preferences. In Codex and ChatGPT, save all four. In Grok Build, add only the rules on showing changes and linking official docs. Keep equivalent rules in Claude Code and claude.ai. Use each app’s supported settings at the scope where I use these preferences. Preserve my other instructions and flag conflicts before editing.
 
 - Confirm the plan before editing more than one file.
 - Show changes, not whole files. Skip the recap at the end.
@@ -1233,7 +1233,7 @@ Show me each rule and where it goes in each app, and wait for my yes before savi
 
   <article id="p-brief" class="icard">
     <div class="ic-head"><span class="rank">2</span><h3>Prototype sessions start vague, then restart</h3>
-      <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code, Codex, Cursor, claude.ai</p></div>
+      <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code, Codex, Grok Build, claude.ai</p></div>
     <p class="ic-summary">Your first message names a screen to build but leaves out who will use it, what success looks like or which tools to use. Those decisions arrive over the next few messages, so the assistant starts building before the brief is complete and some work starts over in a new session.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
       <div class="body"><div class="ic-ev">In the last 4 weeks, 16 of your 25 <span class="term" tabindex="0" aria-describedby="def-restarts-part2">restarts<span class="term-card" role="tooltip" id="def-restarts-part2">A new session that opens with mostly the same request as one from the last two days, in the same app. It usually means the first try went off track.</span></span> were prototype sessions, including 4 Streak settings-screen sessions on Nov 18–19. In those 4 weeks, 44% of prototype sessions opened with a brief.
@@ -1248,7 +1248,7 @@ Show me each rule and where it goes in each app, and wait for my yes before savi
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
         <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Add this rule to my saved rules in Codex, Claude Code, Cursor and claude.ai, at the scope where I start prototypes:
+<pre>Add this rule to my saved rules in Codex, Claude Code, Grok Build and claude.ai, at the scope where I start prototypes:
 
 Before building a prototype that will take more than a few messages, check my first message for the goal, who uses it, what done looks like, and limits (tools to use, what to leave alone). Ask up to 3 questions about anything missing. If I don’t know an answer, help me decide. Confirm the brief with me before building. Skip this for small changes.
 
@@ -1376,7 +1376,7 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
         <div class="as-list as-local"></div></div>
       <div class="as-group"><div class="as-head"><h4>Web apps</h4><p class="def">claude.ai, ChatGPT and Gemini keep your sessions online, so they take two steps.</p></div>
         <div class="as-step"><p class="as-step-t">1. Download an export from each app you use</p><div class="as-list as-chat"></div></div>
-        <div class="as-step"><p class="as-step-t">2. Add it to your history in Claude Code, Codex or Cursor</p><p class="def">Attach the downloaded ZIP and paste this request.</p>
+        <div class="as-step"><p class="as-step-t">2. Add it to your history in Claude Code, Codex or Grok Build</p><p class="def">Attach the downloaded ZIP and paste this request.</p>
           <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Add this export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div></div></div>
     </section></div>
 </div>
@@ -1386,7 +1386,7 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
   <div class="part-head">
     <h2>Keep your skills current</h2>
     <p class="headline">Three of your seven skills give wrong information today.</p>
-    <p class="part-meta">Checked Nov 29: 7 skills you wrote, 17 you installed. Couldn’t read your Cursor skills folder, so any skills there aren’t counted.</p>
+    <p class="part-meta">Checked Nov 29: 7 skills you wrote, 17 you installed. Couldn’t read your Grok Build skills folder, so any skills there aren’t counted.</p>
   </div>
 
   <section id="fix-first">
@@ -1401,7 +1401,7 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
           </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Update my pr-review skill. Its tool table names the wrong agent. Change the two column headings to "Claude desktop (built-in browser)" and "Claude Code, Codex, Cursor and others".
+<pre>Update my pr-review skill. Its tool table names the wrong agent. Change the two column headings to "Claude desktop (built-in browser)" and "Claude Code, Codex, Grok Build and others".
 Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
         </section></td></tr>
         <tr><td><b>release-notes</b> still lists last quarter’s pricing tiers<span class="def">Its output goes into every changelog.</span></td><td><section class="try try-inline" id="fix-release-notes" aria-label="Fix: release-notes" data-app="copy" data-app-name="claude.ai">
@@ -1462,14 +1462,14 @@ Tell me where you’ll install it from, and wait for my yes before you change an
 <pre>My team details are copied into my beta-feedback-synth, ui-review and metrics-check skills, and the copies disagree. Move them into one shared file and have each skill read it.
 Show me the shared file and each change, and wait for my yes before you save anything.</pre></div></div></details>
         </section></td></tr>
-        <tr><td>Some skills are only in Claude Code. Second Look couldn’t read your Cursor skills folder.</td><td>One shared copy is easier to update</td><td><span class="conf sugg">Likely</span></td><td><section class="try try-inline" id="try-skills-codex" aria-label="Next step: skills for Codex and Cursor" data-app="claude-desktop" data-app-name="Claude Code">
+        <tr><td>Some skills are only in Claude Code. Second Look couldn’t read your Grok Build skills folder.</td><td>One shared copy is easier to update</td><td><span class="conf sugg">Likely</span></td><td><section class="try try-inline" id="try-skills-codex" aria-label="Next step: skills for Codex and Grok Build" data-app="claude-desktop" data-app-name="Claude Code">
           <div class="try-head"><div class="try-text">
-            <p class="try-line">Ask Claude Code to find skills you can share with Codex and check your Cursor skills folder.</p>
+            <p class="try-line">Ask Claude Code to find skills you can share with Codex and check your Grok Build skills folder.</p>
             <p class="fix-status" role="status" aria-live="polite"></p>
           </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Check which of my Claude Code skills Codex can already load. For compatible skills I use in both apps, show me how to link both apps to a single copy. Check whether my Cursor skills folder is readable.
+<pre>Check which of my Claude Code skills Codex can already load. For compatible skills I use in both apps, show me how to link both apps to a single copy. Check whether my Grok Build skills folder is readable.
 Tell me what you found and wait for my yes before changing anything.</pre></div></div></details>
         </section></td></tr>
         <tr><td>ui-review doesn’t know about Claude Design, and loads all three platform guides every time</td><td>It misses a current app and loads more than it needs</td><td><span class="conf sugg">Likely</span></td><td><section class="try try-inline" id="try-ui-review" aria-label="Next step: ui-review" data-app="copy" data-app-name="claude.ai">
@@ -1721,7 +1721,7 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
       <h3 id="coverage-title">Report sources</h3>
     </div>
     <details class="nested"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>How sources are read</span></summary>
-      <p>One local review can read Codex, Claude Code, Cursor and Antigravity sessions on this computer. To include sessions from web apps in a local review, add an export. Claude Code and Codex cloud sessions, including ones started from a phone, run on remote machines and aren't included. A Claude Code session you drive from your phone with Remote Control runs on this computer, so it is.</p>
+      <p>One local review can read Codex, Claude Code, Grok Build and Antigravity sessions on this computer. To include sessions from web apps in a local review, add an export. Claude Code and Codex cloud sessions, including ones started from a phone, run on remote machines and aren't included. A Claude Code session you drive from your phone with Remote Control runs on this computer, so it is.</p>
       <p>Second Look hides matches for common API key, access <code>token</code>, password, and email patterns before quoting sessions.</p>
     </details>
       <p id="scope-read-issues" class="def" hidden></p>
@@ -1847,7 +1847,7 @@ stackTables();
 
 // ---- trends with filters ----
 (function () {
-  const SOURCES = [["claude_ai", "claude.ai"], ["claude_code", "Claude Code"], ["codex", "Codex"], ["cursor", "Cursor"], ["antigravity", "Antigravity"], ["chatgpt", "ChatGPT"], ["gemini_web", "Gemini"]];
+  const SOURCES = [["claude_ai", "claude.ai"], ["claude_code", "Claude Code"], ["codex", "Codex"], ["cursor", "Grok Build"], ["antigravity", "Antigravity"], ["chatgpt", "ChatGPT"], ["gemini_web", "Gemini"]];
   const CATS = [["coding", "Coding"], ["design", "Design"], ["writing", "Writing"], ["research", "Research"], ["planning", "Planning & ideas"], ["advice", "Questions & advice"]];
   const BUILD = new Set(["coding", "design", "writing", "research"]);
   const name = (list, id) => list.find(x => x[0] === id)[1];
@@ -2200,7 +2200,7 @@ stackTables();
       }
       if (src.read_issue) {
         const detail = src.id === "cursor"
-          ? "<p>Open Second Look in Codex and say <code>check my Cursor access</code> to run a read-only check.</p>"
+          ? "<p>Open Second Look in Codex and say <code>check my Grok Build access</code> to run a read-only check.</p>"
           : `<p>Ask your assistant to check access to your ${label} logs, then run another review once it can read them.</p>`;
         return `<span>${readStatus(src)}</span>` + actionDetails("How to fix", label, detail);
       }
