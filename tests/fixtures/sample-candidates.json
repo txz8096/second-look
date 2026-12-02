@@ -1,0 +1,110 @@
+{
+  "review": {
+    "date": "2026-11-29",
+    "window": [
+      "2026-11-16",
+      "2026-11-29"
+    ],
+    "app": "Codex",
+    "model": "unknown",
+    "effort": "unknown"
+  },
+  "areas": {
+    "briefing": {
+      "status": "checked",
+      "note": "Read prototype starts and restarts."
+    },
+    "verification": {
+      "status": "checked",
+      "note": "Read the unchecked edit samples."
+    },
+    "context": {
+      "status": "checked",
+      "note": "Compared retyped rules across apps."
+    },
+    "repeat_work": {
+      "status": "checked",
+      "note": "Read project openers and prior page-speed attempts."
+    },
+    "usage": {
+      "status": "checked",
+      "note": "Read long-session and model usage."
+    },
+    "delegation": {
+      "status": "not_available",
+      "note": "The sample report has no delegation evidence."
+    }
+  },
+  "openers_reviewed": 5,
+  "candidates": [
+    {
+      "id": "c1",
+      "area": "context",
+      "pattern": "The same rules get retyped across apps.",
+      "evidence": [
+        "rules_retyped"
+      ],
+      "decision": "kept",
+      "reason": "Supports the matching sample report card.",
+      "card": "p-rules"
+    },
+    {
+      "id": "c2",
+      "area": "briefing",
+      "pattern": "Vague prototype starts lead to restarts.",
+      "evidence": [
+        "claude_code:00000001",
+        "codex:00000002"
+      ],
+      "decision": "kept",
+      "reason": "Supports the matching sample report card.",
+      "card": "p-brief"
+    },
+    {
+      "id": "c3",
+      "area": "verification",
+      "pattern": "Prototypes go out without a last check.",
+      "evidence": [
+        "agent_checks.unchecked_ships"
+      ],
+      "decision": "kept",
+      "reason": "Supports the matching sample report card.",
+      "card": "p-trust"
+    },
+    {
+      "id": "c4",
+      "area": "usage",
+      "pattern": "Long sessions drift across projects.",
+      "evidence": [
+        "usage.long_sessions"
+      ],
+      "decision": "kept",
+      "reason": "Supports the matching sample report card.",
+      "card": "p-long"
+    },
+    {
+      "id": "c5",
+      "area": "usage",
+      "pattern": "Light work runs on the strongest model.",
+      "evidence": [
+        "usage.models"
+      ],
+      "decision": "kept",
+      "reason": "Supports the matching sample report card.",
+      "card": "p-model"
+    },
+    {
+      "id": "c6",
+      "area": "repeat_work",
+      "pattern": "Several attempts worked toward the same page-speed goal.",
+      "evidence": [
+        "claude_code:00000003",
+        "claude_code:00000004",
+        "claude_code:00000005"
+      ],
+      "decision": "kept",
+      "reason": "Supports the matching sample report card.",
+      "card": "p-retry"
+    }
+  ]
+}

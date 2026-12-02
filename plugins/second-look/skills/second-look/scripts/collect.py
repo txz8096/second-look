@@ -1007,6 +1007,10 @@ def starting_context(home, metered):
     }
 
 
+def evidence_id(row):
+    return f"{row['source']}:{hashlib.sha1(row['session'].encode()).hexdigest()[:8]}"
+
+
 def model_mix(rows, total):
     """Which model each session mostly ran on, and how much usage went to light work on each. Prices aren't here: they change."""
     usage, sessions, light = collections.Counter(), collections.Counter(), collections.defaultdict(list)
@@ -1019,7 +1023,7 @@ def model_mix(rows, total):
             light[r["model"]].append(r)
     return [{"model": m, "sessions": sessions[m], "share": round(u / total, 3),
              "light_sessions": len(light[m]), "light_share": round(sum(r["usage"] for r in light[m]) / total, 3),
-             "light_samples": [{"date": r["start"].astimezone().strftime("%b %-d"), "first": clean(r["first"], 120)}
+             "light_samples": [{"id": evidence_id(r), "date": r["start"].astimezone().strftime("%b %-d"), "first": clean(r["first"], 120)}
                                for r in sorted(light[m], key=lambda r: -r["usage"])[:5]]}
             for m, u in usage.most_common()]
 
@@ -1377,7 +1381,7 @@ def checks_summary(sessions, n=6):
     """Agent-side checks for the window. Only Claude Code and Codex log tool calls."""
     rows = [r for r in sessions if r["source"] in ("claude_code", "codex")]
     edited = [r for r in rows if r["edited"]]
-    samples = [{"source": r["source"], "date": r["start"].astimezone().date().isoformat(), "first": clean(r["first"], 120), **s}
+    samples = [{"id": evidence_id(r), "source": r["source"], "date": r["start"].astimezone().date().isoformat(), "first": clean(r["first"], 120), **s}
                for r in sorted(rows, key=lambda r: r["start"], reverse=True) for s in r["unchecked_samples"]]
     return {"sessions_with_edits": len(edited),
             "agent_checked": sum(r["agent_checked"] for r in edited),
@@ -1401,7 +1405,7 @@ def delegation_summary(sessions, n=5):
             "read_heavy_line": READ_HEAVY,
             "read_heavy_sessions": len(heavy),
             "read_heavy_usage_share": round(sum(r.get("usage", 0) for r in heavy) / total, 2) if total else None,
-            "read_heavy_samples": [{"source": r["source"], "date": r["start"].astimezone().date().isoformat(), "reads": r["reads"],
+            "read_heavy_samples": [{"id": evidence_id(r), "source": r["source"], "date": r["start"].astimezone().date().isoformat(), "reads": r["reads"],
                                     "peak_tokens": r.get("peak"), "first": clean(r["first"], 120)}
                                    for r in sorted(heavy, key=lambda r: -r["reads"])[:n]],
             "note": "Reads are file reads, searches and read-only shell commands in the main session. "
@@ -1416,10 +1420,13 @@ def automation_summary(sessions, since, n=None):
     now = dt.datetime.now(dt.timezone.utc)
     # group hand-typed openers that ask for the same thing; each group's first opener stands for it
     groups = []
+    opener_projects = collections.defaultdict(list)
     for r in rows:
         words = request_words(r["first"])
         if r["unattended"] or len(words) < REPEAT_WORDS:
             continue
+        if r["start"] >= since:
+            opener_projects[r["project"] or "Unknown"].append(r)
         g = next((g for g in groups if similar(words, g["words"])), None)
         if g:
             g["runs"].append(r)
@@ -1433,6 +1440,7 @@ def automation_summary(sessions, since, n=None):
             continue
         days = collections.Counter(r["start"].astimezone().strftime("%A") for r in runs).most_common(1)[0]
         repeats.append({
+            "id": evidence_id(runs[-1]),
             "times": len(runs), "by_hand": len(by_hand),
             "last_4_weeks": sum(r["start"] >= now - dt.timedelta(days=28) for r in runs),
             "first": runs[0]["start"].astimezone().date().isoformat(),
@@ -1444,6 +1452,28 @@ def automation_summary(sessions, since, n=None):
             "opener": clean(WRAPPER.sub(" ", runs[-1]["first"]), 140),
         })
     repeats.sort(key=lambda x: (-x["last_4_weeks"], -x["by_hand"]))
+    slots = collections.Counter()
+    projects = collections.deque(opener_projects)
+    opener_sample_total = sum(map(len, opener_projects.values()))
+    for _ in range(min(40, opener_sample_total)):
+        project = projects.popleft()
+        slots[project] += 1
+        if slots[project] < len(opener_projects[project]):
+            projects.append(project)
+
+    opener_sample = {}
+    for project, count in slots.items():
+        newest_first = sorted(opener_projects[project], key=lambda r: r["start"], reverse=True)
+        # Space picks across the sorted sessions, keeping both endpoints when there is room.
+        indices = [0] if count == 1 else [
+            round(i * (len(newest_first) - 1) / (count - 1)) for i in range(count)
+        ]
+        opener_sample[project] = [
+            {"id": evidence_id(r),
+             "date": r["start"].astimezone().date().isoformat(),
+             "opener": clean(WRAPPER.sub(" ", r["first"]), 140)}
+            for r in (newest_first[i] for i in indices)
+        ]
     setups = collections.Counter(d for r in window for d in r["setups"])
     return {"sessions": len(window),
             "unattended_sessions": sum(r["unattended"] for r in window),
@@ -1451,6 +1481,8 @@ def automation_summary(sessions, since, n=None):
             "parallel_sessions": sum(r["parallel"] for r in window),
             "repeat_sessions": sum(is_repeat(r) for r in window),
             "repeat_line": REPEAT_MIN, "repeats": repeats[:n],
+            "opener_sample": opener_sample,
+            "opener_sample_total": opener_sample_total,
             "note": "Unattended means a headless run (claude -p, codex exec), a loop, or a scheduled task's prompt. "
                     "Repeats compare opening messages by shared words, so open the samples before citing them."}
 

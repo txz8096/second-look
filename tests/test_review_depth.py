@@ -1,0 +1,238 @@
+"""Synthetic transcripts and report candidates for the review depth gate."""
+import datetime as dt
+import hashlib
+from itertools import combinations
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from test_report_data import SAMPLE_CANDIDATES, SCRIPTS, check, collect
+
+
+INTERVIEW = [
+    "Help me prepare examples for Thursday's design interview panel.",
+    "Mock interview me on product sense questions and critique my responses.",
+    "Rehearse how I would explain tradeoffs to prospective hiring managers.",
+    "Draft practice answers about resolving conflict during a whiteboard exercise.",
+    "Simulate a recruiter screening conversation using my portfolio background.",
+]
+DECK = [
+    "Apply the revised footer to every copy of this slide deck.",
+    "Propagate the new attribution across all duplicated presentation files.",
+    "Update each exported slideshow with the corrected source credit.",
+    "Mirror that provenance line throughout the cloned speaker materials.",
+]
+UNRELATED = [
+    "Compare insulation options for a drafty basement laundry room.",
+    "Explain why sourdough starters smell like acetone after feeding.",
+    "Plan a weekend cycling route avoiding crowded mountain roads.",
+    "Calculate how many seedlings fit inside raised vegetable beds.",
+    "Summarize the causes of coastal erosion near barrier islands.",
+    "Find sheet music for beginner cello players learning scales.",
+    "Organize a pantry inventory by expiration month and storage requirements.",
+    "Translate these handwritten instructions from Spanish into English.",
+    "Estimate the electricity used by a small aquarium heater.",
+    "Identify which migrating birds visit this wetland in spring.",
+]
+
+
+class OpenerSampleTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        self.now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+
+    def write_session(self, source, sid, opener, project, age=1, unattended=False):
+        cwd = self.home
+        if project:
+            cwd = self.home / project
+            cwd.mkdir(exist_ok=True)
+        timestamp = (self.now - dt.timedelta(hours=age)).isoformat()
+        if source == "claude_code":
+            path = self.home / ".claude/projects/synthetic" / f"{sid}.jsonl"
+            event = {"type": "user", "cwd": str(cwd), "timestamp": timestamp,
+                     "message": {"role": "user", "content": opener}}
+            if unattended:
+                event["entrypoint"] = "sdk-cli"
+        else:
+            path = self.home / ".codex/sessions/synthetic" / f"{sid}.jsonl"
+            event = {"type": "event_msg", "timestamp": timestamp,
+                     "payload": {"type": "user_message", "message": opener, "cwd": str(cwd)}}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(event) + "\n")
+        return f"{source}:{hashlib.sha1(sid.encode()).hexdigest()[:8]}"
+
+    def automation(self, days=14):
+        run = subprocess.run(
+            [sys.executable, str(SCRIPTS / "collect.py"), "--home", str(self.home), "--days", str(days)],
+            capture_output=True, text=True, check=True,
+        )
+        data = json.loads(run.stdout)
+        automation = data["automation"]
+        automation["opener_sample"] = {
+            data["projects"].get(project, project): rows
+            for project, rows in automation["opener_sample"].items()
+        }
+        return automation
+
+    def test_zero_word_matches_still_surface_all_nine_pattern_sessions(self):
+        openers = INTERVIEW + DECK + UNRELATED
+        for left, right in combinations(map(collect.request_words, openers), 2):
+            self.assertFalse(collect.similar(left, right))
+        expected = {}
+        for project, group in [("Hiring", INTERVIEW), ("Slides", DECK), ("Misc", UNRELATED)]:
+            expected[project] = {}
+            for i, opener in enumerate(group):
+                source = ("claude_code", "codex")[i % 2]
+                sid = f"{project}-{i}"
+                evidence = self.write_session(source, sid, opener, project)
+                expected[project][evidence] = opener
+
+        automation = self.automation()
+        self.assertEqual(automation["repeats"], [])
+        self.assertEqual(automation["opener_sample_total"], 19)
+        self.assertEqual({
+            project: {row["id"]: row["opener"] for row in rows}
+            for project, rows in automation["opener_sample"].items()
+        }, expected)
+
+    def test_cap_balances_projects_and_spreads_picks_over_the_year(self):
+        expected = {}
+        for project, count, spacing in [("Atlas", 60, 6 * 24), ("Beacon", 22, 1), (None, 1, 1)]:
+            expected[project or "Unknown"] = [
+                self.write_session("codex", f"{project}-{i}", UNRELATED[0], project, age=i * spacing + 1)
+                for i in range(count)
+            ]
+        self.write_session("codex", "old", UNRELATED[1], "Atlas", age=24 * 366)
+        self.write_session("claude_code", "headless", UNRELATED[2], "Atlas", unattended=True)
+        self.write_session("codex", "short", "Continue please", "Atlas")
+
+        automation = self.automation(days=365)
+        self.assertEqual(automation["opener_sample_total"], 83)
+        sample = automation["opener_sample"]
+        self.assertEqual(set(sample), set(expected))
+        self.assertEqual(sum(map(len, sample.values())), 40)
+        self.assertEqual(sorted(map(len, sample.values())), [1, 19, 20])
+        for project, rows in sample.items():
+            with self.subTest(project=project):
+                dates = [row["date"] for row in rows]
+                self.assertEqual(dates, sorted(dates, reverse=True))
+                self.assertEqual(len({row["id"] for row in rows}), len(rows))
+                self.assertEqual(rows[0]["id"], expected[project][0])
+                if len(rows) >= 2:
+                    self.assertEqual(rows[-1]["id"], expected[project][-1])
+
+        atlas_dates = [dt.date.fromisoformat(row["date"]) for row in sample["Atlas"]]
+        self.assertGreaterEqual(len({date.strftime("%Y-%m") for date in atlas_dates}), 10)
+
+    def test_openers_strip_app_context_and_redact_secrets(self):
+        opening = ("<app-context>Private context supplied by the app.</app-context>"
+                   "Review hiking trail suggestions from guide@example.com before choosing one.")
+        evidence = self.write_session("claude_code", "privacy", opening, "Atlas")
+        sample = self.automation()["opener_sample"]["Atlas"]
+        self.assertEqual(sample, [{
+            "id": evidence,
+            "date": (self.now - dt.timedelta(hours=1)).astimezone().date().isoformat(),
+            "opener": "Review hiking trail suggestions from [redacted] before choosing one.",
+        }])
+
+
+class CandidateGateTests(unittest.TestCase):
+    def setUp(self):
+        self.record = json.loads(SAMPLE_CANDIDATES.read_text())
+        self.template = Path(check.DEFAULT_TEMPLATE)
+        self.html = self.template.read_text()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.path = self.folder / "candidates.json"
+
+    def problems(self):
+        self.path.write_text(json.dumps(self.record))
+        return check.candidate_problems(self.html, self.path)
+
+    def test_candidate_file_is_required(self):
+        self.assertEqual(check.candidate_problems(self.html, None), [
+            "candidates.json is required: record what this review considered (see SKILL.md)"
+        ])
+
+    def test_candidate_file_must_be_readable_json(self):
+        self.assertIn("candidates.json is missing or unreadable",
+                      check.candidate_problems(self.html, self.path))
+        self.path.write_text("{")
+        self.assertIn("candidates.json is not valid JSON",
+                      check.candidate_problems(self.html, self.path))
+
+    def test_required_top_level_fields(self):
+        for field in ("review", "areas", "candidates", "openers_reviewed"):
+            with self.subTest(field=field):
+                value = self.record.pop(field)
+                self.assertIn(f"candidates.json is missing {field}", self.problems())
+                self.record[field] = value
+
+    def test_each_area_needs_a_verdict(self):
+        for area in tuple(self.record["areas"]):
+            with self.subTest(area=area):
+                value = self.record["areas"].pop(area)
+                self.assertIn(f"candidates.json is missing area {area}", self.problems())
+                self.record["areas"][area] = value
+        self.record["areas"]["context"] = {"status": "skipped", "note": " "}
+        self.assertIn("area context has an invalid status", self.problems())
+        self.assertIn("area context needs a note", self.problems())
+
+    def test_candidate_fields_are_required(self):
+        candidate = self.record["candidates"][0]
+        for field in tuple(candidate):
+            with self.subTest(field=field):
+                value = candidate.pop(field)
+                self.assertIn(f"candidate 1 is missing {field}", self.problems())
+                candidate[field] = value
+        candidate.update(area="unknown", decision="maybe", reason="")
+        self.assertIn("candidate 1 has an unknown area", self.problems())
+        self.assertIn("candidate 1 has an invalid decision", self.problems())
+        self.assertIn("candidate 1 needs a reason", self.problems())
+
+    def test_card_links_are_checked_in_both_directions(self):
+        self.record["candidates"][0]["card"] = "overview"
+        problems = self.problems()
+        self.assertIn("kept candidate 1 must point to a report pattern card", problems)
+        self.assertIn("pattern card p-rules has no kept candidate", problems)
+
+    def test_evidence_minimum_and_metric_exception(self):
+        candidate = self.record["candidates"][0]
+        for evidence in ([], ["codex:00000001"]):
+            with self.subTest(evidence=evidence):
+                candidate["evidence"] = evidence
+                self.assertIn("kept candidate 1 needs at least two evidence IDs or one metric block",
+                              self.problems())
+        candidate["evidence"] = ["agent_checks.unchecked_ships"]
+        self.assertEqual(self.problems(), [])
+
+    def test_checked_repeat_work_requires_openers(self):
+        self.record["openers_reviewed"] = 0
+        self.assertIn("repeat_work is checked but openers_reviewed is 0", self.problems())
+        self.record["areas"]["repeat_work"] = {"status": "not_available", "note": "No eligible openers."}
+        self.assertEqual(self.problems(), [])
+
+    def test_one_card_with_dropped_candidates_passes(self):
+        for candidate in self.record["candidates"][1:]:
+            card = candidate.pop("card")
+            candidate.update(decision="dropped", reason="Evidence was thin.")
+            self.html = re.sub(rf'<article id="{card}" class="icard">.*?</article>',
+                               "", self.html, flags=re.S)
+        self.html = re.sub(r"const LIMIT_RECS = .*?;", "const LIMIT_RECS = {};", self.html)
+        self.path.write_text(json.dumps(self.record))
+        report = self.folder / "report.html"
+        report.write_text(self.html)
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS / "check_report.py"), str(report),
+             "--template", str(report), "--candidates", str(self.path)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.strip(), "Design check passed.")
