@@ -1,4 +1,4 @@
 {
-  "revision": 54,
-  "benefit": "Scheduled reviews install the latest Second Look before they run, so each automatic report uses the newest checks."
+  "revision": 55,
+  "benefit": "Each recommendation prompt in a saved report opens with one editor again, instead of a second empty box under it."
 }
