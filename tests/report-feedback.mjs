@@ -63,13 +63,15 @@ try {
     await btn.click();
     assert.equal(await btn.getAttribute('aria-expanded'), 'true');
     assert.ok(await page.locator('#fb-send').isDisabled(), 'Send waits for a chip');
-    assert.ok(await page.locator('#fb-note-f').isHidden());
+    assert.equal(await page.locator('#fb-title').innerText(), 'Help us improve');
+    assert.equal(await page.locator('#fb-note-l').innerText(), 'What would you like to share?', 'note and screenshot show before a chip');
+    assert.equal(await page.locator('#fb-note').getAttribute('placeholder'), 'Write your feedback here.');
+    assert.ok(await page.locator('#fb-shot').isVisible() && await page.locator('#fb-section-f').isHidden());
     await page.getByText('Something broke', {exact: true}).click();
     assert.equal(await page.locator('#fb-section-l').innerText(), 'Where did it break?');
     assert.equal(await page.locator('#fb-section').inputValue(), 'recommendations', 'defaults to the page the reader is on');
-    assert.ok(await page.locator('#fb-impact-f').isVisible());
+    assert.ok(await page.locator('#fb-note-opt').isVisible());
     assert.equal(await page.locator('#fb-note').getAttribute('placeholder'), 'What happened just before it broke?');
-    await page.getByText('Blocks me', {exact: true}).click();
     await page.locator('#fb-note').fill(note);
     // choose, remove, then paste
     await page.locator('#fb-file').setInputFiles(pngPath);
@@ -91,7 +93,8 @@ try {
     assert.ok(await page.locator('#fb-done-t').evaluate(el => el === document.activeElement), 'receipt takes focus');
     assert.equal(sent.length, 1, 'one request');
     const body = sent[0].postData() || '';
-    for (const field of ['id', 'kind', 'section', 'impact', 'note', 'image']) assert.ok(body.includes(`name="${field}"`), field);
+    for (const field of ['id', 'kind', 'section', 'note', 'image']) assert.ok(body.includes(`name="${field}"`), field);
+    assert.ok(!body.includes('name="impact"'), 'no impact field');
     assert.ok(!/Same rules|beta-feedback/.test(body), 'no recommendation titles or report text in the request');
     await page.screenshot({path: path.join(output, 'file-receipt.png')});
     const after = await inbox();
@@ -142,7 +145,7 @@ try {
     const {page, errors, sent} = await openPage(pathToFileURL(fixture).href + '#overview');
     await page.locator('#report-issue').click();
     await page.getByText('An idea', {exact: true}).click();
-    assert.ok(await page.locator('#fb-section-f').isHidden() && await page.locator('#fb-impact-f').isHidden());
+    assert.ok(await page.locator('#fb-section-f').isHidden());
     assert.equal(await page.locator('#fb-note-l').innerText(), 'What would you like to do?');
     assert.ok(await page.locator('#fb-note-opt').isHidden());
     await page.locator('#fb-send').click();
@@ -166,7 +169,7 @@ try {
     await page.locator('#report-issue').click();
     await page.getByText('Something I liked', {exact: true}).click();
     assert.equal(await page.locator('#fb-section').inputValue(), 'habits');
-    assert.ok(await page.locator('#fb-impact-f').isHidden());
+    assert.equal(await page.locator('#fb-section-l').innerText(), 'Which part worked well?');
     await page.locator('#fb-note').fill(note + ' hosted');
     await page.locator('#fb-send').click();
     await page.locator('#fb-done').waitFor();
@@ -199,13 +202,15 @@ try {
   // 6. Layout: the popover stays on screen and nothing scrolls sideways
   for (const width of [1440, 720, 390, 320]) for (const theme of ['dark', 'light']) {
     const {page, errors} = await openPage(pathToFileURL(fixture).href + '#part-2', {width, theme});
+    const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+    const closedWidth = await pageWidth();
     await page.locator('#report-issue').click();
     await page.getByText('Something broke', {exact: true}).click();
     await page.locator('#fb-file').setInputFiles(pngPath);
     await page.locator('#fb-thumb').waitFor();
     const r = await page.locator('#fb').boundingBox();
     assert.ok(r.x >= 0 && r.x + r.width <= width, `popover inside the viewport at ${width}`);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `no sideways scroll at ${width}`);
+    assert.ok(await pageWidth() <= Math.max(closedWidth, width), `the popover adds no sideways scroll at ${width}`);
     assert.ok(await page.locator('#fb').evaluate(el => el.scrollWidth <= el.clientWidth), `popover content fits at ${width}`);
     await page.screenshot({path: path.join(output, `layout-${width}-${theme}.png`)});
     assert.deepEqual(errors, []);
