@@ -13,7 +13,7 @@ const faqs = [
   },
   {
     q: "Does it run automatically?",
-    a: "Choose “Yes, every two weeks” or “No, thanks” below your first full report link in chat. The invitation says whether a review will run on your computer using your AI quota or you’ll get a reminder to start it yourself. You can ask your assistant to change the interval or stop reviews any time.",
+    a: "After your first full report, Second Look asks one question at a time. It offers a year of history in Claude Code if your current setting is shorter, help adding browser exports, and a recurring review. Choose “Yes, every two weeks,” “Choose another interval,” or “No, thanks.” The invitation says whether a review will run on your computer using your AI quota or you’ll get help setting a reminder to start it yourself. You can ask your assistant to change the interval or stop reviews any time.",
   },
 ];
 

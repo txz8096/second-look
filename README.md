@@ -77,14 +77,12 @@ For a supported local install, follow these steps. Don't skip the first two.
    curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh | bash -s -- --check
    ```
 
-2. Show the user its output: the apps and exports it found, and what the install will
-   change. If it lists the question about Claude Code's history setting, ask the user
-   yourself. The installer can't prompt them from your shell.
-3. Run the installer with the flag that matches their answer: `--yes` to keep a year of
-   Claude Code history, or `--no-retention` to leave it alone.
+2. Show the user its output with the apps and exports it found and what the install will change.
+3. Run the installer. The first review in Claude Code offers the history choice in chat
+   if it applies.
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh | bash -s -- --yes
+   curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh | bash
    ```
 
 4. Tell the user what was installed and where, and that they can start a review by asking
@@ -128,7 +126,7 @@ You can add browser history any time, including after your first local review.
 | ChatGPT | Settings > Data controls > Export data | "add my ChatGPT export" |
 | Gemini | takeout.google.com > My Activity, filtered to Gemini Apps, format JSON | "add my Gemini export" |
 
-Each app sends you a zip, usually within a day. Download it, and your assistant finds it in
+Each app provides a ZIP download once the export is ready. Download it, and your assistant finds it in
 Downloads or Desktop, checks which app it came from, and files it. You can also drag the zip
 into the chat. For Gemini, pick "My Activity" rather than "Gemini", which exports your Gems
 only. It includes chats saved while Gemini Apps Activity was on.
@@ -198,9 +196,18 @@ asking for “just my Grok Build sessions” or “since Oct 1.” Reviews use y
 
 Before each report, Second Look checks for an available skill update. When it finds one, it explains what changed and asks whether to use it for this review. Scheduled reviews keep running with the installed version when you’re away.
 
-Below your first full report link, Second Look asks whether you’d like a review every two weeks.
-Choose **Yes, every two weeks** or **No, thanks** in chat. In a text-only chat, a simple yes or no
-works. You can ask for a different interval any time. [Scheduling options](#faq) depend on the app.
+After your first full report, Second Look asks one question at a time. Click a choice when
+your chat supports it, or reply in your own words. The questions depend on where you run
+the report:
+
+| Review chat | First-report questions |
+|---|---|
+| Claude Code (installer or marketplace) | Keep a year of history if applicable, add chat exports, and set a review cadence |
+| Codex or Grok Build | Add chat exports and set a review cadence |
+| claude.ai (uploaded ZIP) | Get export instructions and set a review cadence |
+
+[Import steps](#add-your-claudeai-chatgpt-and-gemini-history) and [scheduling options](#faq)
+depend on the app.
 
 </details>
 
@@ -287,7 +294,8 @@ one. Name a narrower scope, like "my Grok Build sessions", if that's all you wan
 <details>
 <summary><b>Does it run by itself? Can I change or stop it?</b></summary>
 
-Choose **Yes, every two weeks** below your first full report link to opt in. The invitation says
+When Second Look asks about recurring reviews after your first full report, choose
+**Yes, every two weeks**, **Choose another interval**, or **No, thanks**. The invitation says
 whether a review will run automatically or you’ll get a reminder. A desktop task or local
 background job can run the full review on your computer. Ask for a Second Look to open the
 finished report. In Grok Build you get a reminder to start the review. For Antigravity history,
@@ -306,12 +314,12 @@ session logs are.
 
 | Where you use it | Runs by itself? | How it recurs | Needs |
 |---|---|---|---|
-| Claude desktop app | Yes, for supported intervals | A desktop task runs the review. For an exact two-week interval on a cron-only setup, use the local background job or a reminder | Computer on, app open for desktop tasks, CLI installed for background reviews |
+| Claude desktop app | When the scheduler can read local logs | A local desktop task for supported intervals. For an exact two-week interval on a cron-only setup, use the local background job or a reminder | A local runner with access to your session files |
 | Codex app | Yes | A scheduled task in the app runs the full review | The app open, computer on |
 | Terminal (Claude Code or Codex CLI) | Yes | A daily job runs the review in the background, then tells you the report is ready | Computer on; file access approved in advance |
 | Grok Build | No | A notification when a review is due; you start it | Computer on (macOS or Linux) |
 | Antigravity | No | A notification when a review is due; start it from Claude Code, Codex or Grok Build. Any scheduled review includes your Antigravity sessions | Computer on, and one of those apps installed |
-| claude.ai | Yes, claude.ai only | A claude.ai scheduled task. It can't see your coding apps | Chat search on |
+| claude.ai | When the scheduler can use the skill and past chats | A claude.ai task for its web chats, or a calendar reminder | Uploaded skill, chat search and a supported interval for automatic reviews |
 | ChatGPT | No | Reviews don't run here. Its history comes in through the data export | A `conversations.json` export |
 | Gemini (web app) | No | Reviews don't run here. Its history comes in through the Takeout export, and you're reminded when it's 90 days old | A `MyActivity.json` export |
 </details>
@@ -319,8 +327,7 @@ session logs are.
 <details>
 <summary><b>How far back does the yearly view go?</b></summary>
 
-As far as your logs do. Claude Code keeps 30 days by default, which is why the installer
-offers to keep a year. claude.ai, ChatGPT and Gemini cover sessions present in the supplied exports. Each run saves
+As far as your logs do. Claude Code keeps 30 days by default, and your first review in Claude Code offers to keep a year. claude.ai, ChatGPT and Gemini cover sessions present in the supplied exports. Each run saves
 weekly totals with daily breakdowns, so weeks your apps later delete stay in the trend. Custom date ranges use those daily totals; older weekly-only history supports complete weeks.
 In Habits & usage, Time, App, Work and Project filter charts and share tables, not findings or recommendations.
 The collector recognizes local folders in Claude Code, Codex and Grok Build without requiring Git.

@@ -1,4 +1,4 @@
 {
-  "revision": 49,
-  "benefit": "Start your first review from available sessions and files without answering profile setup questions."
+  "revision": 50,
+  "benefit": "After your first report, choose whether to keep more Claude Code history, add chat exports, or set a review cadence."
 }
