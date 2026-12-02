@@ -201,14 +201,14 @@ Skip this check when they name a scope, when they already asked for a new review
 runs, whose prompt starts "Run a full Second Look review using the skill at". A scheduled run never
 stops to ask; it builds the next report.
 
-Every review is a full review: all their apps, everything since the last review (or the last
-14 days if there's none), the full skill check and the full report. Narrow it only when they
+Every review is a full review: all their apps, everything since the last review (or the past
+365 days if there’s no previous full review), the full skill check and the full report. Narrow it only when they
 name a narrower scope ("just my Grok Build sessions", "since Oct 1"); then scope the window to what
 they named and mark the log entry `(scoped)`.
 
 | | Full review (default) | Scoped review (only when they ask) |
 |---|---|---|
-| Window | Since `last_review` from `schedule.py status`, or the last 14 days | What they name. Ask once if the scope is unclear and costly to guess |
+| Window | Since `last_review` from `schedule.py status`, or the past 365 days when there’s no previous full review | What they name. Ask once if the scope is unclear and costly to guess |
 | Skill check | Full | Only if asked, or the last check is over 14 days old |
 | Report | Full | Same layout, scoped to the window |
 | Afterwards | Deliver the report and offer the optional 30-minute walkthrough. On the first review, place the scheduling invitation directly below the report link. | Close with one question: which recommendation they want to try |
@@ -404,8 +404,9 @@ and still works on current models.
 
 **Local:**
 
-1. Run `python3 scripts/collect.py --days 14` (or the window) from this skill's folder. It
-   reads Claude Code (`~/.claude/projects`), Codex (`~/.codex/sessions`), Grok Build's local
+1. Run `python3 scripts/collect.py --days 365` for a first full review from this skill’s folder. For later
+   or scoped reviews, pass the number of days in that review’s window. The collector reads
+   Claude Code (`~/.claude/projects`), Codex (`~/.codex/sessions`), Grok Build's local
    database (formerly Cursor; still at Cursor's paths) and Antigravity transcripts (`~/.gemini/antigravity-cli/brain`, plus the app's
    folders when it writes the same files) and prints JSON: sessions, prompts, corrections,
    briefed starts, restarts, rules retyped, skill runs, and trimmed prompt samples with
@@ -439,7 +440,9 @@ and still works on current models.
    exist. It returns `cube` (weekly rows by source, kind of work and project, each with additive daily `days` totals), `limits`
    (see "5-hour limits in the last week"), `coverage`,
    `label_samples` and an `automation` block matched across available raw history. Spot-check the
-   labels against the samples before trusting a number.
+   labels against the samples before trusting a number. Use evidence dated within the review window
+   for findings, even when the collector has older history for charts or repeat detection. If
+   available history starts later, say what dates and sources you could review.
    The collector saves prompt-free per-session metrics in `~/.second-look/history.json` and
    project mappings in `~/.second-look/projects.json`. It merges sessions by stable hashed IDs,
    keeps deleted-log history and rebuilds project totals after mapping corrections. Never manually
@@ -457,7 +460,8 @@ and still works on current models.
 
 - Call `recent_chats` for the window (page back with `before` until you pass the start
   date) and `conversation_search` for their main projects and for "Second Look". Open the
-  real work chats, 15–30 of them. Skip chats under 3 messages.
+  real work chats, 15–30 of them. Spread the sample across the review window where history is
+  available. Skip chats under 3 messages.
 - For each chat, record: date, kind of work, briefed (goal, background and done criteria in
   the first message), corrections ("no", "actually", "I meant", "that's not" openers),
   output checked (asked for sources, edge cases or a critique), restart (same topic again

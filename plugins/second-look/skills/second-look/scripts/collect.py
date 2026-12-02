@@ -659,7 +659,7 @@ def usage_by_session(home, since):
 LIMIT_WINDOW = 5 * 3600
 SAME_WINDOW = 30 * 60   # two resets this close together are one window: Codex's reset time drifts by seconds
 SLOT_STARTS = (0, 9, 12, 15, 18, 21)   # the local hour each column of the report's heat maps starts at
-REVIEW_DAYS = 14        # what a first review covers
+FIRST_REVIEW_DAYS = 365
 # older Claude Code logs say it only in words. A spend limit, spent credits or a brief rate error isn't a usage limit
 LIMIT_TEXT = re.compile(r"hit your (session|5-hour|weekly) limit|\b(usage|5-hour|weekly) limit reached(?:\|(\d{10}))?", re.I)
 LIMIT_RESET = re.compile(r"resets (\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", re.I)
@@ -879,7 +879,7 @@ def limit_report(home, week, hits, readings, review_from=None, now=None):
         return (local.date() - monday).days, sum(local.hour >= h for h in SLOT_STARTS) - 1
     def inside(at):
         return start.timestamp() <= at < end.timestamp()
-    first_day = dt.date.fromisoformat(review_from) if review_from else (now or dt.datetime.now()).date() - dt.timedelta(days=REVIEW_DAYS)
+    first_day = dt.date.fromisoformat(review_from) if review_from else (now or dt.datetime.now()).date() - dt.timedelta(days=FIRST_REVIEW_DAYS)
     five = [h for h in hits if h["kind"] == "five_hour"]
     reach = start - dt.timedelta(seconds=LIMIT_WINDOW)   # a window that filled on Monday morning may have opened on Sunday
     apps = []
@@ -1633,7 +1633,7 @@ def main():
                                                    "gemini": args.gemini_export})
     now = dt.datetime.now(dt.timezone.utc)
     # limits are read back far enough for the week shown and the review window, whatever --days says
-    limits_since = min(since, now - dt.timedelta(days=REVIEW_DAYS + 7))
+    limits_since = min(since, now - dt.timedelta(days=FIRST_REVIEW_DAYS + 7))
     if args.review_from:
         limits_since = min(limits_since, dt.datetime.combine(dt.date.fromisoformat(args.review_from), dt.time()).astimezone())
     readings = codex_limit_readings(args.home, limits_since)
