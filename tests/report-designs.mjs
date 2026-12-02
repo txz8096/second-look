@@ -193,35 +193,8 @@ const main = fixture('sample', source);
   await page.locator('#scope-details').screenshot({path:path.join(output,'reading-issues.png')});
 
   await page.goto(main+'#part-3');
-  const inventories = page.locator('#part-3 details:has(.skill-inventory)');
-  assert.equal(await inventories.count(), 2);
-  for (const inventory of await inventories.all()) {
-   await inventory.locator(':scope > summary').click();
-   assert.deepEqual(await inventory.locator('th').allTextContents(), ['Skill','Where','Status','Details']);
-   assert.ok(await inventory.locator('tbody tr').evaluateAll(rows => rows.every(row => row.cells.length === 4)));
-  }
-  assert.deepEqual(await inventories.locator('.sum-meta').allTextContents(), [
-   '5 need attention · 2 up to date', '4 need attention · 2 up to date · 11 unverified',
-  ]);
-  assert.deepEqual([...new Set(await inventories.locator('.pill').allTextContents())], [
-   'Needs attention', 'Up to date', 'Couldn’t verify',
-  ]);
-  assert.equal(await inventories.getByText('Claude Code, Codex', {exact:true}).count(), 1);
-  assert.equal(await inventories.getByText(/this computer|not recorded/i).count(), 0);
-  const columns = await inventories.locator('table').evaluateAll(tables => tables.map(table =>
-   [...table.tHead.rows[0].cells].map(cell => cell.getBoundingClientRect().x)
-  ));
-  assert.deepEqual(columns[0], columns[1], 'Both skill inventories align on desktop');
-  assert.ok(await inventories.locator('thead tr').evaluateAll(rows => rows.every(row => {
-   const widths = [...row.cells].map(cell => cell.getBoundingClientRect().width);
-   return widths[3] > Math.max(...widths.slice(0,3));
-  })), 'Details gets the widest column');
-  for (const width of [390,320]) {
-   await page.setViewportSize({width,height:1000});
-   assert.ok(await inventories.locator('.tbl').evaluateAll(tables =>
-    tables.every(table => table.scrollWidth <= table.clientWidth)
-   ), 'Expanded skill tables fit mobile');
-  }
+  assert.equal(await page.locator('#part-3 .skill-inventory').count(), 0, 'Skills page has no list of every skill');
+  assert.equal(await page.locator('#part-3 > details').count(), 0, 'Skills page has no collapsed skill lists');
   await page.setViewportSize({width:1440,height:1000});
 
   await page.goto(fixture('empty-skills',source.replace('data-skills-state="available"','data-skills-state="none"').replace(/<p class="part-meta">Checked Nov 29:[\s\S]*?<\/p>/, '<p class="part-meta">Example data · Saved skill folders checked and readable; no skill files found.</p>'))+'#part-3');

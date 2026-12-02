@@ -688,12 +688,6 @@ details.ic-rule-comparison > .body { padding-bottom: 0; }
 .try .tbl { border-radius: var(--r-8); background: var(--bg); }
 table.unlabeled thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
-/* The two skill inventories share column positions when both are open. */
-.skill-inventory { table-layout: fixed; }
-.skill-inventory th { box-sizing: border-box; }
-.skill-inventory th:first-child { width: 26%; }
-.skill-inventory th:nth-child(2) { width: 17%; }
-.skill-inventory th:nth-child(3) { width: 128px; }
 th, td { text-align: left; vertical-align: top; padding: 12px 8px; border-bottom: 1px solid var(--line); }
 tbody tr:last-child :is(th, td) { border-bottom: 0; }
 th:first-child, td:first-child { padding-left: 16px; }
@@ -1597,32 +1591,6 @@ Then tell me in plain words what changed, and wait for my yes before you save it
       </tbody></table></div>
   </section>
 
-  <details>
-    <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="sum-title">Skills you wrote</span><span class="sum-meta">5 need attention · 2 up to date</span></span></summary>
-    <div class="body"><div class="tbl"><table class="skill-inventory">
-      <thead><tr><th scope="col">Skill</th><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead>
-      <tbody>
-        <tr><td>release-notes</td><td>claude.ai</td><td><span class="pill p2">Needs attention</span></td><td>Last quarter’s pricing tiers, outdated description, no tests.</td></tr>
-        <tr><td>pr-review</td><td>Claude Code</td><td><span class="pill p2">Needs attention</span></td><td>Names a tool that doesn’t exist.</td></tr>
-        <tr><td>beta-feedback-synth</td><td>claude.ai</td><td><span class="pill p2">Needs attention</span></td><td>Lists 4 engineers. Your notes say 6. No tests.</td></tr>
-        <tr><td>ui-review</td><td>claude.ai</td><td><span class="pill p2">Needs attention</span></td><td>Omits Claude Design. Loads all three platform guides at once.</td></tr>
-        <tr><td>metrics-check</td><td>claude.ai</td><td><span class="pill p2">Needs attention</span></td><td>Example query uses an old table.</td></tr>
-        <tr><td>explain-like-pm, test-plan</td><td>claude.ai</td><td><span class="pill ok">Up to date</span></td><td>No issues found.</td></tr>
-      </tbody></table></div></div>
-  </details>
-  <details>
-    <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="sum-title">Skills you installed from others</span><span class="sum-meta">4 need attention · 2 up to date · 11 unverified</span></span></summary>
-    <div class="body"><div class="tbl"><table class="skill-inventory">
-      <thead><tr><th scope="col">Skill</th><th scope="col">Where</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead>
-      <tbody>
-        <tr><td>commit-message</td><td>Claude Code</td><td><span class="pill p2">Needs attention</span></td><td>Installed v2.7.0 on Jul 13. Source rewritten through Oct 16.</td></tr>
-        <tr><td>pdf-tools</td><td>Codex</td><td><span class="pill p2">Needs attention</span></td><td>Installed Jun 4. Source updated Jul 2.</td></tr>
-        <tr><td>mermaid-diagrams</td><td>Claude Code</td><td><span class="pill p2">Needs attention</span></td><td>Missing SKILL.md, so the skill can’t load.</td></tr>
-        <tr><td>api-docs</td><td>claude.ai, Claude Code</td><td><span class="pill p2">Needs attention</span></td><td>The claude.ai copy is older.</td></tr>
-        <tr><td>skill-creator, tailwind-components</td><td>Claude Code, Codex</td><td><span class="pill ok">Up to date</span></td><td>Match their sources.</td></tr>
-        <tr><td>11 others</td><td>Codex</td><td><span class="pill p3">Couldn’t verify</span></td><td>No source link for comparison.</td></tr>
-      </tbody></table></div></div>
-  </details>
   <div class="skills-empty">
     <p>You haven’t saved any skills yet.</p>
     <p class="def">A skill is a set of steps you save so the AI does a task the same way each time. Once you have some, Second Look checks them for stale facts and missed updates.</p>

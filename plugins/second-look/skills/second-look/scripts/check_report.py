@@ -23,11 +23,9 @@ REQUIRED_TEXT = [
 ]
 # how sure, for patterns, recommendations and skill findings alike
 CHIPS = {"Sure", "Likely", "Hunch"}
-PILLS = {
-    "Needs attention", "Up to date", "Couldn’t verify",
-    "High", "Medium", "Low",
-}
+PILLS = {"High", "Medium", "Low"}
 FORBIDDEN = {
+    'class="skill-inventory"': "the skill lists were removed; the Skills page holds only what to fix or watch",
     "Personalize goals": "goals box was removed",
     'id="goal-': "goals box was removed",
     'id="more-charts"': "the More metrics dropdown was replaced by chart groups",

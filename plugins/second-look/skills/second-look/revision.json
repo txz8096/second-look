@@ -1,4 +1,4 @@
 {
-  "revision": 56,
-  "benefit": "The Skills page now says under each table what belongs there: Skills to fix holds skills confirmed to give wrong information or not work, and Worth a look holds everything else, surest first. On larger screens, both tables keep their column names in view while you scroll."
+  "revision": 57,
+  "benefit": "The Skills page now shows only what to fix and what to keep an eye on, without the long lists of every skill you wrote or installed."
 }

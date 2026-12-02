@@ -76,10 +76,9 @@ An app bar, a sidebar and one page at a time, from the "Compact App Bar" designs
 3. Overview (`#overview`): "Your latest review" as the `h1`, the standalone summary paragraph (20px, plain words, no metric values), leading with the most consequential change or recurring problem and covering its supported driver, a habit worth keeping or a small next step when the evidence supports them, “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with a link to Report sources in Settings; when an app deleted its older logs inside those weeks, a dashed, lightly hatched panel names the app and the date over the empty weeks, or under the bars when fewer than six are empty and always on phones, with one primary "Keep a year of logs" button and a muted "Opens Claude Code to change one setting" while Claude Code keeps fewer than 365 days; under 600px the 13 bars fit the card and every third week keeps its date, ending on the latest), "Following up on your last review" (`#last-cycle`, one card per decision, one folded row per recommendation; only after a review with logged recommendations), then "Explore your report", one row per page.
 4. Recommendations based on your AI sessions (`#part-2`): headline, then pattern cards
    (`article.icard`), each ending in its recommendation panel with Open in <app> in the panel's head.
-5. Keep your skills current (`#part-3`): headline, scan line, "Skills to fix" (`#fix-first`, a `.sec-note` under the heading saying these are confirmed wrong or broken, every fix an inline recommendation in its row, with the same editable prompt; no pink panels below the table), "Worth a look" (a `.sec-note` saying none are confirmed broken, rows surest first, its other fixes and next steps as inline recommendations; on screens wider than 600px both tables keep their header row pinned under the app bar),
-   collapsed "Skills you wrote" and "Skills you installed from others", each with Skill, Where,
-   Status, and Details. Align the columns, list verified apps in Where, and name the specific
-   finding or verification gap in Details.
+5. Keep your skills current (`#part-3`): headline, scan line, "Skills to fix" (`#fix-first`, a `.sec-note` under the heading saying these are confirmed wrong or broken, every fix an inline recommendation in its row, with the same editable prompt; no pink panels below the table), "Worth a look" (a `.sec-note` saying none are confirmed broken, rows surest first, its other fixes and next steps as inline recommendations; on screens wider than 600px both tables keep their header row pinned under the app bar). No list
+   of every skill: the page holds only what to fix or watch, and the scan line names any check
+   that couldn’t run.
 6. How your habits are changing (`#part-1`, last despite its id): the page title is the open question
    (“How your habits are changing” with scripts off), then `#trends`: the open group shows its summary (12px above and below), with a supported explanation, habit worth keeping or experiment when available,
    the filters and its charts (see "Chart groups"). Session-backed notes appear in the default view. Active filters recalculate observations and any suggested experiment from the visible data. Under the filters, hovering or focusing View report sources opens a
@@ -226,10 +225,9 @@ Chart titles carry their own cards, in `METRICS` in the template script.
 
 - How sure, for patterns, recommendations and skill findings alike: Sure · Likely · Hunch. Each opens a
   one-line meaning on hover or tap.
-- Skill status pills: Needs attention · Up to date · Couldn’t verify.
 - Other state pills: High · Medium · Low.
 - The app bar's "Early access" chip, fixed in the template
-- Chip weights: Sure, Likely and Hunch share one neutral fill (`--surface-2`, `--fg` text); the word says how sure. Needs attention uses the primary fill, Up to date a neutral outline, and Couldn’t verify the secondary fill. High uses a red outline.
+- Chip weights: Sure, Likely and Hunch share one neutral fill (`--surface-2`, `--fg` text); the word says how sure. High uses a red outline.
 - Chip size: 20px tall, 12px text, 8px side padding, the text centred by a flex box with a 1em line height.
 
 ## Removed on purpose (don't bring back)
@@ -245,7 +243,7 @@ pills · uppercase labels · the "What your charts say" label · group-tile
 blurbs · the header tagline · impact pills in "Skills to fix" · the "Your plan until <date>" panel (each recommendation lives in its Try block) · "Try next" (a feature worth trying is a recommendation) · section taglines that restate a heading · a "How sure" column whose rows all match ·
 pink side stripes on panels · filled table headers · Keep, Revise and Drop pills (a bare "Keep" didn't say what to keep; group headers do) · diffs in skill fixes · "Start with the X
 chart" · "Higher: … Lower: …" under charts · the word "cycle" · "What each trend covers" (now
-inside Settings → Report sources) · the "Habits over the last year" heading.
+inside Settings → Report sources) · the "Habits over the last year" heading · the "Skills you wrote" and "Skills you installed from others" lists and their status pills (the Skills page holds only what to fix or watch).
 
 Use dividers between expandable rows and list or table rows. Omit the divider after the final row. Keep the enclosing border when the list sits inside a bordered container.
 
