@@ -4,7 +4,7 @@ A Cloudflare Worker that receives feedback from the report's Feedback form, keep
 
 - `POST /v1/feedback` takes the form without sign-in. It accepts writes only, allows ten a minute from one address, caps images at 5 MB and checks that they're PNG, JPEG, WebP or GIF. Each draft has an id; a retry with the same id updates the entry instead of adding one.
 - `/inbox` lists every entry with its screenshot. `/inbox/digest` previews the next digest. Both need a Cloudflare Access sign-in.
-- The cron trigger runs Mondays at 16:00 UTC. With nothing new it sends nothing; otherwise one email, grouped by topic, with "Something broke · Blocks me" first and one link to the inbox.
+- The cron trigger runs Mondays at 16:00 UTC. With nothing new it sends nothing; otherwise one email, grouped by topic, with one link to the inbox.
 
 Rows live in D1 (`schema.sql`), screenshots in a private R2 bucket. The Worker stores no IP addresses.
 
