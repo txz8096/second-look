@@ -194,7 +194,7 @@ review starts with the files Second Look can access and looks back up to 365 day
 using the available session history. You can narrow the scope by
 asking for “just my Grok Build sessions” or “since Oct 1.” Reviews use your existing AI quota.
 
-Before each report, Second Look checks for an available skill update. When it finds one, it explains what changed and asks whether to use it for this review. Scheduled reviews keep running with the installed version when you’re away.
+Before each report, Second Look checks for an available skill update. When it finds one, it explains what changed and asks whether to use it for this review. Scheduled reviews install the update first without asking, then run. On claude.ai, where an update needs a new upload, they run with the installed version and mention the update.
 
 After your first full report, Second Look asks one question at a time. Click a choice when
 your chat supports it, or reply in your own words. The questions depend on where you run
