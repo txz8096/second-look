@@ -475,7 +475,8 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
 .paged .page:not(.on) { display: none; }
 .side-closed .shell { grid-template-columns: minmax(0, 1fr); }
 .side-closed .side { display: none; }
-.opening { display: grid; gap: 12px; }
+/* every page's title block keeps 12px to its summary and 12px from the summary to what follows: the negative margins take the page gaps (32px, 20px on parts) down to 12px */
+.opening { display: grid; gap: 12px; margin-bottom: -20px; }
 .opening h1 { font-size: 32px; line-height: 1.25; }
 .explore { gap: 16px; }
 .explore h2 { font-size: 20px; line-height: 1.4; }
@@ -532,6 +533,7 @@ section { display: grid; gap: 14px; }
 /* parts */
 .part { gap: 20px; scroll-margin-top: 20px; }
 .part-head { display: grid; gap: 12px; }
+.part > .part-head { margin-bottom: -8px; }
 .part-head h2 { font-size: 32px; line-height: 1.25; }
 .part-head .headline { font-size: 16px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
 /* the Skills summary: a lead line, one bullet per group of who the broken skills affect, then where the table starts */
@@ -541,7 +543,7 @@ section { display: grid; gap: 14px; }
 .part-meta { font-size: 14px; color: var(--muted); }
 
 /* the recommendations from the last review: a card per decision, one short result per recommendation, the detail folded */
-.work-mix { margin-block: 24px; }
+.work-mix { margin-block: 0 24px; }
 .work-mix-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0; color: var(--muted); font-size: 13px; }
 .work-mix-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .work-mix-legend i { width: 10px; height: 10px; border-radius: 2px; }
@@ -807,9 +809,8 @@ button:disabled { cursor: default; opacity: .5; }
 .grp-panel.off { display: none; }
 .grp-title { display: none; font-size: 20px; }
 .grp-sum { font-size: 16px; line-height: 1.5; text-wrap: pretty; margin: 12px 0; }
-/* Habits & usage has no headline in its part head: the open question's summary is the first thing under the title, 12px down like every page's summary */
-#part-1 { gap: 12px; }
-#trends[data-live] .grp-sum { margin-top: 0; }
+/* Habits & usage has no headline in its part head: the open question's summary is the first thing under the title, so it sits 12px under it and 12px above the filters (4px + the panel's 8px gap) */
+#trends[data-live] .grp-sum { margin: 0 0 4px; }
 .grp-note { margin-bottom: 4px; }
 .multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 0 12px; margin-top: 12px; }
 /* each chart is a card whose five rows line up across its row, so plots share a baseline. The gap is a margin: an empty row must add nothing */

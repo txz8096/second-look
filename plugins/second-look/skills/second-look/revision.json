@@ -1,4 +1,4 @@
 {
-  "revision": 60,
-  "benefit": "On Habits & usage, each question's summary now sits 12px under its title, the same as every other page, so the answer reads as part of the question."
+  "revision": 61,
+  "benefit": "Every page's summary now sits 12px below its title and 12px above what comes next, so the Overview chart, the first recommendation and the Habits filters all start the same distance from the summary."
 }
