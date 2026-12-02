@@ -30,6 +30,39 @@ class ReportDataTests(unittest.TestCase):
         start, end = prerender.element_by_id(html, 'trends', 'section')
         self.assertEqual(html[start:end], expected)
 
+    def test_prerender_drops_script_parts_from_tables(self):
+        rendered = ('<div class="tbl"><table class="stack"><tr><td data-label="Fix"><span class="v">'
+                    '<div class="field"><button type="button" class="copy">Copy</button><pre>Do it.</pre>'
+                    '<textarea class="prompt-edit" spellcheck="true" aria-label="Prompt."></textarea></div>'
+                    '<p class="prompt-note" aria-live="polite">You can edit this prompt. <button type="button" class="prompt-reset">Reset</button></p>'
+                    '</span></td></tr></table></div>')
+        kept = prerender.without_script_parts(rendered)
+        self.assertNotIn('prompt-edit', kept)
+        self.assertNotIn('prompt-note', kept)
+        self.assertIn('<button type="button" class="copy" hidden>', kept)
+        self.assertIn('data-label="Fix"', kept)
+        self.assertIn('<pre>Do it.</pre></div></span>', kept)
+
+    @unittest.skipUnless(prerender.find_browser(), 'needs Chrome, Chromium, Edge or Brave')
+    def test_prerendered_report_opens_with_one_editor_per_prompt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / 'report.html'
+            report.write_text(Path(check.DEFAULT_TEMPLATE).read_text())
+            run = subprocess.run([sys.executable, str(SCRIPTS / 'prerender.py'), str(report)], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            saved = report.read_text()
+            self.assertNotIn('class="prompt-edit"', saved)
+            self.assertNotIn('class="prompt-note"', saved)
+            def editors(path):
+                dom = subprocess.run(
+                    [prerender.find_browser(), '--headless=new', '--disable-gpu', '--no-first-run', f'--user-data-dir={folder}/profile',
+                     '--virtual-time-budget=5000', '--dump-dom', path.as_uri()],
+                    capture_output=True, text=True, timeout=120).stdout
+                return dom.count('class="prompt-edit"'), dom.count('class="prompt-note"')
+            expected, opened = editors(Path(check.DEFAULT_TEMPLATE)), editors(report)
+        self.assertGreater(expected[0], 0)
+        self.assertEqual(opened, expected)
+
     def test_report_checker_accepts_template_with_utility_controls(self):
         template = Path(check.DEFAULT_TEMPLATE)
         result = subprocess.run(

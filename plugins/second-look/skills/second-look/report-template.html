@@ -1842,14 +1842,17 @@ document.addEventListener('click', e => {
   const LIMIT = 1800, esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const fits = CSS.supports && CSS.supports("field-sizing", "content");
   document.querySelectorAll("section.try:not(.try-schedule) .try-prompt pre").forEach(pre => {
-    const sec = pre.closest("section.try"), original = pre.textContent;
+    const sec = pre.closest("section.try"), original = pre.textContent, field = pre.closest(".field");
+    // a report saved after this script ran already holds an empty editor and its note: replace them
+    field.querySelectorAll("textarea.prompt-edit").forEach(el => el.remove());
+    while (field.nextElementSibling?.matches("p.prompt-note")) field.nextElementSibling.remove();
     const box = document.createElement("textarea");
     box.className = "prompt-edit"; box.spellcheck = true; box.value = original;
     const note = document.createElement("p"); note.className = "prompt-note"; note.setAttribute("aria-live", "polite");
     const linked = sec.dataset.app === "codex" || sec.dataset.app === "claude-desktop", app = sec.dataset.appName;
     const before = linked ? "copy or open in " + app : "copy it";
     box.setAttribute("aria-label", "Prompt. You can edit it before you " + before + ".");
-    pre.after(box); pre.closest(".field").after(note);
+    pre.after(box); field.after(note);
     const fit = () => { if (fits || !box.offsetParent) return; box.style.height = "auto"; box.style.height = box.scrollHeight + 2 + "px"; };
     const sync = save => {
       const edited = box.value !== original;

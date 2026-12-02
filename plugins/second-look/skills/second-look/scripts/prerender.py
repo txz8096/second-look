@@ -24,6 +24,15 @@ MAC_APPS = [
 COMMANDS = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"]
 TABLE = re.compile(r'<div class="tbl">.*?</table></div>', re.S)
 LEAD_PLOT = re.compile(r'(<div class="chart lead[^"]*"[^>]*>.*?<div class="chart-plot")', re.S)
+# what the report's script adds besides the drawn charts and phone layout: the prompt editor,
+# which the script adds again on open, and Copy buttons it shows, which only work with scripts on
+PROMPT_EDITOR = re.compile(r'<textarea class="prompt-edit"[^>]*>.*?</textarea>|<p class="prompt-note"[^>]*>.*?</p>', re.S)
+SHOWN_COPY = re.compile(r'<button type="button" class="copy">')
+
+
+def without_script_parts(html):
+    """Rendered HTML keeps only what scripts-off viewers need: the script's editors and buttons come back on open."""
+    return SHOWN_COPY.sub('<button type="button" class="copy" hidden>', PROMPT_EDITOR.sub("", html))
 
 
 def find_browser():
@@ -104,18 +113,18 @@ def main():
         sys.exit("The report's chart script failed, so no charts were drawn. Open the file in a browser, "
                  "check the console for the error, fix it and run this again.")
 
-    static = re.sub(r'^<section id="trends"[^>]*>', '<section id="trends" data-static="">', rendered)
+    static = re.sub(r'^<section id="trends"[^>]*>', '<section id="trends" data-static="">', without_script_parts(rendered))
     # a wide chart scrolls sideways on a phone, so the keyboard has to reach it
     static = LEAD_PLOT.sub(lambda m: m.group(1) + ' tabindex="0"', static)
     # outside the charts, the script's phone tables, so they stack with scripts off too
     for drawn_id in ("work-mix", "limits-body"):
         filled, empty = element_by_id(run.stdout, drawn_id), element_by_id(html, drawn_id)
         if filled and empty:
-            html = html[:empty[0]] + run.stdout[filled[0]:filled[1]] + html[empty[1]:]
+            html = html[:empty[0]] + without_script_parts(run.stdout[filled[0]:filled[1]]) + html[empty[1]:]
     original_start, original_end = element_by_id(html, "trends", "section")
     before, after = html[:original_start], html[original_end:]
     written = TABLE.findall(before) + TABLE.findall(after)
-    stacked = TABLE.findall(run.stdout[:start]) + TABLE.findall(run.stdout[end:])
+    stacked = [without_script_parts(t) for t in TABLE.findall(run.stdout[:start]) + TABLE.findall(run.stdout[end:])]
     if len(written) == len(stacked):
         it = iter(stacked)
         before, after = TABLE.sub(lambda _: next(it), before), TABLE.sub(lambda _: next(it), after)
