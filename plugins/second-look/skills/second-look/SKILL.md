@@ -108,8 +108,8 @@ chat, file it for them. Never ask them to open `~/.second-look`.
   After a successful import, confirm the dates the file covers and offer to run a new review
   now or use the export in the next review. Treat the current report as a snapshot.
   If macOS asks for access to Downloads, tell them to allow it, or to drag the zip in instead.
-- **claude.ai:** ask them to upload `conversations.json` (or Gemini's `MyActivity.json`)
-  here. It's used for this review only.
+- **claude.ai:** ask them to attach the Claude export's `conversations.json` for this review.
+  For ChatGPT and Gemini exports, give the local import instructions in “After the first full report”.
 
 Getting each export: claude.ai, Settings → Privacy → Export data. ChatGPT, Settings → Data
 controls → Export data. Gemini, takeout.google.com → My Activity, filtered to Gemini Apps,
@@ -180,8 +180,8 @@ If they want to go through it, run `python3 scripts/open_report.py <path>`, offe
 the schedule doesn't move. If they want a new one, carry on with a full review.
 
 Skip this check when they name a scope, when they already asked for a new review, and on scheduled
-runs, whose prompt starts "Run a full Second Look review using the skill at". A scheduled run never
-stops to ask; it builds the next report.
+runs. A scheduled run never stops to ask. Its prompt starts “Run a full Second Look review using
+the skill at” locally or “Run a scheduled Second Look review” on claude.ai.
 
 Every review is a full review: all their apps, everything since the last review (or the past
 365 days if there’s no previous full review), the full skill check and the full report. Narrow it only when they
@@ -243,43 +243,84 @@ Couldn't read Grok Build's history: the app blocked access. The review continues
 On claude.ai, the opening line names past chats as the source and adds the one line from
 "Where you're running" about what you can't see from there.
 
+## After the first full report
+
+Use this flow for every supported install: the shared installer in Claude Code, Codex or Grok
+Build, the Claude Code marketplace plugin, and the uploaded skill on claude.ai. The chat
+running the review determines what to offer:
+
+| Review chat | Questions in order |
+|---|---|
+| Local Claude Code | Retention if applicable, more sources, recurring reviews |
+| Codex or Grok Build | More sources, recurring reviews |
+| claude.ai | More sources, recurring reviews |
+
+Offer these choices once in an interactive chat. Locally, check `schedule.py status` from
+before recording the review. A prior `last_review` or saved full review means this is a
+returning user. On claude.ai, check the profile and prior review log. Skip this sequence on
+scheduled and scoped reviews, when opening an existing report, and after an import rerun.
+
+Finish and record the review, then post the report link or artifact before asking. Ask one
+question per turn and wait for the answer or a dismissal before asking the next. Use the
+chat's native choice tool when it is available and permitted (for example, Claude Code's
+`AskUserQuestion` or Codex's `request_user_input_async`). Check the current session's tools.
+If the tool is missing, disabled, or fails to open, immediately show the same labeled choices
+as plain text and accept typed replies.
+A dismissal skips that question. If the user leaves, their report is already available.
+
+1. **Claude Code retention.** Ask only when this review is running in local Claude Code and
+   you can verify that cleanup is enabled with a retention period shorter than 365 days. Use the effective retention when known,
+   and use 30 days for the default. Ask “Keep your Claude Code history for one year instead
+   of 30 days?” Substitute the actual number if it differs. Show **Keep one year** and
+   **Keep current setting**. Explain before asking that this sets `cleanupPeriodDays` to
+   `365` in the user settings and that previously deleted sessions stay gone. Only on
+   **Keep one year**, apply the change using “Keep a year of logs” below. That answer is
+   the approval. Preserve the rest of the settings and verify the value after saving.
+2. **More sources.** Ask “Want to add chat history from claude.ai, ChatGPT, or Gemini?”
+   Use **Show import steps** and **Skip for now**. On **Show import steps**, give the user
+   the export links and the matching upload or import steps:
+
+   - [Export your claude.ai chats](https://support.claude.com/en/articles/9450526-export-your-claude-data)
+   - [Export your ChatGPT chats](https://help.openai.com/en/articles/7260999-exporting-your-chatgpt-history-and-data)
+   - [Export your Gemini activity](https://support.google.com/gemini/answer/16920332). Select
+     **My Activity**, filter to **Gemini Apps**, and choose JSON.
+
+   In a local review, tell them to drag the downloaded ZIP into chat or say “add my
+   <app> export” once it is in Downloads. On claude.ai, tell them they can attach
+   Claude's `conversations.json` for a web review, and link to
+   [Second Look's local import instructions](https://github.com/txz8096/second-look#add-your-claudeai-chatgpt-and-gemini-history)
+   for ChatGPT and Gemini. Continue to the scheduling question without waiting for a
+   download. If they provide a file, use “Adding an export” above. Keep the first report
+   as a snapshot.
+3. **Recurring reviews.** Skip this question if a schedule is already configured.
+   Before asking, choose a supported runner, reminder, or guided setup for that interval.
+   Ask “Would you like to run Second Look every two weeks?” Show **Yes, every two weeks**,
+   **Choose another interval**, and **No, thanks**. Name the runner and explain that an
+   automatic review reads their sessions and uses their quota while they're away. For a
+   reminder, say they'll get a notification and start the review themselves. For a
+   background CLI run, mention its preapproved file access. If the host only supports
+   guided setup, tell them before asking.
+
+   Yes selects 14 days. If they choose another interval, ask for it in the next turn
+   and wait for their answer before setting anything up. Accept an interval they already
+   typed. On No, dismissal, or no response, leave scheduling alone. Ask again only if
+   they bring it up. Keep the walkthrough available without another question alongside
+   the first-report choices.
+
 ## Recurring reviews
 
-### After the first report
-
-Offer this once, when delivering the first full report in an interactive chat. Locally, use
-`schedule.py status` from **before** recording this review: both `last_review` and `method`
-must be null. On claude.ai, use the profile and prior review log to identify the first full
-review. Finish and record the review before asking, so the report is available even if the
-user leaves the chat.
-
-Post the report link (or artifact) first. Directly below it, use the chat's native single-choice
-question tool when available (e.g. `AskUserQuestion` or `request_user_input_async`). Ask:
-
-“A recurring review helps you see what’s improved and which patterns keep showing up. Would you like a review every two weeks?”
-
-Give two choices: **Yes, every two weeks** and **No, thanks**. Put a short explanation in
-the Yes option's description, or alongside the question if there are no option descriptions.
-Name the runner and explain that each automatic review reads their sessions and uses their
-quota while they're away. For a reminder, say they'll get a notification and start the review
-themselves. For a background CLI run, also mention its preapproved file access. In text-only
-chats ask the same question and accept a plain yes or no.
-
-A submitted Yes selects 14 days. If they name a different interval, use it. On No, dismissal
-or no response, leave scheduling alone and let them come back to the offer. Ask again only
-if they bring it up. Keep the walkthrough available without a second question alongside this one.
-
-Choose a supported method that can deliver the offered interval before showing the choices.
+Before setting up a custom interval, check that the chosen method can deliver it.
 After opt-in, set it up as described below. Record an app schedule only after the app task
 exists. Confirm the next review or reminder date from the scheduler once setup succeeds.
 
 | Where you're running | Set up | Then run |
 |---|---|---|
-| Claude desktop app (you have `create_scheduled_task`) | A scheduled task (details below) | `schedule.py set --days N --method app --app "Claude desktop"` |
+| Claude desktop app (the scheduler can run on this computer and read local logs) | A scheduled task (details below) | `schedule.py set --days N --method app --app "Claude desktop"` |
 | Codex app | A scheduled task in Codex. If you can't create it yourself, walk them through it: Scheduled → New task, paste the task prompt below, set it to repeat every N days or weeks, choose this computer as where it runs | `schedule.py set --days N --method app --app "Codex app"` |
-| Local background job (terminal, or the desktop fallback below) with the `claude` or `codex` command | A daily local job that runs the review without a window when it's due, then opens the report in their browser and notifies them it's ready | `schedule.py set --days N --method headless --agent claude` (or `codex`) |
-| Anything else (Grok Build, Antigravity, or if they'd rather not run reviews unattended) | A notification when a review is due | `schedule.py set --days N --method notify` |
-| claude.ai | Suggest a claude.ai scheduled task with the task prompt below. Say it will only see their claude.ai chats | Nothing to run |
+| Local background job with the shared skill at `~/.agents/skills/second-look` and the `claude` or `codex` command | A daily local job that runs the review without a window when it's due, then opens the report in their browser and notifies them it's ready | `schedule.py set --days N --method headless --agent claude` (or `codex`) |
+| Local reminders (Grok Build, a marketplace-only install without a local runner, or a user who prefers reminders) | A notification when a review is due | `schedule.py set --days N --method notify` |
+| claude.ai | If scheduled tasks on the account can access the uploaded skill and past chats at the requested interval, use the web prompt below. Otherwise offer a recurring calendar reminder | Nothing to run |
+| Any install without a usable scheduler | Offer a recurring calendar reminder and give the title, interval and “Ask for a Second Look” as the reminder text after opt-in | Nothing to run |
 
 Automatic local reviews read their local apps, Antigravity included, and the exports in
 `~/.second-look/exports`. ChatGPT and Gemini (the web app) have no way to run the review, so
@@ -289,12 +330,26 @@ remind them when an export is over 90 days old.
 Grok Build's Automations run in the cloud and can't read the session logs on their computer, so
 don't use them for this.
 
-**Task prompt** (for app scheduled tasks): "Run a full Second Look review using the skill at
-~/.agents/skills/second-look (read its SKILL.md first). Use available evidence for any missing profile details.
-Build and check the report, save it to ~/.second-look/reports/,
-write the log entry, run `python3 ~/.agents/skills/second-look/scripts/schedule.py reviewed`,
-open the report with `python3 ~/.agents/skills/second-look/scripts/open_report.py <report.html>`,
-then end with one question: which recommendations they want to try before the next review."
+**Local app task prompt.** Replace `<skill folder>` with the verified absolute path to the
+active skill. Use the shared install path or the actual marketplace skill path.
+
+> Run a full Second Look review using the skill at <skill folder> (read its SKILL.md first).
+> Use available evidence for any missing profile details. Build and check the report,
+> save it to ~/.second-look/reports/, write the log entry, run
+> `python3 "<skill folder>/scripts/schedule.py" reviewed`, and open the report with
+> `python3 "<skill folder>/scripts/open_report.py" <report.html>`.
+> End by asking which recommendations they want to try before the next review.
+
+**claude.ai task prompt.** Use this only when the web scheduler supports the requested
+interval and has access to the uploaded skill and past chats. Otherwise offer the calendar
+reminder before asking the cadence question. For task availability and setup, link to
+[Claude's scheduling instructions](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork).
+Only confirm a scheduled run once the task exists.
+
+> Run a scheduled Second Look review using the Second Look skill uploaded to this Claude
+> account. Use the claude.ai instructions and the past chats available to this task.
+> Build and check the report, publish it as an artifact, and include the review Log.
+> Summarize the report and link to it in the task result.
 
 **Claude desktop scheduled tasks.** Check `list_scheduled_tasks` first and update an existing
 Second Look task instead of adding a second one. A cron-only desktop scheduler can express
@@ -425,7 +480,7 @@ and still works on current models.
    overwrite the history file with a cube array. Read `history_notes`: legacy app/week totals are
    retained when raw sessions cannot reproduce their numeric totals; do not guess their projects.
    This recovery mode reads all available logs each run; incremental raw-file caching is not yet
-   implemented. Do not change host retention settings to obtain older data. If any export is over
+   implemented. Extending host retention affects future cleanup only. If any export is over
    90 days old, add a P3: download a fresh one and say
    "add my <app> export". Gemini's export has no session IDs, so the collector
    groups prompts less than 30 minutes apart into one session: call its session-based
@@ -924,7 +979,11 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
 
 **"Keep a year of logs."** The report offers this option where applicable. When the user asks
 or arrives from the report button, show the proposed change to `cleanupPeriodDays: 365` in
-`~/.claude/settings.json` and get a yes before saving. Keep every other setting and confirm in one line.
+`~/.claude/settings.json` (or the active Claude Code user config if customized) and get a yes
+before saving. An accepted first-report choice already grants that approval. Recheck the current
+value before editing. Preserve longer retention, other settings, and any managed policies. If
+the settings file can't be read safely, explain the issue instead of replacing it. Verify the
+saved value and confirm in one line.
 It stops Claude Code deleting logs after 30 days. Weeks already deleted stay gone.
 
 ## Trend metrics

@@ -5,7 +5,7 @@
 #
 # Options (after "bash -s --" when piping from curl):
 #   --check          show what was found and what would change, then exit without changing anything
-#   --yes            keep Claude Code history for a year without asking
+#   --yes            explicitly opt in to a year of Claude Code history
 #   --no-retention   leave Claude Code's history setting alone
 set -euo pipefail
 
@@ -16,7 +16,7 @@ SHARED="$HOME/.agents/skills/second-look"
 SETTINGS="$HOME/.claude/settings.json"
 
 mode="install"
-retention="ask"
+retention="no"
 while [ $# -gt 0 ]; do
   case "$1" in
     --check) mode="check" ;;
@@ -34,7 +34,7 @@ current_retention="$(python3 -c 'import json,os,sys; p=sys.argv[1]; print(json.l
 
 # Prints which apps and exports are on this computer, and what an install would change.
 report() {
-  python3 - "$HOME" "$current_retention" <<'PY'
+  python3 - "$HOME" "$current_retention" "$retention" <<'PY'
 import datetime as dt, glob, json, os, sys
 home, retention = sys.argv[1], int(sys.argv[2])
 
@@ -81,9 +81,11 @@ for name in found:
     folder = LINKED[name]
     print(f"  Link it into {folder}/skills for {name}")
 print("  Create ~/.second-look for your profile, reports and exports")
-if "Claude Code" in found and retention < 365:
-    print(f"  Ask before changing Claude Code's history from {retention} to 365 days")
-    print("    (Claude Code deletes older sessions; the 12-month view needs them kept)")
+if "Claude Code" in found and 0 < retention < 365:
+    if sys.argv[3] == "yes":
+        print(f"  Change Claude Code's history from {retention} to 365 days")
+    else:
+        print("  Leave Claude Code history settings as they are")
 schedule = os.path.join(home, ".second-look", "schedule.json")
 state = json.load(open(schedule)) if os.path.exists(schedule) else {}
 if state.get("enabled"):
@@ -92,13 +94,10 @@ if state.get("enabled"):
 PY
 }
 
-has_tty() { [ -t 0 ] || { [ -r /dev/tty ] && : < /dev/tty; } 2>/dev/null; }
-
 if [ "$mode" = "check" ]; then
   report
   echo
-  echo "Nothing was changed. To install, run without --check. To answer the history question up front, add"
-  echo "--yes or --no-retention."
+  echo "Nothing was changed. To install, run without --check."
   exit 0
 fi
 
@@ -137,20 +136,9 @@ link "$HOME/.claude" "Claude Code"
 link "$HOME/.codex" "Codex"
 link "$HOME/.cursor" "Grok Build"
 
-# Claude Code deletes sessions after 30 days by default. A 12-month view needs them kept.
-if [ -d "$HOME/.claude" ] && [ "$current_retention" -lt 365 ] && [ "$retention" != "no" ]; then
-  if [ "$retention" = "ask" ]; then
-    if has_tty; then
-      printf "\nClaude Code deletes sessions after %s days. Keep them for a year instead? [Y/n] " "$current_retention"
-      read -r reply < /dev/tty || reply="n"
-      case "$reply" in [nN]*) retention="no" ;; *) retention="yes" ;; esac
-    else
-      retention="no"
-      echo "Left Claude Code's history setting alone. Run with --yes to keep a year of sessions."
-    fi
-  fi
-  if [ "$retention" = "yes" ]; then
-    python3 - "$SETTINGS" <<'PY'
+# Honor explicit opt-in without shortening the existing history setting.
+if [ -d "$HOME/.claude" ] && [ "$current_retention" -gt 0 ] && [ "$current_retention" -lt 365 ] && [ "$retention" = "yes" ]; then
+  python3 - "$SETTINGS" <<'PY'
 import json, os, sys
 p = sys.argv[1]
 s = json.load(open(p)) if os.path.exists(p) else {}
@@ -159,8 +147,7 @@ os.makedirs(os.path.dirname(p), exist_ok=True)
 with open(p, "w") as f:
     json.dump(s, f, indent=2)
 PY
-    echo "Set cleanupPeriodDays to 365 in $SETTINGS"
-  fi
+  echo "Set cleanupPeriodDays to 365 in $SETTINGS"
 fi
 
 mkdir -p "$HOME_DIR/exports/claude" "$HOME_DIR/exports/chatgpt" "$HOME_DIR/exports/gemini" "$HOME_DIR/reports"
