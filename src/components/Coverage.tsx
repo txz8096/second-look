@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { links } from "@/lib/site";
 import { FeatureSection, ReportExcerpt } from "./ReportExamples";
+import { TextLink } from "./ui";
 
 const sampleCoverage = [
   { app: "claude.ai", status: "Latest · Nov 23", spans: [[0, 52]] },
@@ -19,13 +20,13 @@ export function Coverage() {
   return (
     <FeatureSection
       id="coverage"
-      title="Which of your AI chats made it into the review?"
-      description="Second Look finds patterns across the AI apps it can read."
+      title="Does it work with your AI apps?"
+      description="Second Look reads Claude Code, Codex, Cursor and Antigravity, plus exports from claude.ai, ChatGPT and Gemini."
       sampleAnchor="scope-details"
       link={
-        <a href={`${links.github}#supported-apps`} className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-accent underline-offset-4 hover:underline">
-          Coverage details on GitHub <ArrowUpRight size={16} aria-hidden="true" />
-        </a>
+        <TextLink href={`${links.github}#supported-apps`}>
+          Coverage details <ArrowUpRight size={18} aria-hidden="true" />
+        </TextLink>
       }
     >
       <ReportExcerpt title="Report sources">

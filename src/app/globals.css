@@ -134,9 +134,9 @@ body {
 }
 .rotating-word {
   display: inline-grid;
-  /* 4px more room above the tool name. The slot is 1em tall in a 1.04 line,
+  /* 12px more room above the tool name. The slot is 1em tall in a 1.04 line,
      so the first 0.04em of margin only fills the leading. */
-  margin-top: calc(0.04em + 4px);
+  margin-top: calc(0.04em + 12px);
   clip-path: inset(-0.12em -0.5em);
 }
 .rotating-word-item {
