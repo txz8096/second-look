@@ -154,11 +154,12 @@ class LimitTests(unittest.TestCase):
         self.assertEqual([(h['day'], h['slot']) for h in app['hits']], [(0, 0), (2, 2), (6, 5)])
         self.assertEqual(app['since_review'], 4)
 
-    def test_first_review_counts_two_weeks(self):
-        self.claude([claude_limit('2026-10-01T10:00', '2026-10-01T13:00'), claude_limit('2026-10-21T10:00', '2026-10-21T13:00')])
-        app = self.report(now=dt.datetime(2026, 10, 26))['apps'][0]
-        self.assertEqual(app['since_review'], 1)
-        self.assertIsNone(self.report(now=dt.datetime(2026, 10, 26))['review_from'])
+    def test_first_review_counts_one_year(self):
+        self.claude([claude_limit('2025-10-25T10:00', '2025-10-25T13:00'),
+                     claude_limit('2025-10-26T10:00', '2025-10-26T13:00')])
+        report = self.report(now=dt.datetime(2026, 10, 26))
+        self.assertEqual(report['apps'][0]['since_review'], 1)
+        self.assertIsNone(report['review_from'])
 
     def test_quiet_week_keeps_the_earlier_count(self):
         self.claude([claude_limit('2026-10-14T10:00', '2026-10-14T13:00')])

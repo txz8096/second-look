@@ -2619,7 +2619,7 @@ stackTables();
     } else {
       said.push("No 5-hour limits last week.");
       const before = [cc && cc.since_review ? `you hit the Claude Code limit ${times(cc.since_review)}` : "", cx && cx.since_review ? `Codex reached 100% of its limit ${times(cx.since_review)}` : ""].filter(Boolean);
-      if (before.length) said.push(`${LIMITS.review_from ? "Since your last review" : "In the last 2 weeks"}, ${listed(before)}.`);
+      if (before.length) said.push(`${LIMITS.review_from ? "Since your last review" : "In the past year"}, ${listed(before)}.`);
     }
 
     const mapped = filled.filter(a => a.cells), unmapped = filled.filter(a => !a.cells).map(a => a.id === "codex" ? "Codex" : "Claude Code");

@@ -112,7 +112,7 @@ try {
       ['You didn’t hit the Claude Code 5-hour limit. Codex reached 100% of its 5-hour limit once.', 'Codex reached 100% once, on Wednesday between 3 and 6pm.', 'No Codex reading']],
     ['quiet', week([claude([], {since_review: 5}), codex([], {since_review: 1, peak: 40})]), 0,
       ['No 5-hour limits last week. Since your last review, you hit the Claude Code limit 5 times and Codex reached 100% of its limit once.']],
-    ['quiet-first-review', {...week([claude([], {since_review: 2})]), review_from: null}, 0, ['No 5-hour limits last week. In the last 2 weeks, you hit the Claude Code limit twice.']],
+    ['quiet-first-review', {...week([claude([], {since_review: 2})]), review_from: null}, 0, ['No 5-hour limits last week. In the past year, you hit the Claude Code limit twice.']],
     ['logs-gone', week([claude([at(2, 3)], {cells: null, split: null}), codex([at(2, 3)], {cells: null, split: null})]), 0,
       ['You hit the Claude Code 5-hour limit once, on Wednesday afternoon. Codex reached 100% of its 5-hour limit once.',
        'Some Claude Code and Codex logs from that week are gone, so their heat maps aren’t shown.']],

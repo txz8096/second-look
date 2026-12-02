@@ -192,7 +192,8 @@ Gemini history, [add browser history](#add-your-claudeai-chatgpt-and-gemini-hist
 <summary><b>How do I start my first review?</b></summary>
 
 Ask for **“a Second Look”** or type `/second-look` in Claude Code. The first
-review starts with four short setup questions. You can narrow the scope by
+review starts with four short setup questions and looks back 365 days using the available
+session history. You can narrow the scope by
 asking for “just my Grok Build sessions” or “since Oct 1.” Reviews use your existing AI quota.
 
 Before each report, Second Look checks for an available skill update. When it finds one, it explains what changed and asks whether to use it for this review. Scheduled reviews keep running with the installed version when you’re away.
