@@ -853,15 +853,26 @@ something else could explain it. Hunch, thin evidence.
 Keep each recommendation's bet, metric and
 keep-it-if rule in the log.
 
-**Keep your skills current** (`#part-3`). A one-sentence headline with how many skills are
-giving wrong information today (count confirmed stale facts or instructions); the scan date and anything
-you couldn't read, named as a place ("your Grok Build skills folder"), with what that means for the
-counts. The two tables split findings by one test: a skill confirmed to give wrong information or not work today (a conflicting fact, a broken folder, a source update) goes in "Skills to fix"; everything else, including a suspected but unconfirmed problem, goes in "Worth a look". Under each heading keep the template's one-line `.sec-note` as written, since it tells the reader which kind of finding the table holds. "Skills to fix" (`#fix-first`; issue, fix), blockers first, then biggest impact. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), and its prompt names every one; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
+**Keep your skills current** (`#part-3`). Open with a short summary (`div.headline`). Its lead
+line gives how many skills the review checked, the scan date, and how many need a fix, the same
+count as the rows in "Skills to fix" ("Of the 24 skills checked on Nov 29, five need a fix:"). Then
+one bullet per group of who a broken skill affects, in this order, leaving out empty groups: work
+other people see, their team's work, only their own sessions. Each bullet starts with its count in
+bold. The first bullet gives up to two kinds of output as examples, taken from the skills' own text
+("such as changelogs and checks before release"). Never name skills in the summary: the table does,
+so it stays three bullets at most however many skills need a fix. Place a skill by what its own text
+says its output feeds; when that's unclear, place it in "only your own sessions", so the summary
+never overstates the risk. When the work other people see group has skills, end with "The table
+starts with the ones other people see." With one group, write one sentence and no bullets ("Of the 12
+skills checked on Nov 29, four need a fix, and all four affect only your own sessions."). With none,
+say what was checked ("All 24 skills you use are up to date."). The scan line under it names only
+what the review couldn't check, as a place ("your Grok Build skills folder"), and why; leave it out
+when every check ran. The two tables split findings by one test: a skill confirmed to give wrong information or not work today (a conflicting fact, a broken folder, a source update) goes in "Skills to fix"; everything else, including a suspected but unconfirmed problem, goes in "Worth a look". Under each heading keep the template's one-line `.sec-note` as written, since it tells the reader which kind of finding the table holds. "Skills to fix" (`#fix-first`; issue, fix), sorted by the summary's groups in the same order, then by runs in the last 90 days. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), and its prompt names every one; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
 goes low. Keep each prompt under 1,800 characters, as on a recommendation. Never show a diff.
 "Worth a look" (issue, why it matters, how sure, next step), surest first (Sure, then Likely, then Hunch), including the
 starting-context row from "Usage" when it applies. Next steps are something they can do, or an inline recommendation as in "Skills to fix".
 The page lists only skills with something to fix or watch; there is no list of every skill.
-Counts agree across the headline, scan line and rows. Keep the headline as plain text.
+Counts agree across the summary and rows. Keep the summary as plain text apart from its bold counts.
 When every row of a column says the same thing, drop the column
 and say it once. Link dated sources beside the finding they support.
 
