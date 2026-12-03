@@ -22,6 +22,10 @@
       "status": "checked",
       "note": "Compared retyped rules across apps."
     },
+    "corrections": {
+      "status": "checked",
+      "note": "Read the follow-up samples for repeated corrections."
+    },
     "repeat_work": {
       "status": "checked",
       "note": "Read project openers and prior page-speed attempts."

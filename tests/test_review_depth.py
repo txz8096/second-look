@@ -142,6 +142,63 @@ class OpenerSampleTests(unittest.TestCase):
         }])
 
 
+class CorrectionSampleTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name)
+        self.now = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
+
+    def write_session(self, sid, messages, project, unattended=False):
+        cwd = self.home / project
+        cwd.mkdir(exist_ok=True)
+        path = self.home / ".claude/projects/synthetic" / f"{sid}.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        lines = []
+        for i, text in enumerate(messages):
+            event = {"type": "user", "cwd": str(cwd), "timestamp": (self.now - dt.timedelta(minutes=60 - i)).isoformat(),
+                     "message": {"role": "user", "content": text}}
+            if unattended:
+                event["entrypoint"] = "sdk-cli"
+            lines.append(json.dumps(event))
+        path.write_text("\n".join(lines) + "\n")
+        return f"claude_code:{hashlib.sha1(sid.encode()).hexdigest()[:8]}"
+
+    def corrections(self):
+        run = subprocess.run([sys.executable, str(SCRIPTS / "collect.py"), "--home", str(self.home), "--days", "14"],
+                             capture_output=True, text=True, check=True)
+        data = json.loads(run.stdout)
+        return {data["projects"].get(p["project"], p["project"]): p for p in data["corrections"]["by_project"]}
+
+    def test_pushback_comes_first_and_openers_and_headless_runs_stay_out(self):
+        deck = self.write_session("deck", [
+            "Rewrite slide 4 about my philosophy.",
+            "Make the title bigger.",
+            "This is too polished, keep my own words: Lead without the title.",
+            "When I say links I mean the contents menu, not the external links.",
+        ], "Deck")
+        self.write_session("nightly", ["Run the nightly review.", "No, use the other folder."], "Deck", unattended=True)
+        deck_rows = self.corrections()["Deck"]
+        self.assertEqual((deck_rows["followups"], deck_rows["flagged"], deck_rows["flagged_sessions"]), (3, 2, 1))
+        self.assertEqual([(r["id"], r["flagged"]) for r in deck_rows["samples"]], [(deck, True), (deck, True), (deck, False)])
+        texts = [r["text"] for r in deck_rows["samples"]]
+        self.assertNotIn("Rewrite slide 4 about my philosophy.", texts)
+        self.assertEqual(texts[-1], "Make the title bigger.")
+
+    def test_sample_is_capped_and_spread_across_projects(self):
+        for project, sessions in [("Atlas", 30), ("Beacon", 3)]:
+            for i in range(sessions):
+                self.write_session(f"{project}-{i}", ["Start the page.", "No, that's not what I meant.", "Shorter."], project)
+        rows = self.corrections()
+        self.assertEqual(sum(len(p["samples"]) for p in rows.values()), 48)
+        self.assertEqual(len(rows["Beacon"]["samples"]), 6)
+        self.assertTrue(all(r["flagged"] for r in rows["Atlas"]["samples"][:30]))
+
+    def test_pushback_redacts_secrets(self):
+        self.write_session("secret", ["Draft the email.", "No, send it from guide@example.com instead."], "Mail")
+        self.assertEqual(self.corrections()["Mail"]["samples"][0]["text"], "No, send it from [redacted] instead.")
+
+
 class CandidateGateTests(unittest.TestCase):
     def setUp(self):
         self.record = json.loads(SAMPLE_CANDIDATES.read_text())

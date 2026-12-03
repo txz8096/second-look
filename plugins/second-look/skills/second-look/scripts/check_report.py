@@ -364,7 +364,7 @@ def style_of(html):
     return m
 
 
-AREAS = ("briefing", "verification", "context", "repeat_work", "usage", "delegation")
+AREAS = ("briefing", "verification", "context", "corrections", "repeat_work", "usage", "delegation")
 
 
 class PatternCards(HTMLParser):

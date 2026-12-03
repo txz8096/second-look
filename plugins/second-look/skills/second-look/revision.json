@@ -1,4 +1,4 @@
 {
-  "revision": 85,
-  "benefit": "On claude.ai, a review no longer asks for folder access it can't use or says you declined it. It opens by saying it covers your claude.ai chats and which app to run for your local coding sessions."
+  "revision": 86,
+  "benefit": "Reviews now read what you keep correcting by hand, such as a project fact the AI gets wrong or copy you keep putting back in your own words, and recommend a project rule, a question the AI asks first, or a check that runs on its own."
 }
