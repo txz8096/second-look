@@ -797,11 +797,9 @@ Sections, in order. Each maps to a block in the template.
 **Header.** The logo and its "Early access" chip, kept as they are, with the review's date on the
 right ("Oct 25, 2026").
 
-**Summary.** Write one short paragraph that stands on its own and reads at a glance: at most three
-sentences for a full review, one or two for a thin one (a first or sampled review, a short history,
-few findings). It is the first thing a new reader sees, so it makes one point, with at most two
-sentences of support. Leave which apps couldn't be read and which need an export to Report sources,
-unless the review is scoped. Draft
+**Summary.** Write one paragraph that stands on its own, sized to what the review found: four or
+five sentences for a full review with several findings and months of history, one or two for a
+thin one (a first or sampled review, a short history, few findings), never more than five. Draft
 it last, after the charts, session evidence and recommendations. The summary gives the big
 picture and a reason to keep reading; the pages below carry the verdicts, evidence and next
 steps, so it repeats none of them. Describe how the person worked in this period and name the
@@ -926,7 +924,7 @@ Keep each recommendation's bet, metric and
 keep-it-if rule in the log.
 
 **Keep your skills current** (`#part-3`). Open with a short summary (`p.headline`) by the same
-rules as the Overview summary, in up to five sentences. Lead with how many skills the review
+rules as the Overview summary, sized the same way. Lead with how many skills the review
 checked, the scan date and how many need a fix, the same count as the rows in "Skills to fix",
 and who the broken ones affect, most serious first: work other people see, their team's work,
 then only their own sessions. Give up to two kinds of output as examples, taken from the skills'
@@ -969,7 +967,7 @@ and say it once. Link dated sources beside the finding they support.
   the script's lines there, so it says what changed itself. `lead` is the bold first sentence:
   the change and its stakes. `body` places that change in their work: the project or kind of
   work where it concentrates, the session sequence that may explain it, or the outcome that
-  makes a habit worth keeping. Size it to the evidence: four or five sentences in all
+  makes a habit worth keeping. Size it like the Overview summary, four or five sentences in all
   when the group has several moving charts and months of history, fewer when it's thin, never
   more than five; the script still adds its notes on coverage and thin data after it. Use the
   same rules as the Overview summary: no metric values, instructions or experiments, and nothing

@@ -306,8 +306,8 @@ def summary_problems(html):
         problems.append("the summary quotes a metric; say what happened in words and leave the numbers to the charts")
     if not m.group(1).lstrip().startswith("<strong>"):
         problems.append("the summary doesn't open with its takeaway in <strong>; start with one bold sentence")
-    if len(re.findall(r"[.!?](?:\s|$)", text.strip())) > 3:
-        problems.append("the summary runs past three sentences; make one point and leave the rest to the pages below")
+    if len(re.findall(r"[.!?](?:\s|$)", text.strip())) > 5:
+        problems.append("the summary runs past five sentences; keep it to five at most")
     return problems
 
 
