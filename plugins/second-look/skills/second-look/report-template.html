@@ -797,7 +797,8 @@ button#f-range { display: inline-flex; justify-content: space-between; align-ite
 .range-dates input { width: 100%; min-width: 0; box-sizing: border-box; height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-8); background: var(--bg); color: var(--fg); font: 14px var(--sans); }
 .range-custom > button { justify-self: end; }
 button:disabled { cursor: default; opacity: .5; }
-.filters > .coverage-hint { flex-basis: 100%; }
+.filters > .coverage-hint, .filters > .history-start { flex-basis: 100%; }
+.filters > .history-start { margin: 0; }
 .filters > .fsum { margin-left: auto; white-space: nowrap; text-align: right; }
 #trends[data-filter-empty] .grp-sum { display: none; }
 .comparison-gap { pointer-events: none; }
@@ -1080,7 +1081,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   .filters .fselect, .time-filter #f-range { flex: 1; width: auto; min-width: 0; max-width: none; }
   .filters select { width: 100%; max-width: none; }
   .filters > #f-reset, .filters > .fsum { order: 1; }
-  .filters > .coverage-hint { order: 2; }
+  .filters > .coverage-hint, .filters > .history-start { order: 2; }
   .range-dates input { min-height: 44px; font-size: 16px; }
   .skill-benefits { grid-template-columns: 1fr; }
   pre, textarea.prompt-edit { padding: 40px 12px 12px; }
@@ -1674,6 +1675,7 @@ Then tell me in plain words what changed, and wait for my yes before you save it
     <div class="fgroup project-filter"><label class="flabel" for="f-project">Project</label><span class="fselect"><select id="f-project"></select><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></div>
     <button type="button" id="f-reset" aria-label="Clear all filters" disabled>Clear</button>
     <span class="fsum" id="f-sum" role="status" aria-live="polite" aria-atomic="true"></span>
+    <p class="def history-start" id="f-history" role="status" hidden></p>
     <div class="coverage-hint"><span class="coverage-anchor"><a class="filter-coverage" href="#scope-details" aria-describedby="coverage-card">View report sources</a><span class="coverage-card" id="coverage-card" role="tooltip"></span></span></div>
   </div>
 
@@ -2604,7 +2606,9 @@ stackTables();
     const PART = ["morning", "morning", "afternoon", "afternoon", "evening", "evening"];
     const times = n => n === 1 ? "once" : n === 2 ? "twice" : n + " times";
     const same = list => new Set(list).size === 1;
-    const span = (a, b) => a === b ? SLOTS[a].replace(/^[BA]/, c => c.toLowerCase()) : FROM[a].slice(-2) === TO[b].slice(-2) ? FROM[a].slice(0, -2) + "–" + TO[b] : FROM[a] + "–" + TO[b];
+    // midnight is named, so a block that ends there never reads "9–12am"
+    const span = (a, b) => a === b ? SLOTS[a].replace(/^[BA]/, c => c.toLowerCase()) : a === 0 ? "before " + TO[b] : b === 5 ? FROM[a] + "–midnight"
+      : FROM[a].slice(-2) === TO[b].slice(-2) ? FROM[a].slice(0, -2) + "–" + TO[b] : FROM[a] + "–" + TO[b];
     const within = slot => slot === 0 ? "before 9am" : slot === 5 ? "after 9pm" : `between ${FROM[slot].slice(-2) === TO[slot].slice(-2) ? FROM[slot].slice(0, -2) : FROM[slot]} and ${TO[slot]}`;
     const small = v => v > 0 && v < 0.005 ? "&lt;1%" : pct(v);
     const app = id => LIMITS.apps.find(a => a.id === id), cc = app("claude_code"), cx = app("codex");
@@ -2620,6 +2624,9 @@ stackTables();
       if (same(parts)) return weekday || weekend ? `, ${all} on ${weekday ? "weekday" : "weekend"} ${parts[0]}s` : `, ${all} in the ${parts[0]}`;
       return weekday ? `, ${all} on weekdays` : weekend ? `, ${all} on the weekend` : "";
     };
+    // weekly limits: rare enough for a sentence, with no chart. `weekly` is absent in reports saved before the collector sent it
+    const wk = a => (a && a.weekly && a.weekly.hits) || [], wkSince = a => (a && a.weekly && a.weekly.since_review) || 0;
+    const weeklyHit = wk(cc).length + wk(cx).length > 0;
     const said = [];
     if (filled.length) {
       if (cc) said.push(cc.hits.length ? `You hit the Claude Code 5-hour limit ${times(cc.hits.length)}${when(cc.hits)}.` : "You didn’t hit the Claude Code 5-hour limit.");
@@ -2627,8 +2634,16 @@ stackTables();
       else if (cx && cx.peak != null) said.push(`Codex peaked at ${cx.peak}% of its 5-hour limit.`);
     } else {
       said.push("No 5-hour limits last week.");
-      const before = [cc && cc.since_review ? `you hit the Claude Code limit ${times(cc.since_review)}` : "", cx && cx.since_review ? `Codex reached 100% of its limit ${times(cx.since_review)}` : ""].filter(Boolean);
-      if (before.length) said.push(`${LIMITS.review_from ? "Since your last review" : "In the past year"}, ${listed(before)}.`);
+    }
+    const also = filled.length ? "also " : "";
+    if (wk(cc).length) said.push(`You ${also}hit the Claude Code weekly limit ${times(wk(cc).length)}${when(wk(cc))}.`);
+    if (wk(cx).length) said.push(`Codex ${also}reached 100% of its weekly limit ${times(wk(cx).length)}${when(wk(cx))}.`);
+    if (!filled.length) {
+      const ccBefore = [cc && cc.since_review ? `the Claude Code limit ${times(cc.since_review)}` : "", wkSince(cc) ? `${cc.since_review ? "its" : "the Claude Code"} weekly limit ${times(wkSince(cc))}` : ""].filter(Boolean);
+      const cxBefore = [cx && cx.since_review ? `its limit ${times(cx.since_review)}` : "", wkSince(cx) ? `its weekly limit ${times(wkSince(cx))}` : ""].filter(Boolean);
+      const before = [ccBefore.length ? `you hit ${ccBefore.join(" and ")}` : "", cxBefore.length ? `Codex reached 100% of ${cxBefore.join(" and ")}` : ""].filter(Boolean);
+      // two apps that each list two limits get a comma between them, so the sentence doesn't run "and … and … and"
+      if (before.length) said.push(`${LIMITS.review_from ? "Since your last review" : "In the past year"}, ${before.some(b => b.includes(" and ")) ? before.join(", and ") : listed(before)}.`);
     }
 
     const mapped = filled.filter(a => a.cells), unmapped = filled.filter(a => !a.cells).map(a => a.id === "codex" ? "Codex" : "Claude Code");
@@ -2652,7 +2667,7 @@ stackTables();
       let each = "Each limit";
       if (n > 1 && (d1 - d0 + 1) * (s1 - s0 + 1) <= 14) {
         const took = cells.filter(c => c.d >= d0 && c.d <= d1 && c.k >= s0 && c.k <= s1).reduce((t, c) => t + c.v, 0);
-        out.push(`${d0 === d1 ? DAYS[d0] : `${DAYS[d0]} to ${DAYS[d1]}`}, ${span(s0, s1)} took ${small(took)} of your Claude Code usage, and ${n === 2 ? "both limits" : `all ${n} limits`} hit then.`);
+        out.push(`${d0 === d1 ? DAYS[d0] : `${DAYS[d0]} to ${DAYS[d1]}`}${s0 === 0 && s1 === 5 ? "" : ", " + span(s0, s1)} took ${small(took)} of your Claude Code usage, and ${n === 2 ? "both limits" : `all ${n} limits`} hit then.`);
         each = "Each";
       } else {
         const top = cells.reduce((a, b) => b.v > a.v ? b : a);
@@ -2667,7 +2682,10 @@ stackTables();
     const codexRead = a => {
       const h = a.hits[0];
       return `Codex reached 100% ${times(a.hits.length)}${a.hits.length === 1 ? `, on ${DAYS[h.day]} ${within(h.slot)}` : ""}.` +
-        (a.next ? ` Your next fullest 5-hour window reached ${a.next.percent}%, on ${DAYS[a.next.day]} ${PART[a.next.slot]}.` : "");
+        // the heat map shows the fullest reading in each square, so a near-full window that shares a square with a full one has no number of its own there
+        (!a.next ? "" : a.hits.some(x => x.day === a.next.day && x.slot === a.next.slot)
+          ? ` Another 5-hour window reached ${a.next.percent}% on ${DAYS[a.next.day]} ${within(a.next.slot)}, in the same square as a full one.`
+          : ` Your next fullest 5-hour window reached ${a.next.percent}%, on ${DAYS[a.next.day]} ${within(a.next.slot)}.`);
     };
     const CARDS = {
       claude_code: a => { const top = Math.max(...a.cells.flat()) || 1;
@@ -2684,7 +2702,7 @@ stackTables();
     const splits = filled.filter(a => a.split).map(a => { const links = recs(a.id);
       return `<div class="panel"><h4>${SPLITS[a.id]}</h4><div class="bars">${[["Doing the work", a.split.work], ["Re-reading long sessions", a.split.reread], ["Redoing work", a.split.redo]].map(bar).join("")}</div>${links ? `<p class="limit-recs">${links}</p>` : ""}</div>`; }).join("");
     const [y0, y1] = [LIMITS.from, LIMITS.to].map(dayLabel), dates = y0.split(" ")[0] === y1.split(" ")[0] ? `${y0}–${y1.split(" ")[1]}` : `${y0} – ${y1}`;
-    body.innerHTML = `<div class="sec-head"><h3>5-hour limits in the last week</h3><span class="muted">${dates}</span></div><p>${said.join(" ")}</p>${maps}${splits ? `<div class="split">${splits}</div>` : ""}`;
+    body.innerHTML = `<div class="sec-head"><h3>${weeklyHit ? "Usage limits" : "5-hour limits"} in the last week</h3><span class="muted">${dates}</span></div><p>${said.join(" ")}</p>${maps}${splits ? `<div class="split">${splits}</div>` : ""}`;
   }
 
   function showGroup(id) {
@@ -2906,8 +2924,11 @@ stackTables();
     const noCmp = dlt ? null : lastA == null ? "few_now" : !customComparable ? "custom" : !sameScope ? "coverage" : first > viewEnd - 8 ? "young" : !enoughNow ? "few_now" : "few_then";
     const card = document.createElement("div"); card.className = "chart"; card.dataset.id = m.id;
     const title = m.card ? `<span class="term" tabindex="0" aria-describedby="def-chart-${m.id}">${m.title}<span class="term-card" role="tooltip" id="def-chart-${m.id}">${m.card}</span></span>` : m.title;
-    card.innerHTML = `<div class="chart-head"><h3>${title}</h3></div><p class="def">${m.def}</p>`;
+    // a count is drawn as a 4-week average, and says so: one week's own total is a different number
+    card.innerHTML = `<div class="chart-head"><h3>${title}</h3></div><p class="def">${m.def}${m.den ? "" : ` The line is a ${ROLL}-week average.`}</p>`;
     const firstData = raw.findIndex(v => v != null);
+    // the first week of the 4 a point covers. Weeks before this chart's data began aren't in its average, so they aren't in its dates either
+    const windowFrom = i => Math.min(i, Math.max(0, first, i - ROLL + 1));
     const usageMetric = m.den === "usage" || m.den === "metered";
     const chosen = (state.source !== "all" ? [state.source] : SOURCES.map(([id]) => id));
     // usage and agent-side metrics come only from Claude Code and Codex
@@ -3020,18 +3041,22 @@ stackTables();
     const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true;
     // why a week has no point: no sessions at all, under the session floor, or nothing this chart counts
     const floorKey = m.floor || (m.den && !["usage", "prompts"].includes(m.den) ? m.den : null);
+    // each reason names the week or the kind of session it's about, since the count beside it covers all 4 weeks
+    const FLOOR_NAMES = {build: ["build or research session", "build or research sessions"], edited: ["session with code changes", "sessions with code changes"],
+      metered: ["Claude Code or Codex session", "Claude Code or Codex sessions"], logged: ["Claude Code or Codex session", "Claude Code or Codex sessions"]};
     const gapText = (i, inSpan) => {
-      if (!totals[i].sessions) return inSpan ? "No sessions that week" : "No sessions";
+      if (!totals[i].sessions) return inSpan ? `No sessions in the week of ${mon(weeks[i])}` : "No sessions";
       const den = floorKey ? sumRows(totals.slice(Math.max(0, i - ROLL + 1), i + 1), [floorKey])[floorKey] : 0;
-      return den > 0 && den < MIN_DEN ? `Too few sessions to show (under ${MIN_DEN})` : "Nothing to count that week";
+      const [one, many] = FLOOR_NAMES[floorKey] || ["qualifying session", "qualifying sessions"];
+      return den > 0 && den < MIN_DEN ? `Only ${den} ${den === 1 ? one : many} in these ${ROLL} weeks. A value needs ${MIN_DEN}` : `Nothing to count in the week of ${mon(weeks[i])}`;
     };
     const move = ev => {
       const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
       const k = Math.max(0, Math.min(idx.length - 1, Math.round((sx - L) / (W - L - R) * (idx.length - 1))));
       cross.setAttribute("x1", x(k)); cross.setAttribute("x2", x(k)); cross.setAttribute("visibility", "visible");
       if (raw[k] != null) { hot.setAttribute("cx", x(k)); hot.setAttribute("cy", y(raw[k])); hot.setAttribute("visibility", "visible"); } else hot.setAttribute("visibility", "hidden");
-      const mq = milestones.filter(q => q.i === idx[k]), from = weeks[Math.max(0, idx[k] - ROLL + 1)];
-      tip.innerHTML = `${ROLL > 1 ? `${mon(from)} – ${mon(sunOf(weeks[idx[k]]))}` : `Week of ${mon(weeks[idx[k]])}`}<br>${raw[k] == null ? gapText(idx[k], sessionsIn[k]) : m.fmt(raw[k]) + " · " + sessionsIn[k].toLocaleString() + (sessionsIn[k] === 1 ? " session" : " sessions")}${mq.map(q => "<br>" + esc(q.label)).join("")}`;
+      const mq = milestones.filter(q => q.i === idx[k]), from = weeks[windowFrom(idx[k])];
+      tip.innerHTML = `${ROLL > 1 ? `${mon(from)} – ${mon(sunOf(weeks[idx[k]]))}` : `Week of ${mon(weeks[idx[k]])}`}<br>${raw[k] == null ? gapText(idx[k], sessionsIn[k]) : m.fmt(raw[k]) + (m.den ? "" : " a week on average") + " · " + sessionsIn[k].toLocaleString() + (sessionsIn[k] === 1 ? " session" : " sessions") + (m.den ? "" : " in all")}${mq.map(q => "<br>" + esc(q.label)).join("")}`;
       tip.hidden = false;
       const cr = card.getBoundingClientRect();
       tip.style.top = (ev.clientY - cr.top - 64) + "px";
@@ -3090,7 +3115,9 @@ stackTables();
       }
     }
     card.appendChild(plot); card.appendChild(tip);
-    card.appendChild(chartData(m.title + " by week", ["Week", "Value", "Sessions"], idx.map((wi, k) => [mon(weeks[wi]), raw[k] == null ? gapText(wi, sessionsIn[k]) : m.fmt(raw[k]), sessionsIn[k]])));
+    // every row covers the 4 weeks its point on the line does, and each column says what it counts
+    card.appendChild(chartData(`${m.title}, ${ROLL} weeks at a time`, ["Weeks", m.den ? "Value over those weeks" : "Average per week", "Sessions in those weeks"],
+      idx.map((wi, k) => [`${mon(weeks[windowFrom(wi)])} – ${mon(sunOf(weeks[wi]))}`, raw[k] == null ? gapText(wi, sessionsIn[k]) : m.fmt(raw[k]) + (m.unit || ""), sessionsIn[k]])));
     document.getElementById(m.el).appendChild(card);
     return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, leftOut, briefRead};
   }
@@ -3118,6 +3145,13 @@ stackTables();
     renderScope();
     renderAddSessions();
     if (!state.custom) { viewEnd = WEEKS; viewStart = state.range === "all" ? WEEKS - historyWeeks : Math.max(0, WEEKS - state.range); }
+    // a preset that reaches back past the first saved week starts the charts at that week, so they don't open on months of blank space.
+    // The last 8 weeks always stay in view: they're the two windows every comparison uses
+    const firstSaved = WEEKS - historyWeeks, anySaved = rows.some(r => r.sessions > 0), short = !state.custom && state.range !== "all" && anySaved && viewStart < firstSaved;
+    if (short) viewStart = Math.max(viewStart, Math.min(firstSaved, WEEKS - 8));
+    const historyEl = document.getElementById("f-history");
+    historyEl.hidden = !short;
+    historyEl.textContent = short ? `Your saved history starts on ${dayLabel(earliestWeek)}, ${earliestWeek.slice(0, 4)}, so ${rangeLabel()} shows the ${historyWeeks === 1 ? "week" : historyWeeks + " weeks"} since then. Apps clear old sessions, and nothing earlier was left to read.` : "";
     const i0 = viewStart, filteredRows = selectedRows();
     document.getElementById("f-range-value").textContent = rangeLabel();
     rangeEl.title = state.custom ? `${state.custom.from} to ${state.custom.to}` : `${rangeLabel()} · Available: ${earliestWeek} to ${reportTo}`;

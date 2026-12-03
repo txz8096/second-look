@@ -1,4 +1,4 @@
 {
-  "revision": 70,
-  "benefit": "The kind of work now comes from what you asked for and what the session did. Design, writing and advice sessions run in a coding app are no longer all labeled Coding, and a project whose folders took the same name later is listed once in the Project filter."
+  "revision": 71,
+  "benefit": "Charts now start where your saved history starts, with a line saying why, so a 12-month view no longer opens on months of blank space. Count charts say their line is a 4-week average, value tables name what each column counts, and the 5-hour limit sentences name the same times the heat map shows."
 }
