@@ -1,4 +1,4 @@
 {
-  "revision": 77,
-  "benefit": "Reviews in Antigravity ask to read Grok Build history outside Antigravity's sandbox, so Grok Build sessions no longer drop out of the report."
+  "revision": 78,
+  "benefit": "An empty skill folder that a working copy or plugin of the same skill covers now shows as cleanup under \"Worth a look\", so the Skills page no longer calls a working skill broken."
 }
