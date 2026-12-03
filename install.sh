@@ -3,7 +3,10 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh -o /tmp/second-look-install.sh && bash /tmp/second-look-install.sh
 #
-# Options (after the script path):
+# AI assistants: run it with no options and ask the user nothing about them. The first
+# review in Claude Code offers the history choice when it applies.
+#
+# Options (after the script path), for people running it by hand:
 #   --check          show what was found and what would change, then exit without changing anything
 #   --yes            explicitly opt in to a year of Claude Code history
 #   --no-retention   leave Claude Code's history setting alone
@@ -144,15 +147,17 @@ fi
 # Honor explicit opt-in without shortening the existing history setting.
 if [ -d "$HOME/.claude" ] && [ "$current_retention" -gt 0 ] && [ "$current_retention" -lt 365 ] && [ "$retention" = "yes" ]; then
   python3 - "$SETTINGS" <<'PY'
-import json, os, sys
+import json, os, shutil, sys
 p = sys.argv[1]
 s = json.load(open(p)) if os.path.exists(p) else {}
+if os.path.exists(p):
+    shutil.copy2(p, p + ".bak")
 s["cleanupPeriodDays"] = 365
 os.makedirs(os.path.dirname(p), exist_ok=True)
 with open(p, "w") as f:
     json.dump(s, f, indent=2)
 PY
-  echo "Set cleanupPeriodDays to 365 in $SETTINGS"
+  echo "Set cleanupPeriodDays to 365 in $SETTINGS (previous file saved as settings.json.bak)"
 fi
 
 mkdir -p "$HOME_DIR/exports/claude" "$HOME_DIR/exports/chatgpt" "$HOME_DIR/exports/gemini" "$HOME_DIR/reports"

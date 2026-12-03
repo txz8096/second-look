@@ -1,5 +1,6 @@
 {
   "name": "second-look",
+  "displayName": "Second Look",
   "description": "Second Look reviews your AI sessions across your apps, finds recurring patterns, and makes recommendations to try.",
   "version": "0.16.0",
   "author": { "name": "txz8096" },

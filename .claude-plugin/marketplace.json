@@ -7,6 +7,7 @@
   "plugins": [
     {
       "name": "second-look",
+      "displayName": "Second Look",
       "source": "./plugins/second-look",
       "description": "Second Look reviews your AI sessions across your apps, finds recurring patterns, and makes recommendations to try."
     }

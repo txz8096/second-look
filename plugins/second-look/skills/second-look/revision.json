@@ -1,4 +1,4 @@
 {
-  "revision": 83,
-  "benefit": "An empty skill folder that a working copy or plugin of the same skill covers now shows as cleanup under \"Worth a look\", so the Skills page no longer calls a working skill broken."
+  "revision": 84,
+  "benefit": "On claude.ai, Second Look can now be added from Plugins straight from GitHub and keeps itself up to date, so there's no ZIP to download or re-upload for each update."
 }

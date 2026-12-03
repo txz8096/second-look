@@ -49,25 +49,36 @@ Once it's installed, ask for **"a Second Look"**. You can start with one app or 
 <a id="for-ai-assistants"></a>
 
 <details>
-<summary>Installer instructions for assistants</summary>
+<summary>For AI assistants: install steps</summary>
 
-If a user asks you to install Second Look, identify the app you're running in and
-whether you can run commands on their computer. A cloud shell cannot see the
-user's local session files. Check the operating system when you have local shell
-access. If the right path depends on which chats they want to review, ask them.
-Give the next step for their setup.
+If a user asks you to install Second Look, use the first case below that fits and
+do only what it says. Ask the user nothing about flags, check mode or history
+settings: the install takes no options, and the first review offers the history
+choice when it applies. Ask a question only when you can't tell which case fits.
 
-- **Local Claude Code, Codex, Grok Build or Antigravity on macOS or Linux:** Run the installer
-  steps below. Check for Python 3 first.
-- **claude.ai:** Guide them through the [skill ZIP upload](#claudeai). The user
-  needs to upload the ZIP through Customize → Skills.
-- **Native Windows, ChatGPT, or a cloud-only session:** Explain that this session
-  cannot perform the supported local install. If they want to review claude.ai
-  chats, give them the [skill ZIP upload](#claudeai). For Claude Code, Codex,
-  Grok Build or Antigravity history, point them to one of those apps on the
-  computer where those logs are saved. For ChatGPT or Gemini chats, explain
-  how to [export and import them](#add-your-claudeai-chatgpt-and-gemini-history)
-  using a local Second Look install on macOS or Linux.
+1. **Second Look is already one of your skills:** Tell the user it's ready and
+   offer to start their first review now. Install nothing.
+2. **You can run commands on the user's own macOS or Linux computer** (Claude Code,
+   Codex, Grok Build or Antigravity running locally): Check for Python 3, then
+   follow the steps below.
+3. **claude.ai, including the chat in the Claude desktop and mobile apps:** Any
+   shell you have runs in the cloud, so it can't install anything on the user's
+   computer. Give the [claude.ai plugin steps](#claudeai): the user adds the repo
+   `txz8096/second-look` under Plugins, then adds Second Look. Those clicks are the
+   one part the user does themselves. Mention the ZIP upload only if adding a
+   marketplace isn't available to them. If they also want their Claude Code, Codex,
+   Grok Build or Antigravity history reviewed and they're on macOS or Linux, give
+   them the command from step 2 below to paste into Terminal, with the step 1
+   explanation. Give one command only, with no options.
+4. **Any other app whose shell can't reach the user's home folder, for a user on
+   macOS or Linux:** Don't try the install. Give them the command from step 2 to
+   paste into Terminal, with the step 1 explanation (minus the permission
+   sentence) and the step 3 start lines.
+5. **Native Windows or ChatGPT:** Explain that this session can't do the local
+   install. For claude.ai chats, give the [claude.ai plugin steps](#claudeai). For
+   ChatGPT or Gemini chats, explain how to
+   [export and import them](#add-your-claudeai-chatgpt-and-gemini-history) using a
+   local Second Look install on macOS or Linux.
 
 For a supported local install, follow these steps. The user should approve one command
 and know what it does before their app asks.
@@ -179,16 +190,22 @@ You can limit a review to an app, project, or date range. Using AI apps at work?
 <summary><b>Can I install it manually?</b></summary>
 
 **Claude Code, Codex, Grok Build and Antigravity.** The local installer requires macOS or Linux
-and Python 3. Follow the [installer steps](#for-ai-assistants), starting with
-check mode.
+and Python 3. Follow the [installer steps](#for-ai-assistants). To see what it
+would change without changing anything, add `--check` after the script path.
 
-**claude.ai.** Use a browser, including on Windows.
+**claude.ai.** Use a browser, including on Windows, or the Claude desktop app.
 
-1. Download [`second-look.zip`](https://github.com/txz8096/second-look/releases/latest/download/second-look.zip).
-2. In claude.ai, turn on code execution. Open **Customize → Skills**, click **+**,
-   choose **Create skill → Upload a skill**, and upload the ZIP.
-3. Turn on chat search and memory so Second Look can read past chats and remember your
-   profile.
+1. Open **Plugins**, click **Add → Add marketplace → Add from repository**, enter
+   `txz8096/second-look`, and click **Sync**. Leave **Auto-sync** on so Second Look
+   updates itself when the repo changes.
+2. Open **Second Look** in the list and click **Add**.
+3. Turn on code execution, chat search and memory so Second Look can read past chats
+   and remember your profile.
+
+If adding a marketplace isn't available on your account, download
+[`second-look.zip`](https://github.com/txz8096/second-look/releases/latest/download/second-look.zip)
+instead and upload it as a skill: **Customize → Skills → + → Create skill → Upload a skill**.
+That copy doesn't update itself.
 
 A review started in claude.ai covers your claude.ai chats. To include ChatGPT or
 Gemini history, [add browser history](#add-your-claudeai-chatgpt-and-gemini-history) to a local review.
@@ -205,7 +222,7 @@ review starts with the files Second Look can access and looks back up to 365 day
 using the available session history. You can narrow the scope by
 asking for “just my Grok Build sessions” or “since Oct 1.” Reviews use your existing AI quota.
 
-Before each report, Second Look checks for an available skill update. When it finds one, it explains what changed and asks whether to use it for this review. Scheduled reviews install the update first without asking, then run. On claude.ai, where an update needs a new upload, they run with the installed version and mention the update.
+Before each report, Second Look checks for an available skill update. When it finds one, it explains what changed and asks whether to use it for this review. Scheduled reviews install the update first without asking, then run. On claude.ai, the plugin updates itself through Auto-sync; an uploaded ZIP needs a new upload, so scheduled reviews run with the installed version and mention the update.
 
 After your first full report, Second Look asks one question at a time. Click a choice when
 your chat supports it, or reply in your own words. The questions depend on where you run
@@ -215,7 +232,7 @@ the report:
 |---|---|
 | Claude Code (installer or marketplace) | Keep a year of history if applicable, add chat exports, and set a review cadence |
 | Codex or Grok Build | Add chat exports and set a review cadence |
-| claude.ai (uploaded ZIP) | Get export instructions and set a review cadence |
+| claude.ai | Get export instructions and set a review cadence |
 
 [Import steps](#add-your-claudeai-chatgpt-and-gemini-history) and [scheduling options](#faq)
 depend on the app.
@@ -280,7 +297,7 @@ Read a report before you share it.
 <details>
 <summary><b>What do I need to run it on claude.ai?</b></summary>
 
-Turn on chat search, code execution and memory, then [upload `second-look.zip`](#claudeai).
+Turn on chat search, code execution and memory, then [add the Second Look plugin](#claudeai).
 Without chat search or a `conversations.json` export, habit numbers show as "Not measured"
 instead of a guess.
 </details>
@@ -328,7 +345,7 @@ session logs are.
 | Terminal (Claude Code or Codex CLI) | Yes | A daily job runs the review in the background, then tells you the report is ready | Computer on; file access approved in advance |
 | Grok Build | No | A notification when a review is due; you start it | Computer on (macOS or Linux) |
 | Antigravity | No | A notification when a review is due; you start it | Computer on (macOS or Linux) |
-| claude.ai | When the scheduler can use the skill and past chats | A claude.ai task for its web chats, or a calendar reminder | Uploaded skill, chat search and a supported interval for automatic reviews |
+| claude.ai | When the scheduler can use the skill and past chats | A claude.ai task for its web chats, or a calendar reminder | Second Look installed, chat search and a supported interval for automatic reviews |
 | ChatGPT | No | Reviews don't run here. Its history comes in through the data export | A `conversations.json` export |
 | Gemini (web app) | No | Reviews don't run here. Its history comes in through the Takeout export, and you're reminded when it's 90 days old | A `MyActivity.json` export |
 </details>
