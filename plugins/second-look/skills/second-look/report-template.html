@@ -1288,7 +1288,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
       <details class="last-fix"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="fix-name">Confirm the plan before editing</span><span class="fix-result">Too soon to tell, 2 weeks in</span></span></summary>
         <p>You’re correcting the AI about as often as before, at 1.2 per 10 messages. The recommendation is only 2 weeks old.</p></details>
       <details class="last-fix"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="fix-name">Send research comparisons to a <span class="term" tabindex="0" aria-describedby="def-helper-last">helper agent<span class="term-card" role="tooltip" id="def-helper-last">A helper agent works on the side and brings back only the result, so your main session stays short.</span></span></span><span class="fix-result">You used it more: 11% to 18%</span></span></summary>
-        <p>You used a helper agent in 18% of Claude Code and Codex sessions, up from 11% at your last review. Sessions crowded with lookups stayed about the same.</p></details>
+        <p>You used a helper agent in 18% of Claude Code and Codex sessions, up from 11% at your last review. Sessions crowded with file reads and searches stayed about the same.</p></details>
     </div>
     <div class="last-group">
       <h4>Try more</h4>
@@ -1312,7 +1312,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <div class="part page" id="part-2" data-findings-state="available">
   <div class="part-head">
     <h2>Recommendations based on your AI sessions</h2>
-    <p class="headline"><strong>Most of these fix what the AI knows when a session starts.</strong> Your saved instructions, your first message and the project you just left all shape its first reply. Gaps there cause your restarts and the instructions you keep repeating. The others protect work other people see and how much of your usage allowance you spend.</p>
+    <p class="headline"><strong>Most of these fix what the AI knows when a session starts.</strong> Your saved instructions, your first message and the project you just left all shape its first reply. Gaps there cause your restarts and the instructions you keep repeating. The others protect work other people see and your usage.</p>
   </div>
 
 
@@ -1412,12 +1412,12 @@ Before saving, check whether I already have a skill or rule that does this. Show
       <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code, Codex</p></div>
     <p class="ic-summary">Work on one project continues in the same session when you move to another. The next task carries the earlier messages and files with it, increasing the context the assistant has to process and leaving unrelated project details in the session.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">In the last 4 weeks, very long sessions (past about a novel’s worth of text) accounted for 61% of your estimated Claude Code and Codex usage. A message in them took 2.6× the usage of your typical one. 2 ran past 60 messages across the onboarding flow, an Atlas sync bug and a pricing page.</div></div>
+      <div class="body"><div class="ic-ev">In the last 4 weeks, very long sessions (past about a novel’s worth of text) accounted for about 61% of your Claude Code and Codex usage. A message in them took about two and a half times the usage of your typical one. 2 ran past 60 messages across the onboarding flow, an Atlas sync bug and a pricing page.</div></div>
     </details>
     <section class="try" id="try-long" aria-labelledby="try-long-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
         <h4 id="try-long-h">Ask Codex to set up a rule that offers a handoff and a fresh session when you switch projects.</h4>
-        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-long">Saves about a tenth of your Claude Code and Codex usage<span class="term-card" role="tooltip" id="saves-long"><span class="card-h">How this is estimated</span><span class="saves-how">Very long sessions took 61% of your usage. Starting fresh could cut about one sixth of that.</span></span></span></p>
+        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-long">Saves about a tenth of your Claude Code and Codex usage<span class="term-card" role="tooltip" id="saves-long"><span class="card-h">How this is estimated</span><span class="saves-how">Very long sessions took about 61% of your Claude Code and Codex usage. Starting fresh could cut about one sixth of that.</span></span></span></p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
@@ -1433,20 +1433,20 @@ Before saving, check for an equivalent rule and keep my other instructions. Show
   <article id="p-model" class="icard">
     <div class="ic-head"><span class="rank">5</span><h3>Your strongest model does your simplest work</h3>
       <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code</p></div>
-    <p class="ic-summary">Quick questions and lookups use Opus by default alongside harder coding tasks. The model choice stays the same even for short sessions that change no code, so these smaller requests draw on the same usage allowance as more demanding work.</p>
+    <p class="ic-summary">Quick questions and small edits use Opus by default alongside harder coding tasks. The model choice stays the same even for short sessions that change no code, so these smaller requests count against the same 5-hour limit as more demanding work.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">In the last 4 weeks, 19 of your 62 Claude Code sessions were short and changed no code. They took 14% of your usage on Opus.</div></div>
+      <div class="body"><div class="ic-ev">In the last 4 weeks, 19 of your 62 Claude Code sessions were short and changed no code. They took about 14% of your Claude Code usage in that time, all on Opus.</div></div>
     </details>
     <section class="try" id="try-model" aria-labelledby="try-model-h" data-app="claude-desktop" data-app-name="Claude Code">
       <div class="try-head"><div class="try-text">
         <h4 id="try-model-h">Ask Claude Code to change your model settings so simple work runs on a cheaper model.</h4>
-        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-model">Saves about a tenth of your Claude Code usage<span class="term-card" role="tooltip" id="saves-model"><span class="card-h">How this is estimated</span><span class="saves-how">Short sessions accounted for 14% of usage. The estimate assumes moving them to a cheaper model.</span></span></span></p>
+        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-model">Saves about a tenth of your Claude Code usage<span class="term-card" role="tooltip" id="saves-model"><span class="card-h">How this is estimated</span><span class="saves-how">Short sessions took about 14% of your Claude Code usage in the last 4 weeks. The estimate assumes moving them to a cheaper model.</span></span></span></p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
       <div class="tbl"><table class="unlabeled">
         <thead><tr><th>Use</th><th>For</th></tr></thead>
         <tbody>
-          <tr><td>Cheapest (on Claude, Haiku)</td><td>Lookups, summaries, renames, formatting, quick questions</td></tr>
+          <tr><td>Cheapest (on Claude, Haiku)</td><td>File reads and searches, summaries, renames, formatting, quick questions</td></tr>
           <tr><td>Middle (on Claude, Sonnet)</td><td>Everyday building, edits and first drafts</td></tr>
           <tr><td>Strongest (on Claude, Opus)</td><td>Hard bugs, big design decisions, work others rely on</td></tr>
         </tbody>
@@ -2388,7 +2388,7 @@ stackTables();
      def: "Code saved or shipped after changes with no test in the session.",
      card: "Checks you ran outside the session don’t show, so open a few sessions before acting on this. A saved rule to test before shipping brings it down."},
     {id: "readheavy", el: "g-delegate", title: "Sessions crowded with lookups", num: "read_heavy", den: "metered", fmt: pct, d: "pts", better: "down", logs: true,
-     def: "Sessions where the AI did 25 or more lookups in your main session. A helper could have taken that reading.",
+     def: "Sessions where the AI did 25 or more lookups, its file reads and searches, in your main session. A helper could have taken that reading.",
      card: "Everything the AI opens stays in the session and gets re-read with every message. Past 25 lookups, even a small follow-up takes a lot of usage."},
     {id: "repeats", el: "g-automate", title: "Repeat tasks done by hand", num: "repeats", den: null, fmt: count, d: "rel", better: "down", logs: true,
      def: "Opening messages that match 3 or more earlier ones, with no skill or schedule behind them.",
@@ -2709,7 +2709,7 @@ stackTables();
     const splits = filled.filter(a => a.split).map(a => { const links = recs(a.id);
       return `<div class="panel"><h4>${SPLITS[a.id]}</h4><div class="bars">${[["Doing the work", a.split.work], ["Re-reading long sessions", a.split.reread], ["Redoing work", a.split.redo]].map(bar).join("")}</div>${links ? `<p class="limit-recs">${links}</p>` : ""}</div>`; }).join("");
     const [y0, y1] = [LIMITS.from, LIMITS.to].map(dayLabel), dates = y0.split(" ")[0] === y1.split(" ")[0] ? `${y0}–${y1.split(" ")[1]}` : `${y0} – ${y1}`;
-    body.innerHTML = `<div class="sec-head"><h3>${weeklyHit ? "Usage limits" : "5-hour limits"} in the last week</h3><span class="muted">${dates}</span></div><p>${said.join(" ")}</p>${maps}${splits ? `<div class="split">${splits}</div>` : ""}`;
+    body.innerHTML = `<div class="sec-head"><h3>${weeklyHit ? "5-hour and weekly limits" : "5-hour limits"} in the last week</h3><span class="muted">${dates}</span></div><p>${said.join(" ")}</p>${maps}${splits ? `<div class="split">${splits}</div>` : ""}`;
   }
 
   function showGroup(id) {

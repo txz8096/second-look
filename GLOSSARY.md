@@ -21,8 +21,8 @@ was unavailable, including unresolved older history; it does not mean the sessio
 ## Usage
 
 **Usage**:
-How much of a person's AI allowance a session or request consumed, weighted so re-reading cached history counts for less than new input or output.
-_Avoid_: Cost, spend, token cost, tokens
+How much of what a person's plan allows a session or request used, weighted so re-reading cached history counts for less than new input or output. The one word for it. A percentage of usage says whose usage over which period: "about 6% of your Claude Code usage since Jul 19".
+_Avoid_: Allowance, quota, window usage, metered usage, cost, spend, token cost, tokens
 
 **Estimate**:
 A number Second Look works out from counts in the logs, such as usage or time saved. A report writes it with "about" and rounds a percentage to a whole number. One number keeps one label everywhere in a report.
@@ -65,12 +65,26 @@ The split of usage into doing the work, re-reading long sessions and redoing wor
 _Avoid_: Ledger, token ledger
 
 **5-hour limit**:
-How much an app lets a person use in a 5-hour window. Claude Code logs when it refuses a request, so a report says the person hit the limit. Codex logs how full the limit is, so a report says it reached 100%. Each window counts once.
-_Avoid_: Quota, rate limit, session limit, blocked (for Codex)
+How much an app lets a person use in a 5-hour window. Claude Code logs when it refuses a request, so a report says the person hit the limit. Codex logs how full the limit is, so a report says it reached 100%. Each window counts once. The one word for the limit; the 7-day one is the **weekly limit**.
+_Avoid_: Five-hour limit, usage limit, allowance, window, quota, rate limit, session limit, blocked (for Codex)
 
 **Redoing work**:
 Usage on replies the person corrected in their next message.
 _Avoid_: Rework, waste
+
+**Lookups**:
+The file reads and searches the AI runs in a session. A page says "file reads and searches" at its first mention. "Sessions crowded with lookups" had 25 or more in the main session, where a helper agent could have done the reading.
+_Avoid_: Lookups (for quick questions; say quick question), tool calls, reads
+
+## Sessions and counts
+
+**Session count**:
+How many sessions a set holds over one window. The same set and window shows the same number everywhere in a report. A measure that counts a smaller set names it with the number: "32 of your 463 Claude Code and Codex sessions with usage logged".
+_Avoid_: A second, different total that also reads as "your sessions"
+
+**Evidence**:
+The counts, dates and examples behind a finding, written in the reader's words. It says what happened, such as "printed thousands of lines of test output", with at most two numbers in a sentence.
+_Avoid_: Log lines, prompt counts, tool runs, work abbreviations the reader didn't write (PR, CSS, CI)
 
 ## Skills
 

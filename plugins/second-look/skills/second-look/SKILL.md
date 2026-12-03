@@ -566,7 +566,7 @@ leaves more room in their limit. Use the models they have today, at these levels
 
 | Level | Good for | Keep off it |
 |---|---|---|
-| Cheapest | Lookups, summaries, renames, formatting, quick questions, helper agents that only read | Anything it can't check itself |
+| Cheapest | File reads and searches, summaries, renames, formatting, quick questions, helper agents that only read | Anything it can't check itself |
 | Middle | Everyday building, edits, first drafts | Decisions that are expensive to undo |
 | Strongest | Hard bugs, big design decisions, work others rely on | Routine work |
 
@@ -690,7 +690,7 @@ prose, tables and chart text: tokens, context (say "what the AI has read"), comp
 `~/.claude`, P1, cube, turn (say message), commit and push (say saved or shipped), source (say
 app), collector (say Second Look), edge case (say what could break). Commands they type (`/clear`) and anything inside a copy
 block are fine. One word per thing: session (never chat or conversation), the AI (never the
-agent), rules (never standing preferences), helper agent, usage and usage limit, brief, checking,
+agent), rules (never standing preferences), helper agent, brief, checking,
 recommendation, Second Look (never "the coach" or "I"). Each recommendation keeps one name everywhere. Cut a line that
 only restates a heading, a column or a term card. An action they can't do by hand gets a prompt
 for their AI app, and says which app. Every next step that hands the AI a prompt, in any table or list, is a recommendation
@@ -700,6 +700,26 @@ it names the project or files and says what to do now, and never points at work 
 milestone", "in this session"). When the change is a habit in sessions they haven't started yet, the prompt sets up
 something that lasts, such as a saved rule that offers a handoff when a phase ends. Say what the logs show and nothing about why unless the
 evidence shows why: "no check in the session", never "you didn't check".
+
+**One word for usage, one for the limit.** Usage is "usage" everywhere: never allowance, quota,
+window usage, metered usage, cost or tokens. The limit is the "5-hour limit", written with the
+numeral, and a weekly limit is the "weekly limit"; never five-hour limit, usage limit, allowance,
+window or quota. A usage percentage says whose usage over which period: "about 6% of your Claude Code
+usage since Jul 19", never "of your window usage". "Lookups" means only the file reads and searches
+the AI runs. Say "file reads and searches" at its first mention on a page, then "lookups" may follow;
+for a quick question, say "quick question". See `GLOSSARY.md`.
+
+**Evidence in their words.** Evidence carries the count and the date, then what happened in words
+the reader would use: "a session on Oct 25 printed thousands of lines of test output while checking
+a page's styles", never "ran 4,276 log lines into a PR CSS check". Leave out log terms (log lines,
+prompts as a count, tool runs) and work abbreviations the reader didn't write (PR, CSS, CI) unless they
+appear in the reader's own request. Give at most two numbers in a sentence.
+
+**One session count.** A set of sessions over one window has one count, and every place that shows it
+uses the same number: the Overview, cards, Habits filters and Settings. When a measure counts a smaller
+set, name the set with the number ("32 of your 463 Claude Code and Codex sessions with usage
+logged"), so two different numbers never both read as "your sessions". Before publishing, check that
+each total in the report matches the collector's count for that set and window.
 
 Skill names, file names and project names stay as they are, even with a word from this list in
 them. Put a name in `<code>` when the checker flags it, and their own words in curly quotes.
