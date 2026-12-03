@@ -80,6 +80,35 @@ class ProjectHistoryTests(unittest.TestCase):
             self.assertEqual(store.project_for(kept),old.project_for(kept))
             self.assertEqual(store.folder('claude_code',str(doc),home=home),'')
 
+    def test_folders_that_take_the_same_name_later_become_one_project(self):
+        with tempfile.TemporaryDirectory() as home:
+            shared = Path(home)/'Chats'
+            first, second = shared/'2026-11-10'/'plan-a-trip', shared/'2026-11-28'/'r'
+            first.mkdir(parents=True); second.mkdir(parents=True)
+            path = str(Path(home)/'projects.json'); store = ProjectStore(path)
+            # before the app recorded the workspace, each conversation folder was its own project
+            a = store.folder('codex', str(first), home=home)
+            b = store.folder('codex', str(second), home=home)
+            self.assertEqual(len(store.labels()), 2)
+            # with the workspace recorded both take its name, and the filter must list it once
+            self.assertEqual(store.folder('codex', str(first), [str(shared)], home), a)
+            self.assertEqual(store.folder('codex', str(second), [str(shared)], home), b)
+            self.assertEqual(list(store.labels().values()), ['Chats'])
+            self.assertEqual(store.project_for(a), store.project_for(b))
+            store.save()
+            # a store saved before this fix heals when it's opened
+            saved = json.loads(Path(path).read_text())
+            saved['redirects'] = {}
+            Path(path).write_text(json.dumps(saved))
+            healed = ProjectStore(path)
+            self.assertEqual(list(healed.labels().values()), ['Chats'])
+            self.assertEqual(healed.project_for(a), healed.project_for(b))
+            # a name the user chose, or a folder they separated, is left alone
+            apart = healed.separate(b, 'Chats')
+            healed.save()
+            self.assertEqual(ProjectStore(path).project_for(b), apart)
+            self.assertEqual(sorted(ProjectStore(path).labels().values()), ['Chats', 'Chats'])
+
     def test_old_kind_of_work_ids_are_renamed_on_load(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/'history.json'
@@ -115,6 +144,23 @@ class ProjectHistoryTests(unittest.TestCase):
             history.update([self.session('mine','2026-01-05T12:00:00',a),self.session('reviewer','2026-01-05T12:00:00',a)],store,collect.session_cube)
             cube=history.update([],store,collect.session_cube,drop=[('codex','reviewer')])
             self.assertEqual(sum(r['sessions'] for r in cube),1)
+
+    def test_sessions_saved_under_older_counting_rules_are_counted_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            projects = ProjectStore(str(Path(tmp)/'projects.json'))
+            path = str(Path(tmp)/'history.json')
+            history = HistoryStore(path)
+            history.update([dict(self.session('s', '2026-10-12T12:00:00'), prompts=5)], projects, collect.session_cube)
+            history.save()
+            # the same log now counts fewer messages because the rules dropped what the app wrote
+            fewer = dict(self.session('s', '2026-10-12T12:00:00'), prompts=3)
+            history = HistoryStore(path)
+            self.assertEqual(history.update([fewer], projects, collect.session_cube, rules=1)[0]['prompts'], 3)
+            history.save()
+            # under the same rules a shorter copy is a cut-off log, so the fuller saved session stays
+            history = HistoryStore(path)
+            cut = dict(self.session('s', '2026-10-12T12:00:00'), prompts=1)
+            self.assertEqual(history.update([cut], projects, collect.session_cube, rules=1)[0]['prompts'], 3)
 
     def test_legacy_partial_backfill_preserves_and_full_replaces(self):
         with tempfile.TemporaryDirectory() as tmp:
