@@ -201,6 +201,7 @@ class Agg:
         self.read_issues = set()
         self.readable_source = False
         self.sessions = set()
+        self.helper_runs = set()   # sessions the app started itself; saved history drops any counted before
         self.days = set()
         self.hours = collections.Counter()
         self.prompts = []          # (ts, session, text)
@@ -332,11 +333,25 @@ def claude_code(home, since):
     return a
 
 
+def codex_helper_run(path):
+    """Codex started this session itself, as its approval reviewer or another helper, so it isn't one the user ran."""
+    for i, e in enumerate(iter_jsonl(path)):
+        if e.get("type") == "session_meta":
+            source = e["payload"].get("source") if isinstance(e.get("payload"), dict) else None
+            return isinstance(source, dict) and "subagent" in source
+        if i >= 20:
+            break
+    return False
+
+
 def codex(home, since):
     a = Agg("codex")
     for path in transcript_files(os.path.join(home, ".codex/sessions"), a.read_issues, recursive=True):
         mtime = log_mtime(path, a.read_issues)
         if mtime is None or mtime < since.timestamp():
+            continue
+        if codex_helper_run(path):
+            a.helper_runs.add(os.path.basename(path)[:-6])
             continue
         session = os.path.basename(path)[:-6]
         for e in iter_jsonl(path, a.read_issues):
@@ -634,7 +649,7 @@ def usage_by_session(home, since):
             out[("claude_code", os.path.basename(path)[:-6])] = turns
             used_model[("claude_code", os.path.basename(path)[:-6])] = models.most_common(1)[0][0] if models else None
     for path in glob.glob(os.path.join(home, ".codex/sessions/**/*.jsonl"), recursive=True):
-        if os.path.getmtime(path) < since.timestamp():
+        if os.path.getmtime(path) < since.timestamp() or codex_helper_run(path):
             continue
         turns, last, model = [], None, None
         for e in iter_jsonl(path):
@@ -824,6 +839,8 @@ def codex_turns(home, since):
     for path in glob.glob(os.path.join(home, ".codex/sessions/**/*.jsonl"), recursive=True):
         if os.path.getmtime(path) < since.timestamp():
             continue
+        # a helper run's usage still counts toward the limit, like a Claude Code helper agent's
+        helper = codex_helper_run(path)
         replies, last, model = [], None, None
         for e in iter_jsonl(path):
             p = e.get("payload") if isinstance(e.get("payload"), dict) else {}
@@ -842,7 +859,7 @@ def codex_turns(home, since):
             ctx, usage = codex_usage(u)
             rows = []
             _turn("codex", ctx, usage, rows)
-            t = {"at": at.timestamp(), "session": os.path.basename(path)[:-6], "main": True, "ctx": ctx, "usage": usage,
+            t = {"at": at.timestamp(), "session": os.path.basename(path)[:-6], "main": not helper, "ctx": ctx, "usage": usage,
                  "reread": rows[0][2], "redo": False, "model": model}
             out.append(t)
             replies.append(t)
@@ -1674,7 +1691,7 @@ def main():
     if args.trend:
         if args.state_dir:
             history = HistoryStore(os.path.join(os.path.expanduser(args.state_dir), "history.json"))
-            result["cube"] = history.update(sessions, projects, session_cube)
+            result["cube"] = history.update(sessions, projects, session_cube, drop=[(a.name, run) for a in aggs for run in a.helper_runs])
             result["history_notes"] = history.notes
             # this run's entries come first, so a saved copy never hides which session one happened in
             hits = merge_limits(hits + history.data.get("limits", []))

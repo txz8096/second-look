@@ -108,6 +108,14 @@ class ProjectHistoryTests(unittest.TestCase):
             self.assertNotIn('first',json.dumps(history.data))
             self.assertEqual(history.update([],store,collect.session_cube),cube)
 
+    def test_saved_helper_runs_are_dropped_once_recognized(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store=ProjectStore(); a=store.register('codex','a','Atlas')
+            history=HistoryStore(str(Path(tmp)/'history.json'))
+            history.update([self.session('mine','2026-01-05T12:00:00',a),self.session('reviewer','2026-01-05T12:00:00',a)],store,collect.session_cube)
+            cube=history.update([],store,collect.session_cube,drop=[('codex','reviewer')])
+            self.assertEqual(sum(r['sessions'] for r in cube),1)
+
     def test_legacy_partial_backfill_preserves_and_full_replaces(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/'history.json'; store=ProjectStore()
