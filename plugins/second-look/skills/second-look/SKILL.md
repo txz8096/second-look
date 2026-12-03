@@ -555,7 +555,8 @@ first if the part's headline says so.
   percentage to a whole number ("about 80%", never 79.9%). Never call one number measured in one
   place and estimated in another. For the sessions usage covers, say "sessions with usage logged".
   A usage saving names the apps it covers, since only Claude Code
-  and Codex log usage.
+  and Codex log usage. Savings on different cards never count the same sessions twice (see
+  "Choose the cards before you write them").
 
 **Match the model to the job.** Open two `usage.models` light samples and confirm they were simple
 before citing them. Write a card when light sessions on their strongest model take at least 5% of
@@ -735,7 +736,7 @@ someone else's report, add their number or cut it. The chip carries the doubt: a
 card only when it would change what they do. Write the card title the way you'd say it to them in
 one breath. The caps below apply to your text even where the template's sample looks longer.
 
-**Caps.** One card for every pattern with a recommendation, biggest first, with no limit on how many. Card title: a finding, ten
+**Caps.** One card for every pattern with a recommendation that holds up (see "Choose the cards before you write them"), biggest first, with no fixed number: never add a card to reach a count. Card title: a finding, ten
 words or fewer. Summary: two sentences that add concrete detail beyond the title, without repeating it. Evidence: up to three facts, each with its count, its window and the app or project it comes from. A card about how they work adds one dated session or a quote from one.
 Why it matters: one sentence about their work. Skills to fix: one row per skill that needs a change, with installed skills
 that are only Behind sharing one row. What you could automate next: every repeat kept. Worth a look: five rows.
@@ -899,6 +900,38 @@ How-sure chips mean: Sure, seen repeatedly or checked in their files. Likely, re
 something else could explain it. Hunch, thin evidence. Before choosing Sure, read the card against the
 rest of the report: when the usage breakdown, a chart or a gap in what was read gives another
 explanation or a smaller number, use Likely and name that limit in the evidence.
+
+**Choose the cards before you write them.** Lay the kept candidates side by side and settle
+the set first. The candidate record keeps every decision: a merged candidate stays kept and
+points to the shared card; a dropped one gives its reason.
+
+- **Merge cards with one cause and one fix.** When two candidates rest on many of the same
+  sessions and their recommendations would change the same thing (the same rule file, the same
+  habit, the same setting), make one card: title it with the shared cause, put both parts'
+  evidence in it, and give it one recommendation and one saving. Keep them apart when the
+  fixes differ, such as a habit change and a settings change.
+- **Count each session's saving once.** One session can be very long, crowded with lookups
+  and on the strongest model at once. Before two cards both claim a usage saving for the same
+  app, compare the sessions behind them (their IDs or dates). When they overlap, give the
+  later card only what it adds beyond the earlier one, or say so in its "How this is
+  estimated" tooltip ("Many of these are the same sessions as recommendation 1, so the two
+  savings don't add up"). The savings on the page never add up to more than the usage they
+  come from.
+- **A rule has to earn its place at the start.** A saved rule, an instruction-file line or a
+  skill that loads on its own adds to what the AI reads before every session. Use one when the
+  AI should act differently every time; otherwise prefer a form that loads only when needed: a
+  skill they run by name, a hook, a setting, a one-time prompt or a habit. Keep a rule to one
+  or two lines. When several recommendations would add rules to the same file, merge the ones
+  that overlap. When the report also says that what loads at the start is too large or that
+  long sessions take most of their usage, a card that adds a rule says in its evidence why the
+  line is worth it (how often the problem comes up, what it costs each time).
+- **Only cards that hold up.** The number of cards comes from the evidence: three strong cards
+  carry more weight than five that include two weak ones. Drop a card when its own evidence
+  mostly argues against it (most sessions already do the thing), and drop a usage card under a
+  tenth of usage once three cards with a clear saving are kept. A Hunch card stays only when
+  its recommendation is quick to try and the risk reaches work other people see; it goes after
+  the Sure and Likely cards with a saving. A dropped pattern can still be named in a sentence
+  of the part headline when it explains the others; it gets no card.
 
 - **Over-trust.** If they ship what they build with AI, include an over-trust pattern when the
   evidence supports it. Build it from both sides: checks they asked for (Output checking) and
@@ -1196,6 +1229,9 @@ repeat from the log stops appearing after its recommendation, say so in "Followi
 
 - Quote their real prompts and skill lines. Never invent examples. If evidence is thin, say so.
 - Trim quotes. Never show secrets, emails, keys or other people's private details.
+- A quote that shows what went wrong (a vague opener, a missing brief) is about the pattern,
+  so it never reads as a call-out. Fix its typos and trim it to the ask, keeping the words that
+  show the pattern; when a light clean-up isn't enough, paraphrase it without quote marks.
 - Be direct about weak spots. No flattery.
 - Never edit their files, or set up a schedule, hook or skill, without a yes. Propose exact edits.
 - Ask a clarifying question when their intent is unclear.

@@ -1,4 +1,4 @@
 {
-  "revision": 80,
-  "benefit": "Reports use one word for usage and one for the 5-hour limit, write evidence in plain words, and keep one session count everywhere."
+  "revision": 81,
+  "benefit": "Recommendations no longer double-count the same sessions' savings, overlapping rule cards merge into one, weak or Hunch cards no longer pad the list, and quoted openers used as bad examples are cleaned up first."
 }
