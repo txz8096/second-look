@@ -1255,6 +1255,8 @@ def data_scope(home, aggs, export_paths):
         agg = by_source.get(row["id"])
         if agg and (issue := source_read_issue(agg)):
             row["read_issue"] = issue
+            if row["state"] == "not_found":   # a blocked folder looks absent, but the app is there
+                row["state"] = "logs"
     return {"through": now.date().isoformat(), "retention_days": retention, "oldest_claude_log": oldest.date().isoformat() if oldest else None,
             "at_retention_edge": at_edge, "sources": sources}
 
