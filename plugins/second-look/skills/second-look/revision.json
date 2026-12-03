@@ -1,4 +1,4 @@
 {
-  "revision": 84,
-  "benefit": "On claude.ai, Second Look can now be added from Plugins straight from GitHub and keeps itself up to date, so there's no ZIP to download or re-upload for each update."
+  "revision": 85,
+  "benefit": "On claude.ai, a review no longer asks for folder access it can't use or says you declined it. It opens by saying it covers your claude.ai chats and which app to run for your local coding sessions."
 }
