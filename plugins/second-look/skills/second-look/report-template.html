@@ -2624,6 +2624,9 @@ stackTables();
       if (same(parts)) return weekday || weekend ? `, ${all} on ${weekday ? "weekday" : "weekend"} ${parts[0]}s` : `, ${all} in the ${parts[0]}`;
       return weekday ? `, ${all} on weekdays` : weekend ? `, ${all} on the weekend` : "";
     };
+    // weekly limits: rare enough for a sentence, with no chart. `weekly` is absent in reports saved before the collector sent it
+    const wk = a => (a && a.weekly && a.weekly.hits) || [], wkSince = a => (a && a.weekly && a.weekly.since_review) || 0;
+    const weeklyHit = wk(cc).length + wk(cx).length > 0;
     const said = [];
     if (filled.length) {
       if (cc) said.push(cc.hits.length ? `You hit the Claude Code 5-hour limit ${times(cc.hits.length)}${when(cc.hits)}.` : "You didn’t hit the Claude Code 5-hour limit.");
@@ -2631,8 +2634,16 @@ stackTables();
       else if (cx && cx.peak != null) said.push(`Codex peaked at ${cx.peak}% of its 5-hour limit.`);
     } else {
       said.push("No 5-hour limits last week.");
-      const before = [cc && cc.since_review ? `you hit the Claude Code limit ${times(cc.since_review)}` : "", cx && cx.since_review ? `Codex reached 100% of its limit ${times(cx.since_review)}` : ""].filter(Boolean);
-      if (before.length) said.push(`${LIMITS.review_from ? "Since your last review" : "In the past year"}, ${listed(before)}.`);
+    }
+    const also = filled.length ? "also " : "";
+    if (wk(cc).length) said.push(`You ${also}hit the Claude Code weekly limit ${times(wk(cc).length)}${when(wk(cc))}.`);
+    if (wk(cx).length) said.push(`Codex ${also}reached 100% of its weekly limit ${times(wk(cx).length)}${when(wk(cx))}.`);
+    if (!filled.length) {
+      const ccBefore = [cc && cc.since_review ? `the Claude Code limit ${times(cc.since_review)}` : "", wkSince(cc) ? `${cc.since_review ? "its" : "the Claude Code"} weekly limit ${times(wkSince(cc))}` : ""].filter(Boolean);
+      const cxBefore = [cx && cx.since_review ? `its limit ${times(cx.since_review)}` : "", wkSince(cx) ? `its weekly limit ${times(wkSince(cx))}` : ""].filter(Boolean);
+      const before = [ccBefore.length ? `you hit ${ccBefore.join(" and ")}` : "", cxBefore.length ? `Codex reached 100% of ${cxBefore.join(" and ")}` : ""].filter(Boolean);
+      // two apps that each list two limits get a comma between them, so the sentence doesn't run "and … and … and"
+      if (before.length) said.push(`${LIMITS.review_from ? "Since your last review" : "In the past year"}, ${before.some(b => b.includes(" and ")) ? before.join(", and ") : listed(before)}.`);
     }
 
     const mapped = filled.filter(a => a.cells), unmapped = filled.filter(a => !a.cells).map(a => a.id === "codex" ? "Codex" : "Claude Code");
@@ -2691,7 +2702,7 @@ stackTables();
     const splits = filled.filter(a => a.split).map(a => { const links = recs(a.id);
       return `<div class="panel"><h4>${SPLITS[a.id]}</h4><div class="bars">${[["Doing the work", a.split.work], ["Re-reading long sessions", a.split.reread], ["Redoing work", a.split.redo]].map(bar).join("")}</div>${links ? `<p class="limit-recs">${links}</p>` : ""}</div>`; }).join("");
     const [y0, y1] = [LIMITS.from, LIMITS.to].map(dayLabel), dates = y0.split(" ")[0] === y1.split(" ")[0] ? `${y0}–${y1.split(" ")[1]}` : `${y0} – ${y1}`;
-    body.innerHTML = `<div class="sec-head"><h3>5-hour limits in the last week</h3><span class="muted">${dates}</span></div><p>${said.join(" ")}</p>${maps}${splits ? `<div class="split">${splits}</div>` : ""}`;
+    body.innerHTML = `<div class="sec-head"><h3>${weeklyHit ? "Usage limits" : "5-hour limits"} in the last week</h3><span class="muted">${dates}</span></div><p>${said.join(" ")}</p>${maps}${splits ? `<div class="split">${splits}</div>` : ""}`;
   }
 
   function showGroup(id) {
