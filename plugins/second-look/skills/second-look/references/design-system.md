@@ -47,7 +47,7 @@ Inter for body text and Manrope for headings. Use JetBrains Mono for code and qu
 | Labels (sentence case, weight 500, muted), code, small notes | 13px |
 | Chips | 12px |
 
-Every page title sits 12px above the summary or headline under it, and the summary sits 12px above whatever follows (`.opening` on the Overview, `.part-head` on the other pages; on Habits & usage, the open question's `.grp-sum`, then the filters).
+Each page summary is a section of its own, 32px under the page title and 32px above what follows (`.opening` on the Overview, `.part-head` on Recommendations and Skills; on Habits & usage, the open question's `.grp-sum`, then the filters). On Skills, the note about folders Second Look couldn't open sits 12px under the summary, as part of it. When a page has no summary (no findings, no skills), its message sits 12px under the title.
 
 Running text, tables, charts and code blocks all use the full column. Pasted text and the automation counts are set in JetBrains Mono; a quoted prompt sits on a neutral rule beside what came of it.
 
@@ -82,7 +82,7 @@ An app bar, a sidebar and one page at a time, from the "Compact App Bar" designs
    of every skill: the page holds only what to fix or watch, and the scan line names any check
    that couldn’t run.
 6. How your habits are changing (`#part-1`, last despite its id): the page title is the open question
-   (“How your habits are changing” with scripts off), then `#trends`: the open group shows its summary (12px above and below), with a sentence or two placing the change in their work, keeping the whole summary within five sentences (where it concentrates, a likely driver or a habit worth keeping, never a next step) when available,
+   (“How your habits are changing” with scripts off), then `#trends`: the open group shows its summary (32px under the title and 32px above the filters), with a sentence or two placing the change in their work, keeping the whole summary within five sentences (where it concentrates, a likely driver or a habit worth keeping, never a next step) when available,
    the filters and its charts (see "Chart groups"). Session-backed notes appear in the default view. Active filters recalculate observations and any suggested experiment from the visible data. Under the filters, hovering or focusing View report sources opens a
    360px card, "Report sources" over one line per app with the same report-wide date or status as Settings.
    These lines stay the same across all five views and filter selections. Escape dismisses the card,

@@ -420,12 +420,13 @@ body[data-page="part-1"] .side-sub:not(:empty) { display: grid; }
 body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-group > a.on:hover { background: none; color: var(--fg); }
 .side-nav .side-sub a { min-height: 36px; font-size: 13px; line-height: 1.4; font-weight: 400; }
 .side-nav .side-sub a[aria-current], .side-nav .side-sub a[aria-current]:hover { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
-#settings .icard { margin-bottom: 16px; }
-.coverage-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+/* Settings has no summary, so its first card sits 12px under the title */
+#settings > h2 { margin-bottom: -20px; }
+.coverage-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .coverage-heading h3 { margin: 0; }
 #coverage-return { color: var(--muted); font-size: 24px; line-height: 1; text-decoration: none; }
 #coverage-return:hover { color: var(--accent); }
-.schedule-fields { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0; }
+.schedule-fields { display: flex; flex-wrap: wrap; gap: 16px; }
 .schedule-fields label { display: grid; flex: 1 1 12rem; min-width: 0; gap: 4px; font-weight: 600; }
 .schedule-fields select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); font: inherit; font-size: 16px; font-weight: 400; }
 .schedule-fields option { background: var(--surface); color: var(--fg); }
@@ -451,10 +452,9 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
   .schedule-fields option:is(:hover, :focus-visible) { background: var(--accent-soft); }
 }
 /* no schedule yet: the status, then a suggestion in the recommendation panel. Its choices write the prompt Open in <app> sends */
-.schedule-off { display: grid; gap: 16px; margin-top: -12px; min-width: 0; }
+.schedule-off { display: grid; gap: 16px; min-width: 0; }
 .schedule-off[hidden] { display: none; }
 .schedule-status { color: var(--muted); }
-.try-schedule .schedule-fields { margin: 0; }
 .try-schedule .schedule-fields label { font-size: 14px; line-height: 20px; }
 .schedule-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .schedule-note { flex: 1 1 240px; min-width: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
@@ -475,10 +475,11 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
 .paged .page:not(.on) { display: none; }
 .side-closed .shell { grid-template-columns: minmax(0, 1fr); }
 .side-closed .side { display: none; }
-/* every page's title block keeps 12px to its summary and 12px from the summary to what follows: the negative margins take the page gaps (32px, 20px on parts) down to 12px */
-.opening { display: grid; gap: 12px; margin-bottom: -20px; }
+/* spacing rules: 32px between sections, 12px from a heading to its content and between sibling cards, 20px card and row padding with 16px between a card's stacked parts, 4px from a row's title to its description.
+   Every page summary is a section of its own: 32px under the title and 32px above what follows */
+.opening { display: grid; gap: 32px; }
 .opening h1 { font-size: 32px; line-height: 1.25; }
-.explore { gap: 16px; }
+.explore { gap: 12px; }
 .explore h2 { font-size: 20px; line-height: 1.4; }
 .dests { display: grid; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); }
 a.dest { display: flex; align-items: center; gap: 24px; padding: 20px; color: var(--fg); text-decoration: none; }
@@ -523,26 +524,35 @@ option { font-weight: 400; }
 .summary { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
 
 /* sections */
-section { display: grid; gap: 14px; }
-.sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; margin-top: 24px; }
+section { display: grid; gap: 12px; }
+.sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+/* a section that opens with a bare heading right under the page summary: 12px + 20px puts the heading 32px down, the same as a heading inside a card */
+.part-head + section > .sec-head:first-child { margin-top: 20px; }
 .sec-head h2, .sec-head h3 { font-size: 20px; line-height: 1.3; }
 .sec-head .muted { font-size: 14px; font-variant-numeric: tabular-nums; }
 .sec-head:has(> .sec-note) { row-gap: 4px; }
 .sec-head .sec-note { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--muted); }
 
 /* parts */
-.part { gap: 20px; scroll-margin-top: 20px; }
+.part { gap: 32px; scroll-margin-top: 20px; }
 .part-head { display: grid; gap: 12px; }
-.part > .part-head { margin-bottom: -8px; }
+.part > .part-head { margin-bottom: -20px; }
+/* Recommendations with findings: the summary is its own section, 32px under the title and 32px above the first card */
+#part-2:not([data-findings-state="none"], [data-findings-state="sparse"]) > .part-head { gap: 32px; margin-bottom: 0; }
+/* Habits & usage with live charts: the open question's summary is its own section, 32px under the title */
+#part-1:has(> #trends[data-live]) > .part-head { margin-bottom: 0; }
+/* the recommendation cards are one list of sibling cards: 12px apart */
+#part-2 > .icard + .icard { margin-top: -20px; }
 .part-head h2 { font-size: 32px; line-height: 1.25; }
 /* every page summary looks the same: the Overview summary, the part headlines and the open habit group's summary */
 .part-head .headline { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
 /* the Skills summary: a lead line, one bullet per group of who the broken skills affect, then where the table starts */
+/* like every page summary, it sits 32px under the title (the head's 12px gap + 20px); the note under it stays 12px below, as part of the summary */
+#part-3 > .part-head > .headline { margin-top: 20px; }
 .part-meta { font-size: 14px; color: var(--muted); }
 
 /* the recommendations from the last review: a card per decision, one short result per recommendation, the detail folded */
-.work-mix { margin-block: 0 24px; }
-.work-mix-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0; color: var(--muted); font-size: 13px; }
+.work-mix-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 12px; color: var(--muted); font-size: 13px; }
 .work-mix-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .work-mix-legend i { width: 10px; height: 10px; border-radius: 2px; }
 .chart-mark { background-color: var(--chart-fill); }
@@ -557,7 +567,7 @@ section { display: grid; gap: 14px; }
 .work-mix-tooltip dd { min-width: 24px; margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
 .work-mix-scroll { overflow-x: auto; }
 .work-mix-bars { display: grid; grid-template-columns: repeat(13, minmax(34px, 1fr)); gap: 4px; }
-.work-mix-week, .work-mix-week:hover, .work-mix-week:active { display: grid; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; transform: none; font-family: inherit; font-weight: 400; line-height: 1.55; grid-template-rows: 160px auto; gap: 6px; text-align: center; color: var(--muted); font-size: 11px; }
+.work-mix-week, .work-mix-week:hover, .work-mix-week:active { display: grid; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; transform: none; font-family: inherit; font-weight: 400; line-height: 1.55; grid-template-rows: 160px auto; gap: 8px; text-align: center; color: var(--muted); font-size: 11px; }
 .work-mix-stack { display: flex; flex-direction: column-reverse; align-items: stretch; width: 65%; margin-inline: auto; }
 .work-mix-week:hover .work-mix-stack { background: var(--surface-2); }
 /* weeks an app deleted: said in the chart itself, over the empty weeks when they leave room, with the one fix */
@@ -574,21 +584,21 @@ section { display: grid; gap: 14px; }
 #last-cycle h3 { font-size: 20px; line-height: 1.4; }
 .last-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; align-items: start; }
 .last-group { display: grid; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); }
-.last-group h4 { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 13px 13px 0 0; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+.last-group h4 { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 13px 13px 0 0; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
 .last-fix + .last-fix { border-top: 1px solid var(--line); }
-details.last-fix > summary { grid-template-columns: minmax(0, 1fr) auto; padding: 16px; }
+details.last-fix > summary { grid-template-columns: minmax(0, 1fr) auto; padding: 20px; }
 details.last-fix > summary .chev { grid-column: 2; grid-row: 1; margin-top: 2px; }
 details.last-fix > summary:hover .fix-name { color: var(--accent); }
 .fix-name { position: relative; display: block; font-size: 14px; font-weight: 600; line-height: 1.45; }
 /* a term in a recommendation’s name hangs its card from the row's left edge, so it can't run off screen */
 .fix-name > .term { position: static; }
-.fix-result { display: block; font-size: 14px; line-height: 1.45; color: var(--muted); margin-top: 2px; }
-.last-fix > p { padding: 0 16px 16px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.fix-result { display: block; font-size: 14px; line-height: 1.45; color: var(--muted); margin-top: 4px; }
+.last-fix > p { padding: 0 20px 20px; font-size: 13px; line-height: 1.45; color: var(--muted); }
 
 /* pattern cards */
 /* one column that can shrink: a wide chart inside scrolls or fits, and never widens the page */
 .icard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); scroll-margin-top: 24px; }
-.ic-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; align-items: start; }
+.ic-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; }
 .ic-head .ic-tags { grid-column: 2; }
 .ic-head .rank { grid-row: 1 / span 2; }
 .rank { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: 700 18px/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -654,10 +664,10 @@ details[open] > summary .chev { transform: rotate(90deg); }
 .sum-title { font-size: 14px; line-height: 20px; font-weight: 500; }
 details > summary:hover .sum-title { color: var(--accent); }
 .sum-meta { font-size: 13px; line-height: 18px; color: var(--muted); }
-.body { display: grid; gap: 14px; min-width: 0; padding: 4px 0 20px 28px; }
+.body { display: grid; gap: 12px; min-width: 0; padding: 4px 0 20px 28px; }
 section > details, .part > details, #trends > details { border-top: 1px solid var(--line); }
-section > details + details, .part > details + details, #trends > details + details { margin-top: -14px; }
-.part > details + details { margin-top: -20px; }
+section > details + details { margin-top: -12px; }
+.part > details + details, #trends > details + details { margin-top: -32px; }
 /* folds inside a card: a row between hairlines */
 details.nested { border-block: 1px solid var(--line); }
 details.nested > summary { padding: 10px 0; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 500; }
@@ -694,8 +704,8 @@ table.unlabeled thead { position: absolute; width: 1px; height: 1px; overflow: h
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; vertical-align: top; padding: 12px 8px; border-bottom: 1px solid var(--line); }
 tbody tr:last-child :is(th, td) { border-bottom: 0; }
-th:first-child, td:first-child { padding-left: 16px; }
-th:last-child, td:last-child { padding-right: 16px; }
+th:first-child, td:first-child { padding-left: 20px; }
+th:last-child, td:last-child { padding-right: 20px; }
 th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* the skill tables run long, so their column names stay under the app bar while you scroll. Phones show rows as cards with no header row */
 @media (min-width: 601px) {
@@ -803,22 +813,25 @@ button:disabled { cursor: default; opacity: .5; }
 .coverage-anchor.dismissed .coverage-card:not(:empty) { opacity: 0; visibility: hidden; }
 .fsum { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* the five questions live in the sidebar under Habits & usage; the page title is the open one */
-.grp-panel { display: grid; gap: 8px; }
+.grp-panel { display: grid; gap: 12px; }
 .grp-panel.off { display: none; }
 .grp-title { display: none; font-size: 20px; }
-.grp-sum { font-size: 20px; line-height: 1.5; text-wrap: pretty; margin: 12px 0; }
-/* Habits & usage has no headline in its part head: the open question's summary is the first thing under the title, so it sits 12px under it and 12px above the filters (4px + the panel's 8px gap) */
-#trends[data-live] .grp-sum { margin: 0 0 4px; }
-.grp-note { margin-bottom: 4px; }
-.multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 0 12px; margin-top: 12px; }
-/* each chart is a card whose five rows line up across its row, so plots share a baseline. The gap is a margin: an empty row must add nothing */
-.chart { position: relative; display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; align-content: start; min-width: 0; margin-bottom: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); }
+.grp-sum { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
+/* Habits & usage has no headline in its part head: the open question's summary is the first thing under the title. It is its own section: 32px under the title, and 32px (the panel's 12px gap + 20px) above the filters.
+   The blocks under the charts are sections of their own, 32px apart; the insight line belongs to the panels above it */
+#trends { gap: 32px; }
+#trends[data-live] .grp-sum { margin-bottom: 20px; }
+#trends > .insight { margin-top: -20px; }
+#trends > .filter-empty { margin-bottom: -20px; }
+.multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 0 12px; margin-bottom: -12px; }
+/* each chart is a card whose five rows line up across its row, so plots share a baseline. The gap is a margin: an empty row must add nothing. The grid's negative margin takes the last row's margin back */
+.chart { position: relative; display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; align-content: start; min-width: 0; margin-bottom: 12px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); }
 .chart.lead { grid-column: 1 / -1; }
 .chart-head { grid-row: 1; }
-.chart > .def { grid-row: 2; margin-top: 8px; }
+.chart > .def { grid-row: 2; margin-top: 4px; }
 .chart > .gapnote { grid-row: 3; margin-top: 4px; }
-.chart > .chart-plot, .chart > .scope-out { grid-row: 4; margin-top: 10px; }
-.chart > .grp-read, .chart > .comparison-gap-note { grid-row: 5; margin-top: 8px; }
+.chart > .chart-plot, .chart > .scope-out { grid-row: 4; margin-top: 16px; }
+.chart > .grp-read, .chart > .comparison-gap-note { grid-row: 5; margin-top: 16px; }
 .chart-head h3 { font-size: 16px; line-height: 1.3; }
 .chart-plot { position: relative; }
 button.more-charts { display: none; }
@@ -853,14 +866,15 @@ button.more-charts { display: none; }
 .scope-out { display: grid; place-items: center; min-height: 120px; padding: 16px; border: 1px dashed var(--line-strong); border-radius: var(--r-8);
   color: var(--muted); font-size: 14px; text-align: center; background: repeating-linear-gradient(135deg, transparent 0 5px, rgb(161 161 161 / .08) 5px 7px); }
 /* what you could automate next: a card of rows */
-.auto-next { display: grid; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); scroll-margin-top: 24px; }
+.auto-next { display: grid; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); scroll-margin-top: 24px; }
 .auto-next h3 { font-size: 16px; font-weight: 600; letter-spacing: 0; line-height: 1.5; margin-bottom: 8px; }
 .auto-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1.3fr); gap: 16px; font-size: 14px; line-height: 20px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--line); }
+.auto-row:last-child { padding-bottom: 0; }
 .auto-row .count { font: 400 13px/18px var(--mono); color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* share bars */
 .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; }
-.panel { display: grid; gap: 8px; align-content: start; min-width: 0; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); }
-.panel h3 { font-size: 16px; font-weight: 600; letter-spacing: 0; line-height: 1.5; margin-bottom: 2px; }
+.panel { display: grid; gap: 16px; align-content: start; min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); }
+.panel h3 { font-size: 16px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
 .bars { display: grid; gap: 2px; }
 .brow { display: grid; grid-template-columns: 100px minmax(0, 1fr) 64px; gap: 8px; align-items: center; width: 100%; height: auto; min-height: 32px;
   padding: 4px 0; border: 0; border-radius: 0; background: none; text-align: left; font-size: 13px; font-weight: 400; }
@@ -875,8 +889,8 @@ button.brow:hover { background: var(--surface-2); box-shadow: -6px 0 0 var(--sur
 .insight { font-size: 14px; line-height: 20px; }
 /* 5-hour limits in the last week: one heat map per app, on the usage question's page only */
 .limits:has(> #limits-body:empty), .limits.off { display: none; }
-#limits-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-#limits-body .panel { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#limits-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#limits-body .panel { grid-template-columns: minmax(0, 1fr); }
 #limits-body .panel h4 { font-size: 16px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
 .heat-scroll { position: relative; overflow-x: auto; padding: 4px; margin: -4px; }
 table.heat { width: calc(100% + 8px); min-width: 640px; border-collapse: separate; border-spacing: 4px; margin: -4px; table-layout: fixed; }
@@ -897,7 +911,7 @@ table.heat tr > :first-child { position: sticky; left: 0; width: 48px; backgroun
 @media print { .heat-cell, .heat-swatch, .limit-tag { print-color-adjust: exact; -webkit-print-color-adjust: exact; } table.heat { min-width: 0; } }
 /* data scope timeline */
 .tl-row, .tl-axis { display: grid; grid-template-columns: 112px minmax(0, 1fr) 190px; gap: 16px; }
-.tl-row { align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
+.tl-row { align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .tl-row:first-child { border-top: 0; }
 .tl-name { font-size: 14px; }
 .tl-status { font-size: 13px; color: var(--muted); text-align: right; }
@@ -913,7 +927,7 @@ table.heat tr > :first-child { position: sticky; left: 0; width: 48px; backgroun
 .export-action p { margin: 6px 0 0; }
 .tl-status .export-action p { text-align: left; }
 #scope-read-issues { margin: 0 0 16px; }
-.tl-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-top: 10px; }
+.tl-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--muted); }
 .tl-legend i { display: inline-block; width: 22px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
 /* scripts off: prerendered charts show every group in turn; with nothing drawn, one line says so */
 .nojs-note, .static-note { display: none; }
@@ -1045,7 +1059,11 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   .chart.lead .chart-plot { overflow-x: auto; }
   .chart.lead svg { min-width: 590px; }
   .rank { width: 32px; height: 32px; font-size: 16px; }
-  .icard { padding: 16px; }
+  .icard, .chart, .panel, .auto-next, details.last-fix > summary { padding: 16px; }
+  .last-group h4 { padding: 0 16px; }
+  .last-fix > p { padding: 0 16px 16px; }
+  th:first-child, td:first-child { padding-left: 16px; }
+  th:last-child, td:last-child { padding-right: 16px; }
   .side-nav .side-sub a { min-height: 44px; }
   .heat-legend { padding-left: 0; }
   .tl-row, .tl-axis { grid-template-columns: 1fr; gap: 6px; }
