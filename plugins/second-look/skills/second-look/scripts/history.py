@@ -62,7 +62,10 @@ class HistoryStore:
         self.data["legacy"] = rename_categories(self.data["legacy"])
         self.data["cube"] = rename_categories(self.data.get("cube", []))
 
-    def update(self, sessions, projects, cube_fn):
+    def update(self, sessions, projects, cube_fn, drop=()):
+        # sessions an earlier version counted that turned out to be the app's own helper runs
+        for source, session in drop:
+            self.data["sessions"].pop(digest(source + ":" + session), None)
         for session in sessions:
             key = digest(session["source"] + ":" + session["session"])
             previous = self.data["sessions"].get(key)

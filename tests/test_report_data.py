@@ -229,5 +229,25 @@ class ReportDataTests(unittest.TestCase):
             self.assertEqual({s['project'] for s in sessions}, {'Atlas'})
             self.assertNotIn(str(repo), json.dumps(collect.session_cube(sessions)))
 
+    def test_codex_helper_runs_are_not_counted_as_the_users_sessions(self):
+        with tempfile.TemporaryDirectory() as home:
+            folder = Path(home)/'.codex/sessions/2026/10/12'
+            folder.mkdir(parents=True)
+            at = '2026-10-12T12:00:00+00:00'
+            usage = {'timestamp': at, 'payload': {'type': 'token_count', 'info': {
+                'total_token_usage': {'input_tokens': 900, 'output_tokens': 100},
+                'last_token_usage': {'input_tokens': 900, 'output_tokens': 100}}}}
+            def write(name, source, message):
+                (folder/name).write_text('\n'.join(json.dumps(e) for e in [
+                    {'timestamp': at, 'type': 'session_meta', 'payload': {'cwd': home, 'originator': 'Codex Desktop', 'source': source}},
+                    {'timestamp': at, 'payload': {'type': 'user_message', 'message': message}}, usage]))
+            write('mine.jsonl', 'vscode', 'Please research this feature')
+            write('reviewer.jsonl', {'subagent': {'other': 'guardian'}}, 'The following is the Codex agent history whose request action you are assessing.')
+            since = dt.datetime.fromisoformat('2026-10-10T00:00:00+00:00')
+            agg = collect.codex(home, since)
+            self.assertEqual(agg.sessions, {'mine'})
+            self.assertEqual([k for k in collect.usage_by_session(home, since) if k[0] == 'codex'], [('codex', 'mine')])
+            self.assertEqual({t['session']: t['main'] for t in collect.codex_turns(home, since)}, {'mine': True, 'reviewer': False})
+
 if __name__ == '__main__':
     unittest.main()
