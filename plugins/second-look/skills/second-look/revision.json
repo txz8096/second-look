@@ -1,4 +1,4 @@
 {
-  "revision": 71,
-  "benefit": "Charts now start where your saved history starts, with a line saying why, so a 12-month view no longer opens on months of blank space. Count charts say their line is a 4-week average, value tables name what each column counts, and the 5-hour limit sentences name the same times the heat map shows."
+  "revision": 72,
+  "benefit": "Reports flag fewer false problems. Skill copies with the same contents no longer count as needing attention, a recommendation's prompt works from a fresh session and opens in the app its evidence comes from, and estimates are rounded and labeled one way."
 }

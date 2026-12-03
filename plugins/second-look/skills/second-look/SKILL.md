@@ -398,8 +398,12 @@ and still works on current models.
    Grok Build for its user and project skill folders, and claude.ai for skills found through
    its inventory. Name each copy by its app. When multiple verified app
    paths point to the same skill folder, resolve the links and count one installation.
-   List all verified apps for that installation. A separate copy of the same skill can
-   be a duplicate. For a custom folder whose app you can’t establish, report its specific
+   List all verified apps for that installation. For separate copies with the same name,
+   compare their contents (`diff -rq <copy> <other copy>`). Copies with the same contents
+   are one skill kept in two places: they need no fix and count as no finding. Copies whose
+   contents differ are a finding. Count only those, name each skill and say which files differ.
+   For Second Look itself, use the result of `check_update.py` from “Before generating any
+   report” as its freshness; never report it as unchecked when that check ran. For a custom folder whose app you can’t establish, report its specific
    location and explain the coverage gap in the scan note. Flag broken folders with no
    SKILL.md. Split skills into those they wrote and those installed from others (a LICENSE,
    a README with a repo link, or another author’s copyright means installed). Record length,
@@ -424,13 +428,17 @@ and still works on current models.
    lean, with long material in references. Deterministic steps are scripts.
 5. **Tests.** If a skill has evals, rerun them when a model changed since the last review
    and report any drop. If it has none, suggest 3–5 test prompts for the most-used skills.
+   A skill without tests is no finding by itself. Say it at most once, in one "Worth a look"
+   row, and never on each skill's row.
 6. **Status per skill:** Use **Needs attention** for a stale fact, broken behavior, a minor
-   issue, a source update, or separate duplicate copies. Use **Up to date** when the
+   issue, a source update, or separate copies whose contents differ. Use **Up to date** when the
    review found no issue or confirmed an installed copy matches its source. Use
    **Couldn’t verify** when a required check couldn’t be completed and no issue was confirmed.
    A skill that needs attention appears in a row of "Skills to fix" or "Worth a look"; an
    up-to-date skill gets no row. When a check couldn’t run, say in the scan line how many
-   skills it left unchecked and why. Keep the original finding and priority
+   skills it left unchecked and why. Copies that differ go in "Worth a look" unless one copy is
+   confirmed wrong or broken, and the prompt names the copy to change and the copy it should
+   match. Keep the original finding and priority
    when deciding which fixes go first.
 
 ## 2. Habit evidence
@@ -527,7 +535,10 @@ first if the part's headline says so.
   In `.try-saves`, leave the estimate visible. Put its working in the "How this is estimated" tooltip
   using the sample's `.term`, `.term-card` and `.saves-how` markup. Give the tooltip a unique ID and
   reference it from the focusable estimate's `aria-describedby`. Use their real counts and say what's assumed.
-  Never present a guess as measured. A usage saving names the apps it covers, since only Claude Code
+  Never present a guess as measured. Usage is an estimate, so write it with "about" and round a
+  percentage to a whole number ("about 80%", never 79.9%). Never call one number measured in one
+  place and estimated in another. For the sessions usage covers, say "sessions with usage logged".
+  A usage saving names the apps it covers, since only Claude Code
   and Codex log usage.
 
 **Match the model to the job.** Open two `usage.models` light samples and confirm they were simple
@@ -661,14 +672,17 @@ reported, in the tables and in your prose. Below that, say there are too few ses
 prose, tables and chart text: tokens, context (say "what the AI has read"), compaction, subagent
 (say "helper agent"), hook, headless, cron, lint, diff, tool calls, config file, file paths like
 `~/.claude`, P1, cube, turn (say message), commit and push (say saved or shipped), source (say
-app), edge case (say what could break). Commands they type (`/clear`) and anything inside a copy
+app), collector (say Second Look), edge case (say what could break). Commands they type (`/clear`) and anything inside a copy
 block are fine. One word per thing: session (never chat or conversation), the AI (never the
 agent), rules (never standing preferences), helper agent, usage and usage limit, brief, checking,
 recommendation, Second Look (never "the coach" or "I"). Each recommendation keeps one name everywhere. Cut a line that
 only restates a heading, a column or a term card. An action they can't do by hand gets a prompt
 for their AI app, and says which app. Every next step that hands the AI a prompt, in any table or list, is a recommendation
 panel or an inline recommendation (see "Keep your skills current"), so the person can edit it and open it in their app,
-and nothing ends on "update it" or "remove it" alone. Say what the logs show and nothing about why unless the
+and nothing ends on "update it" or "remove it" alone. A prompt is the first message of a new session, so it stands on its own:
+it names the project or files and says what to do now, and never points at work under way ("at the next
+milestone", "in this session"). When the change is a habit in sessions they haven't started yet, the prompt sets up
+something that lasts, such as a saved rule that offers a handoff when a phase ends. Say what the logs show and nothing about why unless the
 evidence shows why: "no check in the session", never "you didn't check".
 
 Skill names, file names and project names stay as they are, even with a word from this list in
@@ -686,7 +700,7 @@ card only when it would change what they do. Write the card title the way you'd 
 one breath. The caps below apply to your text even where the template's sample looks longer.
 
 **Caps.** One card for every pattern with a recommendation, biggest first, with no limit on how many. Card title: a finding, ten
-words or fewer. Summary: two sentences that add concrete detail beyond the title, without repeating it. Evidence: up to three facts, each with its window.
+words or fewer. Summary: two sentences that add concrete detail beyond the title, without repeating it. Evidence: up to three facts, each with its count, its window and the app or project it comes from. A card about how they work adds one dated session or a quote from one.
 Why it matters: one sentence about their work. Skills to fix: one row per skill that needs a change, with installed skills
 that are only Behind sharing one row. What you could automate next: every repeat kept. Worth a look: five rows.
 
@@ -816,11 +830,13 @@ comparison for a one-app recommendation or a finding without shared rules. Keep 
 card: the recommendation panel (`section.try`). Its `h4` says in one sentence what the app will set up ("Ask
 Codex to set up a rule that offers a handoff when you switch projects."); the recommendation's name stays the
 same in the log and on the Overview. Then a `.try-saves` line with what it saves (see "Saving time
-and usage"). The `h4`, the `.try-saves` line and the status line sit in `.try-text`, and "Open in <app>"
+and usage"): a result for them, such as time, usage or fewer fixes. A task or a comparison to run later
+belongs in the prompt or the log's bet. The `h4`, the `.try-saves` line and the status line sit in `.try-text`, and "Open in <app>"
 sits beside them in the panel head (`div.try-head`); there is no Decline. Don't add a line explaining what the open button does. The prompt sits in a collapsed
 `details.try-prompt` labelled "View prompt" under the head. Set `data-app` and
 `data-app-name` on the panel. Use the app the recommendation is for; for a recommendation across apps, use whichever of
-Codex and Claude Code has more of their sessions in the window: `codex` for Codex, `claude-desktop`
+Codex and Claude Code holds more of the card's evidence, or more of their sessions in the window when
+the evidence is even: `codex` for Codex, `claude-desktop`
 for Claude Code in the Claude desktop app, `copy` for Claude Code only in a terminal (long links
 fail there), claude.ai, or any other app. "Open in <app>" opens a new session in that app with the prompt
 typed in but not sent, and copies the prompt in case no app opens; `copy` shows "Copy prompt"
@@ -844,7 +860,9 @@ for any app the agent cannot update. Have the agent say which apps still need a 
 to confirm the rule takes effect. A one-app recommendation targets that app alone. Never promise access or
 automatic model switching. A handoff prompt still tells the user to start a fresh session. Every pattern with a recommendation gets one.
 How-sure chips mean: Sure, seen repeatedly or checked in their files. Likely, repeated, but
-something else could explain it. Hunch, thin evidence.
+something else could explain it. Hunch, thin evidence. Before choosing Sure, read the card against the
+rest of the report: when the usage breakdown, a chart or a gap in what was read gives another
+explanation or a smaller number, use Likely and name that limit in the evidence.
 
 - **Over-trust.** If they ship what they build with AI, include an over-trust pattern when the
   evidence supports it. Build it from both sides: checks they asked for (Output checking) and
@@ -921,7 +939,7 @@ and say it once. Link dated sources beside the finding they support.
   more than five; the script still adds its notes on coverage and thin data after it. Use the
   same rules as the Overview summary: no metric values, instructions or experiments, and nothing
   the recommendation cards already say. For usage,
-  distinguish session counts from measured usage and name the apps behind claims when needed.
+  distinguish session counts from usage and name the apps behind claims when needed.
   Ground each note in evidence elsewhere in the report. Leave unsupported groups out and use
   `{}` when there are no notes to write. Quote the strings as JSON and escape `<` as `\u003c`
   inside the script. The authored notes show only in the default view with comparable chart

@@ -88,6 +88,47 @@ class ReportDataTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn('keep one <p class="try-saves"> line', result.stdout)
 
+    def check_changed_template(self, old, new, count=1):
+        template = Path(check.DEFAULT_TEMPLATE).read_text()
+        self.assertIn(old, template)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'report.html'
+            path.write_text(template.replace(old, new, count))
+            result = subprocess.run(
+                [sys.executable, str(SCRIPTS / 'check_report.py'), str(path), '--template', str(path),
+                 '--candidates', str(SAMPLE_CANDIDATES)],
+                capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        return result.stdout
+
+    def test_checker_rejects_a_savings_line_that_is_a_task(self):
+        out = self.check_changed_template('Means fewer fixes after launch, because', 'Compare usage per message on two similar tasks, because')
+        self.assertIn('the try-saves line reads as a task', out)
+
+    def test_checker_rejects_a_prompt_that_assumes_a_session_under_way(self):
+        out = self.check_changed_template('<pre>Use the rules below as my standing preferences.', '<pre>At the next finished milestone, write a short handoff.')
+        self.assertIn('try-rules: the prompt reads as if a session is under way', out)
+
+    def test_checker_rejects_evidence_with_no_window(self):
+        out = self.check_changed_template('You retyped rules 27 times in the last 4 weeks.', 'You retyped rules 27 times.')
+        self.assertIn('p-rules: the Evidence fold needs a count and when it happened', out)
+
+    def test_checker_rejects_a_button_for_an_app_the_card_does_not_name(self):
+        out = self.check_changed_template('</span> Claude Code, Codex, Grok Build, claude.ai, ChatGPT</p>', '</span> Claude Code, Grok Build</p>')
+        self.assertIn("p-rules: the button opens Codex, which isn't among the apps the card names", out)
+
+    def test_checker_rejects_mixed_estimate_wording(self):
+        old = 'You retyped rules 27 times in the last 4 weeks.'
+        out = self.check_changed_template(old, old + ' 147 of 492 measured sessions took 79.9% of estimated usage, by the collector’s estimate.')
+        self.assertIn('says both measured and estimated', out)
+        self.assertIn('found "79.9%"', out)
+        self.assertIn('found "collector’s"', out)
+
+    def test_checker_rejects_missing_tests_noted_on_every_row(self):
+        out = self.check_changed_template('<td>You may be missing fixes</td>', '<td>No tests found</td><td>no tests found</td>')
+        self.assertIn('missing tests are noted 2 times', out)
+
     def test_message_lengths_measure_user_text(self):
         wrapper = "<wonder-turn-context>Saved design preferences for this workspace.</wonder-turn-context>"
         texts = ["Fix the chart.", "<custom-card>Keep my markup exactly as written.</custom-card>"]

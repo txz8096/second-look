@@ -81,7 +81,18 @@ LINT = [
     (r"(?<![\w./-])(?:chats?|conversations?)(?![\w/-]|\.\w)", "say session"),
     (r"(?<![\w./-])tokens?(?![\w/-]|\.\w)", "say usage, or describe the size"),
     (r"(?<![\w./-])cycles?(?![\w/-]|\.\w)", 'say "since your last review", or "last 4 weeks" for a 4-week number'),
+    (r"(?<![\w./-])collector(?:[’']s)?(?![\w/-]|\.\w)", "say Second Look"),
+    (r"\bmeasured usage\b", 'usage is an estimate; say "usage"'),
+    (r"\d+\.\d+\s?%", 'round a percentage to a whole number, with "about" when it is an estimate'),
 ]
+MONTHS = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?"
+# when the evidence happened: a date, or one of the report's named windows
+WINDOW = re.compile(MONTHS + r" \d{1,2}\b|\blast 4 weeks\b|\b4 weeks before\b|\bsince your last review\b", re.I)
+# a savings line says what they get back; a task belongs in the panel's h4 or its prompt
+SAVES_TASK = re.compile(r"\s*(?:compare|check|track|measure|run|try|start|write|ask|review|test|note|watch|see|use|add|open)\b", re.I)
+# "Open in <app>" starts a new session, so a prompt can't lean on one already under way
+PROMPT_MIDWAY = re.compile(r"\bat the next\b|\b(?:in|during|for the rest of|earlier in|later in) (?:this|the current|our) (?:session|conversation|chat)\b|\bas (?:we )?discussed\b", re.I)
+NO_TESTS = re.compile(r"\b(?:no|without|missing) (?:tests?|evals?)\b", re.I)
 
 
 def lint_problems(html):
@@ -93,6 +104,40 @@ def lint_problems(html):
     for pattern, why in LINT:
         for word in sorted({m.group(0) for m in re.finditer(pattern, text, re.I)}):
             problems.append(f'found "{word}" in the page text: {why}. If it is a name or their own words, keep it: put a name in <code> and their words in curly quotes')
+    return problems
+
+
+def plain(markup):
+    return re.sub(r"\s+", " ", htmllib.unescape(re.sub(r"<[^>]+>", " ", markup))).strip()
+
+
+def wording_problems(html):
+    """One number is measured or estimated, never both, and a missing test isn't a finding on every row."""
+    text = re.sub(r"<(style|script|svg|pre|blockquote|code|title|q)\b.*?</\1>", " ", html, flags=re.S | re.I)
+    text = re.sub(r"</(?:p|div|li|td|th|h\d|summary|dt|dd|span class=\"saves-how\")>", " ¶ ", text)
+    text = plain(text)
+    problems = []
+    for sentence in re.split(r"[.!?](?:\s|$)|¶", text):
+        if re.search(r"\bmeasured\b", sentence, re.I) and re.search(r"\bestimate[sd]?\b", sentence, re.I):
+            problems.append(f'"{sentence.strip()[:90]}" says both measured and estimated; pick the one that is true for that number and keep it')
+    found = len(NO_TESTS.findall(text))
+    if found > 1:
+        problems.append(f"missing tests are noted {found} times; a skill without tests isn't a finding, so say it at most once, in one Worth a look row")
+    return problems
+
+
+def card_problems(html):
+    """Each pattern card's evidence is placed in time, and its button opens an app the evidence names."""
+    problems = []
+    for card in re.findall(r"<article\b[^>]*class=\"icard[^\"]*\"[^>]*>.*?</article>", html, re.S):
+        cid = (re.search(r'id="([^"]+)"', card) or [None, "a pattern card"])[1]
+        evidence = plain(" ".join(re.findall(r'<div class="ic-ev">(.*?)</div>', card, re.S)))
+        if not re.search(r"\d", evidence) or not WINDOW.search(evidence):
+            problems.append(f'{cid}: the Evidence fold needs a count and when it happened (a date, "last 4 weeks" or "since your last review")')
+        tags = re.search(r'<p class="ic-tags">(.*?)</p>', card, re.S)
+        panel = re.search(r'<section class="try[^"]*"[^>]*data-app="(?:codex|claude-desktop)"[^>]*data-app-name="([^"]+)"', card)
+        if tags and panel and htmllib.unescape(panel[1]) not in plain(tags[1]):
+            problems.append(f"{cid}: the button opens {panel[1]}, which isn't among the apps the card names; open the app that holds most of the card's evidence")
     return problems
 
 
@@ -473,7 +518,11 @@ def main():
             problems.append(f'{pid}: put the prompt in the "View prompt" fold (details.try-prompt)')
         elif len(htmllib.unescape(re.sub(r"<[^>]+>", "", prompt[1]))) > 1800:
             problems.append(f'{pid}: keep the prompt under 1,800 characters so it fits in the app link')
+        if prompt and PROMPT_MIDWAY.search(plain(prompt[1])):
+            problems.append(f'{pid}: the prompt reads as if a session is under way ("{PROMPT_MIDWAY.search(plain(prompt[1]))[0]}"); the button opens a new session, so say what to do from a fresh start')
         for line in savings:
+            if SAVES_TASK.match(plain(re.sub(r'<span class="term-card".*', "", line, flags=re.S))):
+                problems.append(f'{pid}: the try-saves line reads as a task; say what the recommendation saves, in words when there is no count')
             if not re.search(r"\babout\b", line, re.I):
                 continue
             trigger = re.search(r'<span class="term" tabindex="0" aria-describedby="([^"]+)">', line)
@@ -517,6 +566,8 @@ def main():
 
     problems += lint_problems(markup)
     problems += summary_problems(html)
+    problems += wording_problems(markup)
+    problems += card_problems(report_markup)
 
     if problems:
         try:

@@ -24,6 +24,14 @@ was unavailable, including unresolved older history; it does not mean the sessio
 How much of a person's AI allowance a session or request consumed, weighted so re-reading cached history counts for less than new input or output.
 _Avoid_: Cost, spend, token cost, tokens
 
+**Estimate**:
+A number Second Look works out from counts in the logs, such as usage or time saved. A report writes it with "about" and rounds a percentage to a whole number. One number keeps one label everywhere in a report.
+_Avoid_: Measured usage, the collector's estimate, a decimal on an estimated percentage (79.9%), calling the same number measured and estimated
+
+**Sessions with usage logged**:
+The Claude Code and Codex sessions whose logs record usage. Usage numbers cover only these.
+_Avoid_: Measured sessions, metered sessions
+
 **Doing the work**:
 Usage spent reading, thinking and writing for what the person asked.
 _Avoid_: Productive usage, shipped, finished
@@ -63,6 +71,12 @@ _Avoid_: Quota, rate limit, session limit, blocked (for Codex)
 **Redoing work**:
 Usage on replies the person corrected in their next message.
 _Avoid_: Rework, waste
+
+## Skills
+
+**Copies that differ**:
+Two folders for the same skill whose contents are different. Copies with the same contents, and one folder linked into several apps, are one skill and no finding.
+_Avoid_: Duplicate (for copies with the same contents), separate copies (without saying whether they differ)
 
 ## Events and patterns
 
