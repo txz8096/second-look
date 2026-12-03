@@ -479,7 +479,10 @@ and still works on current models.
    `~/Library/Application Support/Cursor`. Before you report the source as missing, run the same
    `collect.py` command once more outside the sandbox. In Antigravity, set `BypassSandbox`, which
    asks the user first. Use the second run's output. If the user declines, or the source is still
-   unreadable, continue without it.
+   unreadable, continue without it. Do the same when `project_coverage` shows `blocked` sessions
+   for any app, in this run or the `--state-dir` run in step 4: the sandbox refused the folders
+   those sessions worked in (often under `~/Documents`), so they would show no project and the
+   Project filter would put most of the work under Unknown.
 2. If you can also search their past Claude chats, open the real work chats in the window.
    Note restarts, corrections, restated preferences, and polished output accepted without a
    check.
