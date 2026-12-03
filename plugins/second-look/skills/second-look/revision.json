@@ -1,4 +1,4 @@
 {
-  "revision": 68,
-  "benefit": "Codex counts now cover only the sessions you ran. Codex's automatic approval-reviewer sessions no longer inflate your session totals or your restart, briefing and checking numbers, and ones already saved in your history are removed on the next review."
+  "revision": 69,
+  "benefit": "Every app's numbers now follow one definition of a session you ran. Helper runs, empty duplicate conversations and messages an app wrote for you no longer count in Grok Build, Codex or Claude Code, and the report check stops a report when one app's habit rate is far from the others'."
 }

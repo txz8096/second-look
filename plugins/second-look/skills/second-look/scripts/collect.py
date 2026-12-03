@@ -57,9 +57,14 @@ CORRECTION = re.compile(
     re.I)
 SECRET = re.compile(r"(sk-[A-Za-z0-9_-]{10,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}|"
                     r"(?i:api[_-]?key|token|password)\s*[:=]\s*\S+)")
-# not typed by the user: tool notes, and the instructions and environment Codex logs as a user turn
-NOISE = re.compile(r"^(<(command-|local-command|system-reminder|bash-|user-memory|environment_context|user_instructions)|"
-                   r"# AGENTS\.md instructions for )", re.I)
+# Not typed by the user, though the app logs it as the user's turn: tool notes, the instruction files and
+# environment an app injects, notices that background work finished, a schedule firing inside an open
+# session, the marker an interrupted reply leaves, and the summary that replaces a compacted conversation.
+# <scheduled-task> is not here: it opens a run nobody started by hand, which UNATTENDED_OPENER marks.
+NOISE = re.compile(r"^(<(command-|local-command|system-reminder|bash-|user-memory|environment_context|user_instructions|"
+                   r"task-notification|system_notification|heartbeat)|"
+                   r"# AGENTS\.md instructions\b|\[Request interrupted by user|"
+                   r"This session is being continued from a previous conversation)", re.I)
 SLASH = re.compile(r"<command-name>/?([\w:.-]+)</command-name>")
 BUILTIN_COMMANDS = {"clear", "compact", "help", "model", "config", "cost", "init", "resume",
                     "login", "logout", "status", "memory", "permissions", "exit", "doctor",
@@ -216,6 +221,11 @@ def log_mtime(path, issues=None):
 #   hand, and they never count as a restart. unattended_run() when the log says how the session
 #   started; sessions_of() also matches the opening message on every app.
 #
+#
+# Raise COUNT_RULES when a change here makes a session count fewer messages than before. Saved history
+# keeps the fuller of two copies of a session, to survive a cut-off log, so without this it would keep the old count.
+COUNT_RULES = 1
+
 # What a reader can't tell from its app's log, and why. The shared tests skip these by name.
 READER_LIMITS = {
     "cursor": {"headless": "Grok Build's local store doesn't record how a conversation was started"},
@@ -405,11 +415,13 @@ def claude_code(home, since):
 
 
 def codex_helper_run(path):
-    """Codex started this session itself, as its approval reviewer or another helper, so it isn't one the user ran."""
+    """Codex started this session itself, as its approval reviewer or another helper, or another app's
+    assistant started it to hand work over, so it isn't one the user ran."""
     for i, e in enumerate(iter_jsonl(path)):
         if e.get("type") == "session_meta":
-            source = e["payload"].get("source") if isinstance(e.get("payload"), dict) else None
-            return isinstance(source, dict) and "subagent" in source
+            meta = e["payload"] if isinstance(e.get("payload"), dict) else {}
+            source = meta.get("source")
+            return isinstance(source, dict) and "subagent" in source or str(meta.get("originator", "")).lower() == "claude code"
         if i >= 20:
             break
     return False
@@ -505,6 +517,8 @@ def cursor(home, since):
                                 parsed = urlparse(address)
                                 if parsed.scheme == "file" and not parsed.netloc:
                                     folder = unquote(parsed.path)
+                        if composer.get("subagentInfo") and composer.get("composerId"):   # a helper the app started
+                            a.helper_run(composer["composerId"])
                         if isinstance(folder, str) and os.path.isabs(folder) and composer.get("composerId"):
                             a.project_metadata[composer["composerId"]] = {"cwd": folder, "roots": [folder]}
                     except (ValueError, TypeError, AttributeError, OSError):
@@ -514,6 +528,7 @@ def cursor(home, since):
             print(f"cursor: could not read {db}: {ex}", file=sys.stderr)
             continue
         a.readable_source = True
+        asked, answered = set(), set()
         for key, val in rows:
             try:
                 b = json.loads(val)
@@ -524,9 +539,14 @@ def cursor(home, since):
                 a.read_issues.add("format")
                 continue
             if b.get("type") != 1:            # 1 = user bubble
+                answered.add(key.split(":")[1])
                 continue
+            asked.add(key.split(":")[1])
             ts = parse_ts(b.get("createdAt") or (b.get("timingInfo") or {}).get("clientStartTime"))
             a.add_prompt(ts, key.split(":")[1], b.get("text", ""))
+        # the app saves an empty copy of a conversation beside the real one: same opening message, no reply
+        for session in asked - answered:
+            a.helper_run(session)
     return a.finish()
 
 
@@ -1365,6 +1385,10 @@ def sessions_of(aggs, metered=None, scheduled=()):
                 **agent_checks(steps),
                 **_usage_fields(metered.get((a.name, session))),
             })
+    # nobody typed an unattended run's messages, so it says nothing about the user's habits
+    for r in out:
+        if r["unattended"]:
+            r.update(briefable=False, briefed=False, corrections=0, refinements=0, checked=False, build=False, retyped=0)
     # a restart: same tool and kind of work, within 48h, opening on mostly the same words
     out.sort(key=lambda r: r["start"])
     for i, r in enumerate(out):
@@ -1753,7 +1777,8 @@ def main():
     if args.trend:
         if args.state_dir:
             history = HistoryStore(os.path.join(os.path.expanduser(args.state_dir), "history.json"))
-            result["cube"] = history.update(sessions, projects, session_cube, drop=[(a.name, run) for a in aggs for run in a.helper_runs])
+            result["cube"] = history.update(sessions, projects, session_cube, drop=[(a.name, run) for a in aggs for run in a.helper_runs],
+                                            rules=COUNT_RULES)
             result["history_notes"] = history.notes
             # this run's entries come first, so a saved copy never hides which session one happened in
             hits = merge_limits(hits + history.data.get("limits", []))
