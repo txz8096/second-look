@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Installs the Second Look skill for Claude Code, Codex, Grok Build and Antigravity.
 #
-#   curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh -o /tmp/second-look-install.sh && bash /tmp/second-look-install.sh
 #
-# Options (after "bash -s --" when piping from curl):
+# Options (after the script path):
 #   --check          show what was found and what would change, then exit without changing anything
 #   --yes            explicitly opt in to a year of Claude Code history
 #   --no-retention   leave Claude Code's history setting alone

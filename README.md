@@ -69,23 +69,30 @@ Give the next step for their setup.
   how to [export and import them](#add-your-claudeai-chatgpt-and-gemini-history)
   using a local Second Look install on macOS or Linux.
 
-For a supported local install, follow these steps. Don't skip the first two.
+For a supported local install, follow these steps. The user should approve one command
+and know what it does before their app asks.
 
-1. Run the installer in check mode. It changes nothing.
+1. Before you run anything, tell the user in your own words, briefly and plainly:
+
+   > Your app will ask once for permission to run the Second Look installer. Any install
+   > needs this. The installer:
+   > - adds Second Look to the AI apps you have on this computer
+   > - creates a `~/.second-look` folder where your reports are saved
+   > - leaves your settings as they are
+   >
+   > Second Look reads your past sessions only when you ask for a review, and it uploads
+   > nothing itself. Your AI app reads them the same way it reads a file you share in chat.
+   > To remove it later, ask me and I'll delete its files.
+
+2. Run the installer with this one command. It downloads the script to a file and runs it,
+   so the user approves once. Don't run `--check` first, because the install prints the
+   same list. The first review in Claude Code offers the history choice in chat if it applies.
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh | bash -s -- --check
+   curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh -o /tmp/second-look-install.sh && bash /tmp/second-look-install.sh
    ```
 
-2. Show the user its output with the apps and exports it found and what the install will change.
-3. Run the installer. The first review in Claude Code offers the history choice in chat
-   if it applies.
-
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh | bash
-   ```
-
-4. Tell the user how to start, in three short lines and no more:
+3. Tell the user how to start, in three short lines and no more:
    - Start here: ask for "a Second Look" in the app you're running in, and name that app.
      In Claude Code, `/second-look` also works.
    - If the installer linked other apps, say in one line that they can start a review
