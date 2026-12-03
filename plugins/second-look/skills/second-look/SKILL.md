@@ -32,8 +32,11 @@ Check first, then follow the matching column everywhere below.
 | Repeat work | `automation` block from `collect.py` | Not measured: claude.ai doesn't log how a chat started or which tools ran |
 | Report | Built from `report-template.html` and checked | Same, then published as an artifact |
 
-On claude.ai, say in one line what you can't see, for example: "I can't read your Claude
-Code, Grok Build or Antigravity logs from here. Run Second Look there for those."
+On claude.ai, say in one line what you can't see, using this line: "This review covers your
+claude.ai chats. To include Claude Code, Codex, Grok Build or Antigravity, run Second Look in
+that app." Never ask for access to a folder on their computer, including in the Claude desktop
+app: the claude.ai steps have no way to read local logs, so access wouldn't add them. Never
+describe the missing apps as access the user declined or blocked.
 
 **claude.ai preflight.** Before any work, check three things and say which are missing:
 
