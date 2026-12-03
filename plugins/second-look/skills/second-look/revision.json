@@ -1,4 +1,4 @@
 {
-  "revision": 81,
-  "benefit": "Recommendations no longer double-count the same sessions' savings, overlapping rule cards merge into one, weak or Hunch cards no longer pad the list, and quoted openers used as bad examples are cleaned up first."
+  "revision": 82,
+  "benefit": "When the app running your review has no other sessions yet, the report says so in one line, so an empty app no longer looks like a failed read."
 }
