@@ -1,4 +1,4 @@
 {
-  "revision": 78,
+  "revision": 82,
   "benefit": "When the app running your review has no other sessions yet, the report says so in one line, so an empty app no longer looks like a failed read."
 }

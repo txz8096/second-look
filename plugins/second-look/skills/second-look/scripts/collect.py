@@ -1781,7 +1781,8 @@ def main():
         session["project_member"] = agg.project_metadata.get(session["session"], {}).get("member", "")
     result["projects"] = projects.labels()
     result["project_coverage"] = {a.name: {"sessions": sum(r["source"] == a.name for r in sessions),
-        "unknown": sum(r["source"] == a.name and not r["project"] for r in sessions)} for a in aggs}
+        "unknown": sum(r["source"] == a.name and not r["project"] for r in sessions),
+        "blocked": projects.blocked[a.name]} for a in aggs}
     result["usage"] = usage_summary([r for r in sessions if r["start"] >= since], metered, args.home)
     result["agent_checks"] = checks_summary([r for r in sessions if r["start"] >= since])
     result["delegation"] = delegation_summary([r for r in sessions if r["start"] >= since])
