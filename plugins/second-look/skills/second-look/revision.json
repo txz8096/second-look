@@ -1,4 +1,4 @@
 {
-  "revision": 63,
-  "benefit": "Report summaries now give the big picture and the thread that connects your findings, in terms of your own projects, and leave the next steps to the recommendations, so you no longer read the same advice twice."
+  "revision": 64,
+  "benefit": "Skills and Recommendations summaries now say what is at stake, such as work other people see or your usage allowance, so you can tell at a glance why the fixes below are worth doing now."
 }

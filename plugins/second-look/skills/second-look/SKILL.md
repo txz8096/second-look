@@ -750,7 +750,9 @@ Sections, in order. Each maps to a block in the template.
 **Header.** The logo and its "Early access" chip, kept as they are, with the review's date on the
 right ("Oct 25, 2026").
 
-**Summary.** Write one short paragraph of five sentences at most that stands on its own. Draft
+**Summary.** Write one paragraph that stands on its own, sized to what the review found: four or
+five sentences for a full review with several findings and months of history, one or two for a
+thin one (a first or sampled review, a short history, few findings), never more than five. Draft
 it last, after the charts, session evidence and recommendations. The summary gives the big
 picture and a reason to keep reading; the pages below carry the verdicts, evidence and next
 steps, so it repeats none of them. Describe how the person worked in this period and name the
@@ -762,6 +764,11 @@ recurs, what may be driving it, or a habit that is working and where it hasn't r
   session, a quote) to the evidence.
 - **Connect the findings.** Name what several of them share. Never list the recommendations
   or repeat their titles.
+- **Say what's at stake.** Name who or what the problem affects, most serious first: work other
+  people see, their team's work, then only their own sessions; or what it costs them, such as
+  restarts, repeated instructions or usage. This is the reason to act now, so every summary that
+  reports a problem says it. Place an impact by what the evidence shows; when that's unclear,
+  give the smaller one, so the summary never overstates the risk.
 - **Leave the next step to the pages below.** No instructions to the reader ("try", "agree",
   "add") and no experiments.
 - **Hold the evidence standard.** Check whether a change is concentrated in a project, kind of
@@ -786,12 +793,12 @@ ship and skill unwrapped. See "Habit terms" in the design system.
 
 **App bar and sidebar.** Set the review's date in `.report-date`. Locally, once the report is saved in `~/.second-look/reports/` as `<end-date>.html`, run `python3 scripts/report_menu.py <report.html>`. It fills the menu in every saved report, so they can all reach each other, and shows a plain label when there's only one. On claude.ai, replace everything between the `report-menu` comments with `<p class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Oct 25<span class="report-year">, 2026</span></span></p>`, because an artifact has no folder of saved reports. Keep the Feedback button (`#report-issue`), its popover (`#fb`, including `data-endpoint`) and the light and dark switch (`#theme-btn`) as they are. On claude.ai, an artifact can't reach the feedback inbox, so replace the Feedback `button` and the `noscript` line after it with `<a class="feedback" id="report-issue" href="https://github.com/txz8096/second-look/issues/new" target="_blank" rel="noopener" title="Report an issue on GitHub. Leave your prompts out of it.">Feedback</a>`, and delete the `#fb` popover. Never put recommendation titles, prompts or session details into the popover: it offers section names only, because what the reader sends leaves their computer. Keep sidebar labels free of counts or badges. On desktop keep the sidebar pinned below the app bar and sized to the viewport, with the compact footer at the viewport bottom. On phones it remains a viewport-height drawer with the same pinned footer.
 
-**Overview** (`#overview`). The `h1` stays "Report Overview". Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills repeats the Skills page's headline. Habits & usage says what the charts cover and over how long.
+**Overview** (`#overview`). The `h1` stays "Report Overview". Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills says in one short sentence how many skills need a fix and who the most serious ones affect ("Five need a fix, and two affect work other people see."). Habits & usage says what the charts cover and over how long.
 
-**Recommendations based on your AI sessions** (`#part-2`). A headline of five sentences at most
+**Recommendations based on your AI sessions** (`#part-2`). A headline sized like the Overview summary
 that names what most of the recommendations come down to, in the reader's terms ("Most of these
-come down to what the AI knows when a session starts"), by the same rules as the Overview summary:
-no card titles, counts or next steps, since the cards carry those. "Following up on your last review" (`#last-cycle`) sits on the Overview, only when an
+come down to what the AI knows when a session starts"), by the same rules as the Overview summary, including what's at
+stake: no card titles, counts or next steps, since the cards carry those. "Following up on your last review" (`#last-cycle`) sits on the Overview, only when an
 earlier review logged recommendations (delete it on a first review): one card per decision (`.last-group`), headed "Keep doing these" (Keep), "Try more" (Revise) or "You can stop these" (Drop), without heading icons. Delete a group with no recommendations, and let the rest fill the row. Each recommendation is a `details.last-fix`: its name, one short result with the number when there is one ("You used it more: 11% to 18%", "Too soon to tell, 2 weeks in", "Not tried yet. Now only for long prototypes"). Put what changed, with its window, in the fold. Name what a percentage measures and which apps it covers in the result or its expanded explanation. All recommendations start collapsed. The verdict cites the outcome the recommendation was meant to move, as well as whether they used it. Add a second only when something else more likely explains it, or the recommendation is younger than the window. Then one card per briefing, context, memory or repeat-work pattern,
 biggest first (time and usage saved). Number the cards from 1 in the `.rank` circle, and put any card without a recommendation last, so a card's number is its recommendation's number. Each card: a title that states the finding; one how-sure chip (Sure, Likely, Hunch)
 followed by the apps as plain text, including every app its evidence names; a full-width, left-aligned `.ic-summary` paragraph directly below the heading, with no "What happens" label. Explain the behavior and what the title leaves out in two sentences; add detail without restating the title. Put the evidence inside one native `details.ic-evidence`, collapsed by default and labelled "Evidence", as one `.ic-ev` block with no inner heading. Keep the evidence's windows, limits and supporting quotes there. Leave out a separate "Why it matters" group: the recommendation's savings line already says what fixing it changes. When the same standing rule
@@ -858,19 +865,18 @@ something else could explain it. Hunch, thin evidence.
 Keep each recommendation's bet, metric and
 keep-it-if rule in the log.
 
-**Keep your skills current** (`#part-3`). Open with a short summary (`div.headline`). Its lead
-line gives how many skills the review checked, the scan date, and how many need a fix, the same
-count as the rows in "Skills to fix" ("Of the 24 skills checked on Nov 29, five need a fix:"). Then
-one bullet per group of who a broken skill affects, in this order, leaving out empty groups: work
-other people see, their team's work, only their own sessions. Each bullet starts with its count in
-plain text. The first bullet gives up to two kinds of output as examples, taken from the skills' own text
-("such as changelogs and checks before release"). Never name skills in the summary: the table does,
-so it stays three bullets at most however many skills need a fix. Place a skill by what its own text
-says its output feeds; when that's unclear, place it in "only your own sessions", so the summary
-never overstates the risk. When the work other people see group has skills, end with "The table
-starts with the ones other people see." With one group, write one sentence and no bullets ("Of the 12
-skills checked on Nov 29, four need a fix, and all four affect only your own sessions."). With none,
-say what was checked ("All 24 skills you use are up to date."). The scan line under it names only
+**Keep your skills current** (`#part-3`). Open with a short summary (`p.headline`) by the same
+rules as the Overview summary, sized the same way. Lead with how many skills the review
+checked, the scan date and how many need a fix, the same count as the rows in "Skills to fix",
+and who the broken ones affect, most serious first: work other people see, their team's work,
+then only their own sessions. Give up to two kinds of output as examples, taken from the skills'
+own text ("such as changelogs and checks before release"). Then name what most of the broken
+skills have in common, such as facts copied into a skill that later changed somewhere else, or
+install problems, and what that does to the sessions that use them. Never name skills: the table
+does. Place a skill by what its own text says its output feeds; when that's unclear, place it in
+"only their own sessions". When skills that feed work other people see need a fix, end with "The
+table starts with the ones other people see." With nothing to fix, say what was checked ("All 24
+skills you use are up to date."). The scan line under it names only
 what the review couldn't check, as a place ("your Grok Build skills folder"), and why; leave it out
 when every check ran. The two tables split findings by one test: a skill confirmed to give wrong information or not work today (a conflicting fact, a broken folder, a source update) goes in "Skills to fix"; everything else, including a suspected but unconfirmed problem, goes in "Worth a look". Under each heading keep the template's one-line `.sec-note` as written, since it tells the reader which kind of finding the table holds. "Skills to fix" (`#fix-first`; issue, fix), sorted by the summary's groups in the same order, then by runs in the last 90 days. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), and its prompt names every one; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
 goes low. Keep each prompt under 1,800 characters, as on a recommendation. Never show a diff.
@@ -899,8 +905,9 @@ and say it once. Link dated sources beside the finding they support.
   The script recalculates the observations and suggested experiments from the selected data.
   Replace the whole `HABIT_NOTES` object with a JSON map from group id (`clear`, `check`,
   `delegate`, `automate`, `usage`) to a sentence or two for the latest four complete weeks
-  versus the four before in the default view, so the group's whole summary, the script's
-  lines included, stays within five sentences. It follows the script's account of what changed, so it
+  versus the four before in the default view, sized like the Overview summary: the group's
+  whole summary, the script's lines included, runs four or five sentences when the group has
+  several moving charts and months of history, fewer when it's thin, and never more than five. It follows the script's account of what changed, so it
   places that change in their work: the project or kind of work where it concentrates, the
   session sequence that may explain it, or the outcome that makes a habit worth keeping. Use
   the same rules as the Overview summary: no instructions or experiments, and nothing the
