@@ -212,7 +212,9 @@ know what's being read and that it's still moving.
    saying it's still going, why it's slow, and that nothing is wrong.
 4. **A failed source doesn't stop the run.** Say which app couldn't be read, what the report
    will be missing, and how to include it next time, then carry on. Stop only for the cases
-   this file already says to stop for, such as a missing `report-template.html`.
+   this file already says to stop for, such as a missing `report-template.html`. The app you
+   run in having no other sessions yet is not a failure: say it in plain words ("Antigravity
+   has no sessions yet apart from this review").
 5. **Scheduled runs post no progress.** Nobody is watching. Finish as the task prompt says.
 6. **6 to 8 lines for the whole run.** Don't explain how it works, and skip filler like
    "Working hard on it".
@@ -487,7 +489,9 @@ and still works on current models.
    `~/.codex/AGENTS.md`, Grok Build rules and `~/.gemini/GEMINI.md` (Antigravity). Note which rules
    each app is missing.
 4. **Available history.** Run `python3 scripts/collect.py --all-history --trend --state-dir ~/.second-look`, adding
-   `--review-from YYYY-MM-DD` (the window's first day; leave it out on a first review), and
+   `--review-from YYYY-MM-DD` (the window's first day; leave it out on a first review),
+   `--review-app` with the app this review runs in (`claude_code`, `codex`, `cursor` for Grok Build, or
+   `antigravity`; leave it out on claude.ai), and
    `--claude-export ~/.second-look/exports/claude/conversations.json` and
    `--chatgpt-export ~/.second-look/exports/chatgpt/conversations.json` and
    `--gemini-export ~/.second-look/exports/gemini/MyActivity.json` when those files
@@ -1032,7 +1036,9 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
   app isn't on this computer). `cut` marks the first day Second Look has for a source whose
   older logs were deleted. `collect.py` sets it for Claude Code when its logs reach back to the
   `cleanupPeriodDays` limit. When `history.json` holds Claude Code weeks from before
-  `oldest_claude_log`, set `cut` to the first of those weeks instead.
+  `oldest_claude_log`, set `cut` to the first of those weeks instead. `review_app` marks the
+  app this review runs in. When that app has at most one session, the report says on its own
+  that this review is all it has so far.
 - **On claude.ai,** mark Claude Code, Codex, Grok Build and Antigravity `not_readable`, and
   claude.ai `export` only when they uploaded `conversations.json`.
 - Cloud sessions (Claude Code or Codex in the cloud, including ones started from a phone) and

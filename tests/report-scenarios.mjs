@@ -95,11 +95,21 @@ function partialYear() {
   return replace(source, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
 }
 
+// The review ran in Antigravity, which has no sessions of its own yet: the report says why it shows none.
+function reviewAppEmpty() {
+  const scope = {...sampleScope, sources: sampleScope.sources.map(source =>
+    source.id === 'antigravity' ? {id: 'antigravity', state: 'logs', review_app: true} : source)};
+  const rows = sampleRows().filter(row => row.source !== 'antigravity');
+  const html = replace(source, scopeSlot, `const SCOPE = ${JSON.stringify(scope)};`);
+  return replace(html, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
+}
+
 const scenarios = {
   full: source,
   'few-sessions': fewSessions(),
   'claude-30-days': claude30Days(),
   'partial-year': partialYear(),
+  'review-app-empty': reviewAppEmpty(),
   'no-findings': replace(withoutRecommendations(source, 'none'), /<p class="summary">[^\n]*<\/p>/,
     '<p class="summary">You gave the AI more to go on up front over the past year and needed fewer corrections. This review found no clear next step to recommend.</p>'),
 };
