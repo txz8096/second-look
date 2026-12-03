@@ -563,7 +563,7 @@ leaves more room in their limit. Use the models they have today, at these levels
 
 | Level | Good for | Keep off it |
 |---|---|---|
-| Cheapest | Lookups, summaries, renames, formatting, quick questions, helper agents that only read | Anything it can't check itself |
+| Cheapest | File reads and searches, summaries, renames, formatting, quick questions, helper agents that only read | Anything it can't check itself |
 | Middle | Everyday building, edits, first drafts | Decisions that are expensive to undo |
 | Strongest | Hard bugs, big design decisions, work others rely on | Routine work |
 
@@ -687,7 +687,7 @@ prose, tables and chart text: tokens, context (say "what the AI has read"), comp
 `~/.claude`, P1, cube, turn (say message), commit and push (say saved or shipped), source (say
 app), collector (say Second Look), edge case (say what could break). Commands they type (`/clear`) and anything inside a copy
 block are fine. One word per thing: session (never chat or conversation), the AI (never the
-agent), rules (never standing preferences), helper agent, usage and usage limit, brief, checking,
+agent), rules (never standing preferences), helper agent, brief, checking,
 recommendation, Second Look (never "the coach" or "I"). Each recommendation keeps one name everywhere. Cut a line that
 only restates a heading, a column or a term card. An action they can't do by hand gets a prompt
 for their AI app, and says which app. Every next step that hands the AI a prompt, in any table or list, is a recommendation
@@ -697,6 +697,26 @@ it names the project or files and says what to do now, and never points at work 
 milestone", "in this session"). When the change is a habit in sessions they haven't started yet, the prompt sets up
 something that lasts, such as a saved rule that offers a handoff when a phase ends. Say what the logs show and nothing about why unless the
 evidence shows why: "no check in the session", never "you didn't check".
+
+**One word for usage, one for the limit.** Usage is "usage" everywhere: never allowance, quota,
+window usage, metered usage, cost or tokens. The limit is the "5-hour limit", written with the
+numeral, and a weekly limit is the "weekly limit"; never five-hour limit, usage limit, allowance,
+window or quota. A usage percentage says whose usage over which period: "about 6% of your Claude Code
+usage since Jul 19", never "of your window usage". "Lookups" means only the file reads and searches
+the AI runs. Say "file reads and searches" at its first mention on a page, then "lookups" may follow;
+for a quick question, say "quick question". See `GLOSSARY.md`.
+
+**Evidence in their words.** Evidence carries the count and the date, then what happened in words
+the reader would use: "a session on Oct 25 printed thousands of lines of test output while checking
+a page's styles", never "ran 4,276 log lines into a PR CSS check". Leave out log terms (log lines,
+prompts as a count, tool runs) and work abbreviations the reader didn't write (PR, CSS, CI) unless they
+appear in the reader's own request. Give at most two numbers in a sentence.
+
+**One session count.** A set of sessions over one window has one count, and every place that shows it
+uses the same number: the Overview, cards, Habits filters and Settings. When a measure counts a smaller
+set, name the set with the number ("32 of your 463 Claude Code and Codex sessions with usage
+logged"), so two different numbers never both read as "your sessions". Before publishing, check that
+each total in the report matches the collector's count for that set and window.
 
 Skill names, file names and project names stay as they are, even with a word from this list in
 them. Put a name in `<code>` when the checker flags it, and their own words in curly quotes.
@@ -777,9 +797,11 @@ Sections, in order. Each maps to a block in the template.
 **Header.** The logo and its "Early access" chip, kept as they are, with the review's date on the
 right ("Oct 25, 2026").
 
-**Summary.** Write one paragraph that stands on its own, sized to what the review found: four or
-five sentences for a full review with several findings and months of history, one or two for a
-thin one (a first or sampled review, a short history, few findings), never more than five. Draft
+**Summary.** Write one short paragraph that stands on its own and reads at a glance: at most three
+sentences for a full review, one or two for a thin one (a first or sampled review, a short history,
+few findings). It is the first thing a new reader sees, so it makes one point, with at most two
+sentences of support. Leave which apps couldn't be read and which need an export to Report sources,
+unless the review is scoped. Draft
 it last, after the charts, session evidence and recommendations. The summary gives the big
 picture and a reason to keep reading; the pages below carry the verdicts, evidence and next
 steps, so it repeats none of them. Describe how the person worked in this period and name the
@@ -904,7 +926,7 @@ Keep each recommendation's bet, metric and
 keep-it-if rule in the log.
 
 **Keep your skills current** (`#part-3`). Open with a short summary (`p.headline`) by the same
-rules as the Overview summary, sized the same way. Lead with how many skills the review
+rules as the Overview summary, in up to five sentences. Lead with how many skills the review
 checked, the scan date and how many need a fix, the same count as the rows in "Skills to fix",
 and who the broken ones affect, most serious first: work other people see, their team's work,
 then only their own sessions. Give up to two kinds of output as examples, taken from the skills'
@@ -947,7 +969,7 @@ and say it once. Link dated sources beside the finding they support.
   the script's lines there, so it says what changed itself. `lead` is the bold first sentence:
   the change and its stakes. `body` places that change in their work: the project or kind of
   work where it concentrates, the session sequence that may explain it, or the outcome that
-  makes a habit worth keeping. Size it like the Overview summary, four or five sentences in all
+  makes a habit worth keeping. Size it to the evidence: four or five sentences in all
   when the group has several moving charts and months of history, fewer when it's thin, never
   more than five; the script still adds its notes on coverage and thin data after it. Use the
   same rules as the Overview summary: no metric values, instructions or experiments, and nothing

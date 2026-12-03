@@ -83,6 +83,11 @@ LINT = [
     (r"(?<![\w./-])cycles?(?![\w/-]|\.\w)", 'say "since your last review", or "last 4 weeks" for a 4-week number'),
     (r"(?<![\w./-])collector(?:[’']s)?(?![\w/-]|\.\w)", "say Second Look"),
     (r"\bmeasured usage\b", 'usage is an estimate; say "usage"'),
+    (r"\ballowance\b", 'say "usage", or "5-hour limit" for the limit'),
+    (r"\bfive-hour\b", 'write "5-hour limit"'),
+    (r"\busage limits?\b", 'say "5-hour limit", or "weekly limit"'),
+    (r"\b(?:window|metered) usage\b", 'say whose usage over which period, such as "of your Claude Code usage since Jul 19"'),
+    (r"\blog lines?\b", "say what happened in the reader's words"),
     (r"\d+\.\d+\s?%", 'round a percentage to a whole number, with "about" when it is an estimate'),
 ]
 MONTHS = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?"
@@ -301,8 +306,8 @@ def summary_problems(html):
         problems.append("the summary quotes a metric; say what happened in words and leave the numbers to the charts")
     if not m.group(1).lstrip().startswith("<strong>"):
         problems.append("the summary doesn't open with its takeaway in <strong>; start with one bold sentence")
-    if len(re.findall(r"[.!?](?:\s|$)", text.strip())) > 5:
-        problems.append("the summary runs past five sentences; keep it to five at most")
+    if len(re.findall(r"[.!?](?:\s|$)", text.strip())) > 3:
+        problems.append("the summary runs past three sentences; make one point and leave the rest to the pages below")
     return problems
 
 

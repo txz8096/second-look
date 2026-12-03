@@ -1,4 +1,4 @@
 {
-  "revision": 77,
-  "benefit": "Reviews in Antigravity ask to read Grok Build history outside Antigravity's sandbox, so Grok Build sessions no longer drop out of the report."
+  "revision": 78,
+  "benefit": "Reports use one word for usage and one for the 5-hour limit, write evidence in plain words, keep one session count everywhere, and open with a three-sentence summary."
 }
