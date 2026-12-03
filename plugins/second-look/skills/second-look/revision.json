@@ -1,4 +1,4 @@
 {
-  "revision": 76,
-  "benefit": "Every report's browser tab reads Second Look, so a tab can no longer show dates that don't match the report."
+  "revision": 77,
+  "benefit": "Reviews in Antigravity ask to read Grok Build history outside Antigravity's sandbox, so Grok Build sessions no longer drop out of the report."
 }

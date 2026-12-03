@@ -2,6 +2,7 @@
 import datetime as dt
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -212,6 +213,24 @@ class ReportDataTests(unittest.TestCase):
                                     capture_output=True, text=True, check=True)
             self.assertEqual(json.loads(result.stdout), {'status': 'unreadable', 'sessions': 0})
             self.assertEqual(db.read_text(), 'unreadable database')
+
+    def test_blocked_grok_build_folder_reads_as_unreadable_not_missing(self):
+        # a command sandbox refuses the folder, so even os.path.exists says no
+        since = collect.dt.datetime(2026, 11, 1, tzinfo=collect.dt.timezone.utc)
+        with tempfile.TemporaryDirectory() as home:
+            folder = Path(home)/'.config/Cursor/User/globalStorage'
+            folder.mkdir(parents=True)
+            (folder/'state.vscdb').write_text('history')
+            folder.chmod(0)
+            try:
+                if os.access(folder, os.R_OK):
+                    self.skipTest('running as a user that ignores folder permissions')
+                agg = collect.cursor(home, since)
+                row = {r['id']: r for r in collect.data_scope(home, [agg], {})['sources']}['cursor']
+            finally:
+                folder.chmod(0o755)
+            self.assertEqual(row['read_issue'], 'unreadable')
+            self.assertEqual(row['state'], 'logs')
 
     def test_no_evidence_preflight_has_no_skills_promise(self):
         with tempfile.TemporaryDirectory() as home:

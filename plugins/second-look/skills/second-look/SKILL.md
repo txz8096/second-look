@@ -120,8 +120,10 @@ usually within a day.
 
 When asked to “check my Grok Build access” (or “check my Cursor access”), run `python3 scripts/collect.py --check-cursor-access`
 from the skill folder in a local assistant. It checks only the local Grok Build source and reports
-its status and readable session count. If access is limited, guide the user to check access or
-retry in a local assistant that can read the history. Keep Grok Build, permissions and saved Second
+its status and readable session count. If it reports `unreadable` and your commands run in a
+sandbox (Antigravity does), run it once more outside the sandbox, as in "A local app comes back
+unreadable", before you report a result. If access is still limited, guide the user to check
+access or retry in a local assistant that can read the history. Keep Grok Build, permissions and saved Second
 Look history as they are during the check.
 
 ## First run: start with the evidence
@@ -470,6 +472,14 @@ and still works on current models.
    - `usage.models`: which model each session mostly ran on, each model's share of usage, and
      the light sessions on it (short, no code edits) with samples. See "Saving time and usage".
    - `automation`: see "3. Repeat work".
+
+   **A local app comes back unreadable.** If a local source in `scope.sources` has
+   `read_issue: unreadable`, your own command sandbox is the usual cause. Antigravity runs
+   commands in a sandbox that can't open other apps' folders, such as Grok Build's database under
+   `~/Library/Application Support/Cursor`. Before you report the source as missing, run the same
+   `collect.py` command once more outside the sandbox. In Antigravity, set `BypassSandbox`, which
+   asks the user first. Use the second run's output. If the user declines, or the source is still
+   unreadable, continue without it.
 2. If you can also search their past Claude chats, open the real work chats in the window.
    Note restarts, corrections, restated preferences, and polished output accepted without a
    check.
