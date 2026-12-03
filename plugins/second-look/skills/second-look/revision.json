@@ -1,4 +1,4 @@
 {
-  "revision": 69,
-  "benefit": "Every app's numbers now follow one definition of a session you ran. Helper runs, empty duplicate conversations and messages an app wrote for you no longer count in Grok Build, Codex or Claude Code, and the report check stops a report when one app's habit rate is far from the others'."
+  "revision": 70,
+  "benefit": "The kind of work now comes from what you asked for and what the session did. Design, writing and advice sessions run in a coding app are no longer all labeled Coding, and a project whose folders took the same name later is listed once in the Project filter."
 }
