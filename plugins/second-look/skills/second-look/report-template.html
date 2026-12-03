@@ -778,7 +778,9 @@ a.btn-accent:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .fgroup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .flabel { margin-right: 4px; }
 .filters .fgroup { flex-wrap: nowrap; min-width: 0; }
-.filters select { min-width: 0; max-width: 200px; text-overflow: ellipsis; }
+.filters select { min-width: 0; max-width: 200px; text-overflow: ellipsis; padding: 0 36px 0 10px; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.fselect { position: relative; display: flex; min-width: 0; }
+.fselect svg { position: absolute; top: 50%; right: 11px; translate: 0 -50%; pointer-events: none; }
 .filters .flabel { flex-shrink: 0; }
 .time-filter { flex: none; }
 #f-range-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1074,7 +1076,8 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   .filters { gap: 8px 12px; }
   .filters > .fgroup { flex: 1 1 100%; gap: 0; }
   .filters .flabel { width: 64px; margin-right: 0; }
-  .filters select, .time-filter #f-range { flex: 1; width: auto; min-width: 0; max-width: none; }
+  .filters .fselect, .time-filter #f-range { flex: 1; width: auto; min-width: 0; max-width: none; }
+  .filters select { width: 100%; max-width: none; }
   .filters > #f-reset, .filters > .fsum { order: 1; }
   .filters > .coverage-hint { order: 2; }
   .range-dates input { min-height: 44px; font-size: 16px; }
@@ -1665,9 +1668,9 @@ Then tell me in plain words what changed, and wait for my yes before you save it
         <button type="button" id="f-apply" disabled>Apply range</button>
       </div>
     </div>
-    <div class="fgroup app-filter"><label class="flabel" for="f-source">App</label><select id="f-source"></select></div>
-    <div class="fgroup work-filter"><label class="flabel" for="f-cat">Work</label><select id="f-cat"></select></div>
-    <div class="fgroup project-filter"><label class="flabel" for="f-project">Project</label><select id="f-project"></select></div>
+    <div class="fgroup app-filter"><label class="flabel" for="f-source">App</label><span class="fselect"><select id="f-source"></select><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></div>
+    <div class="fgroup work-filter"><label class="flabel" for="f-cat">Work</label><span class="fselect"><select id="f-cat"></select><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></div>
+    <div class="fgroup project-filter"><label class="flabel" for="f-project">Project</label><span class="fselect"><select id="f-project"></select><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></div>
     <button type="button" id="f-reset" aria-label="Clear all filters" disabled>Clear</button>
     <span class="fsum" id="f-sum" role="status" aria-live="polite" aria-atomic="true"></span>
     <div class="coverage-hint"><span class="coverage-anchor"><a class="filter-coverage" href="#scope-details" aria-describedby="coverage-card">View report sources</a><span class="coverage-card" id="coverage-card" role="tooltip"></span></span></div>
