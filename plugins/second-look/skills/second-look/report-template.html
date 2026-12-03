@@ -546,6 +546,7 @@ section { display: grid; gap: 12px; }
 .part-head h2 { font-size: 32px; line-height: 1.25; }
 /* every page summary looks the same: the Overview summary, the part headlines and the open habit group's summary */
 .part-head .headline { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
+.summary strong, .part-head .headline strong, .grp-sum strong { font-weight: 600; }
 /* the Skills summary: a lead line, one bullet per group of who the broken skills affect, then where the table starts */
 /* like every page summary, it sits 32px under the title (the head's 12px gap + 20px); the note under it stays 12px below, as part of the summary */
 #part-3 > .part-head > .headline { margin-top: 20px; }
@@ -1243,7 +1244,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <div class="page" id="overview" data-history="full">
   <div class="opening">
     <h1>Report Overview</h1>
-    <p class="summary">Over the past year, explaining what you want up front has become a habit, and it has cut down on corrections. Prototype work, especially for Streak’s beta, is where it hasn’t caught on yet, and that’s where your recent restarts cluster. The same work is where checks drop off, as prototypes go to other people once they look finished. Outside prototypes, most of your usage goes to very long sessions, some of which carry one project’s context into the next. Since your last review, you’ve handed more research to helper agents, and that change is holding.</p>
+    <p class="summary"><strong>New work is where things go wrong.</strong> Over the past year, explaining what you want up front has become a habit, and you need fewer corrections because of it. When you start a new project like Atlas, the AI still begins before it has the full picture, and that’s where your restarts cluster. That early work also goes to other people without a final check. Elsewhere, very long sessions take most of your usage.</p>
   </div>
 
 <!-- Few sessions: set data-history="sparse" on #overview. What was read, the sample report and where more sessions could come from replace the chart, follow-up and destinations. -->
@@ -1284,8 +1285,8 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
     </div>
     <div class="last-group">
       <h4>Try more</h4>
-      <details class="last-fix"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="fix-name">Brief before big prototype tasks</span><span class="fix-result">Not tried yet. Now only for long prototypes</span></span></summary>
-        <p>It’s only for longer prototype sessions now. It’s recommendation 2 in this review.</p></details>
+      <details class="last-fix"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="fix-name">Brief before big new tasks</span><span class="fix-result">Not tried yet. Now only for long new tasks</span></span></summary>
+        <p>It’s only for longer sessions on new work now. It’s recommendation 2 in this review.</p></details>
     </div>
   </div>
 </section>
@@ -1293,7 +1294,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   <section class="explore" aria-labelledby="explore-h">
     <h2 id="explore-h">Explore your report</h2>
     <div class="dests">
-      <a class="dest" href="#part-2"><span class="dest-text"><span class="dest-t">Recommendations</span><span class="dest-d">Six recommendations, led by your rules, prototype starts and final checks, plus three more.</span></span><span class="dest-go">View recommendations<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
+      <a class="dest" href="#part-2"><span class="dest-text"><span class="dest-t">Recommendations</span><span class="dest-d">Six recommendations, led by your rules, how new work starts and final checks, plus three more.</span></span><span class="dest-go">View recommendations<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
       <a class="dest" href="#part-3"><span class="dest-text"><span class="dest-t">Skills</span><span class="dest-d">Five need a fix, and two affect work other people see.</span></span><span class="dest-go">Review skills<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
       <a class="dest" href="#part-1"><span class="dest-text"><span class="dest-t">Habits &amp; usage</span><span class="dest-d">How you brief, check, refine and use your apps over time.</span></span><span class="dest-go">View trends<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
     </div>
@@ -1304,14 +1305,14 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <div class="part page" id="part-2" data-findings-state="available">
   <div class="part-head">
     <h2>Recommendations based on your AI sessions</h2>
-    <p class="headline">Most of these come down to what the AI knows when a session starts: your rules, your brief and the project you just left. Gaps there are behind your restarts and the instructions you keep repeating, because each app starts from a different picture of how you work. The rest affect work other people see, since Streak beta prototypes go out without a final check, and your usage allowance, since quick questions run on the same model as hard work. One goal you’ve spent several sessions on, the portfolio site’s load time, may go further on a newer model.</p>
+    <p class="headline"><strong>Most of these fix what the AI knows when a session starts.</strong> Your saved instructions, your first message and the project you just left all shape its first reply. Gaps there cause your restarts and the instructions you keep repeating. The others protect work other people see and how much of your usage allowance you spend.</p>
   </div>
 
 
   <article id="p-rules" class="icard">
     <div class="ic-head"><span class="rank">1</span><h3>You retype the same rules across your apps</h3>
       <p class="ic-tags"><span class="conf strong">Sure</span> Claude Code, Codex, Grok Build, claude.ai, ChatGPT</p></div>
-    <p class="ic-summary">Your preferences are saved in Claude Code and claude.ai, but Codex, Grok Build and ChatGPT have gaps. You end up adding instructions about output format, documentation and prototype tools during the session instead of having them available from the start.</p>
+    <p class="ic-summary">Your preferences are saved in Claude Code and claude.ai, but Codex, Grok Build and ChatGPT have gaps. You end up adding instructions about output format, documentation and which tools to build with during the session instead of having them available from the start.</p>
     <div class="ic-disclosures">
       <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
         <div class="body"><div class="ic-ev">You retyped rules 27 times in the last 4 weeks. “just show the diff, skip the recap” alone came up in 9 sessions. Codex and ChatGPT are missing all 4 of your rules, Grok Build 2.</div></div>
@@ -1323,7 +1324,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
             <tr><td>Confirm the plan before editing</td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>—</td></tr>
             <tr><td>Show changes, not whole files</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>—</td></tr>
             <tr><td>Link official docs for how a tool works</td><td>✓</td><td>—</td><td>—</td><td>✓</td><td>—</td></tr>
-            <tr><td>Prototype stack: React + Tailwind</td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>—</td></tr>
+            <tr><td>Build tools: React + Tailwind</td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>—</td></tr>
           </tbody></table></div></div></details>
     </div>
     <section class="try" id="try-rules" aria-labelledby="try-rules-h" data-app="codex" data-app-name="Codex">
@@ -1339,43 +1340,43 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 - Confirm the plan before editing more than one file.
 - Show changes, not whole files. Skip the recap at the end.
 - Link the official docs when you tell me how a tool works.
-- Prototypes use React + Tailwind.
+- New builds use React + Tailwind.
 
 Show me each rule and where it goes in each app, and wait for my yes before saving anything. Then read back the saved rules and tell me what changed or was already set in each app. If you can’t update an app, tell me where to paste the exact missing text and give it to me to copy. Tell me which apps I should check in a fresh session to confirm the rules work.</pre></div></div></details>
     </section>
   </article>
 
   <article id="p-brief" class="icard">
-    <div class="ic-head"><span class="rank">2</span><h3>Prototype sessions start vague, then restart</h3>
+    <div class="ic-head"><span class="rank">2</span><h3>New work starts vague, then restarts</h3>
       <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code, Codex, Grok Build, claude.ai</p></div>
     <p class="ic-summary">Your first message names a screen to build but leaves out who will use it, what success looks like or which tools to use. Those decisions arrive over the next few messages, so the assistant starts building before the brief is complete and some work starts over in a new session.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">In the last 4 weeks, 16 of your 25 <span class="term" tabindex="0" aria-describedby="def-restarts-part2">restarts<span class="term-card" role="tooltip" id="def-restarts-part2">A new session that opens with mostly the same request as one from the last two days, in the same app. It usually means the first try went off track.</span></span> were prototype sessions, including 4 Streak settings-screen sessions on Nov 18–19. In those 4 weeks, 44% of prototype sessions opened with a brief.
-    <blockquote>“build the settings screen for streak, make it look good and hook up reminders”</blockquote>
+      <div class="body"><div class="ic-ev">In the last 4 weeks, 16 of your 25 <span class="term" tabindex="0" aria-describedby="def-restarts-part2">restarts<span class="term-card" role="tooltip" id="def-restarts-part2">A new session that opens with mostly the same request as one from the last two days, in the same app. It usually means the first try went off track.</span></span> were sessions on new work, including 4 Atlas settings-screen sessions on Nov 18–19. In those 4 weeks, 44% of sessions on new work opened with a brief.
+    <blockquote>“build the settings screen for atlas, make it look good and hook up reminders”</blockquote>
     <p class="def">How 3 of the 4 settings-screen restarts opened. The next 5–8 messages each added a missing piece, like who it was for or the stack.</p></div></div>
     </details>
     <section class="try" id="try-brief" aria-labelledby="try-brief-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
-        <h4 id="try-brief-h">Ask Codex to set up a rule that starts substantial prototype work with an approved brief.</h4>
+        <h4 id="try-brief-h">Ask Codex to set up a rule that starts substantial new work with an approved brief.</h4>
         <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-brief">Saves about 30 minutes a week<span class="term-card" role="tooltip" id="saves-brief"><span class="card-h">How this is estimated</span><span class="saves-how">About 2 fewer restarts per week × 15 minutes of repeated setup per restart.</span></span></span></p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
         <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Add this rule to my saved rules in Codex, Claude Code, Grok Build and claude.ai, at the scope where I start prototypes:
+<pre>Add this rule to my saved rules in Codex, Claude Code, Grok Build and claude.ai, at the scope where I start new work:
 
-Before building a prototype that will take more than a few messages, check my first message for the goal, who uses it, what done looks like, and limits (tools to use, what to leave alone). Ask up to 3 questions about anything missing. If I don’t know an answer, help me decide. Confirm the brief with me before building. Skip this for small changes.
+Before starting new work that will take more than a few messages, check my first message for the goal, who uses it, what done looks like, and limits (tools to use, what to leave alone). Ask up to 3 questions about anything missing. If I don’t know an answer, help me decide. Confirm the brief with me before building. Skip this for small changes.
 
 Before saving, check for an equivalent rule and keep my other instructions. Show me the exact text and where it goes in each app, and wait for my yes. After saving, read it back. For any app you can’t update, give me the text and where to paste it. Tell me which apps to test in a fresh session.</pre></div></div></details>
     </section>
   </article>
 
   <article id="p-trust" class="icard">
-    <div class="ic-head"><span class="rank">3</span><h3>Prototypes often go out without a last check</h3>
+    <div class="ic-head"><span class="rank">3</span><h3>New work often goes out without a last check</h3>
       <p class="ic-tags"><span class="conf val">Hunch</span> Claude Code, Codex, claude.ai</p></div>
-    <p class="ic-summary">Some Streak beta work is shared once the screen looks finished, without a critique or test recorded in the session. There is no clear account of which behavior was checked or which assumptions still need review before other people use it.</p>
+    <p class="ic-summary">Some Atlas beta work is shared once the screen looks finished, without a critique or test recorded in the session. There is no clear account of which behavior was checked or which assumptions still need review before other people use it.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">3 prototypes went into the Streak beta with no check in the session, Nov 10–24. In the last 4 weeks, checking in prototype sessions fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times.</div></div>
+      <div class="body"><div class="ic-ev">3 new versions went into the Atlas beta with no check in the session, Nov 10–24. In the last 4 weeks, checking in sessions on new work fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times.</div></div>
     </details>
     <section class="try" id="try-trust" aria-labelledby="try-trust-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
@@ -1404,7 +1405,7 @@ Before saving, check whether I already have a skill or rule that does this. Show
       <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code, Codex</p></div>
     <p class="ic-summary">Work on one project continues in the same session when you move to another. The next task carries the earlier messages and files with it, increasing the context the assistant has to process and leaving unrelated project details in the session.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">In the last 4 weeks, very long sessions (past about a novel’s worth of text) accounted for 61% of your estimated Claude Code and Codex usage. A message in them took 2.6× the usage of your typical one. 2 ran past 60 messages across the onboarding flow, a Streak sync bug and a pricing page.</div></div>
+      <div class="body"><div class="ic-ev">In the last 4 weeks, very long sessions (past about a novel’s worth of text) accounted for 61% of your estimated Claude Code and Codex usage. A message in them took 2.6× the usage of your typical one. 2 ran past 60 messages across the onboarding flow, an Atlas sync bug and a pricing page.</div></div>
     </details>
     <section class="try" id="try-long" aria-labelledby="try-long-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
@@ -1499,7 +1500,7 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
 <div class="part page" id="part-3" data-skills-state="available">
   <div class="part-head">
     <h2>Keep your skills current</h2>
-    <p class="headline">Five of the 24 skills checked on Nov 29 need a fix, and two of them feed work other people see, such as changelogs and checks before release. Most of the trouble comes from facts copied into a skill, such as prices, tool names and team size, that later changed somewhere else, so every session that uses the skill starts from the old version. One of those affects your team’s planning. The other two are install problems: one skill is installed twice and gives conflicting advice, and another never loads. The table starts with the ones other people see.</p>
+    <p class="headline"><strong>Five skills give wrong information today, and two of them reach other people.</strong> Most copied a fact, like a price or a team size, that has since changed. Every session that uses them starts from the old version. Two more are install problems. The table starts with the ones other people see.</p>
     <p class="part-meta">Second Look couldn’t open your Grok Build skills folder, so skills there weren’t checked.</p>
   </div>
 
@@ -1957,7 +1958,7 @@ stackTables();
     {"id": "codex", "state": "logs"}, {"id": "cursor", "state": "logs"}, {"id": "antigravity", "state": "not_found"},
     {"id": "chatgpt", "state": "export", "to": "2026-11-16", "latest_session": "2026-11-16"}, {"id": "gemini_web", "state": "missing"}]};
   // MILESTONES: dated changes the person made, drawn as lines on every chart: [{"week": "YYYY-MM-DD", "label": "..."}], or [] for none
-  const MILESTONES = [{"week": "2026-04-13", "label": "First skill"}, {"week": "2026-08-17", "label": "Saved global rules"}, {"week": "2026-11-02", "label": "Streak redesign starts"}];
+  const MILESTONES = [{"week": "2026-04-13", "label": "First skill"}, {"week": "2026-08-17", "label": "Saved global rules"}, {"week": "2026-11-02", "label": "Atlas redesign starts"}];
 
   // LIMITS: the collector's "limits" object, pasted as is, or null on claude.ai
   const LIMITS = sampleLimits();
@@ -2175,7 +2176,7 @@ stackTables();
       const restart = clamp(proto && i >= 48 ? 0.22 : ramp(0.13, 0.06, i, 18, 34));
       const skill = clamp(i < 19 ? 0 : ramp(0.05, 0.45, i, 19, 51));
       const retype = i < 37 ? 0.55 : 0.18;
-      rows.push({week: iso(i), source: src, category: c, project: ["claude_code", "codex"].includes(src) ? ["Streak", "Atlas", "Fieldnotes"][i % 3] : "", sessions, prompts, briefable: sessions,
+      rows.push({week: iso(i), source: src, category: c, project: ["claude_code", "codex"].includes(src) ? ["Atlas", "Harbor", "Fieldnotes"][i % 3] : "", sessions, prompts, briefable: sessions,
         briefed: rr(sessions * brief), corrections: rr(prompts * corr), refinements: rr(sessions * ramp(1.2, 2.4, i, 10, 40)),
         build: BUILD.has(c) ? sessions : 0, checked: rr(sessions * check), restarts: rr(sessions * restart),
         retyped: rr(sessions * retype), skilled: rr(sessions * skill), ...agentChecks(src, c, sessions, i), ...automation(src, sessions, i), ...usage(src, sessions, i)});
@@ -2433,9 +2434,9 @@ stackTables();
   const groupsEl = document.getElementById("groups");
   // Replace these sample notes with session-backed takeaways for the default view.
   const HABIT_NOTES = {
-    "clear": "Prototype work, especially for Streak’s beta, is where explaining up front hasn’t caught on yet. Restarts there cost the most, because the AI has already built a first pass by the time the missing details arrive.",
-    "check": "Checks drop off once a prototype looks finished, mostly in Streak’s beta work. Those prototypes go to other people, so anything left unchecked reaches them first.",
-    "usage": "Two of your longest sessions carried on into a second project and brought the first one’s context along. Every message after the switch re-reads work that no longer matters, which adds to that usage."
+    "clear": {"lead": "You’re starting over more often, mostly on new work.", "body": "You’re also repeating the same instructions more. New projects like Atlas are where explaining up front hasn’t caught on yet. Restarts cost the most there, because the AI has already built a first version by the time the missing details arrive."},
+    "check": {"lead": "You’re checking less, and it shows up in work other people see.", "body": "More untested changes are going out, and the AI is testing its own changes less often. Checks drop off once new work looks finished, mostly in the Atlas beta. That work goes to other people, so anything left unchecked reaches them first."},
+    "usage": {"lead": "Very long sessions now take most of your measured usage.", "body": "Two of your longest sessions carried on into a second project and brought the first one’s context along. Every message after the switch re-reads work that no longer matters, which adds to that usage."}
   };
   const HABIT_TRIALS = {
     briefed: "On the next similar task, give the goal and what done looks like up front. See whether you need fewer corrections.",
@@ -2488,7 +2489,8 @@ stackTables();
     let lead = !rows.length ? "No data." : none ? "No sessions match these filters." : said.join(" ");
     // why part of the group has no comparison: too little history, or too few sessions in one of the two windows
     const only = !said.length && [young, fewNow, fewThen].filter(a => a.length).length === 1;
-    const also = t => { lead += (lead ? " " : "") + t; };
+    const extra = [], also = t => extra.push(t);
+    let bold = "";
     if (!none && noCmp("coverage").length) also("Source coverage changed between periods, so those results are not compared.");
     if (!none && noCmp("custom").length) also("Comparisons need at least eight complete weeks in the custom range.");
     if (!none && young.some(r => r !== brief)) also(only ? "A trend needs 8 weeks of data, and there isn’t that much here yet." : "Some of this needs more weeks of data.");
@@ -2503,11 +2505,14 @@ stackTables();
       let followUp = trial && HABIT_TRIALS[trial.m.id];
       if (!followUp && improved("briefed") && improved("corrections")) followUp = "Fuller opening briefs coincided with fewer corrections. Keep giving the goal and what done looks like up front, and see if that holds on similar tasks.";
       if (!followUp && rs.some(r => r.m.id === "longshare" && r.dlt && !r.empty && r.lastA >= 0.5)) followUp = HABIT_TRIALS.longshare;
-      const takeaway = (defaultView && HABIT_NOTES[g.id]) || followUp;
-      if (takeaway) also(takeaway);
+      // an authored note tells the default view's story itself, so it takes the place of the script's lines
+      const authored = defaultView && HABIT_NOTES[g.id];
+      if (authored) { bold = authored.lead; lead = authored.body; } else if (followUp) also(followUp);
     }
-    const panel = document.getElementById("grp-" + g.id);
-    panel.querySelector(".grp-sum").textContent = lead;
+    const panel = document.getElementById("grp-" + g.id), sumEl = panel.querySelector(".grp-sum");
+    sumEl.replaceChildren();
+    if (bold) { const b = document.createElement("strong"); b.textContent = bold; sumEl.append(b, " "); }
+    sumEl.append([lead, ...extra].filter(Boolean).join(" "));
     // the coverage note, said once for the whole group
     const left = rs.filter(r => r.leftOut), note = panel.querySelector(".grp-note");
     const drawnHere = rs.filter(r => !r.empty && !r.unmeasured);

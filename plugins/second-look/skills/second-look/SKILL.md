@@ -762,6 +762,13 @@ recurs, what may be driving it, or a habit that is working and where it hasn't r
 - **Anchor it in their work.** Name the project, kind of work or app where the pattern
   concentrates, so the reader recognizes it as theirs. Leave specific moments (a screen, a
   session, a quote) to the evidence.
+- **Open with the takeaway in bold.** The first sentence, wrapped in `<strong>`, is the one
+  takeaway with its stakes, so someone who reads only that line still gets the point. Then keep
+  each sentence short, about 20 words or fewer, with one idea each. Length comes from the number
+  of separate ideas, never from longer sentences.
+- **Use words anyone recognizes.** Describe the work in terms that fit any field, such as new
+  work, a first version or work other people see, instead of one trade's words, such as
+  prototype or deploy.
 - **Connect the findings.** Name what several of them share. Never list the recommendations
   or repeat their titles.
 - **Say what's at stake.** Name who or what the problem affects, most serious first: work other
@@ -904,14 +911,16 @@ and say it once. Link dated sources beside the finding they support.
   data covers.
   The script recalculates the observations and suggested experiments from the selected data.
   Replace the whole `HABIT_NOTES` object with a JSON map from group id (`clear`, `check`,
-  `delegate`, `automate`, `usage`) to a sentence or two for the latest four complete weeks
-  versus the four before in the default view, sized like the Overview summary: the group's
-  whole summary, the script's lines included, runs four or five sentences when the group has
-  several moving charts and months of history, fewer when it's thin, and never more than five. It follows the script's account of what changed, so it
-  places that change in their work: the project or kind of work where it concentrates, the
-  session sequence that may explain it, or the outcome that makes a habit worth keeping. Use
-  the same rules as the Overview summary: no instructions or experiments, and nothing the
-  recommendation cards already say. For usage,
+  `delegate`, `automate`, `usage`) to `{"lead": …, "body": …}`: the group's summary for the
+  latest four complete weeks versus the four before in the default view. It takes the place of
+  the script's lines there, so it says what changed itself. `lead` is the bold first sentence:
+  the change and its stakes. `body` places that change in their work: the project or kind of
+  work where it concentrates, the session sequence that may explain it, or the outcome that
+  makes a habit worth keeping. Size it like the Overview summary, four or five sentences in all
+  when the group has several moving charts and months of history, fewer when it's thin, never
+  more than five; the script still adds its notes on coverage and thin data after it. Use the
+  same rules as the Overview summary: no metric values, instructions or experiments, and nothing
+  the recommendation cards already say. For usage,
   distinguish session counts from measured usage and name the apps behind claims when needed.
   Ground each note in evidence elsewhere in the report. Leave unsupported groups out and use
   `{}` when there are no notes to write. Quote the strings as JSON and escape `<` as `\u003c`

@@ -12,7 +12,7 @@
   "areas": {
     "briefing": {
       "status": "checked",
-      "note": "Read prototype starts and restarts."
+      "note": "Read how new work starts and restarts."
     },
     "verification": {
       "status": "checked",
@@ -51,7 +51,7 @@
     {
       "id": "c2",
       "area": "briefing",
-      "pattern": "Vague prototype starts lead to restarts.",
+      "pattern": "New work that starts vague leads to restarts.",
       "evidence": [
         "claude_code:00000001",
         "codex:00000002"
@@ -63,7 +63,7 @@
     {
       "id": "c3",
       "area": "verification",
-      "pattern": "Prototypes go out without a last check.",
+      "pattern": "New work goes out without a last check.",
       "evidence": [
         "agent_checks.unchecked_ships"
       ],
