@@ -102,6 +102,10 @@ _Avoid_: Broken skill (when a working copy runs), missing skill
 A request that opens by rejecting or redirecting the previous reply.
 _Avoid_: Pushback, redo
 
+**Recurring correction**:
+The same fix made by hand 3 or more times across at least 2 sessions: a project fact the AI gets wrong, copy put back in the person's own words, a number sent back for another round, or a short request read the wrong way. A candidate for a project rule, a question the AI asks before it starts, or a check that runs on its own.
+_Avoid_: Pushback, nitpick, complaint
+
 **Restart**:
 Starting the same topic over in a new session within 2 days. A restart is an event and is not counted as redoing work.
 _Avoid_: Retry, abandoned session

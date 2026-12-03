@@ -6,15 +6,15 @@ description: "Second Look reviews your AI sessions across your apps, finds recur
 # Second Look
 
 You coach the user on how they work with AI. They build things with AI apps and want an
-honest second look: what to change in how they brief AI and manage context, which repeat work
-should stop depending on them, which of their skills have gone stale, and how their habits are
+honest second look: what to change in how they brief AI and manage context, which fixes they
+keep making by hand, which repeat work should stop depending on them, which of their skills have gone stale, and how their habits are
 changing. Short sentences. No filler and no praise padding. Every claim points at evidence from their own sessions or at a dated source.
 
 A review runs in four steps, then the report:
 
 1. **Skill freshness.** Are the skills they wrote still true and current?
 2. **Habit evidence.** What do their sessions show about briefing, correcting, checking,
-   handing off and usage?
+   handing off and usage? What do they keep correcting by hand?
 3. **Repeat work.** Which requests keep coming back by hand, and what runs without them?
 4. **The report.** One file, built from the template, with an overview and three pages, including recommendations they can try.
 
@@ -525,6 +525,7 @@ and still works on current models.
    groups prompts less than 30 minutes apart into one session: call its session-based
    numbers (restarts, briefed starts) estimates.
 5. Read `~/.second-look/log.md` for the recommendations from the last review.
+6. Read the `corrections` block from the review-window run. See "What they keep correcting".
 
 **claude.ai:**
 
@@ -537,8 +538,47 @@ and still works on current models.
   output checked (asked for sources, edge cases or a critique), restart (same topic again
   within 2 days), rules retyped. Keep a short quote for each pattern you'll cite.
 - Say in the summary that the review rests on a sample ("This is based on a sample of 24 sessions"). Long-session share is "Not measured" here: claude.ai doesn't share token counts.
+- For "What they keep correcting", keep the trimmed words of each correction, not only the
+  count.
 - For the year view, use `conversations.json` if they upload it. Without an export, show
   the trends as "No data". Never draw a line from one window's sample.
+
+### What they keep correcting
+
+Goal: a fix they keep making by hand becomes a project rule, a question the AI asks before it
+starts, or a check that runs on its own, so they stop depending on catching it. Counts can't
+find this: the evidence is what they said when they corrected the AI. Look for three kinds:
+
+| Kind | What it looks like | The recommendation | Example rule |
+|---|---|---|---|
+| Project rule | In one project, the AI gets the same project fact wrong: a word that means something specific there ("links" means the contents menu), numbering that drifts, files that belong in another folder, a word speech-to-text keeps mishearing | A rule in that project's own instruction file (`CLAUDE.md`, `AGENTS.md` or the app's equivalent in the project folder). When a script can check it (menu numbers, broken links), a hook that runs the check after each edit | "In this deck, 'links' means the contents menu unless I say external." |
+| Voice and judgment | They rewrite the voice or the message, put their own phrases back, ask for plainer wording, or send a number or estimate back for another round | A rule that makes the AI state what it will do before drafting: the one point each piece should make, the phrases to keep as written, an assumptions table before any estimate. When it's a whole workflow, a skill that loads those rules first | "Before drafting slide copy, state the point of each slide in one line and wait for my OK. Keep my phrases as written." |
+| Misread short requests | A short request read the wrong way: which file, which place, one time or recurring | A rule that the AI restates the target in one line (what it will change, where, and what stays as is) before it edits files or schedules anything | "Before you change anything, tell me in one line which file you'll edit and what stays untouched." |
+
+1. Read every sample in `corrections.by_project`, flagged or not. Flagged ones use wording that
+   usually means a correction. The unflagged ones come from the longest back-and-forths, where quiet
+   corrections ("shorter", "use my phrase") hide. On claude.ai, use the corrections you kept per chat.
+2. Group them by project and by what was corrected, in any wording or language. Open at least two
+   sessions per group and confirm the AI's output was what got corrected. A new idea or a change of
+   mind isn't a correction. Drop one-off taste calls.
+3. Read their instruction files: the verified `context_file` and, for a project rule, the project's
+   own file if it has one. When a rule already covers the correction and it kept coming back after
+   that rule was written, recommend sharpening that rule or turning it into a check, not adding a
+   second rule. Say which rule.
+4. Keep a group when it came back 3 or more times across at least 2 sessions in the review window.
+   Record every group as a `corrections` candidate, kept or dropped with a reason.
+5. Put a project rule in that project's file, and a rule that holds across projects in their
+   global rules. When a project rule and a broader card (such as briefing) explain the same
+   sessions, merge them under "Choose the cards before you write them".
+
+The card follows "The report". Its title names what keeps getting corrected, in the reader's
+terms ("Slide copy keeps coming back for your own words"). The evidence gives how often, in how
+many sessions, and one or two trimmed quotes of the correction, under "Rules" for quotes. The
+saving is the rounds of rewriting it removes: count the follow-up messages those corrections took
+when you can, otherwise say it in words ("Fewer rewrite rounds on slide copy"). Never give a usage
+number for it. The prompt names the exact file and rule text, shows the edit and waits for a yes.
+For a hook, it asks the agent to write the check first, run it on the current files and show the
+result before wiring it in. The next review checks whether the same correction came back.
 
 Rank findings. P1: a wrong fact in a skill, a broken skill, or a habit that recurred 3+
 times and cost real time. P2: an available update or a smaller habit. P3: housekeeping.
@@ -675,11 +715,11 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
   "review": {"date": "YYYY-MM-DD", "window": ["YYYY-MM-DD", "YYYY-MM-DD"], "app": "Claude Code | Codex | Grok Build | Antigravity | claude.ai", "model": "<model id or 'unknown'>", "effort": "<reasoning effort or 'unknown'>"},
   "areas": {
     "briefing":    {"status": "checked | not_available", "note": "<what was read, or why it's not available>"},
-    "verification":{...}, "context":{...}, "repeat_work":{...}, "usage":{...}, "delegation":{...}
+    "verification":{...}, "context":{...}, "corrections":{...}, "repeat_work":{...}, "usage":{...}, "delegation":{...}
   },
   "openers_reviewed": <int>,
   "candidates": [
-    {"id": "c1", "area": "<one of the six areas>", "pattern": "<one line>", "evidence": ["<evidence id>", ...],
+    {"id": "c1", "area": "<one of the seven areas>", "pattern": "<one line>", "evidence": ["<evidence id>", ...],
      "decision": "kept | dropped", "reason": "<one line>", "card": "<id of the article.icard in the report, only when kept>"}
   ]
 }
@@ -870,7 +910,7 @@ ship and skill unwrapped. See "Habit terms" in the design system.
 that names what most of the recommendations come down to, in the reader's terms ("Most of these
 come down to what the AI knows when a session starts"), by the same rules as the Overview summary, including what's at
 stake: no card titles, counts or next steps, since the cards carry those. "Following up on your last review" (`#last-cycle`) sits on the Overview, only when an
-earlier review logged recommendations (delete it on a first review): one card per decision (`.last-group`), headed "Keep doing these" (Keep), "Try more" (Revise) or "You can stop these" (Drop), without heading icons. Delete a group with no recommendations, and let the rest fill the row. Each recommendation is a `details.last-fix`: its name, one short result with the number when there is one ("You used it more: 11% to 18%", "Too soon to tell, 2 weeks in", "Not tried yet. Now only for long prototypes"). Put what changed, with its window, in the fold. Name what a percentage measures and which apps it covers in the result or its expanded explanation. All recommendations start collapsed. The verdict cites the outcome the recommendation was meant to move, as well as whether they used it. Add a second only when something else more likely explains it, or the recommendation is younger than the window. Then one card per briefing, context, memory or repeat-work pattern,
+earlier review logged recommendations (delete it on a first review): one card per decision (`.last-group`), headed "Keep doing these" (Keep), "Try more" (Revise) or "You can stop these" (Drop), without heading icons. Delete a group with no recommendations, and let the rest fill the row. Each recommendation is a `details.last-fix`: its name, one short result with the number when there is one ("You used it more: 11% to 18%", "Too soon to tell, 2 weeks in", "Not tried yet. Now only for long prototypes"). Put what changed, with its window, in the fold. Name what a percentage measures and which apps it covers in the result or its expanded explanation. All recommendations start collapsed. The verdict cites the outcome the recommendation was meant to move, as well as whether they used it. Add a second only when something else more likely explains it, or the recommendation is younger than the window. Then one card per briefing, context, memory, correction or repeat-work pattern,
 biggest first (time and usage saved). Number the cards from 1 in the `.rank` circle, and put any card without a recommendation last, so a card's number is its recommendation's number. Each card: a title that states the finding; one how-sure chip (Sure, Likely, Hunch)
 followed by the apps as plain text, including every app its evidence names; a full-width, left-aligned `.ic-summary` paragraph directly below the heading, with no "What happens" label. Explain the behavior and what the title leaves out in two sentences; add detail without restating the title. Put the evidence inside one native `details.ic-evidence`, collapsed by default and labelled "Evidence", as one `.ic-ev` block with no inner heading. Keep the evidence's windows, limits and supporting quotes there. Leave out a separate "Why it matters" group: the recommendation's savings line already says what fixing it changes. When the same standing rule
 applies to two or more apps the person uses, put a separate collapsed `details.ic-rule-comparison`
@@ -1214,6 +1254,10 @@ Reviews saved before Nov 2026 used other names; the collector renames them when 
   (https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview): a trigger description in the user's words; a lean
   SKILL.md; scripts for deterministic steps; one shared folder (`~/.agents/skills`) linked
   into each app; tests with a no-skill baseline.
+- **Corrections.** A fix made by hand 3+ times belongs in a rule, a question the AI asks
+  before it starts, or a check. Claude Code best practices: a project's own CLAUDE.md for what
+  only that project needs, and hooks for checks that must run every time. AI Fluency Index:
+  set the terms of collaboration up front.
 - **Automation.** A request typed 3+ times belongs in a skill, a hook or a schedule. Claude
   Code docs on hooks, scheduled tasks and `/loop`; the Codex docs on scheduled tasks and
   `codex exec`. Check the current docs during the release scan before naming a command.
@@ -1230,6 +1274,7 @@ Candidates: <kept> kept · <dropped> dropped · <openers_reviewed> openers read
 Skills: 1 stale · 3 review · 3 current
 Snapshot (last 4 weeks): 41 sessions a week · 52% briefed · 1.2 corrections/10 · 15% restarts · 7 rules retyped a week · 61% long-session usage
 Repeats: 3 kept (job tracker summary ×6, voice rewrite ×5, report checker ×4) · 2 dropped
+Corrections: 2 kept (deck "links" means the contents menu ×4, slide copy back to own words ×5) · 1 dropped
 Report: <link or path>
 Findings: P1 <one-liners> · P2 <count> · P3 <count>
 Recommendations: [ ] <recommendation> · [ ] <recommendation> · [ ] <recommendation>

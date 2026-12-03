@@ -80,6 +80,15 @@ CHECK = re.compile(r"(are you sure|double[- ]check|verify|fact[- ]check|\bsource
                    r"critique|assum(e|ption)|how do you know|counter ?argument)", re.I)
 REFINE = re.compile(r"^\s*(now|also|next|then|great|good|ok(ay)?|nice|perfect|can you (also|now)|make it|add|"
                     r"change|tweak|shorten|expand|update|let'?s)\b", re.I)
+# Pushback on what the AI made, beyond "no, I meant": the voice or message is off, the user's own words got
+# replaced, or a number or estimate needs redoing. Matched anywhere in the message, since it rarely leads.
+PUSHBACK = re.compile(
+    r"(\bi mean\b|i was asking|that'?s (wrong|not right)|you misunderstood|wrong (slide|file|page|place|one|folder)|"
+    r"too (polished|formal|written|wordy|salesy|generic|fancy|corporate|marketing)|sounds? (like (ai|chatgpt|marketing)|"
+    r"too (polished|formal))|(doesn'?t|does not) sound like me|(use|keep) my (own )?(words|wording|phrasing|phrase)|"
+    r"in my (own )?words|plainer|more plain(ly)?|not the (point|message)|not what i (meant|wanted|asked)|"
+    r"(estimate|number|range|math|calculation)s?\b.{0,40}\b(wrong|off|too (wide|high|low|narrow)|doesn'?t add up)|"
+    r"不对|不是这个意思|不是我要的|我是说|我说的是|搞错|理解错|太书面|太正式|太官方|用我的原话|我的原话|我的意思是|语气不对|算错)", re.I)
 STYLE = re.compile(r"(no filler|skip (the )?(filler|preamble|intro)|use (a )?tables?|bullet points?|"
                    r"be (more )?concise|short sentences|plain (language|english)|"
                    r"don'?t use (jargon|emojis?|bullets)|ask (me )?clarifying questions|cite (your )?sources)", re.I)
@@ -1391,6 +1400,9 @@ def sessions_of(aggs, metered=None, scheduled=()):
                 "briefable": bool(typed[0]),   # a session that opens on review comments or app context has no first message to brief
                 "briefed": is_briefed(typed[0]),
                 "corrections": sum(bool(CORRECTION.search(t)) for t in texts[1:]),
+                # follow-up messages for the corrections block, likely pushback flagged; never saved to history
+                "followups": [(clean(typed_request(t), 200), bool(CORRECTION.search(t) or PUSHBACK.search(t)))
+                              for t in texts[1:] if typed_request(t)],
                 "refinements": sum(bool(REFINE.search(t)) and not CORRECTION.search(t) for t in texts[1:]),
                 "checked": any(CHECK.search(t) for t in typed),
                 "build": category in BUILD_CATEGORIES,
@@ -1409,7 +1421,7 @@ def sessions_of(aggs, metered=None, scheduled=()):
     # nobody typed an unattended run's messages, so it says nothing about the user's habits
     for r in out:
         if r["unattended"]:
-            r.update(briefable=False, briefed=False, corrections=0, refinements=0, checked=False, build=False, retyped=0)
+            r.update(briefable=False, briefed=False, corrections=0, refinements=0, checked=False, build=False, retyped=0, followups=[])
     # a restart: same tool and kind of work, within 48h, opening on mostly the same words
     out.sort(key=lambda r: r["start"])
     for i, r in enumerate(out):
@@ -1534,6 +1546,40 @@ def delegation_summary(sessions, n=5):
                                    for r in sorted(heavy, key=lambda r: -r["reads"])[:n]],
             "note": "Reads are file reads, searches and read-only shell commands in the main session. "
                     "A subagent's own reading stays in its context and isn't counted."}
+
+
+def corrections_summary(sessions, total=48):
+    """Follow-up messages to read for what the user keeps correcting, spread across projects: misread
+    requests, project facts the AI got wrong, rewrites of voice or message, numbers redone. Raw material
+    for project rules and output-quality cards. `flagged` marks wording that usually means pushback, and
+    those come first; the rest come from the longest back-and-forths. The review reads them and decides."""
+    by = collections.defaultdict(list)
+    for r in sessions:
+        for i, (text, flagged) in enumerate(r["followups"]):
+            by[r["project"] or "unknown"].append((not flagged, -r["prompts"], -r["start"].timestamp(), i, r, text, flagged))
+    for items in by.values():
+        items.sort(key=lambda t: t[:4])
+    order = sorted(by, key=lambda k: (-sum(t[6] for t in by[k]), -len(by[k])))
+    picked, depth = collections.defaultdict(list), 0
+    while sum(map(len, picked.values())) < total and any(depth < len(by[k]) for k in order):
+        for k in order:
+            if depth < len(by[k]) and sum(map(len, picked.values())) < total:
+                picked[k].append(by[k][depth])
+        depth += 1
+    out = []
+    for k in order:
+        if not picked[k]:
+            continue
+        flagged = [t for t in by[k] if t[6]]
+        out.append({"project": k, "followups": len(by[k]), "flagged": len(flagged),
+                    "flagged_sessions": len({t[4]["session"] for t in flagged}),
+                    "samples": [{"id": evidence_id(r), "source": r["source"], "date": r["start"].astimezone().date().isoformat(),
+                                 "flagged": f, "text": text} for *_, r, text, f in picked[k]]})
+    return {"sessions": len(sessions), "followups": sum(map(len, by.values())),
+            "flagged": sum(t[6] for v in by.values() for t in v), "by_project": out,
+            "note": "Follow-up messages, spread across projects. flagged marks wording that usually means a correction, "
+                    "including one about voice, message or numbers; unflagged samples come from the longest back-and-forths. "
+                    "Matched by wording, so read each one and open the session before citing it."}
 
 
 def automation_summary(sessions, since, n=None):
@@ -1786,6 +1832,7 @@ def main():
     result["usage"] = usage_summary([r for r in sessions if r["start"] >= since], metered, args.home)
     result["agent_checks"] = checks_summary([r for r in sessions if r["start"] >= since])
     result["delegation"] = delegation_summary([r for r in sessions if r["start"] >= since])
+    result["corrections"] = corrections_summary([r for r in sessions if r["start"] >= since])
     result["automation"] = automation_summary(sessions, since)
     result["label_samples"] = label_samples(sessions)
     result["scope"] = data_scope(args.home, aggs, {"claude": args.claude_export, "chatgpt": args.chatgpt_export,
