@@ -8,6 +8,7 @@ Usage: projects.py --state-dir ~/.second-look list
        projects.py --state-dir ~/.second-look assign-folder APP FOLDER PROJECT_ID
 """
 import argparse
+import collections
 import hashlib
 import fcntl
 import json
@@ -42,6 +43,19 @@ def in_generated_folder(path):
     return isinstance(path, str) and any(generated_id(part) for part in Path(os.path.realpath(path)).parts)
 
 
+class FolderBlocked(Exception):
+    """A command sandbox refused a recorded folder, so its project can't be told apart from a deleted one."""
+
+
+def check_readable(path):
+    try:
+        os.stat(path)
+    except PermissionError:
+        raise FolderBlocked(path) from None
+    except OSError:
+        pass
+
+
 def lock_state(directory):
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
@@ -72,6 +86,7 @@ def folder_identity(cwd, roots=None, home=None):
         return None
     home = os.path.realpath(home or os.path.expanduser("~"))
     cwd = os.path.realpath(cwd)
+    check_readable(cwd)
     generic = {home, os.path.dirname(home), "/", "/tmp", "/private/tmp", "/workspace"}
     generic.update(os.path.join(home, d) for d in ("Desktop", "Documents", "Downloads"))
     generated = bool(re.search(r"/(?:\.codex/(?:scratch|worktrees)|\.claude/(?:scratch|worktrees))/", cwd)) or (not cwd.startswith(home + os.sep) and bool(re.search(r"/(?:T/|tmp/|private/tmp/)", cwd))) or in_generated_folder(cwd)
@@ -91,6 +106,7 @@ def folder_identity(cwd, roots=None, home=None):
                 raw = Path(marker).read_text().strip()
                 if raw.startswith("gitdir: "):
                     gitdir = os.path.realpath(os.path.join(folder, raw[8:]))
+                    check_readable(gitdir)   # a worktree's repository can sit in a folder the sandbox refuses
                     common = Path(gitdir) / "commondir"
                     shared = os.path.realpath(os.path.join(gitdir, common.read_text().strip())) if common.is_file() else gitdir
                     if os.path.isdir(shared) and os.path.basename(shared) == ".git":
@@ -113,6 +129,7 @@ def folder_identity(cwd, roots=None, home=None):
 class ProjectStore:
     def __init__(self, path=None):
         self.path = path
+        self.blocked = collections.Counter()
         self.data = {"version": 1, "projects": {}, "members": {}, "paths": {}, "files": {}, "redirects": {}}
         if path and os.path.exists(path):
             data = json.loads(Path(path).read_text())
@@ -120,6 +137,10 @@ class ProjectStore:
                 raise ValueError("Invalid projects.json; left unchanged")
             self.data = data
         self.forget_generated()
+        self.unify_all()
+
+    def unify_all(self):
+        # A renamed project can be older or newer than the one already carrying its new name
         for project in list(self.data["projects"]):
             self.unify(project)
 
@@ -175,7 +196,7 @@ class ProjectStore:
             project = self.data["projects"][self.resolve(existing["project"])]
             if not project.get("renamed"):
                 project["label"] = name
-                self.unify(self.resolve(existing["project"]))
+                self.unify_all()
             return member
         project = next((k for k, v in self.data["projects"].items() if k not in self.data["redirects"] and not v.get("separated") and normalize(v["label"]) == normalize(name)), self.resolve("project-" + digest(normalize(name))))
         self.data["projects"].setdefault(project, {"label": name})
@@ -187,7 +208,13 @@ class ProjectStore:
             return ""
         path_key = source + ":" + digest(os.path.realpath(cwd))
         known = self.data["paths"].get(path_key)
-        identity = folder_identity(cwd, roots, home)
+        try:
+            identity = folder_identity(cwd, roots, home)
+        except FolderBlocked:
+            # Nothing is learned from a refused folder; a run that can read it fills the project in.
+            if not known:
+                self.blocked[source] += 1
+            return known or ""
         if not identity:
             # A deleted folder keeps its saved project; a generated one never had one.
             return "" if in_generated_folder(cwd) else known or ""
@@ -199,7 +226,7 @@ class ProjectStore:
             project = self.data["projects"][self.project_for(member)]
             if not project.get("renamed"):
                 project["label"] = identity["name"]
-                self.unify(self.project_for(member))
+                self.unify_all()
         else:
             member = self.register(source, "folder:" + identity["path_key"], identity["name"])
         self.data["paths"][path_key] = self.data["paths"][root_key] = member
