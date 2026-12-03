@@ -74,7 +74,7 @@ try {
   for (const line of ['5-hour limits in the last week Nov 23–29',
     'You hit the Claude Code 5-hour limit 4 times, all on weekday afternoons. Codex reached 100% of its 5-hour limit once.',
     'Tuesday to Thursday, 12–6pm took 43% of your Claude Code usage, and all 4 limits hit then. Each came in a very long Opus session.',
-    'Codex reached 100% once, on Wednesday between 3 and 6pm. Your next fullest 5-hour window reached 63%, on Thursday evening.',
+    'Codex reached 100% once, on Wednesday between 3 and 6pm. Your next fullest 5-hour window reached 63%, on Thursday between 6 and 9pm.',
     'Recommendation 4 covers long sessions', 'Recommendation 5 covers model choice']) assert.ok(read.includes(line), line + ' / ' + read);
   assert.equal(await page.locator('#limits-body .def').count(), 0, 'no gray definition lines');
   // a recommendation link opens its card
@@ -107,7 +107,19 @@ try {
       ['Nov 30 – Dec 6', 'You hit the Claude Code 5-hour limit once, on Thursday morning. Codex peaked at 63% of its 5-hour limit.', 'Your busiest time was Thursday, 9am–12pm, with 12% of your Claude Code usage. The limit came in a very long Opus session.', '<1%']],
     ['spread-out', week([claude([at(0, 0), at(6, 5, true, 'Opus')])]), 1, ['You hit the Claude Code 5-hour limit twice.']],
     ['two-evenings', week([claude([at(5, 4, true, 'Opus'), at(6, 5, true, 'Sonnet')], {cells: none().map((l, d) => d > 4 ? [0, 0, 0, 0, .2, .3] : l)})]), 1,
-      ['twice, both on weekend evenings.', 'Saturday to Sunday, 6pm–12am took 100% of your Claude Code usage, and both limits hit then. Each came in a very long session.']],
+      ['twice, both on weekend evenings.', 'Saturday to Sunday, 6pm–midnight took 100% of your Claude Code usage, and both limits hit then. Each came in a very long session.']],
+    // a block that runs from the morning to midnight names midnight: it once read "9–12am"
+    ['to-midnight', week([claude([at(4, 5), at(5, 1, true), at(5, 5, true)], {cells: none().map((l, d) => d === 5 ? [0, .3, 0, 0, 0, .2] : l)})]), 1,
+      ['Friday to Saturday, 9am–midnight took 50% of your Claude Code usage, and all 3 limits hit then.']],
+    ['from-midnight', week([claude([at(1, 0), at(2, 2)])]), 1, ['Tuesday to Wednesday, before 3pm took', 'both limits hit then.']],
+    ['whole-days', week([claude([at(1, 0), at(2, 5)])]), 1, ['Tuesday to Wednesday took', 'both limits hit then.']],
+    // the next fullest window names its heat map column, and says so when a full window already fills that square
+    ['codex-next-shares-square', week([codex([at(5, 5), at(6, 5)], {peak: 100, next: {percent: 99, day: 5, slot: 5},
+      cells: blank().map((l, d) => d === 5 ? [null, 2, null, null, 21, 100] : d === 6 ? [94, 96, 3, null, 13, 100] : l)})]), 1,
+      ['Codex reached 100% twice. Another 5-hour window reached 99% on Saturday after 9pm, in the same square as a full one.']],
+    ['codex-next-own-square', week([codex([at(5, 5)], {peak: 100, next: {percent: 96, day: 6, slot: 1},
+      cells: blank().map((l, d) => d === 5 ? [null, 2, null, null, 21, 100] : d === 6 ? [94, 96, 3, null, 13, null] : l)})]), 1,
+      ['Codex reached 100% once, on Saturday after 9pm. Your next fullest 5-hour window reached 96%, on Sunday between 9am and 12pm.']],
     ['codex-only', week([claude([]), codex([at(2, 3)], {peak: 100, since_review: 1})]), 1,
       ['You didn’t hit the Claude Code 5-hour limit. Codex reached 100% of its 5-hour limit once.', 'Codex reached 100% once, on Wednesday between 3 and 6pm.', 'No Codex reading']],
     ['quiet', week([claude([], {since_review: 5}), codex([], {since_review: 1, peak: 40})]), 0,
@@ -118,7 +130,16 @@ try {
        'Some Claude Code and Codex logs from that week are gone, so their heat maps aren’t shown.']],
     ['claude-logs-gone', week([claude([at(2, 3)], {cells: null, split: null}), codex([at(2, 3)])]), 1,
       ['Some Claude Code logs from that week are gone, so its heat map isn’t shown.']],
-    ['quiet-all', week([claude([])]), 0, ['No 5-hour limits last week.']],
+    ['quiet-all', week([claude([])]), 0, ['5-hour limits in the last week', 'No 5-hour limits last week.']],
+    // weekly limits get one sentence and no chart, and the heading widens only in a week that has one
+    ['weekly-with-5-hour', week([claude([at(3, 1)], {weekly: {hits: [at(0, 0)], since_review: 2}})]), 1,
+      ['Usage limits in the last week', 'You hit the Claude Code 5-hour limit once, on Thursday morning. You also hit the Claude Code weekly limit once, on Monday morning.']],
+    ['weekly-only', week([claude([], {since_review: 3, weekly: {hits: [at(6, 5)], since_review: 2}}), codex([], {peak: 40, since_review: 1, weekly: {hits: [], since_review: 1}})]), 0,
+      ['Usage limits in the last week', 'No 5-hour limits last week. You hit the Claude Code weekly limit once, on Sunday evening. Since your last review, you hit the Claude Code limit 3 times and its weekly limit twice, and Codex reached 100% of its limit once and its weekly limit once.']],
+    ['weekly-earlier', week([claude([], {weekly: {hits: [], since_review: 2}})]), 0,
+      ['5-hour limits in the last week', 'No 5-hour limits last week. Since your last review, you hit the Claude Code weekly limit twice.']],
+    ['weekly-codex', week([claude([]), codex([at(2, 3)], {peak: 100, weekly: {hits: [at(4, 2)], since_review: 1}})]), 1,
+      ['Usage limits in the last week', 'Codex reached 100% of its 5-hour limit once. Codex also reached 100% of its weekly limit once, on Friday afternoon.']],
   ];
   for (const [name, limits, maps, lines] of cases) {
     page = await open(fixture(name, limits));

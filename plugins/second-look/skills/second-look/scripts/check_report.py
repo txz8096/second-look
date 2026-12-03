@@ -197,6 +197,53 @@ def cube_problems(cube, end):
     return problems
 
 
+APP_NAMES = {"claude_ai": "Claude", "claude_code": "Claude Code", "codex": "Codex", "cursor": "Grok Build",
+             "antigravity": "Antigravity", "chatgpt": "ChatGPT", "gemini_web": "Gemini"}
+# id, what the report calls it, the count, what it's divided by
+APP_MEASURES = (("restarts", "restarted sessions", "restarts", "sessions"),
+                ("briefed", "briefed starts", "briefed", "briefable"),
+                ("checked", "output checking", "checked", "build"),
+                ("corrections", "corrections per message", "corrections", "prompts"))
+APP_GAP_MIN = 30      # sessions (or messages) an app and the rest each need before their rates are compared
+APP_GAP_POINTS = 15   # percentage points apart
+APP_GAP_TIMES = 3     # and this many times the lower rate. Chosen lines: they flag Codex's reviewer sessions (41% beside 1%)
+
+
+def app_gaps(cube):
+    """Habits where one app's rate is far from the other apps' combined, at most one app per habit. People work
+    much the same way across apps, so a wide gap usually means a reader counted something the user didn't do."""
+    totals = {}
+    for row in cube:
+        app = totals.setdefault(row["source"], {})
+        for _, _, num, den in APP_MEASURES:
+            for key in (num, den):
+                value = row.get(key, 0)
+                app[key] = app.get(key, 0) + (value if isinstance(value, (int, float)) else 0)
+    gaps = []
+    for measure, words, num, den in APP_MEASURES:
+        able = {a: t for a, t in totals.items() if t[den] >= APP_GAP_MIN}
+        found = []
+        for app, t in able.items():
+            rest_n = sum(o[num] for a, o in able.items() if a != app)
+            rest_d = sum(o[den] for a, o in able.items() if a != app)
+            if rest_d < APP_GAP_MIN:
+                continue
+            rate, rest = t[num] / t[den], rest_n / rest_d
+            low, high = sorted((rate, rest))
+            if (high - low) * 100 >= APP_GAP_POINTS and high >= APP_GAP_TIMES * max(low, 0.01):
+                found.append({"app": app, "measure": measure, "words": words, "rate": rate, "of": t[den], "rest": rest, "rest_of": rest_d})
+        # one app that's off drags the others' combined rate with it, so name only the app furthest from the rest
+        gaps += sorted(found, key=lambda g: (-abs(g["rate"] - g["rest"]), -g["rate"]))[:1]
+    return gaps
+
+
+def app_gap_problems(cube, reviewed=()):
+    return [f"{APP_NAMES.get(g['app'], g['app'])} {g['words']}: {g['rate']:.0%} of {g['of']}, beside {g['rest']:.0%} of {g['rest_of']} in the other apps. "
+            f"A gap this wide usually means the collector counted sessions or messages you didn't write. Read ten of that app's "
+            f"sessions in the collector's output; if the difference is real, rerun with --app-gap-reviewed {g['app']}:{g['measure']}"
+            for g in app_gaps(cube) if f"{g['app']}:{g['measure']}" not in reviewed]
+
+
 def limit_problems(html, end):
     """LIMITS is the collector's own output, for the same week as END, and its links go to cards on the page."""
     m = re.search(r"const LIMITS = ", html)
@@ -254,7 +301,7 @@ def summary_problems(html):
     return problems
 
 
-def script_problems(html):
+def script_problems(html, reviewed=()):
     """The trends data slot and, when node is installed, a syntax check of the inline script."""
     problems = []
     if not re.search(r'const END = "\d{4}-\d{2}-\d{2}";', html):
@@ -286,7 +333,7 @@ def script_problems(html):
             if bad:
                 problems.append(f'{len(bad)} CUBE rows lack the collector\'s "week" (YYYY-MM-DD), "source" and "category"; paste the cube as collect.py writes it')
             elif cube:  # a claude.ai run with no export has no cube
-                problems += cube_problems(cube, end)
+                problems += cube_problems(cube, end) + app_gap_problems(cube, reviewed)
     node = shutil.which("node")
     scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
     if node and scripts:
@@ -408,6 +455,8 @@ def main():
     ap.add_argument("report")
     ap.add_argument("--candidates", help="review candidate record (required)")
     ap.add_argument("--template", default=DEFAULT_TEMPLATE)
+    ap.add_argument("--app-gap-reviewed", action="append", default=[], metavar="APP:MEASURE",
+                    help="one app's rate is far from the others and you read its sessions and found the difference real, e.g. codex:restarts")
     a = ap.parse_args()
     html = open(a.report, encoding="utf-8").read()
     # charts drawn by prerender.py are the template script's own output; check only what was written
@@ -501,7 +550,7 @@ def main():
         for needle, why in SAMPLE.items():
             if needle in markup:
                 problems.append(why)
-    problems += script_problems(html)
+    problems += script_problems(html, a.app_gap_reviewed)
 
     for label in re.findall(r'class="conf [a-z]+">([^<]+)<', html):
         if label.strip() not in CHIPS:

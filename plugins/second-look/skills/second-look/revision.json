@@ -1,4 +1,4 @@
 {
-  "revision": 69,
+  "revision": 72,
   "benefit": "Reports flag fewer false problems. Skill copies with the same contents no longer count as needing attention, a recommendation's prompt works from a fresh session and opens in the app its evidence comes from, and estimates are rounded and labeled one way."
 }

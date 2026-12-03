@@ -19,6 +19,9 @@ def module(name):
 
 SAMPLE_CANDIDATES = Path(__file__).with_name('fixtures') / 'sample-candidates.json'
 
+sys.path.insert(0, str(Path(__file__).parent))
+import fake_histories as fake
+
 collect = module('collect')
 check = module('check_report')
 prerender = module('prerender')
@@ -273,17 +276,12 @@ class ReportDataTests(unittest.TestCase):
     def test_codex_helper_runs_are_not_counted_as_the_users_sessions(self):
         with tempfile.TemporaryDirectory() as home:
             folder = Path(home)/'.codex/sessions/2026/10/12'
-            folder.mkdir(parents=True)
-            at = '2026-10-12T12:00:00+00:00'
-            usage = {'timestamp': at, 'payload': {'type': 'token_count', 'info': {
+            at = dt.datetime.fromisoformat('2026-10-12T12:00:00+00:00')
+            usage = {'timestamp': at.isoformat(), 'payload': {'type': 'token_count', 'info': {
                 'total_token_usage': {'input_tokens': 900, 'output_tokens': 100},
                 'last_token_usage': {'input_tokens': 900, 'output_tokens': 100}}}}
-            def write(name, source, message):
-                (folder/name).write_text('\n'.join(json.dumps(e) for e in [
-                    {'timestamp': at, 'type': 'session_meta', 'payload': {'cwd': home, 'originator': 'Codex Desktop', 'source': source}},
-                    {'timestamp': at, 'payload': {'type': 'user_message', 'message': message}}, usage]))
-            write('mine.jsonl', 'vscode', 'Please research this feature')
-            write('reviewer.jsonl', {'subagent': {'other': 'guardian'}}, 'The following is the Codex agent history whose request action you are assessing.')
+            fake.codex_session(folder, 'mine', [(at, 'Please research this feature')], extra=[usage])
+            fake.codex_session(folder, 'reviewer', [(at, fake.HELPER)], source={'subagent': {'other': 'guardian'}}, extra=[usage])
             since = dt.datetime.fromisoformat('2026-10-10T00:00:00+00:00')
             agg = collect.codex(home, since)
             self.assertEqual(agg.sessions, {'mine'})

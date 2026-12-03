@@ -62,7 +62,8 @@ class HistoryStore:
         self.data["legacy"] = rename_categories(self.data["legacy"])
         self.data["cube"] = rename_categories(self.data.get("cube", []))
 
-    def update(self, sessions, projects, cube_fn, drop=()):
+    def update(self, sessions, projects, cube_fn, drop=(), rules=0):
+        """rules: the collector's COUNT_RULES. A session saved under older rules is counted again from its log."""
         # sessions an earlier version counted that turned out to be the app's own helper runs
         for source, session in drop:
             self.data["sessions"].pop(digest(source + ":" + session), None)
@@ -70,10 +71,13 @@ class HistoryStore:
             key = digest(session["source"] + ":" + session["session"])
             previous = self.data["sessions"].get(key)
             row = cube_fn([session])[0]
-            if previous and previous["row"].get("prompts", 0) > row.get("prompts", 0):
+            saved_rules = (previous or {}).get("rules", 0)
+            if previous and saved_rules >= rules and previous["row"].get("prompts", 0) > row.get("prompts", 0):
                 row = previous["row"]  # a truncated raw log must not erase a fuller saved session
+            else:
+                saved_rules = rules    # counted now; fewer messages than before means the rules dropped some
             self.data["sessions"][key] = {"member": session.get("project_member") or (previous or {}).get("member", ""),
-                "row": row}
+                "row": row, "rules": saved_rules}
         rows = []
         for record in self.data["sessions"].values():
             row = dict(record["row"])
