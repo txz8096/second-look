@@ -1,4 +1,4 @@
 {
-  "revision": 78,
-  "benefit": "Reviews in Antigravity read your project folders outside its sandbox when it blocks them, so the Project filter names your projects instead of putting most sessions under Unknown, and worktree folders count toward their repository."
+  "revision": 79,
+  "benefit": "The report's Overview now says in one line which sessions it read, where its charts stop and when skills were checked, so its dates no longer seem to disagree."
 }
