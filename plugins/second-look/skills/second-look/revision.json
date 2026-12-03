@@ -1,4 +1,4 @@
 {
-  "revision": 71,
+  "revision": 73,
   "benefit": "The collector now reports the times you hit a weekly usage limit, in the report week and since your last review, so the limits section can mention them beside the 5-hour limit."
 }

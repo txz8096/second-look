@@ -68,14 +68,18 @@ function fewSessions() {
   return replace(html, 'const LIMITS = sampleLimits();', 'const LIMITS = null;');
 }
 
-function claude30Days() {
-  // Keep the sample's non-Claude history and prune only the expired Claude weeks.
+function sampleRows() {
   const end = readSlot(/(const END = "[^"]+";)/);
   const sources = readSlot(/(const SOURCES = [^\n]+;)/);
   const categories = readSlot(/(const CATS = [^\n]+;)/);
   const build = readSlot(/(const BUILD = [^\n]+;)/);
   const sampleCube = readSlot(/(function sampleCube\(\) \{[\s\S]*?\n  \})\n\n  \/\/ the template's sample limits/);
-  const cube = runInNewContext([end, sources, categories, build, sampleCube, 'sampleCube()'].join('\n'));
+  return runInNewContext([end, sources, categories, build, sampleCube, 'sampleCube()'].join('\n'));
+}
+
+function claude30Days() {
+  // Keep the sample's non-Claude history and prune only the expired Claude weeks.
+  const cube = sampleRows();
   // A review on Dec 2 keeps logs from Nov 2 and ends with the complete week of Nov 23.
   const cut = '2026-11-02';
   const scope = {retention_days: 30, sources: sampleScope.sources.map(source =>
@@ -85,10 +89,17 @@ function claude30Days() {
   return replace(html, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
 }
 
+// Saved history that starts partway through a year: every app's first week is Jun 22, as in a first one-year review.
+function partialYear() {
+  const rows = sampleRows().filter(row => row.week >= '2026-06-22');
+  return replace(source, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
+}
+
 const scenarios = {
   full: source,
   'few-sessions': fewSessions(),
   'claude-30-days': claude30Days(),
+  'partial-year': partialYear(),
   'no-findings': replace(withoutRecommendations(source, 'none'), /<p class="summary">[^\n]*<\/p>/,
     '<p class="summary">You gave the AI more to go on up front over the past year and needed fewer corrections. This review found no clear next step to recommend.</p>'),
 };
