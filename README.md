@@ -22,7 +22,7 @@ The sample report uses fictional sessions.
 - **Typing the same instructions again?** See which rules you repeat and which apps are missing them, so you can save them before the next session. [See the saved-rules recommendation](https://txz8096.github.io/second-look/sample-report.html#p-rules).
 - **Restarting work after the first try?** See where missing details led to corrections or restarts. For new work, the report might suggest agreeing on who it's for and what done looks like before the assistant builds. [See the prototype brief recommendation](https://txz8096.github.io/second-look/sample-report.html#p-brief).
 - **Why do a few sessions eat up so much usage?** See how much of your estimated Claude Code and Codex usage comes from long sessions. The report might suggest a short handoff and a fresh session when you switch projects. [See the long-session recommendation](https://txz8096.github.io/second-look/sample-report.html#p-long).
-- **Are your skills current?** Find stale facts, outdated tool instructions, and duplicate copies. The report points you to the skill and suggests what to change. [See the skills check](https://txz8096.github.io/second-look/sample-report.html#fix-first).
+- **Are your skills current?** Find stale facts, outdated tool instructions, and copies of a skill that no longer match. The report points you to the skill and suggests what to change. [See the skills check](https://txz8096.github.io/second-look/sample-report.html#fix-first).
 - **Is an old goal worth another try?** When a new model ships in an app you used for that goal, get a prompt that starts from the work you've already done. [See the page-speed recommendation](https://txz8096.github.io/second-look/sample-report.html#p-retry).
 
 ## What you get in the report
