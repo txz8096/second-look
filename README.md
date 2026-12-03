@@ -57,15 +57,15 @@ user's local session files. Check the operating system when you have local shell
 access. If the right path depends on which chats they want to review, ask them.
 Give the next step for their setup.
 
-- **Local Claude Code, Codex, or Grok Build on macOS or Linux:** Run the installer
+- **Local Claude Code, Codex, Grok Build or Antigravity on macOS or Linux:** Run the installer
   steps below. Check for Python 3 first.
 - **claude.ai:** Guide them through the [skill ZIP upload](#claudeai). The user
   needs to upload the ZIP through Customize → Skills.
 - **Native Windows, ChatGPT, or a cloud-only session:** Explain that this session
   cannot perform the supported local install. If they want to review claude.ai
   chats, give them the [skill ZIP upload](#claudeai). For Claude Code, Codex,
-  Grok Build or Antigravity history, point them to a supported local assistant on
-  the computer where those logs are saved. For ChatGPT or Gemini chats, explain
+  Grok Build or Antigravity history, point them to one of those apps on the
+  computer where those logs are saved. For ChatGPT or Gemini chats, explain
   how to [export and import them](#add-your-claudeai-chatgpt-and-gemini-history)
   using a local Second Look install on macOS or Linux.
 
@@ -85,9 +85,13 @@ For a supported local install, follow these steps. Don't skip the first two.
    curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh | bash
    ```
 
-4. Tell the user what was installed and where, and that they can start a review by asking
-   for "a Second Look" or typing `/second-look` in Claude Code. Mention that adding their
-   claude.ai, ChatGPT and Gemini exports is optional ([add browser history](#add-your-claudeai-chatgpt-and-gemini-history)).
+4. Tell the user how to start, in three short lines and no more:
+   - Start here: ask for "a Second Look" in the app you're running in, and name that app.
+     In Claude Code, `/second-look` also works.
+   - If the installer linked other apps, say in one line that they can start a review
+     from those too, and that each review reads all of them.
+   - After the first report, Second Look offers to add claude.ai, ChatGPT or Gemini
+     history and a recurring review. Don't list export steps now.
 
 </details>
 
@@ -100,7 +104,7 @@ For a supported local install, follow these steps. Don't skip the first two.
 
 | Source | How Second Look reads it |
 |---|---|
-| **CLI and IDE** | Scans local logs from Claude Code, Codex, Grok Build, and Antigravity. Start the review from Claude Code, Codex, or Grok Build. |
+| **CLI and IDE** | Scans local logs from Claude Code, Codex, Grok Build, and Antigravity. Start the review from any of them. |
 | **Web apps** | Add JSON exports from claude.ai, ChatGPT, and Gemini to a local review. [Add browser history](#add-your-claudeai-chatgpt-and-gemini-history). |
 
 <details>
@@ -167,7 +171,7 @@ You can limit a review to an app, project, or date range. Using AI apps at work?
 <details>
 <summary><b>Can I install it manually?</b></summary>
 
-**Claude Code, Codex, and Grok Build.** The local installer requires macOS or Linux
+**Claude Code, Codex, Grok Build and Antigravity.** The local installer requires macOS or Linux
 and Python 3. Follow the [installer steps](#for-ai-assistants), starting with
 check mode.
 
@@ -221,8 +225,7 @@ review runs in the app where you start it, and it reads every app's files from t
 <details>
 <summary><b>Which AI apps does it support?</b></summary>
 
-Seven. Claude Code, Codex and Grok Build can run a review and are read directly. Antigravity is
-read directly but can't start a review, so start one from another app on the same computer.
+Seven. Claude Code, Codex, Grok Build and Antigravity can run a review and are read directly.
 claude.ai, ChatGPT and Gemini (the web app) are read from data exports you download, so they
 cover sessions present in the supplied exports. Gemini's export has no session boundaries, so its
 sessions are grouped by time and its numbers are estimates. Antigravity support is new and
@@ -233,8 +236,8 @@ until Second Look is updated.
 <details>
 <summary><b>Does one report cover all my AI apps?</b></summary>
 
-Yes, if you start it from Claude Code (terminal or desktop app), Codex or Grok Build on the
-computer where you use them. One run reads their logs and Antigravity's, plus claude.ai,
+Yes, if you start it from Claude Code (terminal or desktop app), Codex, Grok Build or
+Antigravity on the computer where you use them. One run reads all their logs, plus claude.ai,
 ChatGPT and Gemini if you add their data exports. A review started in claude.ai
 covers your claude.ai chats. Local coding sessions need a review on the computer
 where their logs are saved. Claude Code and Codex cloud sessions, including ones started
@@ -298,9 +301,8 @@ When Second Look asks about recurring reviews after your first full report, choo
 **Yes, every two weeks**, **Choose another interval**, or **No, thanks**. The invitation says
 whether a review will run automatically or you’ll get a reminder. A desktop task or local
 background job can run the full review on your computer. Ask for a Second Look to open the
-finished report. In Grok Build you get a reminder to start the review. For Antigravity history,
-set up reviews from Claude Code, Codex or Grok Build on the same computer. Local reviews include
-Antigravity sessions and your exports. The local job’s notification tells you when an export
+finished report. In Grok Build and Antigravity you get a reminder to start the review. Local
+reviews include every local app's sessions and your exports. The local job’s notification tells you when an export
 is over 90 days old. Each automatic local run
 uses your quota and needs your computer on. Ask your assistant to change the cadence ("make
 it monthly") or stop it ("stop the reviews").
@@ -318,7 +320,7 @@ session logs are.
 | Codex app | Yes | A scheduled task in the app runs the full review | The app open, computer on |
 | Terminal (Claude Code or Codex CLI) | Yes | A daily job runs the review in the background, then tells you the report is ready | Computer on; file access approved in advance |
 | Grok Build | No | A notification when a review is due; you start it | Computer on (macOS or Linux) |
-| Antigravity | No | A notification when a review is due; start it from Claude Code, Codex or Grok Build. Any scheduled review includes your Antigravity sessions | Computer on, and one of those apps installed |
+| Antigravity | No | A notification when a review is due; you start it | Computer on (macOS or Linux) |
 | claude.ai | When the scheduler can use the skill and past chats | A claude.ai task for its web chats, or a calendar reminder | Uploaded skill, chat search and a supported interval for automatic reviews |
 | ChatGPT | No | Reviews don't run here. Its history comes in through the data export | A `conversations.json` export |
 | Gemini (web app) | No | Reviews don't run here. Its history comes in through the Takeout export, and you're reminded when it's 90 days old | A `MyActivity.json` export |
