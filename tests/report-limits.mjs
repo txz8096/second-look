@@ -133,13 +133,13 @@ try {
     ['quiet-all', week([claude([])]), 0, ['5-hour limits in the last week', 'No 5-hour limits last week.']],
     // weekly limits get one sentence and no chart, and the heading widens only in a week that has one
     ['weekly-with-5-hour', week([claude([at(3, 1)], {weekly: {hits: [at(0, 0)], since_review: 2}})]), 1,
-      ['Usage limits in the last week', 'You hit the Claude Code 5-hour limit once, on Thursday morning. You also hit the Claude Code weekly limit once, on Monday morning.']],
+      ['5-hour and weekly limits in the last week', 'You hit the Claude Code 5-hour limit once, on Thursday morning. You also hit the Claude Code weekly limit once, on Monday morning.']],
     ['weekly-only', week([claude([], {since_review: 3, weekly: {hits: [at(6, 5)], since_review: 2}}), codex([], {peak: 40, since_review: 1, weekly: {hits: [], since_review: 1}})]), 0,
-      ['Usage limits in the last week', 'No 5-hour limits last week. You hit the Claude Code weekly limit once, on Sunday evening. Since your last review, you hit the Claude Code limit 3 times and its weekly limit twice, and Codex reached 100% of its limit once and its weekly limit once.']],
+      ['5-hour and weekly limits in the last week', 'No 5-hour limits last week. You hit the Claude Code weekly limit once, on Sunday evening. Since your last review, you hit the Claude Code limit 3 times and its weekly limit twice, and Codex reached 100% of its limit once and its weekly limit once.']],
     ['weekly-earlier', week([claude([], {weekly: {hits: [], since_review: 2}})]), 0,
       ['5-hour limits in the last week', 'No 5-hour limits last week. Since your last review, you hit the Claude Code weekly limit twice.']],
     ['weekly-codex', week([claude([]), codex([at(2, 3)], {peak: 100, weekly: {hits: [at(4, 2)], since_review: 1}})]), 1,
-      ['Usage limits in the last week', 'Codex reached 100% of its 5-hour limit once. Codex also reached 100% of its weekly limit once, on Friday afternoon.']],
+      ['5-hour and weekly limits in the last week', 'Codex reached 100% of its 5-hour limit once. Codex also reached 100% of its weekly limit once, on Friday afternoon.']],
   ];
   for (const [name, limits, maps, lines] of cases) {
     page = await open(fixture(name, limits));

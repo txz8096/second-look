@@ -1,4 +1,4 @@
 {
-  "revision": 78,
+  "revision": 81,
   "benefit": "Recommendations no longer double-count the same sessions' savings, overlapping rule cards merge into one, weak or Hunch cards no longer pad the list, and quoted openers used as bad examples are cleaned up first."
 }

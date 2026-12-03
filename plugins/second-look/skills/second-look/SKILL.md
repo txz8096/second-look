@@ -479,7 +479,10 @@ and still works on current models.
    `~/Library/Application Support/Cursor`. Before you report the source as missing, run the same
    `collect.py` command once more outside the sandbox. In Antigravity, set `BypassSandbox`, which
    asks the user first. Use the second run's output. If the user declines, or the source is still
-   unreadable, continue without it.
+   unreadable, continue without it. Do the same when `project_coverage` shows `blocked` sessions
+   for any app, in this run or the `--state-dir` run in step 4: the sandbox refused the folders
+   those sessions worked in (often under `~/Documents`), so they would show no project and the
+   Project filter would put most of the work under Unknown.
 2. If you can also search their past Claude chats, open the real work chats in the window.
    Note restarts, corrections, restated preferences, and polished output accepted without a
    check.
@@ -564,7 +567,7 @@ leaves more room in their limit. Use the models they have today, at these levels
 
 | Level | Good for | Keep off it |
 |---|---|---|
-| Cheapest | Lookups, summaries, renames, formatting, quick questions, helper agents that only read | Anything it can't check itself |
+| Cheapest | File reads and searches, summaries, renames, formatting, quick questions, helper agents that only read | Anything it can't check itself |
 | Middle | Everyday building, edits, first drafts | Decisions that are expensive to undo |
 | Strongest | Hard bugs, big design decisions, work others rely on | Routine work |
 
@@ -688,7 +691,7 @@ prose, tables and chart text: tokens, context (say "what the AI has read"), comp
 `~/.claude`, P1, cube, turn (say message), commit and push (say saved or shipped), source (say
 app), collector (say Second Look), edge case (say what could break). Commands they type (`/clear`) and anything inside a copy
 block are fine. One word per thing: session (never chat or conversation), the AI (never the
-agent), rules (never standing preferences), helper agent, usage and usage limit, brief, checking,
+agent), rules (never standing preferences), helper agent, brief, checking,
 recommendation, Second Look (never "the coach" or "I"). Each recommendation keeps one name everywhere. Cut a line that
 only restates a heading, a column or a term card. An action they can't do by hand gets a prompt
 for their AI app, and says which app. Every next step that hands the AI a prompt, in any table or list, is a recommendation
@@ -698,6 +701,26 @@ it names the project or files and says what to do now, and never points at work 
 milestone", "in this session"). When the change is a habit in sessions they haven't started yet, the prompt sets up
 something that lasts, such as a saved rule that offers a handoff when a phase ends. Say what the logs show and nothing about why unless the
 evidence shows why: "no check in the session", never "you didn't check".
+
+**One word for usage, one for the limit.** Usage is "usage" everywhere: never allowance, quota,
+window usage, metered usage, cost or tokens. The limit is the "5-hour limit", written with the
+numeral, and a weekly limit is the "weekly limit"; never five-hour limit, usage limit, allowance,
+window or quota. A usage percentage says whose usage over which period: "about 6% of your Claude Code
+usage since Jul 19", never "of your window usage". "Lookups" means only the file reads and searches
+the AI runs. Say "file reads and searches" at its first mention on a page, then "lookups" may follow;
+for a quick question, say "quick question". See `GLOSSARY.md`.
+
+**Evidence in their words.** Evidence carries the count and the date, then what happened in words
+the reader would use: "a session on Oct 25 printed thousands of lines of test output while checking
+a page's styles", never "ran 4,276 log lines into a PR CSS check". Leave out log terms (log lines,
+prompts as a count, tool runs) and work abbreviations the reader didn't write (PR, CSS, CI) unless they
+appear in the reader's own request. Give at most two numbers in a sentence.
+
+**One session count.** A set of sessions over one window has one count, and every place that shows it
+uses the same number: the Overview, cards, Habits filters and Settings. When a measure counts a smaller
+set, name the set with the number ("32 of your 463 Claude Code and Codex sessions with usage
+logged"), so two different numbers never both read as "your sessions". Before publishing, check that
+each total in the report matches the collector's count for that set and window.
 
 Skill names, file names and project names stay as they are, even with a word from this list in
 them. Put a name in `<code>` when the checker flags it, and their own words in curly quotes.
@@ -828,7 +851,7 @@ ship and skill unwrapped. See "Habit terms" in the design system.
 
 **App bar and sidebar.** Set the review's date in `.report-date`. Locally, once the report is saved in `~/.second-look/reports/` as `<end-date>.html`, run `python3 scripts/report_menu.py <report.html>`. It fills the menu in every saved report, so they can all reach each other, and shows a plain label when there's only one. On claude.ai, replace everything between the `report-menu` comments with `<p class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Oct 25<span class="report-year">, 2026</span></span></p>`, because an artifact has no folder of saved reports. Keep the Feedback button (`#report-issue`), its popover (`#fb`, including `data-endpoint`) and the light and dark switch (`#theme-btn`) as they are. On claude.ai, an artifact can't reach the feedback inbox, so replace the Feedback `button` and the `noscript` line after it with `<a class="feedback" id="report-issue" href="https://github.com/txz8096/second-look/issues/new" target="_blank" rel="noopener" title="Report an issue on GitHub. Leave your prompts out of it.">Feedback</a>`, and delete the `#fb` popover. Never put recommendation titles, prompts or session details into the popover: it offers section names only, because what the reader sends leaves their computer. Keep sidebar labels free of counts or badges. On desktop keep the sidebar pinned below the app bar and sized to the viewport, with the compact footer at the viewport bottom. On phones it remains a viewport-height drawer with the same pinned footer.
 
-**Overview** (`#overview`). The `h1` stays "Report Overview". Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills says in one short sentence how many skills need a fix and who the most serious ones affect ("Five need a fix, and two affect work other people see."). Habits & usage says what the charts cover and over how long.
+**Overview** (`#overview`). The `h1` stays "Report Overview". Under it, the coverage line (`p.report-span`) says once what period the report covers, in this form: "This review reads your sessions from <window's first day> to <review day>[, since your last review]. Charts and 4-week numbers run through <Sunday of the `END` week>, the end of the last full week, and skills were checked on <review day>." Take the window from `review.window` and the Sunday from `END`. Add ", since your last review" only when there was one, and leave out the skills clause when no skills were checked. Every other date in the report falls inside one of these spans or is scoped plainly ("last 4 weeks", "since your last review", "checked on Dec 3", a dated session or release), so no two date ranges disagree; dated evidence stays inside the review window. A sparse Overview hides this line, because "What this review includes" gives the dates. Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills says in one short sentence how many skills need a fix and who the most serious ones affect ("Five need a fix, and two affect work other people see."). Habits & usage says what the charts cover and over how long, ending on the same Sunday as the coverage line.
 
 **Recommendations based on your AI sessions** (`#part-2`). A headline sized like the Overview summary
 that names what most of the recommendations come down to, in the reader's terms ("Most of these
