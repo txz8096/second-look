@@ -56,15 +56,15 @@ FORBIDDEN = {
 # left over from the template's sample; the template itself is exempt
 SAMPLE = {
     "Two of your longest sessions carried on into a second project": "Habits & usage still has template notes; replace HABIT_NOTES",
-    "is where explaining up front hasn’t caught on yet": "Habits & usage still has template notes; replace HABIT_NOTES",
-    "Checks drop off once a prototype looks finished": "Habits & usage still has template notes; replace HABIT_NOTES",
+    "New projects like Atlas are where explaining up front": "Habits & usage still has template notes; replace HABIT_NOTES",
+    "Checks drop off once new work looks finished": "Habits & usage still has template notes; replace HABIT_NOTES",
     "CUBE = sampleCube()": "the charts still use the template's sample data; replace sampleCube() with the collector's cube",
     "LIMITS = sampleLimits()": "the 5-hour limits still use the template's sample data; replace sampleLimits() with the collector's limits, or null",
-    "Streak redesign starts": "MILESTONES still holds the template's sample milestones; use the person's own, or []",
+    "Atlas redesign starts": "MILESTONES still holds the template's sample milestones; use the person's own, or []",
     "This is a sample report": "the sidebar note still says this is a sample report",
     "report-opt-sample": "the report menu still holds the template's sample dates; run report_menu.py, or on claude.ai use a plain label",
     "you’ve gotten better at explaining what you want": "the summary is still the template's sample text",
-    "explaining what you want up front has become a habit, and it has cut down on corrections": "the summary is still the template's sample text",
+    "New work is where things go wrong": "the summary is still the template's sample text",
     "Check the job tracker and summarize what changed": "the automation list still holds the template's sample rows",
 }
 WEEK = re.compile(r"\d{4}-\d{2}-\d{2}$")
@@ -202,6 +202,10 @@ def summary_problems(html):
     text = htmllib.unescape(re.sub(r"<[^>]+>", " ", m.group(1)))
     if re.search(r"\d\s*(%|pts?\b|percent\b|per 10\b)|\bin (ten|10)\b", text):
         problems.append("the summary quotes a metric; say what happened in words and leave the numbers to the charts")
+    if not m.group(1).lstrip().startswith("<strong>"):
+        problems.append("the summary doesn't open with its takeaway in <strong>; start with one bold sentence")
+    if len(re.findall(r"[.!?](?:\s|$)", text.strip())) > 5:
+        problems.append("the summary runs past five sentences; keep it to five at most")
     return problems
 
 

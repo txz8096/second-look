@@ -141,7 +141,7 @@ try {
     }
     const brief = page.locator('#p-brief > .ic-evidence');
     await brief.locator(':scope > summary').click();
-    assert.match(await brief.locator('blockquote').innerText(), /settings screen for streak/);
+    assert.match(await brief.locator('blockquote').innerText(), /settings screen for atlas/);
     assert.match(await brief.locator('blockquote + .def').innerText(), /5–8 messages/);
     assert.equal(await page.locator('#part-2 .ic-summary, #part-2 .ic-evidence summary, #part-2 .ic-rule-comparison summary, #part-2 .ic-evidence .ic-ev, #part-2 .try').evaluateAll(nodes => nodes.every(node => {
       const box = node.getBoundingClientRect();

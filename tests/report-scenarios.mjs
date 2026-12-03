@@ -33,9 +33,9 @@ function withoutRecommendations(html, state) {
   html = replace(html, 'id="part-2" data-findings-state="available"',
     `id="part-2" data-findings-state="${state}"`);
   html = replace(html, /  <article id="p-rules"[\s\S]*?(?=  <div class="briefs-empty">)/, '');
-  html = replace(html, /    <p class="headline">Most of these come down[^\n]*\n/, '');
+  html = replace(html, /    <p class="headline"><strong>Most of these fix[^\n]*\n/, '');
   html = replace(html, /^<section id="last-cycle"[^>]*>[\s\S]*?<\/section>\n/m, '');
-  html = replace(html, 'Six recommendations, led by your rules, prototype starts and final checks, plus three more.',
+  html = replace(html, 'Six recommendations, led by your rules, how new work starts and final checks, plus three more.',
     state === 'sparse' ? 'See what this review could include.' : 'Nothing to recommend this time.');
   html = replace(html, '<span class="def">Recommendation 3, checking beta work before it ships, works better with it.</span>', '');
   html = replace(html, '    <a href="#part-2">See repeat work you could save as a skill →</a>\n', '');
