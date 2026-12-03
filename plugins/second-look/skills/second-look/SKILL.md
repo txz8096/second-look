@@ -399,9 +399,11 @@ and still works on current models.
    its inventory. Name each copy by its app. When multiple verified app
    paths point to the same skill folder, resolve the links and count one installation.
    List all verified apps for that installation. For separate copies with the same name,
-   compare their contents (`diff -rq <copy> <other copy>`). Copies with the same contents
-   are one skill kept in two places: they need no fix and count as no finding. Copies whose
-   contents differ are a finding. Count only those, name each skill and say which files differ.
+   run `python3 scripts/skill_copies.py` (add any other skill folders as arguments), which
+   compares their contents. Its `linked` names are one folder reached from several apps and its
+   `same` names are copies with the same contents: neither needs a fix or counts as a finding.
+   Its `differ` names are the finding. Count only those, name each skill and say which files
+   differ. On claude.ai, compare the copies you can read by hand.
    For Second Look itself, use the result of `check_update.py` from “Before generating any
    report” as its freshness; never report it as unchecked when that check ran. For a custom folder whose app you can’t establish, report its specific
    location and explain the coverage gap in the scan note. Flag broken folders with no
