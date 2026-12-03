@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import os
 import tempfile
 import unittest
@@ -47,6 +48,32 @@ class SkillCopiesTests(unittest.TestCase):
             skill(b, "x", "one")
             result = skill_copies.compare([a, b])
         self.assertEqual(result["differ"][0]["files"], ["references/notes.md"])
+
+    def test_a_folder_without_skill_md_names_its_working_copies(self):
+        with tempfile.TemporaryDirectory() as root:
+            a, b = Path(root) / "a", Path(root) / "b"
+            a.mkdir(); b.mkdir()
+            (a / "slides" / "scripts").mkdir(parents=True)
+            (a / "orphan").mkdir()
+            skill(b, "orphan-twin", "one")
+            plugin = skill(Path(root) / "plugin" / "skills", "slides", "one")
+            result = skill_copies.compare([a, b], plugins={"slides": [str(plugin)]})
+        self.assertEqual(result["differ"], [])
+        missing = {m["name"]: m["working"] for m in result["no_skill_md"]}
+        self.assertEqual(missing["slides"], [str(plugin)])
+        self.assertEqual(missing["orphan"], [])
+
+    def test_only_enabled_plugins_count_as_working_copies(self):
+        with tempfile.TemporaryDirectory() as home:
+            plugins = Path(home) / ".claude" / "plugins"
+            installs = {}
+            for name in ("on", "off"):
+                path = plugins / "cache" / name
+                skill(path / "skills", f"{name}-skill", "one")
+                installs[f"{name}@market"] = [{"installPath": str(path)}]
+            (plugins / "installed_plugins.json").write_text(json.dumps({"version": 2, "plugins": installs}))
+            (Path(home) / ".claude" / "settings.json").write_text(json.dumps({"enabledPlugins": {"off@market": False}}))
+            self.assertEqual(sorted(skill_copies.plugin_skills(home)), ["on-skill"])
 
 
 if __name__ == "__main__":

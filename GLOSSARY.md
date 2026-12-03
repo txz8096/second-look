@@ -92,6 +92,10 @@ _Avoid_: Log lines, prompt counts, tool runs, work abbreviations the reader didn
 Two folders for the same skill whose contents are different. Copies with the same contents, and one folder linked into several apps, are one skill and no finding.
 _Avoid_: Duplicate (for copies with the same contents), separate copies (without saying whether they differ)
 
+**Leftover folder**:
+A skill folder with no SKILL.md, which no app loads. When another copy or a plugin of the same skill works, nothing is broken: it's cleanup for "Worth a look". It goes in "Skills to fix" only when no working copy reaches the app where the skill is used.
+_Avoid_: Broken skill (when a working copy runs), missing skill
+
 ## Events and patterns
 
 **Correction**:

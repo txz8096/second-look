@@ -411,8 +411,11 @@ and still works on current models.
    differ. On claude.ai, compare the copies you can read by hand.
    For Second Look itself, use the result of `check_update.py` from “Before generating any
    report” as its freshness; never report it as unchecked when that check ran. For a custom folder whose app you can’t establish, report its specific
-   location and explain the coverage gap in the scan note. Flag broken folders with no
-   SKILL.md. Split skills into those they wrote and those installed from others (a LICENSE,
+   location and explain the coverage gap in the scan note. Folders with no SKILL.md are in
+   the script's `no_skill_md`, each with its `working` copies: other folders or enabled Claude
+   Code plugins with the same skill. An app loads nothing from such a folder, so it matters
+   only when no working copy reaches that app and their sessions there still ask for the
+   skill. Otherwise it's a leftover folder to clean up. Split skills into those they wrote and those installed from others (a LICENSE,
    a README with a repo link, or another author’s copyright means installed). Record length,
    last edit, runs in the last 2 weeks and 90 days, and whether a skill has tests.
    For installed skills, compare with the source repo when reachable and state the latest
@@ -443,7 +446,10 @@ and still works on current models.
    **Couldn’t verify** when a required check couldn’t be completed and no issue was confirmed.
    A skill that needs attention appears in a row of "Skills to fix" or "Worth a look"; an
    up-to-date skill gets no row. When a check couldn’t run, say in the scan line how many
-   skills it left unchecked and why. Copies that differ go in "Worth a look" unless one copy is
+   skills it left unchecked and why. A skill goes in "Skills to fix" only when a copy their apps
+   load is wrong, broken or stale. A broken copy that a working copy or plugin of the same
+   skill shadows, an empty leftover folder, or a copy no app loads goes in "Worth a look" as
+   cleanup. Copies that differ go in "Worth a look" unless the copy an app loads is
    confirmed wrong or broken, and the prompt names the copy to change and the copy it should
    match. Keep the original finding and priority
    when deciding which fixes go first.
@@ -976,7 +982,7 @@ does. Place a skill by what its own text says its output feeds; when that's uncl
 table starts with the ones other people see." With nothing to fix, say what was checked ("All 24
 skills you use are up to date."). The scan line under it names only
 what the review couldn't check, as a place ("your Grok Build skills folder"), and why; leave it out
-when every check ran. The two tables split findings by one test: a skill confirmed to give wrong information or not work today (a conflicting fact, a broken folder, a source update) goes in "Skills to fix"; everything else, including a suspected but unconfirmed problem, goes in "Worth a look". Under each heading keep the template's one-line `.sec-note` as written, since it tells the reader which kind of finding the table holds. "Skills to fix" (`#fix-first`; issue, fix), sorted by the summary's groups in the same order, then by runs in the last 90 days. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), and its prompt names every one; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
+when every check ran. The two tables split findings by one test: a skill confirmed to give wrong information or not work today in a copy their apps load (a conflicting fact, a broken folder with no working copy, a source update) goes in "Skills to fix"; a broken copy that another working copy or plugin shadows is cleanup and goes in "Worth a look". Never say a skill affects work when its sessions run a working copy, and leave shadowed copies out of the summary's broken count; everything else, including a suspected but unconfirmed problem, goes in "Worth a look". Under each heading keep the template's one-line `.sec-note` as written, since it tells the reader which kind of finding the table holds. "Skills to fix" (`#fix-first`; issue, fix), sorted by the summary's groups in the same order, then by runs in the last 90 days. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), and its prompt names every one; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
 goes low. Keep each prompt under 1,800 characters, as on a recommendation. Never show a diff.
 "Worth a look" (issue, why it matters, how sure, next step), surest first (Sure, then Likely, then Hunch), including the
 starting-context row from "Usage" when it applies. Next steps are something they can do, or an inline recommendation as in "Skills to fix".
