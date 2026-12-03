@@ -1,4 +1,4 @@
 {
-  "revision": 65,
-  "benefit": "Each page's summary now stands as its own section, with 32px of space above and below it, and spacing across cards, rows and tables follows one consistent set of steps, so every page is easier to scan."
+  "revision": 66,
+  "benefit": "The App, Work and Project filters now show their arrow in the same spot as the Time filter, with the same breathing room on the right, so the filter row lines up."
 }
