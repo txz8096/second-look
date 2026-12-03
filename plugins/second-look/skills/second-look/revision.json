@@ -1,4 +1,4 @@
 {
-  "revision": 78,
+  "revision": 83,
   "benefit": "An empty skill folder that a working copy or plugin of the same skill covers now shows as cleanup under \"Worth a look\", so the Skills page no longer calls a working skill broken."
 }

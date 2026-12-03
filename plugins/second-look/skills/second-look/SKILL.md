@@ -212,7 +212,9 @@ know what's being read and that it's still moving.
    saying it's still going, why it's slow, and that nothing is wrong.
 4. **A failed source doesn't stop the run.** Say which app couldn't be read, what the report
    will be missing, and how to include it next time, then carry on. Stop only for the cases
-   this file already says to stop for, such as a missing `report-template.html`.
+   this file already says to stop for, such as a missing `report-template.html`. The app you
+   run in having no other sessions yet is not a failure: say it in plain words ("Antigravity
+   has no sessions yet apart from this review").
 5. **Scheduled runs post no progress.** Nobody is watching. Finish as the task prompt says.
 6. **6 to 8 lines for the whole run.** Don't explain how it works, and skip filler like
    "Working hard on it".
@@ -485,7 +487,10 @@ and still works on current models.
    `~/Library/Application Support/Cursor`. Before you report the source as missing, run the same
    `collect.py` command once more outside the sandbox. In Antigravity, set `BypassSandbox`, which
    asks the user first. Use the second run's output. If the user declines, or the source is still
-   unreadable, continue without it.
+   unreadable, continue without it. Do the same when `project_coverage` shows `blocked` sessions
+   for any app, in this run or the `--state-dir` run in step 4: the sandbox refused the folders
+   those sessions worked in (often under `~/Documents`), so they would show no project and the
+   Project filter would put most of the work under Unknown.
 2. If you can also search their past Claude chats, open the real work chats in the window.
    Note restarts, corrections, restated preferences, and polished output accepted without a
    check.
@@ -493,7 +498,9 @@ and still works on current models.
    `~/.codex/AGENTS.md`, Grok Build rules and `~/.gemini/GEMINI.md` (Antigravity). Note which rules
    each app is missing.
 4. **Available history.** Run `python3 scripts/collect.py --all-history --trend --state-dir ~/.second-look`, adding
-   `--review-from YYYY-MM-DD` (the window's first day; leave it out on a first review), and
+   `--review-from YYYY-MM-DD` (the window's first day; leave it out on a first review),
+   `--review-app` with the app this review runs in (`claude_code`, `codex`, `cursor` for Grok Build, or
+   `antigravity`; leave it out on claude.ai), and
    `--claude-export ~/.second-look/exports/claude/conversations.json` and
    `--chatgpt-export ~/.second-look/exports/chatgpt/conversations.json` and
    `--gemini-export ~/.second-look/exports/gemini/MyActivity.json` when those files
@@ -558,7 +565,8 @@ first if the part's headline says so.
   percentage to a whole number ("about 80%", never 79.9%). Never call one number measured in one
   place and estimated in another. For the sessions usage covers, say "sessions with usage logged".
   A usage saving names the apps it covers, since only Claude Code
-  and Codex log usage.
+  and Codex log usage. Savings on different cards never count the same sessions twice (see
+  "Choose the cards before you write them").
 
 **Match the model to the job.** Open two `usage.models` light samples and confirm they were simple
 before citing them. Write a card when light sessions on their strongest model take at least 5% of
@@ -569,7 +577,7 @@ leaves more room in their limit. Use the models they have today, at these levels
 
 | Level | Good for | Keep off it |
 |---|---|---|
-| Cheapest | Lookups, summaries, renames, formatting, quick questions, helper agents that only read | Anything it can't check itself |
+| Cheapest | File reads and searches, summaries, renames, formatting, quick questions, helper agents that only read | Anything it can't check itself |
 | Middle | Everyday building, edits, first drafts | Decisions that are expensive to undo |
 | Strongest | Hard bugs, big design decisions, work others rely on | Routine work |
 
@@ -693,7 +701,7 @@ prose, tables and chart text: tokens, context (say "what the AI has read"), comp
 `~/.claude`, P1, cube, turn (say message), commit and push (say saved or shipped), source (say
 app), collector (say Second Look), edge case (say what could break). Commands they type (`/clear`) and anything inside a copy
 block are fine. One word per thing: session (never chat or conversation), the AI (never the
-agent), rules (never standing preferences), helper agent, usage and usage limit, brief, checking,
+agent), rules (never standing preferences), helper agent, brief, checking,
 recommendation, Second Look (never "the coach" or "I"). Each recommendation keeps one name everywhere. Cut a line that
 only restates a heading, a column or a term card. An action they can't do by hand gets a prompt
 for their AI app, and says which app. Every next step that hands the AI a prompt, in any table or list, is a recommendation
@@ -703,6 +711,26 @@ it names the project or files and says what to do now, and never points at work 
 milestone", "in this session"). When the change is a habit in sessions they haven't started yet, the prompt sets up
 something that lasts, such as a saved rule that offers a handoff when a phase ends. Say what the logs show and nothing about why unless the
 evidence shows why: "no check in the session", never "you didn't check".
+
+**One word for usage, one for the limit.** Usage is "usage" everywhere: never allowance, quota,
+window usage, metered usage, cost or tokens. The limit is the "5-hour limit", written with the
+numeral, and a weekly limit is the "weekly limit"; never five-hour limit, usage limit, allowance,
+window or quota. A usage percentage says whose usage over which period: "about 6% of your Claude Code
+usage since Jul 19", never "of your window usage". "Lookups" means only the file reads and searches
+the AI runs. Say "file reads and searches" at its first mention on a page, then "lookups" may follow;
+for a quick question, say "quick question". See `GLOSSARY.md`.
+
+**Evidence in their words.** Evidence carries the count and the date, then what happened in words
+the reader would use: "a session on Oct 25 printed thousands of lines of test output while checking
+a page's styles", never "ran 4,276 log lines into a PR CSS check". Leave out log terms (log lines,
+prompts as a count, tool runs) and work abbreviations the reader didn't write (PR, CSS, CI) unless they
+appear in the reader's own request. Give at most two numbers in a sentence.
+
+**One session count.** A set of sessions over one window has one count, and every place that shows it
+uses the same number: the Overview, cards, Habits filters and Settings. When a measure counts a smaller
+set, name the set with the number ("32 of your 463 Claude Code and Codex sessions with usage
+logged"), so two different numbers never both read as "your sessions". Before publishing, check that
+each total in the report matches the collector's count for that set and window.
 
 Skill names, file names and project names stay as they are, even with a word from this list in
 them. Put a name in `<code>` when the checker flags it, and their own words in curly quotes.
@@ -718,7 +746,7 @@ someone else's report, add their number or cut it. The chip carries the doubt: a
 card only when it would change what they do. Write the card title the way you'd say it to them in
 one breath. The caps below apply to your text even where the template's sample looks longer.
 
-**Caps.** One card for every pattern with a recommendation, biggest first, with no limit on how many. Card title: a finding, ten
+**Caps.** One card for every pattern with a recommendation that holds up (see "Choose the cards before you write them"), biggest first, with no fixed number: never add a card to reach a count. Card title: a finding, ten
 words or fewer. Summary: two sentences that add concrete detail beyond the title, without repeating it. Evidence: up to three facts, each with its count, its window and the app or project it comes from. A card about how they work adds one dated session or a quote from one.
 Why it matters: one sentence about their work. Skills to fix: one row per skill that needs a change, with installed skills
 that are only Behind sharing one row. What you could automate next: every repeat kept. Worth a look: five rows.
@@ -833,7 +861,7 @@ ship and skill unwrapped. See "Habit terms" in the design system.
 
 **App bar and sidebar.** Set the review's date in `.report-date`. Locally, once the report is saved in `~/.second-look/reports/` as `<end-date>.html`, run `python3 scripts/report_menu.py <report.html>`. It fills the menu in every saved report, so they can all reach each other, and shows a plain label when there's only one. On claude.ai, replace everything between the `report-menu` comments with `<p class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Oct 25<span class="report-year">, 2026</span></span></p>`, because an artifact has no folder of saved reports. Keep the Feedback button (`#report-issue`), its popover (`#fb`, including `data-endpoint`) and the light and dark switch (`#theme-btn`) as they are. On claude.ai, an artifact can't reach the feedback inbox, so replace the Feedback `button` and the `noscript` line after it with `<a class="feedback" id="report-issue" href="https://github.com/txz8096/second-look/issues/new" target="_blank" rel="noopener" title="Report an issue on GitHub. Leave your prompts out of it.">Feedback</a>`, and delete the `#fb` popover. Never put recommendation titles, prompts or session details into the popover: it offers section names only, because what the reader sends leaves their computer. Keep sidebar labels free of counts or badges. On desktop keep the sidebar pinned below the app bar and sized to the viewport, with the compact footer at the viewport bottom. On phones it remains a viewport-height drawer with the same pinned footer.
 
-**Overview** (`#overview`). The `h1` stays "Report Overview". Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills says in one short sentence how many skills need a fix and who the most serious ones affect ("Five need a fix, and two affect work other people see."). Habits & usage says what the charts cover and over how long.
+**Overview** (`#overview`). The `h1` stays "Report Overview". Under it, the coverage line (`p.report-span`) says once what period the report covers, in this form: "This review reads your sessions from <window's first day> to <review day>[, since your last review]. Charts and 4-week numbers run through <Sunday of the `END` week>, the end of the last full week, and skills were checked on <review day>." Take the window from `review.window` and the Sunday from `END`. Add ", since your last review" only when there was one, and leave out the skills clause when no skills were checked. Every other date in the report falls inside one of these spans or is scoped plainly ("last 4 weeks", "since your last review", "checked on Dec 3", a dated session or release), so no two date ranges disagree; dated evidence stays inside the review window. A sparse Overview hides this line, because "What this review includes" gives the dates. Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills says in one short sentence how many skills need a fix and who the most serious ones affect ("Five need a fix, and two affect work other people see."). Habits & usage says what the charts cover and over how long, ending on the same Sunday as the coverage line.
 
 **Recommendations based on your AI sessions** (`#part-2`). A headline sized like the Overview summary
 that names what most of the recommendations come down to, in the reader's terms ("Most of these
@@ -882,6 +910,38 @@ How-sure chips mean: Sure, seen repeatedly or checked in their files. Likely, re
 something else could explain it. Hunch, thin evidence. Before choosing Sure, read the card against the
 rest of the report: when the usage breakdown, a chart or a gap in what was read gives another
 explanation or a smaller number, use Likely and name that limit in the evidence.
+
+**Choose the cards before you write them.** Lay the kept candidates side by side and settle
+the set first. The candidate record keeps every decision: a merged candidate stays kept and
+points to the shared card; a dropped one gives its reason.
+
+- **Merge cards with one cause and one fix.** When two candidates rest on many of the same
+  sessions and their recommendations would change the same thing (the same rule file, the same
+  habit, the same setting), make one card: title it with the shared cause, put both parts'
+  evidence in it, and give it one recommendation and one saving. Keep them apart when the
+  fixes differ, such as a habit change and a settings change.
+- **Count each session's saving once.** One session can be very long, crowded with lookups
+  and on the strongest model at once. Before two cards both claim a usage saving for the same
+  app, compare the sessions behind them (their IDs or dates). When they overlap, give the
+  later card only what it adds beyond the earlier one, or say so in its "How this is
+  estimated" tooltip ("Many of these are the same sessions as recommendation 1, so the two
+  savings don't add up"). The savings on the page never add up to more than the usage they
+  come from.
+- **A rule has to earn its place at the start.** A saved rule, an instruction-file line or a
+  skill that loads on its own adds to what the AI reads before every session. Use one when the
+  AI should act differently every time; otherwise prefer a form that loads only when needed: a
+  skill they run by name, a hook, a setting, a one-time prompt or a habit. Keep a rule to one
+  or two lines. When several recommendations would add rules to the same file, merge the ones
+  that overlap. When the report also says that what loads at the start is too large or that
+  long sessions take most of their usage, a card that adds a rule says in its evidence why the
+  line is worth it (how often the problem comes up, what it costs each time).
+- **Only cards that hold up.** The number of cards comes from the evidence: three strong cards
+  carry more weight than five that include two weak ones. Drop a card when its own evidence
+  mostly argues against it (most sessions already do the thing), and drop a usage card under a
+  tenth of usage once three cards with a clear saving are kept. A Hunch card stays only when
+  its recommendation is quick to try and the risk reaches work other people see; it goes after
+  the Sure and Likely cards with a saving. A dropped pattern can still be named in a sentence
+  of the part headline when it explains the others; it gets no card.
 
 - **Over-trust.** If they ship what they build with AI, include an over-trust pattern when the
   evidence supports it. Build it from both sides: checks they asked for (Output checking) and
@@ -1038,7 +1098,9 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
   app isn't on this computer). `cut` marks the first day Second Look has for a source whose
   older logs were deleted. `collect.py` sets it for Claude Code when its logs reach back to the
   `cleanupPeriodDays` limit. When `history.json` holds Claude Code weeks from before
-  `oldest_claude_log`, set `cut` to the first of those weeks instead.
+  `oldest_claude_log`, set `cut` to the first of those weeks instead. `review_app` marks the
+  app this review runs in. When that app has at most one session, the report says on its own
+  that this review is all it has so far.
 - **On claude.ai,** mark Claude Code, Codex, Grok Build and Antigravity `not_readable`, and
   claude.ai `export` only when they uploaded `conversations.json`.
 - Cloud sessions (Claude Code or Codex in the cloud, including ones started from a phone) and
@@ -1179,6 +1241,9 @@ repeat from the log stops appearing after its recommendation, say so in "Followi
 
 - Quote their real prompts and skill lines. Never invent examples. If evidence is thin, say so.
 - Trim quotes. Never show secrets, emails, keys or other people's private details.
+- A quote that shows what went wrong (a vague opener, a missing brief) is about the pattern,
+  so it never reads as a call-out. Fix its typos and trim it to the ask, keeping the words that
+  show the pattern; when a light clean-up isn't enough, paraphrase it without quote marks.
 - Be direct about weak spots. No flattery.
 - Never edit their files, or set up a schedule, hook or skill, without a yes. Propose exact edits.
 - Ask a clarifying question when their intent is unclear.

@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from test_report_data import collect, check, SCRIPTS
 import test_report_data as fixtures
+import projects
 from projects import ProjectStore, folder_identity
 from history import HistoryStore
 
@@ -108,6 +109,37 @@ class ProjectHistoryTests(unittest.TestCase):
             healed.save()
             self.assertEqual(ProjectStore(path).project_for(b), apart)
             self.assertEqual(sorted(ProjectStore(path).labels().values()), ['Chats', 'Chats'])
+
+    def test_sandbox_refused_folders_are_counted_and_worktrees_join_their_repository(self):
+        with tempfile.TemporaryDirectory() as home:
+            # a repository in a folder a command sandbox refuses (Antigravity can't open ~/Documents)
+            documents = Path(home)/'Documents'
+            repo = documents/'GitHub'/'second-look'; (repo/'.git'/'worktrees'/'polecat').mkdir(parents=True)
+            (repo/'.git'/'worktrees'/'polecat'/'commondir').write_text('../..')
+            # a worktree of it in a folder the sandbox allows
+            worktree = Path(home)/'workspaces'/'second-look-2'/'polecat'; worktree.mkdir(parents=True)
+            (worktree/'.git').write_text(f'gitdir: {repo}/.git/worktrees/polecat\n')
+            store = ProjectStore(str(Path(home)/'projects.json'))
+            # what the store saved before this fix: the worktree under its own folder name
+            old = store.register('claude_code', 'folder:' + projects.digest(os.path.realpath(worktree)), 'polecat')
+            store.data['paths']['claude_code:' + projects.digest(os.path.realpath(worktree))] = old
+            documents.chmod(0)
+            try:
+                if os.access(documents, os.R_OK):
+                    self.skipTest('running as a user that ignores folder permissions')
+                self.assertEqual(store.folder('claude_code', str(repo), home=home), '')
+                self.assertEqual(store.folder('claude_code', str(repo), home=home), '')
+                self.assertEqual(store.blocked['claude_code'], 2)
+                self.assertNotIn('second-look', store.labels().values())
+            finally:
+                documents.chmod(0o755)
+            # a run outside the sandbox gives both folders the repository's project and name
+            a = store.folder('claude_code', str(repo), home=home)
+            b = store.folder('claude_code', str(worktree), home=home)
+            self.assertEqual(store.project_for(a), store.project_for(b))
+            self.assertEqual(store.project_for(b), store.project_for(old))
+            self.assertEqual(list(store.labels().values()), ['second-look'])
+            self.assertEqual(store.blocked['claude_code'], 2)
 
     def test_old_kind_of_work_ids_are_renamed_on_load(self):
         with tempfile.TemporaryDirectory() as tmp:

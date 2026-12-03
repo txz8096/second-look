@@ -479,6 +479,9 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
    Every page summary is a section of its own: 32px under the title and 32px above what follows */
 .opening { display: grid; gap: 32px; }
 .opening h1 { font-size: 32px; line-height: 1.25; }
+/* the one line that says what period the report covers; every other date in the report falls inside it */
+.opening-head { display: grid; gap: 8px; }
+.report-span { margin: 0; }
 .explore { gap: 12px; }
 .explore h2 { font-size: 20px; line-height: 1.4; }
 .dests { display: grid; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); }
@@ -752,7 +755,7 @@ a.btn-accent:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 /* Few sessions on the Overview: the same parts as the sparse Recommendations result */
 .overview-sparse { display: none; }
 #overview[data-history="sparse"] .overview-sparse { display: grid; gap: 24px; }
-#overview[data-history="sparse"] > :is(.work-mix, #last-cycle, .explore) { display: none; }
+#overview[data-history="sparse"] > :is(.work-mix, #last-cycle, .explore), #overview[data-history="sparse"] .report-span { display: none; }
 .overview-sparse .add-sessions { margin-top: 8px; }
 .review-includes { gap: 12px; }
 .ri-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
@@ -930,7 +933,7 @@ table.heat tr > :first-child { position: sticky; left: 0; width: 48px; backgroun
 .export-action summary:hover { text-decoration: underline; }
 .export-action p { margin: 6px 0 0; }
 .tl-status .export-action p { text-align: left; }
-#scope-read-issues { margin: 0 0 16px; }
+#scope-read-issues, #scope-review-app { margin: 0 0 16px; }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--muted); }
 .tl-legend i { display: inline-block; width: 22px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
 /* scripts off: prerendered charts show every group in turn; with nothing drawn, one line says so */
@@ -1244,7 +1247,10 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <!-- OVERVIEW (#overview) -->
 <div class="page" id="overview" data-history="full">
   <div class="opening">
-    <h1>Report Overview</h1>
+    <div class="opening-head">
+      <h1>Report Overview</h1>
+      <p class="def report-span">This review reads your sessions from Nov 16 to Nov 29, since your last review. Charts and 4-week numbers run through Nov 29, the end of the last full week, and skills were checked on Nov 29.</p>
+    </div>
     <p class="summary"><strong>New work is where things go wrong.</strong> Over the past year, explaining what you want up front has become a habit, and you need fewer corrections because of it. When you start a new project like Atlas, the AI still begins before it has the full picture, and that’s where your restarts cluster. That early work also goes to other people without a final check. Elsewhere, very long sessions take most of your usage.</p>
   </div>
 
@@ -1282,7 +1288,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
       <details class="last-fix"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="fix-name">Confirm the plan before editing</span><span class="fix-result">Too soon to tell, 2 weeks in</span></span></summary>
         <p>You’re correcting the AI about as often as before, at 1.2 per 10 messages. The recommendation is only 2 weeks old.</p></details>
       <details class="last-fix"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="fix-name">Send research comparisons to a <span class="term" tabindex="0" aria-describedby="def-helper-last">helper agent<span class="term-card" role="tooltip" id="def-helper-last">A helper agent works on the side and brings back only the result, so your main session stays short.</span></span></span><span class="fix-result">You used it more: 11% to 18%</span></span></summary>
-        <p>You used a helper agent in 18% of Claude Code and Codex sessions, up from 11% at your last review. Sessions crowded with lookups stayed about the same.</p></details>
+        <p>You used a helper agent in 18% of Claude Code and Codex sessions, up from 11% at your last review. Sessions crowded with file reads and searches stayed about the same.</p></details>
     </div>
     <div class="last-group">
       <h4>Try more</h4>
@@ -1306,7 +1312,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <div class="part page" id="part-2" data-findings-state="available">
   <div class="part-head">
     <h2>Recommendations based on your AI sessions</h2>
-    <p class="headline"><strong>Most of these fix what the AI knows when a session starts.</strong> Your saved instructions, your first message and the project you just left all shape its first reply. Gaps there cause your restarts and the instructions you keep repeating. The others protect work other people see and how much of your usage allowance you spend.</p>
+    <p class="headline"><strong>Most of these fix what the AI knows when a session starts.</strong> Your saved instructions, your first message and the project you just left all shape its first reply. Gaps there cause your restarts and the instructions you keep repeating. The others protect work other people see and your usage.</p>
   </div>
 
 
@@ -1374,10 +1380,10 @@ Before saving, check for an equivalent rule and keep my other instructions. Show
 
   <article id="p-trust" class="icard">
     <div class="ic-head"><span class="rank">3</span><h3>New work often goes out without a last check</h3>
-      <p class="ic-tags"><span class="conf val">Hunch</span> Claude Code, Codex, claude.ai</p></div>
+      <p class="ic-tags"><span class="conf val">Likely</span> Claude Code, Codex, claude.ai</p></div>
     <p class="ic-summary">Some Atlas beta work is shared once the screen looks finished, without a critique or test recorded in the session. There is no clear account of which behavior was checked or which assumptions still need review before other people use it.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">3 new versions went into the Atlas beta with no check in the session, Nov 10–24. In the last 4 weeks, checking in sessions on new work fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times.</div></div>
+      <div class="body"><div class="ic-ev">3 new versions went into the Atlas beta with no check in the session, Nov 16–24. In the last 4 weeks, checking in sessions on new work fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times. The logs can’t see checks you did yourself in a browser.</div></div>
     </details>
     <section class="try" id="try-trust" aria-labelledby="try-trust-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
@@ -1406,12 +1412,12 @@ Before saving, check whether I already have a skill or rule that does this. Show
       <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code, Codex</p></div>
     <p class="ic-summary">Work on one project continues in the same session when you move to another. The next task carries the earlier messages and files with it, increasing the context the assistant has to process and leaving unrelated project details in the session.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">In the last 4 weeks, very long sessions (past about a novel’s worth of text) accounted for 61% of your estimated Claude Code and Codex usage. A message in them took 2.6× the usage of your typical one. 2 ran past 60 messages across the onboarding flow, an Atlas sync bug and a pricing page.</div></div>
+      <div class="body"><div class="ic-ev">In the last 4 weeks, very long sessions (past about a novel’s worth of text) accounted for about 61% of your Claude Code and Codex usage. A message in them took about two and a half times the usage of your typical one. 2 ran past 60 messages across the onboarding flow, an Atlas sync bug and a pricing page.</div></div>
     </details>
     <section class="try" id="try-long" aria-labelledby="try-long-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
         <h4 id="try-long-h">Ask Codex to set up a rule that offers a handoff and a fresh session when you switch projects.</h4>
-        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-long">Saves about a tenth of your Claude Code and Codex usage<span class="term-card" role="tooltip" id="saves-long"><span class="card-h">How this is estimated</span><span class="saves-how">Very long sessions took 61% of your usage. Starting fresh could cut about one sixth of that.</span></span></span></p>
+        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-long">Saves about a tenth of your Claude Code and Codex usage<span class="term-card" role="tooltip" id="saves-long"><span class="card-h">How this is estimated</span><span class="saves-how">Very long sessions took about 61% of your Claude Code and Codex usage. Starting fresh could cut about one sixth of that.</span></span></span></p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
@@ -1427,20 +1433,20 @@ Before saving, check for an equivalent rule and keep my other instructions. Show
   <article id="p-model" class="icard">
     <div class="ic-head"><span class="rank">5</span><h3>Your strongest model does your simplest work</h3>
       <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code</p></div>
-    <p class="ic-summary">Quick questions and lookups use Opus by default alongside harder coding tasks. The model choice stays the same even for short sessions that change no code, so these smaller requests draw on the same usage allowance as more demanding work.</p>
+    <p class="ic-summary">Quick questions and small edits use Opus by default alongside harder coding tasks. The model choice stays the same even for short sessions that change no code, so these smaller requests count against the same 5-hour limit as more demanding work.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">In the last 4 weeks, 19 of your 62 Claude Code sessions were short and changed no code. They took 14% of your usage on Opus.</div></div>
+      <div class="body"><div class="ic-ev">In the last 4 weeks, 19 of your 62 Claude Code sessions were short and changed no code. They took about 14% of your Claude Code usage in that time, all on Opus.</div></div>
     </details>
     <section class="try" id="try-model" aria-labelledby="try-model-h" data-app="claude-desktop" data-app-name="Claude Code">
       <div class="try-head"><div class="try-text">
         <h4 id="try-model-h">Ask Claude Code to change your model settings so simple work runs on a cheaper model.</h4>
-        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-model">Saves about a tenth of your Claude Code usage<span class="term-card" role="tooltip" id="saves-model"><span class="card-h">How this is estimated</span><span class="saves-how">Short sessions accounted for 14% of usage. The estimate assumes moving them to a cheaper model.</span></span></span></p>
+        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-model">Saves about a tenth of your Claude Code usage<span class="term-card" role="tooltip" id="saves-model"><span class="card-h">How this is estimated</span><span class="saves-how">Short sessions took about 14% of your Claude Code usage in the last 4 weeks. The estimate assumes moving them to a cheaper model.</span></span></span></p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
       <div class="tbl"><table class="unlabeled">
         <thead><tr><th>Use</th><th>For</th></tr></thead>
         <tbody>
-          <tr><td>Cheapest (on Claude, Haiku)</td><td>Lookups, summaries, renames, formatting, quick questions</td></tr>
+          <tr><td>Cheapest (on Claude, Haiku)</td><td>File reads and searches, summaries, renames, formatting, quick questions</td></tr>
           <tr><td>Middle (on Claude, Sonnet)</td><td>Everyday building, edits and first drafts</td></tr>
           <tr><td>Strongest (on Claude, Opus)</td><td>Hard bugs, big design decisions, work others rely on</td></tr>
         </tbody>
@@ -1816,6 +1822,7 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
       <p>Second Look hides matches for common API key, access <code>token</code>, password, and email patterns before quoting sessions.</p>
     </details>
       <p id="scope-read-issues" class="def" hidden></p>
+      <p id="scope-review-app" class="def" hidden></p>
       <div class="tl" id="tl-sources"></div>
       <div class="tl-axis" id="tl-axis"></div>
       <div class="tl-legend"><span><i class="seg-data"></i>Data</span><span><i style="background:var(--seg-track)"></i>No sessions</span><span><i class="seg-out"></i>Outside what Second Look can see</span></div>
@@ -1956,6 +1963,7 @@ stackTables();
   // SCOPE: the collector's "scope" object, pasted as is. What each source can show.
   // state: logs | export | missing (an export not added) | not_found (app not on this computer) | not_readable (a claude.ai run)
   // cut: the first day Second Look has for a source whose earlier data was deleted
+  // review_app: true on the app this review ran in (collect.py --review-app)
   const SCOPE = {"retention_days": 30, "sources": [
     {"id": "claude_ai", "state": "export", "to": "2026-11-23", "latest_session": "2026-11-23"}, {"id": "claude_code", "state": "logs", "cut": "2026-08-03"},
     {"id": "codex", "state": "logs"}, {"id": "cursor", "state": "logs"}, {"id": "antigravity", "state": "not_found"},
@@ -2222,6 +2230,11 @@ stackTables();
     gemini_web: ["takeout.google.com → My Activity → Gemini Apps.", "Deselect all, then check My Activity. In All activity data included, deselect all and check Gemini Apps.", "In Multiple formats, set Activity records to JSON. Select Next step, then Create export. Google emails you a download link.", "Your export contains MyActivity.json. The separate Gemini checkbox exports Gems only."],
   };
   const dayLabel = iso => new Date(iso + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
+  const sessionsIn = id => rows.filter(r => r.s === id).reduce((n, r) => n + (r.sessions || 0), 0);
+  // The app running this review, when this review is about all it has: say why it's nearly empty, so it doesn't read as a failure.
+  const reviewApp = () => { const src = SCOPE.sources.find(s => s.review_app && s.state === "logs" && !s.read_issue);
+    return src && sessionsIn(src.id) <= 1 ? src : null; };
+  const reviewAppNote = src => `You ran this review in ${name(SOURCES, src.id)}, which has ${sessionsIn(src.id) ? "almost " : ""}no other sessions on this computer yet. Sessions you start there from now on show up in your next review.`;
   const readStatus = src => src.read_issue === "partial" ? "Partly read" : src.read_issue === "invalid_export" ? "Export not recognized" : "Couldn’t open history";
   const scopeCard = (label, title, body, steps = [], align = "") =>
     `<span class="term" tabindex="0"${align ? ` data-align="${align}"` : ""}>${label}<span class="term-card" role="tooltip"><span class="card-h">${title}</span>${body}${steps.map(s => `<span class="card-step">${s}</span>`).join("")}</span></span>`;
@@ -2243,7 +2256,7 @@ stackTables();
     if (addSessionsDone || !locals.length) return;
     addSessionsDone = true;
     const src = id => SCOPE.sources.find(s => s.id === id) || {id, state: "not_found"};
-    const count = id => rows.filter(r => r.s === id).reduce((n, r) => n + (r.sessions || 0), 0);
+    const count = sessionsIn;
     const row = (label, body) => `<div class="as-row"><span class="as-name">${esc(label)}</span><div class="as-status">${body}</div></div>`;
     const plural = n => `${n} ${n === 1 ? "session" : "sessions"} read`;
     const localHtml = ["codex", "claude_code", "cursor", "antigravity"].map(id => {
@@ -2251,6 +2264,7 @@ stackTables();
       if (s.read_issue) return row(label, `<p class="as-t">${readStatus(s)}</p><p class="def"><a href="#scope-details">View report sources</a></p>`);
       if (s.state === "not_found") return row(label, `<p class="def">Not found on this computer</p>`);
       if (s.state === "not_readable") return row(label, `<p class="as-t">Not readable here</p><p class="def">Run Second Look on your computer to include it.</p>`);
+      if (reviewApp() === s) return row(label, `<p class="as-t">Only this review</p><p class="def">${reviewAppNote(s)}</p>${canKeep(id) ? `<section class="try as-keep" aria-label="Keep a year of Claude Code logs"${keepAttrs(id)}>${keepActions(id)}</section>` : ""}`);
       if (id === "claude_code") {
         const title = n ? plural(n) : canKeep(id) ? `No sessions in the last ${SCOPE.retention_days} days` : "No sessions yet";
         const detail = canKeep(id) ? `Claude Code deletes its logs after ${SCOPE.retention_days} days. Keep a year from now on, and your next reviews can look further back. Weeks already deleted stay gone.`
@@ -2303,6 +2317,7 @@ stackTables();
       if (src.state === "not_found") return scopeCard("Not found", `${label} isn't on this computer`, `Nothing to do if you don't use it.`, [], "end");
       if (src.state === "not_readable") return scopeCard("Not readable here", "Run Second Look on your computer", `${label} keeps its history on your computer, which a claude.ai run can't open.`, [], "end");
       if (src.state === "export") return scopeCard(`Export, ${dayLabel(src.to)}`, `${label}: from your export`, `Covers sessions up to ${dayLabel(src.to)}. Add a fresh export to see later ones.`, EXPORT_STEPS[src.id] || [], "end");
+      if (reviewApp() === src) return scopeCard("Only this review", `${label}: only this review so far`, `<p>${reviewAppNote(src)}</p>`, [], "end");
       if (latest && !src.cut) return `Latest included session: ${dayLabel(latest)}`;
       if (src.cut) return cutCard(src, `Since ${dayLabel(src.cut)}`, "end");
       if (first == null) return "No sessions";
@@ -2321,6 +2336,9 @@ stackTables();
     const issues = document.getElementById("scope-read-issues");
     issues.hidden = !affected;
     issues.textContent = affected ? `Second Look couldn’t fully read ${affected} ${affected === 1 ? "source" : "sources"}. This report includes the sessions it could read. The number of missing sessions is unknown.` : "";
+    const self = reviewApp(), selfNote = document.getElementById("scope-review-app");
+    selfNote.hidden = !self;
+    selfNote.textContent = self ? reviewAppNote(self) : "";
     const q = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(f * (WEEKS - 1))).map(i => weeks[i].toLocaleDateString("en-US", {month: "short", year: i === 0 || i === WEEKS - 1 ? "numeric" : undefined}));
     document.getElementById("tl-axis").innerHTML = `<span></span><span>${q.map(t => `<span>${t}</span>`).join("")}</span><span></span>`;
 
@@ -2382,7 +2400,7 @@ stackTables();
      def: "Code saved or shipped after changes with no test in the session.",
      card: "Checks you ran outside the session don’t show, so open a few sessions before acting on this. A saved rule to test before shipping brings it down."},
     {id: "readheavy", el: "g-delegate", title: "Sessions crowded with lookups", num: "read_heavy", den: "metered", fmt: pct, d: "pts", better: "down", logs: true,
-     def: "Sessions where the AI did 25 or more lookups in your main session. A helper could have taken that reading.",
+     def: "Sessions where the AI did 25 or more lookups, its file reads and searches, in your main session. A helper could have taken that reading.",
      card: "Everything the AI opens stays in the session and gets re-read with every message. Past 25 lookups, even a small follow-up takes a lot of usage."},
     {id: "repeats", el: "g-automate", title: "Repeat tasks done by hand", num: "repeats", den: null, fmt: count, d: "rel", better: "down", logs: true,
      def: "Opening messages that match 3 or more earlier ones, with no skill or schedule behind them.",
@@ -2703,7 +2721,7 @@ stackTables();
     const splits = filled.filter(a => a.split).map(a => { const links = recs(a.id);
       return `<div class="panel"><h4>${SPLITS[a.id]}</h4><div class="bars">${[["Doing the work", a.split.work], ["Re-reading long sessions", a.split.reread], ["Redoing work", a.split.redo]].map(bar).join("")}</div>${links ? `<p class="limit-recs">${links}</p>` : ""}</div>`; }).join("");
     const [y0, y1] = [LIMITS.from, LIMITS.to].map(dayLabel), dates = y0.split(" ")[0] === y1.split(" ")[0] ? `${y0}–${y1.split(" ")[1]}` : `${y0} – ${y1}`;
-    body.innerHTML = `<div class="sec-head"><h3>${weeklyHit ? "Usage limits" : "5-hour limits"} in the last week</h3><span class="muted">${dates}</span></div><p>${said.join(" ")}</p>${maps}${splits ? `<div class="split">${splits}</div>` : ""}`;
+    body.innerHTML = `<div class="sec-head"><h3>${weeklyHit ? "5-hour and weekly limits" : "5-hour limits"} in the last week</h3><span class="muted">${dates}</span></div><p>${said.join(" ")}</p>${maps}${splits ? `<div class="split">${splits}</div>` : ""}`;
   }
 
   function showGroup(id) {
@@ -3362,7 +3380,7 @@ document.addEventListener("focusin", e => { if (e.target.closest(".tbl")) e.targ
   const update = () => {
     const days = Number(frequency.value);
     runner.disabled = days === 0;
-    const next = dateFormat.format(new Date(Date.UTC(2026, 9, 25 + days)));
+    const next = dateFormat.format(new Date(Date.UTC(2026, 10, 29 + days)));
     summary.textContent = days
       ? `Next review ${next}`
       : "Recurring reviews off";

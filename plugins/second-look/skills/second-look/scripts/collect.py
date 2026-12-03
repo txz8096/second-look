@@ -1210,8 +1210,9 @@ def coverage(aggs):
     return cov
 
 
-def data_scope(home, aggs, export_paths):
-    """What each source can show, so the report can mark data it can't see and say why."""
+def data_scope(home, aggs, export_paths, review_app=None):
+    """What each source can show, so the report can mark data it can't see and say why.
+    review_app: the app running this review, so the report can say why it shows few or no sessions."""
     now = dt.datetime.now()
     cov = coverage(aggs)
     try:
@@ -1234,6 +1235,8 @@ def data_scope(home, aggs, export_paths):
     sources = []
     for sid, present in local.items():
         row = {"id": sid, "state": "logs" if present else "not_found"}
+        if sid == review_app:
+            row["review_app"] = True
         if sid == "claude_code" and present and at_edge:
             row["cut"] = oldest.date().isoformat()
         if cov.get(sid):
@@ -1715,6 +1718,8 @@ def main():
                     help="add weekly and daily totals; use --all-history for historical recovery")
     ap.add_argument("--review-from", metavar="YYYY-MM-DD", type=lambda s: dt.date.fromisoformat(s).isoformat(),
                     help="the first day since the last review; leave it out on a first review")
+    ap.add_argument("--review-app", choices=("claude_code", "codex", "cursor", "antigravity"),
+                    help="the app running this review; its source row gets review_app: true")
     ap.add_argument("--claude-export", help="path to claude.ai export conversations.json")
     ap.add_argument("--chatgpt-export", help="path to ChatGPT export conversations.json")
     ap.add_argument("--gemini-export", help="path to Google Takeout My Activity/Gemini Apps/MyActivity.json")
@@ -1776,14 +1781,15 @@ def main():
         session["project_member"] = agg.project_metadata.get(session["session"], {}).get("member", "")
     result["projects"] = projects.labels()
     result["project_coverage"] = {a.name: {"sessions": sum(r["source"] == a.name for r in sessions),
-        "unknown": sum(r["source"] == a.name and not r["project"] for r in sessions)} for a in aggs}
+        "unknown": sum(r["source"] == a.name and not r["project"] for r in sessions),
+        "blocked": projects.blocked[a.name]} for a in aggs}
     result["usage"] = usage_summary([r for r in sessions if r["start"] >= since], metered, args.home)
     result["agent_checks"] = checks_summary([r for r in sessions if r["start"] >= since])
     result["delegation"] = delegation_summary([r for r in sessions if r["start"] >= since])
     result["automation"] = automation_summary(sessions, since)
     result["label_samples"] = label_samples(sessions)
     result["scope"] = data_scope(args.home, aggs, {"claude": args.claude_export, "chatgpt": args.chatgpt_export,
-                                                   "gemini": args.gemini_export})
+                                                   "gemini": args.gemini_export}, args.review_app)
     now = dt.datetime.now(dt.timezone.utc)
     # limits are read back far enough for the week shown and the review window, whatever --days says
     limits_since = min(since, now - dt.timedelta(days=FIRST_REVIEW_DAYS + 7))

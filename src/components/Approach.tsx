@@ -178,7 +178,7 @@ export function Approach() {
       <FeatureSection
         id="approach"
         title="Why do a few sessions eat up so much usage?"
-        description="Second Look finds what makes you hit your usage limits."
+        description="Second Look finds what makes you hit your 5-hour limits."
         sampleAnchor="part-1"
       >
         <UsageExample />

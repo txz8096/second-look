@@ -184,6 +184,15 @@ class ReportDataTests(unittest.TestCase):
             self.assertIsNone(row['latest_session'])
             self.assertIn('through',scope)
 
+    def test_review_app_marks_only_its_own_source(self):
+        with tempfile.TemporaryDirectory() as home:
+            (Path(home)/'.gemini/antigravity').mkdir(parents=True)
+            sources = {r['id']: r for r in collect.data_scope(home, [], {}, 'antigravity')['sources']}
+            self.assertIs(sources['antigravity']['review_app'], True)
+            self.assertEqual(sources['antigravity']['state'], 'logs')
+            self.assertNotIn('read_issue', sources['antigravity'])
+            self.assertFalse(any('review_app' in r for i, r in sources.items() if i != 'antigravity'))
+
     def test_source_diagnostics_preserve_readable_sessions(self):
         with tempfile.TemporaryDirectory() as home:
             since = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
