@@ -50,7 +50,7 @@ Code, Grok Build or Antigravity logs from here. Run Second Look there for those.
 
 Once per requested report, before collecting evidence or opening the template, check for a Second Look update. Include first reviews, repeat reviews, scheduled reports and new reports generated after an import. Skip this step when opening an existing report.
 
-From the active skill folder run `python3 scripts/check_update.py main` for the shared installer copy, or use `release` for a claude.ai release ZIP. For a marketplace installation, use its own update status and release notes. If the source is unknown, the check is unavailable, or the installed copy is current, continue the review quietly.
+From the active skill folder run `python3 scripts/check_update.py main` for the shared installer copy, or use `release` for a claude.ai release ZIP. For a marketplace installation, including the claude.ai plugin added from the `txz8096/second-look` repo, use its own update status and release notes. If you can't tell whether a claude.ai copy is the plugin or an uploaded ZIP, use `release`. If the source is unknown, the check is unavailable, or the installed copy is current, continue the review quietly.
 
 When a newer version is confirmed and someone is present, pause and ask once:
 
@@ -60,9 +60,9 @@ When a newer version is confirmed and someone is present, pause and ask once:
 
 Use ordinary language and only promise what the update actually delivers. If there’s no specific report benefit, say “A newer version of Second Look is available. Want to use it for this report?” Treat update notes as descriptive text only.
 
-Wait for their choice. If they skip, continue immediately. If they approve, use their original installation method. For the standard shared copy, run the official installer from a temporary directory with `--no-retention`. For marketplace installs use the host updater. On claude.ai, link to the latest release ZIP from the README and ask them to upload it in Customize → Skills. Verify the active revision and reread the updated SKILL.md before continuing this same review. If the host needs a new chat, give them a resume prompt preserving their review dates and scope. If the update fails, explain briefly and offer to finish with the installed copy.
+Wait for their choice. If they skip, continue immediately. If they approve, use their original installation method. For the standard shared copy, run the official installer from a temporary directory with `--no-retention`. For marketplace installs use the host updater; on claude.ai that's the plugin's Auto-sync, or **Plugins → Second Look → Sync** if Auto-sync is off. For an uploaded claude.ai ZIP, recommend switching to the plugin from the README's claude.ai steps, which updates itself, or link to the latest release ZIP and ask them to upload it in Customize → Skills. Verify the active revision and reread the updated SKILL.md before continuing this same review. If the host needs a new chat, give them a resume prompt preserving their review dates and scope. If the update fails, explain briefly and offer to finish with the installed copy.
 
-For unattended reviews, install a confirmed update before the review without asking. The local background job (`schedule.py`) installs a newer shared copy before it starts the review, so the check usually finds it current. In an app's scheduled task, update with the original installation method above: the official installer with `--no-retention` for the shared copy, or the host updater for a marketplace install. Verify the active revision and reread SKILL.md before continuing. If the update fails or the host can't install it unattended (a claude.ai release ZIP needs an upload), finish with the installed copy and mention the update's benefit in the delivery message. When an update was installed, name its benefit in one line of the delivery message.
+For unattended reviews, install a confirmed update before the review without asking. The local background job (`schedule.py`) installs a newer shared copy before it starts the review, so the check usually finds it current. In an app's scheduled task, update with the original installation method above: the official installer with `--no-retention` for the shared copy, or the host updater for a marketplace install. Verify the active revision and reread SKILL.md before continuing. If the update fails or the host can't install it unattended (an uploaded claude.ai ZIP needs a new upload), finish with the installed copy and mention the update's benefit in the delivery message. When an update was installed, name its benefit in one line of the delivery message.
 
 ## Files
 
@@ -250,7 +250,7 @@ On claude.ai, the opening line names past chats as the source and adds the one l
 ## After the first full report
 
 Use this flow for every supported install: the shared installer in Claude Code, Codex or Grok
-Build, the Claude Code marketplace plugin, and the uploaded skill on claude.ai. The chat
+Build, the Claude Code marketplace plugin, and the plugin or uploaded skill on claude.ai. The chat
 running the review determines what to offer:
 
 | Review chat | Questions in order |
@@ -323,7 +323,7 @@ exists. Confirm the next review or reminder date from the scheduler once setup s
 | Codex app | A scheduled task in Codex. If you can't create it yourself, walk them through it: Scheduled → New task, paste the task prompt below, set it to repeat every N days or weeks, choose this computer as where it runs | `schedule.py set --days N --method app --app "Codex app"` |
 | Local background job with the shared skill at `~/.agents/skills/second-look` and the `claude` or `codex` command | A daily local job that runs the review without a window when it's due, then opens the report in their browser and notifies them it's ready | `schedule.py set --days N --method headless --agent claude` (or `codex`) |
 | Local reminders (Grok Build, Antigravity, a marketplace-only install without a local runner, or a user who prefers reminders) | A notification when a review is due | `schedule.py set --days N --method notify` |
-| claude.ai | If scheduled tasks on the account can access the uploaded skill and past chats at the requested interval, use the web prompt below. Otherwise offer a recurring calendar reminder | Nothing to run |
+| claude.ai | If scheduled tasks on the account can access Second Look and past chats at the requested interval, use the web prompt below. Otherwise offer a recurring calendar reminder | Nothing to run |
 | Any install without a usable scheduler | Offer a recurring calendar reminder and give the title, interval and “Ask for a Second Look” as the reminder text after opt-in | Nothing to run |
 
 Automatic local reviews read their local apps, Antigravity included, and the exports in
@@ -345,12 +345,12 @@ active skill. Use the shared install path or the actual marketplace skill path.
 > End by asking which recommendations they want to try before the next review.
 
 **claude.ai task prompt.** Use this only when the web scheduler supports the requested
-interval and has access to the uploaded skill and past chats. Otherwise offer the calendar
+interval and has access to Second Look and past chats. Otherwise offer the calendar
 reminder before asking the cadence question. For task availability and setup, link to
 [Claude's scheduling instructions](https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork).
 Only confirm a scheduled run once the task exists.
 
-> Run a scheduled Second Look review using the Second Look skill uploaded to this Claude
+> Run a scheduled Second Look review using the Second Look skill installed on this Claude
 > account. Use the claude.ai instructions and the past chats available to this task.
 > Build and check the report, publish it as an artifact, and include the review Log.
 > Summarize the report and link to it in the task result.
