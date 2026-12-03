@@ -969,7 +969,8 @@ def limit_split(turns, hits):
 
 
 def limit_report(home, week, hits, readings, review_from=None, now=None):
-    """The report's LIMITS: each app's 5-hour limit over the Monday-to-Sunday week that starts on `week`."""
+    """The report's LIMITS: each app's 5-hour limit over the Monday-to-Sunday week that starts on `week`,
+    and the times it hit the weekly limit."""
     monday = dt.date.fromisoformat(week)
     start = dt.datetime.combine(monday, dt.time()).astimezone()
     end = dt.datetime.combine(monday + dt.timedelta(days=7), dt.time()).astimezone()
@@ -987,7 +988,11 @@ def limit_report(home, week, hits, readings, review_from=None, now=None):
         week_hits = [h for h in mine if inside(h["at"])]
         turns = read(home, reach)
         since_review = sum(dt.datetime.fromtimestamp(h["at"]).date() >= first_day for h in mine)
-        row = {"id": app, "hits": [], "since_review": since_review, "split": limit_split(turns, week_hits)}
+        # the whole-plan weekly limit only: a limit on one model, or extra usage being switched on, has another kind
+        weekly = [h for h in hits if h["app"] == app and h["kind"] == "weekly"]
+        row = {"id": app, "hits": [], "since_review": since_review, "split": limit_split(turns, week_hits),
+               "weekly": {"hits": [dict(zip(("day", "slot"), cell(h["at"]))) for h in weekly if inside(h["at"])],
+                          "since_review": sum(dt.datetime.fromtimestamp(h["at"]).date() >= first_day for h in weekly)}}
         for h in week_hits:
             day, slot = cell(h["at"])
             before = [t for t in turns if t["main"] and t["session"] == h.get("session") and t["at"] < h["at"] + 1]
@@ -1025,7 +1030,7 @@ def limit_report(home, week, hits, readings, review_from=None, now=None):
                 row["cells"][day][slot] = 100
             if not seen:
                 row["cells"] = None
-        if seen or week_hits or since_review:
+        if seen or week_hits or since_review or row["weekly"]["hits"] or row["weekly"]["since_review"]:
             apps.append(row)
     return {"from": week, "to": (monday + dt.timedelta(days=6)).isoformat(), "review_from": review_from, "apps": apps}
 

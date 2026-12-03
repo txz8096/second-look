@@ -1,4 +1,4 @@
 {
-  "revision": 70,
-  "benefit": "The kind of work now comes from what you asked for and what the session did. Design, writing and advice sessions run in a coding app are no longer all labeled Coding, and a project whose folders took the same name later is listed once in the Project filter."
+  "revision": 71,
+  "benefit": "The collector now reports the times you hit a weekly usage limit, in the report week and since your last review, so the limits section can mention them beside the 5-hour limit."
 }

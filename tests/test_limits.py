@@ -154,6 +154,35 @@ class LimitTests(unittest.TestCase):
         self.assertEqual([(h['day'], h['slot']) for h in app['hits']], [(0, 0), (2, 2), (6, 5)])
         self.assertEqual(app['since_review'], 4)
 
+    def test_weekly_hits_are_reported_beside_the_five_hour_ones(self):
+        self.claude([claude_limit('2026-10-14T10:00', '2026-10-17T10:00', kind='seven_day', text="You've hit your weekly limit"),
+                     claude_limit('2026-10-19T00:00', '2026-10-22T10:00', kind='seven_day', text="You've hit your weekly limit"),
+                     claude_limit('2026-10-21T14:59', '2026-10-21T18:00'),
+                     claude_limit('2026-10-23T22:10', '2026-10-27T10:00', kind='seven_day_opus', text="You've hit your Opus limit"),
+                     claude_limit('2026-10-24T08:00', '2026-10-30T10:00', kind='seven_day_overage_included', text='Extra usage is on'),
+                     claude_limit('2026-10-25T23:59', '2026-10-31T10:00', kind='seven_day', text="You've hit your weekly limit")])
+        report = self.report(review_from='2026-10-12')
+        app = report['apps'][0]
+        self.assertEqual(app['weekly'], {'hits': [{'day': 0, 'slot': 0}, {'day': 6, 'slot': 5}], 'since_review': 3})
+        self.assertEqual(([(h['day'], h['slot']) for h in app['hits']], app['since_review']), ([(2, 2)], 1))
+        self.assertEqual(self.report(review_from='2026-10-20')['apps'][0]['weekly']['since_review'], 1)
+        self.assertEqual(check.limit_problems(f'const LIMITS = {json.dumps(report)};\n', dt.date.fromisoformat(WEEK)), [])
+
+    def test_an_app_with_only_weekly_hits_is_still_reported(self):
+        saved = [{'app': 'claude_code', 'kind': 'weekly', 'at': epoch('2026-10-14T10:00'), 'reset': None},
+                 {'app': 'codex', 'kind': 'weekly', 'at': epoch('2026-10-20T10:00'), 'reset': None}]
+        apps = collect.limit_report(self.home, WEEK, saved, [], review_from='2026-10-12')['apps']
+        self.assertEqual([(a['id'], a['hits'], a['since_review'], a['weekly']) for a in apps],
+                         [('claude_code', [], 0, {'hits': [], 'since_review': 1}),
+                          ('codex', [], 0, {'hits': [{'day': 1, 'slot': 1}], 'since_review': 1})])
+        self.assertEqual(collect.limit_report(self.home, WEEK, [], [])['apps'], [])
+
+    def test_the_checker_names_a_bad_weekly_shape(self):
+        for bad in ({'hits': [{'day': 7, 'slot': 0}], 'since_review': 1}, {'hits': []}, [1]):
+            limits = {'from': WEEK, 'apps': [{'id': 'claude_code', 'hits': [], 'cells': None, 'weekly': bad}]}
+            problems = check.limit_problems(f'const LIMITS = {json.dumps(limits)};\n', dt.date.fromisoformat(WEEK))
+            self.assertTrue(any('weekly needs' in p for p in problems), problems)
+
     def test_first_review_counts_one_year(self):
         self.claude([claude_limit('2025-10-25T10:00', '2025-10-25T13:00'),
                      claude_limit('2025-10-26T10:00', '2025-10-26T13:00')])

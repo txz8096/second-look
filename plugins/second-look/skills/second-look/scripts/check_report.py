@@ -230,6 +230,11 @@ def limit_problems(html, end):
             continue
         if not all(isinstance(h, dict) and h.get("day") in range(7) and h.get("slot") in range(6) for h in a.get("hits") or []):
             problems.append(f"LIMITS {a['id']} hits need a day from 0 to 6 and a slot from 0 to 5")
+        weekly = a.get("weekly")   # absent in reports written before the collector counted weekly hits
+        if weekly is not None and not (isinstance(weekly, dict) and isinstance(weekly.get("since_review"), int)
+                                       and isinstance(weekly.get("hits"), list)
+                                       and all(isinstance(h, dict) and h.get("day") in range(7) and h.get("slot") in range(6) for h in weekly["hits"])):
+            problems.append(f"LIMITS {a['id']} weekly needs hits (each a day from 0 to 6 and a slot from 0 to 5) and a since_review count")
         cells = a.get("cells")
         if cells is None:   # the week's logs are gone, so the script draws no map
             continue
