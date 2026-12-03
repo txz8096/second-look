@@ -1,4 +1,4 @@
 {
-  "revision": 72,
-  "benefit": "Reports flag fewer false problems. Skill copies with the same contents no longer count as needing attention, a recommendation's prompt works from a fresh session and opens in the app its evidence comes from, and estimates are rounded and labeled one way."
+  "revision": 73,
+  "benefit": "The collector now reports the times you hit a weekly usage limit, in the report week and since your last review, so the limits section can mention them beside the 5-hour limit."
 }
