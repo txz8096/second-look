@@ -1225,7 +1225,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <div class="page" id="overview" data-history="full">
   <div class="opening">
     <h1>Report Overview</h1>
-    <p class="summary">Recent restarts clustered in prototype work. On Streak’s settings screen, the AI started building before it knew who would use it. Giving the AI more to go on up front is worth keeping: over the past year, you’ve done it more often and needed fewer corrections. On your next big prototype, try agreeing on who it’s for and what it needs to do before building. See if you get through the first pass without starting over.</p>
+    <p class="summary">Over the past year, explaining what you want up front has become a habit, and it has cut down on corrections. Prototype work, especially for Streak’s beta, is where it hasn’t caught on yet, and that’s where your recent restarts cluster.</p>
   </div>
 
 <!-- Few sessions: set data-history="sparse" on #overview. What was read, the sample report and where more sessions could come from replace the chart, follow-up and destinations. -->
@@ -1286,7 +1286,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <div class="part page" id="part-2" data-findings-state="available">
   <div class="part-head">
     <h2>Recommendations based on your AI sessions</h2>
-    <p class="headline">Vague prototype starts take the most time. Syncing your rules is quickest, so it comes first. Six recommendations below.</p>
+    <p class="headline">Most of these come down to what the AI knows when a session starts: your rules, your brief and the project you just left. The rest are about checking before you share and which model does the work.</p>
   </div>
 
 
@@ -2423,9 +2423,9 @@ stackTables();
   const groupsEl = document.getElementById("groups");
   // Replace these sample notes with session-backed takeaways for the default view.
   const HABIT_NOTES = {
-    "clear": "On Streak’s settings screen, the audience and technical constraints came up after the AI started building. On the next substantial prototype, agree on the audience and what the screen must do first, then see whether it gets through the first pass without a restart.",
-    "check": "Several Streak beta prototypes went out with no final check recorded in the session. Before sharing the next one, record one behavior that must work and check it after the last edit.",
-    "usage": "In two of your longest sessions, work continued across projects and carried earlier context along. Try a short handoff and a fresh session at the next project switch, then compare usage per message on similar work."
+    "clear": "Prototype work, especially for Streak’s beta, is where explaining up front hasn’t caught on yet.",
+    "check": "Checks drop off once a prototype looks finished, mostly in Streak’s beta work.",
+    "usage": "Two of your longest sessions carried on into a second project and brought the first one’s context along."
   };
   const HABIT_TRIALS = {
     briefed: "On the next similar task, give the goal and what done looks like up front. See whether you need fewer corrections.",

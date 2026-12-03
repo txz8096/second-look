@@ -750,26 +750,29 @@ Sections, in order. Each maps to a block in the template.
 **Header.** The logo and its "Early access" chip, kept as they are, with the review's date on the
 right ("Oct 25, 2026").
 
-**Summary.** Write one short paragraph that stands on its own. Draft it after the charts,
-session evidence and recommendations. Lead with the most consequential change or recurring
-problem, then use the strongest evidence to answer whichever of these questions matter:
+**Summary.** Write one short paragraph of five sentences at most that stands on its own. Draft
+it last, after the charts, session evidence and recommendations. The summary gives the big
+picture and a reason to keep reading; the pages below carry the verdicts, evidence and next
+steps, so it repeats none of them. Describe how the person worked in this period and name the
+one thread that connects the most consequential findings: where in their work a problem
+recurs, what may be driving it, or a habit that is working and where it hasn't reached yet.
 
-- **What may be driving it?** Check whether the change is concentrated in a project, kind of
-  work or app. Compare like work across windows to see whether the mix of work changed or
-  the behavior changed within it. Look for a repeated sequence in the sessions, such as
-  the assistant starting a prototype before the user supplies a constraint, followed by a
-  restart. Name the concrete trigger when the evidence supports it. Phrase an explanation
-  as likely when the sequence supports it without establishing cause. If only the timing
-  lines up, say what coincided or leave the explanation out.
-- **What is worth keeping?** Name the behavior and the outcome that makes it worth repeating.
-  Look for comparable sessions with fewer corrections, less rework or clearer verification.
-  Increased use of a habit alone isn't evidence that it helped.
-- **What should they try?** Pick one small step from a supported recommendation that addresses
-  the specific problem. Say when to use it and what would tell the reader it helped. Say it
-  hasn't been tried only when the reviewed sessions or follow-up support that; describe its
-  benefit as something to test.
+- **Anchor it in their work.** Name the project, kind of work or app where the pattern
+  concentrates, so the reader recognizes it as theirs. Leave specific moments (a screen, a
+  session, a quote) to the evidence.
+- **Connect the findings.** Name what several of them share. Never list the recommendations
+  or repeat their titles.
+- **Leave the next step to the pages below.** No instructions to the reader ("try", "agree",
+  "add") and no experiments.
+- **Hold the evidence standard.** Check whether a change is concentrated in a project, kind of
+  work or app, and compare like work across windows to see whether the mix of work changed or
+  the behavior changed within it. Phrase a driver as likely when a repeated sequence in the
+  sessions supports it without establishing cause; if only the timing lines up, say what
+  coincided or leave the explanation out. Call a habit worth keeping only when comparable
+  sessions show a better outcome, such as fewer corrections, less rework or clearer
+  verification. Increased use of a habit alone isn't evidence that it helped.
 
-Use everyday words and a few sentences with no metric values, metric names or term cards.
+Use everyday words with no metric values, metric names or term cards.
 Include only supported takeaways. Keep the counts and examples in Habits & usage and the
 recommendation evidence. Compare only apps with comparable coverage in both windows. Say
 which period a change belongs to when longer and recent patterns differ. State the scope
@@ -785,8 +788,10 @@ ship and skill unwrapped. See "Habit terms" in the design system.
 
 **Overview** (`#overview`). The `h1` stays "Report Overview". Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills repeats the Skills page's headline. Habits & usage says what the charts cover and over how long.
 
-**Recommendations based on your AI sessions** (`#part-2`). A headline with the biggest finding and how many recommendations
-follow. If a much quicker recommendation goes first, the headline says so. "Following up on your last review" (`#last-cycle`) sits on the Overview, only when an
+**Recommendations based on your AI sessions** (`#part-2`). A headline of five sentences at most
+that names what most of the recommendations come down to, in the reader's terms ("Most of these
+come down to what the AI knows when a session starts"), by the same rules as the Overview summary:
+no card titles, counts or next steps, since the cards carry those. "Following up on your last review" (`#last-cycle`) sits on the Overview, only when an
 earlier review logged recommendations (delete it on a first review): one card per decision (`.last-group`), headed "Keep doing these" (Keep), "Try more" (Revise) or "You can stop these" (Drop), without heading icons. Delete a group with no recommendations, and let the rest fill the row. Each recommendation is a `details.last-fix`: its name, one short result with the number when there is one ("You used it more: 11% to 18%", "Too soon to tell, 2 weeks in", "Not tried yet. Now only for long prototypes"). Put what changed, with its window, in the fold. Name what a percentage measures and which apps it covers in the result or its expanded explanation. All recommendations start collapsed. The verdict cites the outcome the recommendation was meant to move, as well as whether they used it. Add a second only when something else more likely explains it, or the recommendation is younger than the window. Then one card per briefing, context, memory or repeat-work pattern,
 biggest first (time and usage saved). Number the cards from 1 in the `.rank` circle, and put any card without a recommendation last, so a card's number is its recommendation's number. Each card: a title that states the finding; one how-sure chip (Sure, Likely, Hunch)
 followed by the apps as plain text, including every app its evidence names; a full-width, left-aligned `.ic-summary` paragraph directly below the heading, with no "What happens" label. Explain the behavior and what the title leaves out in two sentences; add detail without restating the title. Put the evidence inside one native `details.ic-evidence`, collapsed by default and labelled "Evidence", as one `.ic-ev` block with no inner heading. Keep the evidence's windows, limits and supporting quotes there. Leave out a separate "Why it matters" group: the recommendation's savings line already says what fixing it changes. When the same standing rule
@@ -893,10 +898,13 @@ and say it once. Link dated sources beside the finding they support.
   data covers.
   The script recalculates the observations and suggested experiments from the selected data.
   Replace the whole `HABIT_NOTES` object with a JSON map from group id (`clear`, `check`,
-  `delegate`, `automate`, `usage`) to a short takeaway for the latest four complete weeks
-  versus the four before in the default view. Use the same evidence standards as the Overview
-  summary. Name the session sequence or work mix that may explain the result, the outcome
-  that makes a habit worth keeping, or one next experiment and how to judge it. For usage,
+  `delegate`, `automate`, `usage`) to a sentence or two for the latest four complete weeks
+  versus the four before in the default view, so the group's whole summary, the script's
+  lines included, stays within five sentences. It follows the script's account of what changed, so it
+  places that change in their work: the project or kind of work where it concentrates, the
+  session sequence that may explain it, or the outcome that makes a habit worth keeping. Use
+  the same rules as the Overview summary: no instructions or experiments, and nothing the
+  recommendation cards already say. For usage,
   distinguish session counts from measured usage and name the apps behind claims when needed.
   Ground each note in evidence elsewhere in the report. Leave unsupported groups out and use
   `{}` when there are no notes to write. Quote the strings as JSON and escape `<` as `\u003c`
