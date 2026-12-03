@@ -195,9 +195,42 @@ def log_mtime(path, issues=None):
         return None
 
 
+# ---- What every reader returns -------------------------------------------------------------
+# One definition for every app, so a count means the same thing whichever app it came from.
+# A reader only translates its app's log format into the Agg calls below; the counting is in Agg
+# and sessions_of(). tests/test_readers.py runs the same situations through every reader.
+#
+# A session: one conversation in one app holding at least one message from the user on or after
+#   the cutoff. A reader reports it by calling add_prompt().
+# A message from the user: text the user typed, dictated or pasted, with any context the app
+#   wrapped around it (typed_request() strips that when the words are measured).
+# Left out:
+#   - Helper runs: a session or turn the app started itself, such as a helper agent, an approval
+#     reviewer or a copy the app made that nobody answered. helper_run() for a whole session;
+#     a reader skips the line for a single turn.
+#   - What the app writes into the user's turn: instruction files (an AGENTS.md block),
+#     environment notes and notices. NOISE lists them and add_prompt() drops them.
+#   - Anything before the cutoff: keep().
+# Kept and marked: unattended runs, started by a schedule, a loop or a headless command. They
+#   stay in the session totals, because the report shows the share of sessions nobody started by
+#   hand, and they never count as a restart. unattended_run() when the log says how the session
+#   started; sessions_of() also matches the opening message on every app.
+#
+# What a reader can't tell from its app's log, and why. The shared tests skip these by name.
+READER_LIMITS = {
+    "cursor": {"headless": "Grok Build's local store doesn't record how a conversation was started"},
+    "antigravity": {"headless": "Antigravity's transcript doesn't record how a conversation was started",
+                    "helper": "Antigravity logs a helper's work inside the conversation that started it, with no session of its own"},
+    "claude_ai": {"headless": "an export holds only conversations from the web app", "helper": "an export has no helper runs"},
+    "chatgpt": {"headless": "an export holds only conversations from the web app", "helper": "an export has no helper runs"},
+    "gemini_web": {"headless": "an export holds only prompts from the web app", "helper": "an export has no helper runs"},
+}
+
+
 class Agg:
-    def __init__(self, name):
+    def __init__(self, name, since=None):
         self.name = name
+        self.since = since         # the cutoff; None keeps everything
         self.read_issues = set()
         self.readable_source = False
         self.sessions = set()
@@ -262,15 +295,54 @@ class Agg:
         elif name not in BUILTIN_COMMANDS:
             self.skill_sessions.add(session)
 
-    def add_prompt(self, ts, session, text):
-        if not text or NOISE.match(text.strip()):
-            self.add_command(ts, session, text)
-            return
-        self.sessions.add(session)
+    def keep(self, ts):
+        """On or after the cutoff. A record with no time is kept; sessions_of() drops a session with no time at all."""
+        return not (ts and self.since and ts < self.since)
+
+    def helper_run(self, session):
+        """The app started this session itself. finish() removes anything already counted for it."""
+        self.helper_runs.add(session)
+
+    def unattended_run(self, session):
+        """The log says a schedule, a loop or a headless command started this session."""
+        self.unattended.add(session)
+
+    def add_tool(self, ts, session, name):
+        """One tool call the assistant made."""
+        if self.keep(ts):
+            self.tools[name] += 1
+            self.events.append((ts, "tool", name))
+
+    def finish(self):
+        """Apply the shared rules once a reader has translated everything. Every reader returns this."""
+        gone = self.helper_runs
+        if gone & (self.sessions | set(self.timeline)):
+            self.prompts = [p for p in self.prompts if p[1] not in gone]
+            self.sessions -= gone
+            self.skill_sessions -= gone
+            self.unattended -= gone
+            for session in gone:
+                self.timeline.pop(session, None)
+            self.days, self.hours = set(), collections.Counter()
+            for ts, _, _ in self.prompts:
+                self._clock(ts)
+        return self
+
+    def _clock(self, ts):
         if ts:
             local = ts.astimezone()
             self.days.add(local.date().isoformat())
             self.hours[local.hour] += 1
+
+    def add_prompt(self, ts, session, text):
+        """One turn the log attributes to the user. Counts it as a message unless the app wrote it or it's before the cutoff."""
+        if not self.keep(ts):
+            return
+        if not text or NOISE.match(text.strip()):
+            self.add_command(ts, session, text)
+            return
+        self.sessions.add(session)
+        self._clock(ts)
         self.prompts.append((ts, session, text))
         self.timeline[session].append(("prompt", text))
         self.add_command(ts, session, text)
@@ -289,7 +361,7 @@ def text_of(content):
 
 
 def claude_code(home, since):
-    a = Agg("claude_code")
+    a = Agg("claude_code", since)
     for path in transcript_files(os.path.join(home, ".claude/projects"), a.read_issues):
         mtime = log_mtime(path, a.read_issues)
         if mtime is None or mtime < since.timestamp():
@@ -300,12 +372,12 @@ def claude_code(home, since):
                 a.projects[session] = project_name(e["cwd"])
                 a.project_metadata[session] = {"cwd": e["cwd"]}
             ts = parse_ts(e.get("timestamp"))
-            if ts and ts < since:
+            if not a.keep(ts):
                 continue
-            if e.get("isMeta") or e.get("isSidechain"):
+            if e.get("isMeta") or e.get("isSidechain"):   # a helper agent's turn inside the user's session
                 continue
             if e.get("entrypoint") == "sdk-cli":     # claude -p: a headless run
-                a.unattended.add(session)
+                a.unattended_run(session)
             msg = e.get("message") or {}
             if e.get("type") == "user" and msg.get("role") == "user":
                 content = msg.get("content")
@@ -316,8 +388,7 @@ def claude_code(home, since):
             elif e.get("type") == "assistant":
                 for c in msg.get("content") or []:
                     if isinstance(c, dict) and c.get("type") == "tool_use":
-                        a.tools[c.get("name", "?")] += 1
-                        a.events.append((ts, "tool", c.get("name", "?")))
+                        a.add_tool(ts, session, c.get("name", "?"))
                         inp = c.get("input") or {}
                         a.add_action(session, c.get("name", "?"),
                                      inp.get("command", "") if c.get("name") == "Bash" else json.dumps(inp),
@@ -330,7 +401,7 @@ def claude_code(home, since):
                             a.events.append((ts, "skill", sk))
             elif e.get("type") == "system" and "compact" in json.dumps(e)[:400].lower():
                 a.compactions += 1
-    return a
+    return a.finish()
 
 
 def codex_helper_run(path):
@@ -345,15 +416,15 @@ def codex_helper_run(path):
 
 
 def codex(home, since):
-    a = Agg("codex")
+    a = Agg("codex", since)
     for path in transcript_files(os.path.join(home, ".codex/sessions"), a.read_issues, recursive=True):
         mtime = log_mtime(path, a.read_issues)
         if mtime is None or mtime < since.timestamp():
             continue
-        if codex_helper_run(path):
-            a.helper_runs.add(os.path.basename(path)[:-6])
-            continue
         session = os.path.basename(path)[:-6]
+        if codex_helper_run(path):
+            a.helper_run(session)
+            continue
         for e in iter_jsonl(path, a.read_issues):
             p = e.get("payload") if isinstance(e.get("payload"), dict) else e
             if session not in a.projects and isinstance(p.get("cwd"), str):
@@ -363,20 +434,19 @@ def codex(home, since):
             if isinstance(roots, list):
                 a.project_metadata.setdefault(session, {}).setdefault("roots", roots)
             ts = parse_ts(e.get("timestamp"))
-            if ts and ts < since:
+            if not a.keep(ts):
                 continue
             kind = p.get("type")
             # codex exec is a headless run; apps built on the Codex SDK also run through exec, so they're left out
             origin = str(p.get("originator", "")).lower()
             if e.get("type") == "session_meta" and "sdk" not in origin and ("exec" in origin or p.get("source") == "exec"):
-                a.unattended.add(session)
+                a.unattended_run(session)
             if kind == "message" and p.get("role") == "user":
                 a.add_prompt(ts, session, text_of(p.get("content")))
             elif kind == "user_message":
                 a.add_prompt(ts, session, p.get("message", ""))
             elif kind in ("function_call", "custom_tool_call", "local_shell_call"):
-                a.tools[p.get("name") or kind] += 1
-                a.events.append((ts, "tool", p.get("name") or kind))
+                a.add_tool(ts, session, p.get("name") or kind)
                 blob = " ".join(str(p.get(k) or "") for k in ("arguments", "input", "action"))
                 # the shell command sits inside JSON or JS: {"command": ["bash", "-lc", "..."]} or exec_command({cmd: "..."})
                 cmds = [json.loads(f'"{s}"') for s in re.findall(r'\bcmd"?\s*:\s*"((?:\\.|[^"\\])*)"', blob)]
@@ -385,7 +455,7 @@ def codex(home, since):
                     a.add_action(session, p.get("name") or kind, blob)
                 for cmd in cmds:
                     a.add_action(session, p.get("name") or kind, cmd, shell=True)
-    # de-duplicate: codex logs a user turn as both message and user_message
+    # de-duplicate, part of reading the format: codex logs a user turn as both message and user_message
     seen, uniq = set(), []
     for t in a.prompts:
         k = (t[1], t[2][:200])
@@ -401,11 +471,11 @@ def codex(home, since):
                 seen.add(s[1][:200])
             kept.append(s)
         a.timeline[session] = kept
-    return a
+    return a.finish()
 
 
 def cursor(home, since):
-    a = Agg("cursor")
+    a = Agg("cursor", since)
     dbs = [os.path.join(home, "Library/Application Support/Cursor/User/globalStorage/state.vscdb"),
            os.path.join(home, ".config/Cursor/User/globalStorage/state.vscdb")]
     for db in dbs:
@@ -456,10 +526,8 @@ def cursor(home, since):
             if b.get("type") != 1:            # 1 = user bubble
                 continue
             ts = parse_ts(b.get("createdAt") or (b.get("timingInfo") or {}).get("clientStartTime"))
-            if ts and ts < since:
-                continue
             a.add_prompt(ts, key.split(":")[1], b.get("text", ""))
-    return a
+    return a.finish()
 
 
 USER_REQUEST = re.compile(r"<USER_REQUEST>(.*?)</USER_REQUEST>", re.S)
@@ -468,7 +536,7 @@ AG_BLOCKS = re.compile(r"<(ADDITIONAL_METADATA|USER_SETTINGS_CHANGE)>.*?</\1>", 
 
 def antigravity(home, since):
     """Antigravity CLI (agy), plus the app on versions that write the same transcripts."""
-    a = Agg("antigravity")
+    a = Agg("antigravity", since)
     seen = set()
     # the backup folder only duplicates conversations, so it's left out
     for root in (".gemini/antigravity-cli", ".gemini/antigravity", ".gemini/antigravity-ide"):
@@ -487,18 +555,17 @@ def antigravity(home, since):
             fallback = dt.datetime.fromtimestamp(mtime, dt.timezone.utc)
             for e in iter_jsonl(path, a.read_issues):
                 ts = parse_ts(e.get("created_at")) or fallback
-                if ts < since:
+                if not a.keep(ts):
                     continue
+                # USER_EXPLICIT is what the user sent; other sources are the app's own input
                 if e.get("type") == "USER_INPUT" and e.get("source") == "USER_EXPLICIT":
                     text = str(e.get("content") or "")
                     m = USER_REQUEST.search(text)
                     a.add_prompt(ts, session, (m.group(1) if m else AG_BLOCKS.sub("", text)).strip())
                 elif e.get("type") == "PLANNER_RESPONSE":
                     for c in e.get("tool_calls") or []:
-                        name = c.get("name", "?") if isinstance(c, dict) else "?"
-                        a.tools[name] += 1
-                        a.events.append((ts, "tool", name))
-    return a
+                        a.add_tool(ts, session, c.get("name", "?") if isinstance(c, dict) else "?")
+    return a.finish()
 
 
 def export_records(path, agg, key, record_type):
@@ -525,7 +592,7 @@ def export_records(path, agg, key, record_type):
 
 def claude_export(path, since):
     """claude.ai data export (Settings > Privacy > Export data): conversations.json."""
-    a = Agg("claude_ai")
+    a = Agg("claude_ai", since)
     for c in export_records(path, a, "chat_messages", list):
         for m in c["chat_messages"]:
             if not isinstance(m, dict):
@@ -533,17 +600,14 @@ def claude_export(path, since):
                 continue
             if m.get("sender") != "human":
                 continue
-            ts = parse_ts(m.get("created_at"))
-            if ts and ts < since:
-                continue
             text = m.get("text") or text_of(m.get("content"))
-            a.add_prompt(ts, c.get("uuid", "?"), text)
-    return a
+            a.add_prompt(parse_ts(m.get("created_at")), c.get("uuid", "?"), text)
+    return a.finish()
 
 
 def chatgpt_export(path, since):
     """ChatGPT data export (Settings > Data controls > Export): conversations.json."""
-    a = Agg("chatgpt")
+    a = Agg("chatgpt", since)
     for c in export_records(path, a, "mapping", dict):
         for node in c["mapping"].values():
             if not isinstance(node, dict):
@@ -558,15 +622,13 @@ def chatgpt_export(path, since):
             if m["author"].get("role") != "user":
                 continue
             ts = parse_ts(m.get("create_time"))
-            if ts and ts < since:
-                continue
             content = m.get("content")
             parts = content.get("parts") if isinstance(content, dict) else None
             if not isinstance(parts, list):
                 continue
             text = " ".join(p for p in parts if isinstance(p, str))
             a.add_prompt(ts, c.get("id") or c.get("conversation_id", "?"), text)
-    return a
+    return a.finish()
 
 
 def gemini_export(path, since, gap_minutes=30):
@@ -575,14 +637,14 @@ def gemini_export(path, since, gap_minutes=30):
     The export logs one record per prompt with no conversation id, so prompts less than
     gap_minutes apart are grouped into one session.
     """
-    a = Agg("gemini_web")
+    a = Agg("gemini_web", since)
     prompts = []
     for rec in export_records(path, a, "title", str):
         title = rec["title"]
         if not title.startswith("Prompted "):     # skips feedback, Gem edits, extension use
             continue
         ts = parse_ts(rec.get("time"))
-        if ts and ts >= since:
+        if ts and a.keep(ts):      # the export has no conversation id, so a prompt with no time can't be placed in a session
             prompts.append((ts, title[len("Prompted "):].strip()))
     prompts.sort(key=lambda t: t[0])
     session, last = None, None
@@ -591,7 +653,7 @@ def gemini_export(path, since, gap_minutes=30):
             session = "gemini-" + ts.strftime("%Y%m%dT%H%M%S")
         last = ts
         a.add_prompt(ts, session, text)
-    return a
+    return a.finish()
 
 
 # Usage: tokens weighted by relative list price, new input = 1. An estimate; it compares sessions with each other.
