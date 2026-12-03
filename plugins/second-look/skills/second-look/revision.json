@@ -1,4 +1,4 @@
 {
-  "revision": 73,
-  "benefit": "The collector now reports the times you hit a weekly usage limit, in the report week and since your last review, so the limits section can mention them beside the 5-hour limit."
+  "revision": 74,
+  "benefit": "The skills check compares same-name skill copies file by file, so a report names only the copies that have drifted apart and skips the ones that match."
 }
