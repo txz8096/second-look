@@ -95,6 +95,37 @@ class EveryReaderTests(unittest.TestCase):
                                      (False, False, 0, False, False, False))
 
 
+class WorkTypeTests(unittest.TestCase):
+    """What the work was for comes from the request and what the session did, never from the app it ran in."""
+    def test_the_same_request_gets_the_same_label_in_every_app(self):
+        labels = {}
+        for name, (write, read) in READERS.items():
+            with tempfile.TemporaryDirectory() as home:
+                rows = collect.sessions_of([read(home, write(home))])
+            labels[name] = {r["category"] for r in rows if not r["unattended"]}
+        self.assertEqual(set(map(frozenset, labels.values())), {frozenset({"research"})}, labels)
+
+    def test_a_coding_app_alone_does_not_make_the_work_coding(self):
+        self.assertEqual(collect.classify(["Help me prepare for the interview with the hiring manager"]), "advice")
+        self.assertEqual(collect.classify(["Rewrite my resume summary so it reads shorter"]), "writing")
+        self.assertEqual(collect.classify(["What are the font colors for the left bar"]), "advice")
+        self.assertEqual(collect.classify(["Fix the bug in the login function"]), "coding")
+
+    def test_editing_code_counts_toward_coding(self):
+        self.assertEqual(collect.classify(["Make the header match the others"], edited=True), "coding")
+        self.assertEqual(collect.classify(["Make the header match the others"]), "advice")
+        # a stronger signal in the request still wins
+        self.assertEqual(collect.classify(["Draft a blog post and an outline for the essay"], edited=True), "writing")
+
+    def test_a_request_sent_from_a_design_canvas_is_design(self):
+        typed = "Make this a primary button"
+        for opener in ("<wonder-turn-context>Saved preferences.</wonder-turn-context>" + typed,
+                       typed + "\nThe result of `get_app_state` tool call: {}",
+                       "Apply this review feedback to the design: tighten the spacing"):
+            self.assertEqual(collect.classify([typed], edited=True, opener=opener), "design")
+        self.assertEqual(collect.classify([typed], opener=typed), "advice")
+
+
 class AppGapTests(unittest.TestCase):
     """check_report.py stops a report where one app's habit rate is far from the other apps'."""
     def row(self, source, sessions, restarts=0, briefed=0, checked=0, corrections=0):

@@ -80,6 +80,35 @@ class ProjectHistoryTests(unittest.TestCase):
             self.assertEqual(store.project_for(kept),old.project_for(kept))
             self.assertEqual(store.folder('claude_code',str(doc),home=home),'')
 
+    def test_folders_that_take_the_same_name_later_become_one_project(self):
+        with tempfile.TemporaryDirectory() as home:
+            shared = Path(home)/'Chats'
+            first, second = shared/'2026-11-10'/'plan-a-trip', shared/'2026-11-28'/'r'
+            first.mkdir(parents=True); second.mkdir(parents=True)
+            path = str(Path(home)/'projects.json'); store = ProjectStore(path)
+            # before the app recorded the workspace, each conversation folder was its own project
+            a = store.folder('codex', str(first), home=home)
+            b = store.folder('codex', str(second), home=home)
+            self.assertEqual(len(store.labels()), 2)
+            # with the workspace recorded both take its name, and the filter must list it once
+            self.assertEqual(store.folder('codex', str(first), [str(shared)], home), a)
+            self.assertEqual(store.folder('codex', str(second), [str(shared)], home), b)
+            self.assertEqual(list(store.labels().values()), ['Chats'])
+            self.assertEqual(store.project_for(a), store.project_for(b))
+            store.save()
+            # a store saved before this fix heals when it's opened
+            saved = json.loads(Path(path).read_text())
+            saved['redirects'] = {}
+            Path(path).write_text(json.dumps(saved))
+            healed = ProjectStore(path)
+            self.assertEqual(list(healed.labels().values()), ['Chats'])
+            self.assertEqual(healed.project_for(a), healed.project_for(b))
+            # a name the user chose, or a folder they separated, is left alone
+            apart = healed.separate(b, 'Chats')
+            healed.save()
+            self.assertEqual(ProjectStore(path).project_for(b), apart)
+            self.assertEqual(sorted(ProjectStore(path).labels().values()), ['Chats', 'Chats'])
+
     def test_old_kind_of_work_ids_are_renamed_on_load(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/'history.json'

@@ -120,6 +120,24 @@ class ProjectStore:
                 raise ValueError("Invalid projects.json; left unchanged")
             self.data = data
         self.forget_generated()
+        for project in list(self.data["projects"]):
+            self.unify(project)
+
+    def unify(self, project):
+        """Fold a project into an older one carrying the same name, as register() does for a new folder.
+        Two folders can each be saved under another name first and take the same name later, when the app
+        starts recording the workspace they share; without this the project filter lists that name twice."""
+        value = self.data["projects"].get(project)
+        if not value or project in self.data["redirects"] or value.get("renamed") or value.get("separated"):
+            return project
+        wanted = normalize(value["label"])
+        for other, existing in self.data["projects"].items():
+            if other == project:
+                break   # only fold into an older project, so two never fold into each other
+            if other not in self.data["redirects"] and not existing.get("separated") and normalize(existing["label"]) == wanted:
+                self.data["redirects"][project] = other
+                return other
+        return project
 
     def forget_generated(self):
         """Drop ID-named folder projects saved before they were treated as generated, unless the user renamed or merged them."""
@@ -157,6 +175,7 @@ class ProjectStore:
             project = self.data["projects"][self.resolve(existing["project"])]
             if not project.get("renamed"):
                 project["label"] = name
+                self.unify(self.resolve(existing["project"]))
             return member
         project = next((k for k, v in self.data["projects"].items() if k not in self.data["redirects"] and not v.get("separated") and normalize(v["label"]) == normalize(name)), self.resolve("project-" + digest(normalize(name))))
         self.data["projects"].setdefault(project, {"label": name})
@@ -180,6 +199,7 @@ class ProjectStore:
             project = self.data["projects"][self.project_for(member)]
             if not project.get("renamed"):
                 project["label"] = identity["name"]
+                self.unify(self.project_for(member))
         else:
             member = self.register(source, "folder:" + identity["path_key"], identity["name"])
         self.data["paths"][path_key] = self.data["paths"][root_key] = member
