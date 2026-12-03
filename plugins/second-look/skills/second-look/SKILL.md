@@ -658,7 +658,7 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
 }
 ```
 
-One HTML file with report pages (Overview, Recommendations, Skills, Habits & usage) and a Settings page, built from `report-template.html` and named "Second Look · <start> – <end>".
+One HTML file with report pages (Overview, Recommendations, Skills, Habits & usage) and a Settings page, built from `report-template.html`. Its `<title>` stays "Second Look": never add dates or other detail to the tab title, because a stale or copied date misleads.
 Lead with the answer, then the evidence.
 
 **One comparison window.** Every habit number that shows a change compares the last 4 weeks with
