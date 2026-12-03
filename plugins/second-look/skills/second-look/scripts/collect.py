@@ -1264,12 +1264,21 @@ def source_read_issue(agg):
     return "unreadable"
 
 
-def classify(source, prompts):
-    """Label a session by what the work was for, mainly from its opening message."""
+# the opening message came from a design canvas: Wonder's context, Pencil's app state or its review-comment template
+CANVAS = re.compile(r"<wonder-turn-context\b|The result of `get_app_state` tool call:|^\s*Apply this review feedback to the design\b")
+
+
+def classify(prompts, edited=False, opener=""):
+    """Label a session by what the work was for, mainly from its opening message.
+    The app it ran in says nothing: people design, write and ask for advice in coding apps too.
+    prompts: what the user typed, app context removed. edited: the session changed code files.
+    opener: the opening message as logged, which shows when a design canvas sent it."""
+    if CANVAS.search(opener):
+        return "design"
     # opening message first; follow-ups only as fallback, minus "check your work" phrasing
     for text in (prompts[0], CHECK.sub(" ", " ".join(prompts[:3]))):
         scores = {name: len(rx.findall(text)) for name, rx in CATEGORIES}
-        if source in CODING_TOOLS:
+        if edited:
             scores["coding"] += 1
         best = max(scores.values())
         if best:
@@ -1360,8 +1369,10 @@ def sessions_of(aggs, metered=None, scheduled=()):
             if not start:
                 continue
             typed = [typed_request(t) for t in texts]
-            category = classify(a.name, typed)
             steps = a.timeline.get(session, [])
+            # a schedule's message is all wrapper, so read the words inside it for the kind of work
+            basis = typed if typed[0] else [re.sub(r"<[^>]+>", " ", texts[0])] + typed[1:]
+            category = classify(basis, any(k == "edit" for k, _ in steps), texts[0])
             opener = content_words(texts[0])
             out.append({
                 "source": a.name, "session": session, "start": start, "category": category,
