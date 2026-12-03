@@ -538,9 +538,6 @@ section { display: grid; gap: 14px; }
 /* every page summary looks the same: the Overview summary, the part headlines and the open habit group's summary */
 .part-head .headline { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
 /* the Skills summary: a lead line, one bullet per group of who the broken skills affect, then where the table starts */
-.part-head div.headline { display: grid; gap: 8px; }
-.part-head div.headline p { margin: 0; }
-.part-head div.headline ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .part-meta { font-size: 14px; color: var(--muted); }
 
 /* the recommendations from the last review: a card per decision, one short result per recommendation, the detail folded */
@@ -1225,7 +1222,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <div class="page" id="overview" data-history="full">
   <div class="opening">
     <h1>Report Overview</h1>
-    <p class="summary">Over the past year, explaining what you want up front has become a habit, and it has cut down on corrections. Prototype work, especially for Streak’s beta, is where it hasn’t caught on yet, and that’s where your recent restarts cluster.</p>
+    <p class="summary">Over the past year, explaining what you want up front has become a habit, and it has cut down on corrections. Prototype work, especially for Streak’s beta, is where it hasn’t caught on yet, and that’s where your recent restarts cluster. The same work is where checks drop off, as prototypes go to other people once they look finished. Outside prototypes, most of your usage goes to very long sessions, some of which carry one project’s context into the next. Since your last review, you’ve handed more research to helper agents, and that change is holding.</p>
   </div>
 
 <!-- Few sessions: set data-history="sparse" on #overview. What was read, the sample report and where more sessions could come from replace the chart, follow-up and destinations. -->
@@ -1286,7 +1283,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <div class="part page" id="part-2" data-findings-state="available">
   <div class="part-head">
     <h2>Recommendations based on your AI sessions</h2>
-    <p class="headline">Most of these come down to what the AI knows when a session starts: your rules, your brief and the project you just left. The rest are about checking before you share and which model does the work.</p>
+    <p class="headline">Most of these come down to what the AI knows when a session starts: your rules, your brief and the project you just left. Gaps there are behind your restarts and the instructions you keep repeating, because each app starts from a different picture of how you work. The rest affect work other people see, since Streak beta prototypes go out without a final check, and your usage allowance, since quick questions run on the same model as hard work. One goal you’ve spent several sessions on, the portfolio site’s load time, may go further on a newer model.</p>
   </div>
 
 
@@ -1481,15 +1478,7 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
 <div class="part page" id="part-3" data-skills-state="available">
   <div class="part-head">
     <h2>Keep your skills current</h2>
-    <div class="headline">
-      <p>Of the 24 skills checked on Nov 29, five need a fix:</p>
-      <ul>
-        <li>Two affect work other people see, such as changelogs and checks before release.</li>
-        <li>One affects your team’s planning.</li>
-        <li>Two affect only your own sessions.</li>
-      </ul>
-      <p>The table starts with the ones other people see.</p>
-    </div>
+    <p class="headline">Five of the 24 skills checked on Nov 29 need a fix, and two of them feed work other people see, such as changelogs and checks before release. Most of the trouble comes from facts copied into a skill, such as prices, tool names and team size, that later changed somewhere else, so every session that uses the skill starts from the old version. One of those affects your team’s planning. The other two are install problems: one skill is installed twice and gives conflicting advice, and another never loads. The table starts with the ones other people see.</p>
     <p class="part-meta">Second Look couldn’t open your Grok Build skills folder, so skills there weren’t checked.</p>
   </div>
 
@@ -2423,9 +2412,9 @@ stackTables();
   const groupsEl = document.getElementById("groups");
   // Replace these sample notes with session-backed takeaways for the default view.
   const HABIT_NOTES = {
-    "clear": "Prototype work, especially for Streak’s beta, is where explaining up front hasn’t caught on yet.",
-    "check": "Checks drop off once a prototype looks finished, mostly in Streak’s beta work.",
-    "usage": "Two of your longest sessions carried on into a second project and brought the first one’s context along."
+    "clear": "Prototype work, especially for Streak’s beta, is where explaining up front hasn’t caught on yet. Restarts there cost the most, because the AI has already built a first pass by the time the missing details arrive.",
+    "check": "Checks drop off once a prototype looks finished, mostly in Streak’s beta work. Those prototypes go to other people, so anything left unchecked reaches them first.",
+    "usage": "Two of your longest sessions carried on into a second project and brought the first one’s context along. Every message after the switch re-reads work that no longer matters, which adds to that usage."
   };
   const HABIT_TRIALS = {
     briefed: "On the next similar task, give the goal and what done looks like up front. See whether you need fewer corrections.",
