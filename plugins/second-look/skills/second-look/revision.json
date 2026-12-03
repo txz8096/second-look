@@ -1,4 +1,4 @@
 {
-  "revision": 74,
-  "benefit": "The skills check compares same-name skill copies file by file, so a report names only the copies that have drifted apart and skips the ones that match."
+  "revision": 75,
+  "benefit": "You can start a review from Antigravity, and the skills check now counts the skills Antigravity loads."
 }

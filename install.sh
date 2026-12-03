@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the Second Look skill for Claude Code, Codex and Grok Build.
+# Installs the Second Look skill for Claude Code, Codex, Grok Build and Antigravity.
 #
 #   curl -fsSL https://raw.githubusercontent.com/txz8096/second-look/main/install.sh | bash
 #
@@ -56,8 +56,8 @@ apps = [
     ("Antigravity", any(os.path.isdir(os.path.join(home, ".gemini", d)) for d in ("antigravity-cli", "antigravity", "antigravity-ide")),
      "~/.gemini/antigravity-cli", lambda: sessions(".gemini/antigravity*/brain/*/.system_generated/logs")),
 ]
-# Second Look reads Antigravity's logs but doesn't install into it
-LINKED = {"Claude Code": "~/.claude", "Codex": "~/.codex", "Grok Build": "~/.cursor"}
+LINKED = {"Claude Code": "~/.claude", "Codex": "~/.codex", "Grok Build": "~/.cursor",
+          "Antigravity": "~/.gemini/config"}
 exports = [(name, os.path.join(home, ".second-look/exports", rel)) for name, rel in
            (("claude.ai export", "claude/conversations.json"), ("ChatGPT export", "chatgpt/conversations.json"),
             ("Gemini export", "gemini/MyActivity.json"))]
@@ -135,6 +135,11 @@ link() {
 link "$HOME/.claude" "Claude Code"
 link "$HOME/.codex" "Codex"
 link "$HOME/.cursor" "Grok Build"
+# Antigravity loads global skills from ~/.gemini/config/skills.
+if ls -d "$HOME"/.gemini/antigravity* >/dev/null 2>&1; then
+  mkdir -p "$HOME/.gemini/config"
+  link "$HOME/.gemini/config" "Antigravity"
+fi
 
 # Honor explicit opt-in without shortening the existing history setting.
 if [ -d "$HOME/.claude" ] && [ "$current_retention" -gt 0 ] && [ "$current_retention" -lt 365 ] && [ "$retention" = "yes" ]; then
@@ -156,15 +161,24 @@ mkdir -p "$HOME_DIR/exports/claude" "$HOME_DIR/exports/chatgpt" "$HOME_DIR/expor
 # local job's copy of schedule.py if one is running.
 python3 "$SHARED/scripts/schedule.py" refresh
 
-cat <<EOF
+# Name the apps that can start a review, so the next step fits this computer.
+apps="$(python3 - "$HOME" <<'PY2'
+import glob, os, sys
+home = sys.argv[1]
+found = [name for name, present in (
+    ("Claude Code", os.path.isdir(os.path.join(home, ".claude"))),
+    ("Codex", os.path.isdir(os.path.join(home, ".codex"))),
+    ("Grok Build", os.path.isdir(os.path.join(home, ".cursor"))),
+    ("Antigravity", bool(glob.glob(os.path.join(home, ".gemini", "antigravity*"))))) if present]
+if len(found) > 1:
+    print(", ".join(found))
+PY2
+)"
 
-Done. Ask your assistant for "a Second Look", or type /second-look in Claude Code.
-After your first full report, choose in chat whether you'd like a review every two weeks.
-
-Optional, for your claude.ai, ChatGPT and Gemini history:
-  claude.ai  Settings > Privacy > Export data
-  ChatGPT    Settings > Data controls > Export data
-  Gemini     takeout.google.com > My Activity > Gemini Apps only, format JSON
-Each one sends you a zip. Download it, then ask your assistant to
-"add my ChatGPT export" (or claude.ai, or Gemini). It finds the zip in Downloads.
-EOF
+echo
+echo "Done. To start your first review, ask for \"a Second Look\" in the app you installed it from."
+if [ -n "$apps" ]; then
+  echo "Any of these apps can start one: $apps. Each review reads them all."
+fi
+echo "After your first report, Second Look offers to add claude.ai, ChatGPT or Gemini history"
+echo "and to repeat the review every two weeks."

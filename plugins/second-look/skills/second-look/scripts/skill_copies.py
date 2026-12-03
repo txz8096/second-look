@@ -2,13 +2,13 @@
 """Compare skills that share a name across skill folders, by content.
 
 Usage: python3 skill_copies.py [FOLDER ...]
-With no folders it reads ~/.claude/skills, ~/.agents/skills and ~/.cursor/skills.
+With no folders it reads ~/.claude/skills, ~/.agents/skills, ~/.cursor/skills and ~/.gemini/config/skills.
 Prints JSON. "linked" names are one folder reached from several places, "same" names are
 separate copies with the same contents, and "differ" names are the only ones to report.
 """
 import hashlib, json, os, sys
 
-DEFAULT = ("~/.claude/skills", "~/.agents/skills", "~/.cursor/skills")
+DEFAULT = ("~/.claude/skills", "~/.agents/skills", "~/.cursor/skills", "~/.gemini/config/skills")
 SKIP = {".DS_Store", ".git", "__pycache__", "node_modules"}
 
 

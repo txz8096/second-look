@@ -22,7 +22,7 @@ A review runs in four steps, then the report:
 
 Check first, then follow the matching column everywhere below.
 
-| | Local (Claude Code, Codex, Grok Build) | claude.ai |
+| | Local (Claude Code, Codex, Grok Build, Antigravity) | claude.ai |
 |---|---|---|
 | How to tell | You can run shell commands on the user's computer | No access to their computer. You may have code execution in a sandbox, past-chat search and memory |
 | Sessions to read | `scripts/collect.py` | The past-chat tools (`conversation_search`, `recent_chats`), plus any `conversations.json` they upload |
@@ -252,7 +252,7 @@ running the review determines what to offer:
 | Review chat | Questions in order |
 |---|---|
 | Local Claude Code | Retention if applicable, more sources, recurring reviews |
-| Codex or Grok Build | More sources, recurring reviews |
+| Codex, Grok Build or Antigravity | More sources, recurring reviews |
 | claude.ai | More sources, recurring reviews |
 
 Offer these choices once in an interactive chat. Locally, check `schedule.py status` from
@@ -318,7 +318,7 @@ exists. Confirm the next review or reminder date from the scheduler once setup s
 | Claude desktop app (the scheduler can run on this computer and read local logs) | A scheduled task (details below) | `schedule.py set --days N --method app --app "Claude desktop"` |
 | Codex app | A scheduled task in Codex. If you can't create it yourself, walk them through it: Scheduled → New task, paste the task prompt below, set it to repeat every N days or weeks, choose this computer as where it runs | `schedule.py set --days N --method app --app "Codex app"` |
 | Local background job with the shared skill at `~/.agents/skills/second-look` and the `claude` or `codex` command | A daily local job that runs the review without a window when it's due, then opens the report in their browser and notifies them it's ready | `schedule.py set --days N --method headless --agent claude` (or `codex`) |
-| Local reminders (Grok Build, a marketplace-only install without a local runner, or a user who prefers reminders) | A notification when a review is due | `schedule.py set --days N --method notify` |
+| Local reminders (Grok Build, Antigravity, a marketplace-only install without a local runner, or a user who prefers reminders) | A notification when a review is due | `schedule.py set --days N --method notify` |
 | claude.ai | If scheduled tasks on the account can access the uploaded skill and past chats at the requested interval, use the web prompt below. Otherwise offer a recurring calendar reminder | Nothing to run |
 | Any install without a usable scheduler | Offer a recurring calendar reminder and give the title, interval and “Ask for a Second Look” as the reminder text after opt-in | Nothing to run |
 
@@ -395,7 +395,8 @@ and still works on current models.
 1. **Inventory.** List the skills in the profile’s `skill_dirs` and supported skill folders for
    the active project. Record where each copy was found: Claude Code for `~/.claude/skills`
    and project `.claude/skills`, Codex for `~/.agents/skills` and project `.agents/skills`,
-   Grok Build for its user and project skill folders, and claude.ai for skills found through
+   Grok Build for its user and project skill folders, Antigravity for `~/.gemini/config/skills`,
+   and claude.ai for skills found through
    its inventory. Name each copy by its app. When multiple verified app
    paths point to the same skill folder, resolve the links and count one installation.
    List all verified apps for that installation. For separate copies with the same name,
@@ -644,7 +645,7 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
 
 ```json
 {
-  "review": {"date": "YYYY-MM-DD", "window": ["YYYY-MM-DD", "YYYY-MM-DD"], "app": "Claude Code | Codex | Grok Build | claude.ai", "model": "<model id or 'unknown'>", "effort": "<reasoning effort or 'unknown'>"},
+  "review": {"date": "YYYY-MM-DD", "window": ["YYYY-MM-DD", "YYYY-MM-DD"], "app": "Claude Code | Codex | Grok Build | Antigravity | claude.ai", "model": "<model id or 'unknown'>", "effort": "<reasoning effort or 'unknown'>"},
   "areas": {
     "briefing":    {"status": "checked | not_available", "note": "<what was read, or why it's not available>"},
     "verification":{...}, "context":{...}, "repeat_work":{...}, "usage":{...}, "delegation":{...}

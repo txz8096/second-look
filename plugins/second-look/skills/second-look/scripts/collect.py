@@ -1609,7 +1609,7 @@ def automation_summary(sessions, since, n=None):
 def installed_skills(home):
     found = {}
     for pat in (".claude/skills/*/SKILL.md", ".codex/skills/*/SKILL.md", ".cursor/skills/*/SKILL.md",
-                ".agents/skills/*/SKILL.md", ".claude/plugins/**/skills/*/SKILL.md"):
+                ".gemini/config/skills/*/SKILL.md", ".agents/skills/*/SKILL.md", ".claude/plugins/**/skills/*/SKILL.md"):
         for p in glob.glob(os.path.join(home, pat), recursive=True):
             name = os.path.basename(os.path.dirname(p))
             found[name] = {
