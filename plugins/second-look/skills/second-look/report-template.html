@@ -479,6 +479,9 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
    Every page summary is a section of its own: 32px under the title and 32px above what follows */
 .opening { display: grid; gap: 32px; }
 .opening h1 { font-size: 32px; line-height: 1.25; }
+/* the one line that says what period the report covers; every other date in the report falls inside it */
+.opening-head { display: grid; gap: 8px; }
+.report-span { margin: 0; }
 .explore { gap: 12px; }
 .explore h2 { font-size: 20px; line-height: 1.4; }
 .dests { display: grid; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-14); }
@@ -752,7 +755,7 @@ a.btn-accent:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 /* Few sessions on the Overview: the same parts as the sparse Recommendations result */
 .overview-sparse { display: none; }
 #overview[data-history="sparse"] .overview-sparse { display: grid; gap: 24px; }
-#overview[data-history="sparse"] > :is(.work-mix, #last-cycle, .explore) { display: none; }
+#overview[data-history="sparse"] > :is(.work-mix, #last-cycle, .explore), #overview[data-history="sparse"] .report-span { display: none; }
 .overview-sparse .add-sessions { margin-top: 8px; }
 .review-includes { gap: 12px; }
 .ri-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
@@ -1244,7 +1247,10 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
 <!-- OVERVIEW (#overview) -->
 <div class="page" id="overview" data-history="full">
   <div class="opening">
-    <h1>Report Overview</h1>
+    <div class="opening-head">
+      <h1>Report Overview</h1>
+      <p class="def report-span">This review reads your sessions from Nov 16 to Nov 29, since your last review. Charts and 4-week numbers run through Nov 29, the end of the last full week, and skills were checked on Nov 29.</p>
+    </div>
     <p class="summary"><strong>New work is where things go wrong.</strong> Over the past year, explaining what you want up front has become a habit, and you need fewer corrections because of it. When you start a new project like Atlas, the AI still begins before it has the full picture, and that’s where your restarts cluster. That early work also goes to other people without a final check. Elsewhere, very long sessions take most of your usage.</p>
   </div>
 
@@ -1377,7 +1383,7 @@ Before saving, check for an equivalent rule and keep my other instructions. Show
       <p class="ic-tags"><span class="conf val">Hunch</span> Claude Code, Codex, claude.ai</p></div>
     <p class="ic-summary">Some Atlas beta work is shared once the screen looks finished, without a critique or test recorded in the session. There is no clear account of which behavior was checked or which assumptions still need review before other people use it.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">3 new versions went into the Atlas beta with no check in the session, Nov 10–24. In the last 4 weeks, checking in sessions on new work fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times.</div></div>
+      <div class="body"><div class="ic-ev">3 new versions went into the Atlas beta with no check in the session, Nov 16–24. In the last 4 weeks, checking in sessions on new work fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times.</div></div>
     </details>
     <section class="try" id="try-trust" aria-labelledby="try-trust-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
@@ -3362,7 +3368,7 @@ document.addEventListener("focusin", e => { if (e.target.closest(".tbl")) e.targ
   const update = () => {
     const days = Number(frequency.value);
     runner.disabled = days === 0;
-    const next = dateFormat.format(new Date(Date.UTC(2026, 9, 25 + days)));
+    const next = dateFormat.format(new Date(Date.UTC(2026, 10, 29 + days)));
     summary.textContent = days
       ? `Next review ${next}`
       : "Recurring reviews off";
