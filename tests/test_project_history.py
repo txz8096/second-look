@@ -116,6 +116,23 @@ class ProjectHistoryTests(unittest.TestCase):
             cube=history.update([],store,collect.session_cube,drop=[('codex','reviewer')])
             self.assertEqual(sum(r['sessions'] for r in cube),1)
 
+    def test_sessions_saved_under_older_counting_rules_are_counted_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            projects = ProjectStore(str(Path(tmp)/'projects.json'))
+            path = str(Path(tmp)/'history.json')
+            history = HistoryStore(path)
+            history.update([dict(self.session('s', '2026-10-12T12:00:00'), prompts=5)], projects, collect.session_cube)
+            history.save()
+            # the same log now counts fewer messages because the rules dropped what the app wrote
+            fewer = dict(self.session('s', '2026-10-12T12:00:00'), prompts=3)
+            history = HistoryStore(path)
+            self.assertEqual(history.update([fewer], projects, collect.session_cube, rules=1)[0]['prompts'], 3)
+            history.save()
+            # under the same rules a shorter copy is a cut-off log, so the fuller saved session stays
+            history = HistoryStore(path)
+            cut = dict(self.session('s', '2026-10-12T12:00:00'), prompts=1)
+            self.assertEqual(history.update([cut], projects, collect.session_cube, rules=1)[0]['prompts'], 3)
+
     def test_legacy_partial_backfill_preserves_and_full_replaces(self):
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/'history.json'; store=ProjectStore()
