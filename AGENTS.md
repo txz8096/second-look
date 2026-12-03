@@ -25,6 +25,8 @@ The product is the source of truth: `SKILL.md`, the scripts and `report-template
 
 Scenario previews live only in `tests/report-scenarios.mjs`. Run `node tests/report-scenarios.mjs` to generate them in a temp folder. Never move the previews into `src/`, `public/`, or the skill folder. The live sample report stays the single full-history sample.
 
+To check a generated report without opening it by hand, run `node tests/report-render-check.mjs <report.html>` (no path checks every scenario): it screenshots each page to a temp folder, fails on browser errors, empty charts or tables and a date in the tab title, and says whether the installed skill in `~/.agents/skills/second-look` is behind the repo.
+
 These must match everywhere they appear:
 
 - The product name, always title case: Second Look. Paths, commands and the skill id stay `second-look`, and the wordmark artwork stays as drawn
