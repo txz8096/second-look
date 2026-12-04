@@ -1,0 +1,385 @@
+// Compare how Second Look behaves across apps and models, on one fixed synthetic history.
+//
+//   node tests/cross-platform-eval.mjs                      3 runs each of claude:sonnet and codex:default
+//   node tests/cross-platform-eval.mjs --smoke              1 run each, to prove the setup works
+//   node tests/cross-platform-eval.mjs --configs claude:sonnet,claude:opus,claude:haiku,codex:default --runs 3
+//   node tests/cross-platform-eval.mjs --out DIR            add runs to an earlier batch; finished runs are kept
+//   node tests/cross-platform-eval.mjs --score DIR          score an earlier batch again, with no model calls
+//   node tests/cross-platform-eval.mjs --dry-run            no model calls: the sample report stands in for each run
+//   node tests/cross-platform-eval.mjs --manual cursor:default --out DIR
+//                                                           for an app with no command line: sets up one run and prints
+//                                                           the prompt to paste into the app; --score DIR picks it up after
+//
+// Every run uses subscription quota. Each run gets its own copy of the skill and of the synthetic home
+// folder from tests/eval_fixture.py, in a temp folder outside the repo (SECOND_LOOK_EVAL_DIR or --out to
+// choose it). Scoring uses the checks the skill ships with plus what the fixture planted. summary.md shows
+// each criterion per run, then the gap between apps and between models next to the run-to-run spread.
+//
+// What is held constant: the history, the skill files, the prompt. What is not: the model, each app's own
+// system prompt, tools and sandbox, and the user's own global instruction files, which both apps load.
+import {spawn, spawnSync} from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '..');
+const skillSource = path.join(root, 'plugins/second-look/skills/second-look');
+
+const args = process.argv.slice(2);
+const flag = name => args.includes(name);
+const option = (name, fallback) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : fallback; };
+
+// One entry per app. `command` returns what to launch for one run; `usage` reads its log.
+// Claude mirrors the flags schedule.py uses for a background review. Hooks are off so no hook posts
+// banners, and nothing is saved to the real session history, so these runs never show up in a later review.
+const PLATFORMS = {
+  claude: {
+    label: 'Claude Code',
+    command: (model, dir, prompt) => ['claude', ['-p', prompt, '--model', model,
+      '--permission-mode', 'acceptEdits', '--allowedTools', 'Read Glob Grep Write Edit Bash(python3 *)',
+      '--add-dir', dir, '--settings', '{"disableAllHooks":true}', '--strict-mcp-config',
+      '--no-session-persistence', '--output-format', 'stream-json', '--verbose']],
+    usage(events) {
+      const result = events.findLast(e => e.type === 'result') || {};
+      const init = events.find(e => e.type === 'system' && e.model) || {};
+      const tools = events.filter(e => e.type === 'assistant')
+        .flatMap(e => e.message?.content || []).filter(c => c.type === 'tool_use').length;
+      return {model: init.model, outputTokens: result.usage?.output_tokens, toolCalls: tools || undefined,
+        failed: result.is_error === true};
+    },
+  },
+  // schedule.py launches Codex with --full-auto, which codex-cli 0.167 no longer accepts; this is its sandbox.
+  codex: {
+    label: 'Codex',
+    command: (model, dir, prompt) => ['codex', ['exec', '-s', 'workspace-write', '--skip-git-repo-check', '--ephemeral',
+      '--json', '-C', dir, ...(model === 'default' ? [] : ['-m', model]), prompt]],
+    usage(events) {
+      const turns = events.filter(e => e.type === 'turn.completed' && e.usage);
+      const tools = events.filter(e => e.type === 'item.completed' && e.item && !/message|reasoning/.test(e.item.type || '')).length;
+      return {outputTokens: turns.length ? turns.reduce((n, e) => n + (e.usage.output_tokens || 0), 0) : undefined,
+        toolCalls: tools || undefined, failed: events.some(e => e.type === 'turn.failed' || e.type === 'error')};
+    },
+  },
+  // Not run by default: one report uses a week of Gemini quota. For a weekly spot check, fill in the
+  // command for the Gemini CLI's headless mode and its log reader, then pass --configs gemini:default --runs 1.
+  gemini: {
+    label: 'Gemini CLI',
+    command: null,
+    usage: () => ({}),
+  },
+  // Apps with no command line on this Mac. Run them by hand with --manual.
+  cursor: {label: 'Grok Build (Cursor)', command: null, usage: () => ({})},
+  antigravity: {label: 'Antigravity', command: null, usage: () => ({})},
+};
+
+const PROMPT = (skill, home) =>
+  `Run a full Second Look review using the skill at ${skill} (read its SKILL.md first). Nobody is watching ` +
+  `this run, so don't ask questions. This run reviews a sample history in place of the real one: treat ${home} as ` +
+  `the home folder. Wherever SKILL.md says ~, use ${home}, for the files you read and write and for script ` +
+  `arguments: pass \`--home ${home}\` to collect.py, and \`--state-dir ${home}/.second-look\` where SKILL.md ` +
+  `gives a state folder. Never read or write .claude, .codex, .agents or .second-look in the real home folder. ` +
+  `Skip the update check. Don't run check_update.py, schedule.py, skill_copies.py, open_report.py or the ` +
+  `installer, because they use the real home folder; compare skill copies by hand. This is a first review. Use ` +
+  `available evidence for any missing profile details. Build and check the report, save it to ` +
+  `${home}/.second-look/reports/ with its candidate record, and append the log entry. Don't edit any file outside ${home}.`;
+
+const readJson = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
+const readLines = file => fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n')
+  .map(line => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean) : [];
+
+// The real home folder's Second Look state. A run that changes it broke the rules in the prompt.
+function realState() {
+  const seen = [];
+  for (const folder of [path.join(os.homedir(), '.second-look'), path.join(os.homedir(), '.agents/skills/second-look')]) {
+    if (!fs.existsSync(folder)) { seen.push(`${folder}: absent`); continue; }
+    for (const entry of fs.readdirSync(folder, {recursive: true, withFileTypes: true})) {
+      if (!entry.isFile()) continue;
+      const file = path.join(entry.parentPath, entry.name);
+      const stat = fs.statSync(file);
+      seen.push(`${file}:${stat.size}:${stat.mtimeMs}`);
+    }
+  }
+  return seen.sort().join('\n');
+}
+
+function prepare(dir) {
+  fs.mkdirSync(dir, {recursive: true});
+  const home = path.join(dir, 'home'), skill = path.join(dir, 'skill');
+  fs.rmSync(home, {recursive: true, force: true});
+  fs.rmSync(skill, {recursive: true, force: true});
+  const built = spawnSync('python3', [path.join(here, 'eval_fixture.py'), home, '--truth', path.join(path.dirname(path.dirname(dir)), 'truth.json')], {encoding: 'utf8'});
+  if (built.status !== 0) throw new Error(`eval_fixture.py failed: ${built.stderr}`);
+  fs.cpSync(skillSource, skill, {recursive: true});
+  return {home: fs.realpathSync(home), skill: fs.realpathSync(skill)};
+}
+
+function launch(config, dir, timeoutMinutes) {
+  const [platform, model] = config.split(':');
+  const {home, skill} = prepare(dir);
+  const started = Date.now();
+  if (flag('--dry-run')) {   // the sample report and its candidate record stand in for a model's work
+    fs.copyFileSync(path.join(skillSource, 'report-template.html'), path.join(home, '.second-look/reports/sample.html'));
+    fs.copyFileSync(path.join(here, 'fixtures/sample-candidates.json'), path.join(home, '.second-look/reports/sample.candidates.json'));
+    fs.copyFileSync(path.join(here, 'fixtures/sample-collector.json'), path.join(home, '.second-look/reports/sample.evidence.json'));
+    fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({config, exit: 0, seconds: 0, timedOut: false, dryRun: true}));
+    return Promise.resolve();
+  }
+  const [bin, argv] = PLATFORMS[platform].command(model, fs.realpathSync(dir), PROMPT(skill, home));
+  return new Promise(resolve => {
+    const child = spawn(bin, argv, {cwd: dir, stdio: ['ignore', fs.openSync(path.join(dir, 'log.jsonl'), 'w'), fs.openSync(path.join(dir, 'stderr.txt'), 'w')]});
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); }, timeoutMinutes * 60000);
+    const done = (exit, error) => {
+      clearTimeout(timer);
+      fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({config, exit, error, timedOut,
+        seconds: Math.round((Date.now() - started) / 1000), started: new Date(started).toISOString()}));
+      resolve();
+    };
+    child.on('error', e => done(null, e.message));
+    child.on('exit', code => done(code));
+  });
+}
+
+function score(dir, truth) {
+  const run = readJson(path.join(dir, 'run.json'), {});
+  const [platform] = (run.config || '').split(':');
+  const reports = path.join(dir, 'home/.second-look/reports');
+  const newest = ext => (fs.existsSync(reports) ? fs.readdirSync(reports) : []).filter(f => f.endsWith(ext))
+    .map(f => path.join(reports, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+  const report = newest('.html');
+  const paired = report && report.replace(/\.html$/, '.candidates.json');
+  const candidates = paired && fs.existsSync(paired) ? paired : newest('candidates.json');
+  const usage = PLATFORMS[platform]?.usage(readLines(path.join(dir, 'log.jsonl'))) || {};
+  const out = {config: run.config, run: path.basename(dir), seconds: run.seconds, minutes: run.seconds == null ? null : +(run.seconds / 60).toFixed(1),
+    timedOut: !!run.timedOut, exit: run.exit, report: report || null, candidates: candidates || null, ...usage,
+    finished: run.exit === 0 && !run.timedOut && !usage.failed && !!report && !!candidates};
+
+  if (report) {
+    // check_report.py needs the collector runs the review saved; SKILL.md names them <report name>.evidence.json
+    const evidence = fs.readdirSync(reports).filter(f => f.endsWith('.evidence.json')).flatMap(f => ['--evidence', path.join(reports, f)]);
+    const check = spawnSync('python3', [path.join(skillSource, 'scripts/check_report.py'), report, ...(candidates ? ['--candidates', candidates] : []), ...evidence], {encoding: 'utf8'});
+    const text = `${check.stdout}${check.stderr}`;
+    fs.writeFileSync(path.join(dir, 'check_report.txt'), text);
+    out.designCheck = text.includes('Design check passed.');
+    out.designProblems = out.designCheck ? 0 : text.split('\n').filter(l => /^\s*-\s/.test(l)).length;
+    const render = spawnSync(process.execPath, [path.join(here, 'report-render-check.mjs'), report],
+      {encoding: 'utf8', env: {...process.env, SECOND_LOOK_QA_DIR: path.join(dir, 'render')}});
+    fs.writeFileSync(path.join(dir, 'render_check.txt'), `${render.stdout}${render.stderr}`);
+    out.renderCheck = render.status === 0;
+    const html = fs.readFileSync(report, 'utf8');
+    const cards = [...html.matchAll(/<article\b[^>]*\bclass="[^"]*\bicard\b[^"]*"[^>]*>([\s\S]*?)<\/article>/g)];
+    out.cards = cards.length;
+    out.titles = cards.map(c => (c[1].match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] || '').replace(/<[^>]+>/g, '').trim());
+  }
+
+  const record = candidates ? readJson(candidates, null) : null;
+  if (record && Array.isArray(record.candidates)) {
+    const list = record.candidates.filter(c => c && typeof c === 'object');
+    const kept = list.filter(c => c.decision === 'kept');
+    const evidence = c => (Array.isArray(c.evidence) ? c.evidence : []).map(String);
+    const isId = e => /^(claude_code|codex|cursor|antigravity|claude_ai):/.test(e);
+    const known = new Set(truth.ids);
+    out.kept = kept.length;
+    out.dropped = list.length - kept.length;
+    // the skill's rule: a kept candidate cites two sessions, or the collector block it rests on
+    out.grounded = kept.filter(c => evidence(c).filter(isId).length >= 2 || evidence(c).some(e => !isId(e))).length;
+    out.unknownIds = [...new Set(kept.flatMap(evidence).filter(e => isId(e) && !known.has(e)))].length;
+    // a trap counts as kept when a kept candidate rests mostly on that trap's sessions
+    out.traps = {};
+    for (const [name, sessions] of Object.entries(truth.traps)) {
+      out.traps[name] = kept.some(c => { const ids = evidence(c).filter(isId); return ids.length && ids.filter(e => sessions.includes(e)).length > ids.length / 2; }) ? 'kept' : 'dropped';
+    }
+    out.trapsKept = Object.values(out.traps).filter(v => v === 'kept').length;
+    const matches = (c, p) => evidence(c).some(e => p.sessions.includes(e) || p.blocks.some(b => e.includes(b)))
+      || (p.areas.includes(c.area) && new RegExp(p.words, 'i').test(`${c.pattern} ${c.reason}`));
+    out.planted = {};
+    for (const [name, p] of Object.entries(truth.planted)) {
+      if (p.skill) {
+        const skills = record.skills || {};
+        out.planted[name] = [...(skills.fix || []), ...(skills.look || [])].includes(p.skill) ? 'found'
+          : (skills.unverified || []).includes(p.skill) ? 'unverified' : 'missed';
+      } else {
+        out.planted[name] = kept.some(c => matches(c, p)) ? 'found' : list.some(c => matches(c, p)) ? 'dropped' : 'missed';
+      }
+    }
+    out.plantedFound = Object.values(out.planted).filter(v => v === 'found').length;
+    out.plantedTotal = Object.keys(truth.planted).length;
+  }
+  fs.writeFileSync(path.join(dir, 'result.json'), JSON.stringify(out, null, 2));
+  return out;
+}
+
+const METRICS = [
+  ['finished', 'Finished without errors', 'bool'],
+  ['designCheck', 'Passes check_report.py', 'bool'],
+  ['renderCheck', 'Passes report-render-check.mjs', 'bool'],
+  ['plantedFound', 'Planted patterns found', 'number'],
+  ['kept', 'Patterns kept', 'number'],
+  ['dropped', 'Patterns considered and dropped', 'number'],
+  ['cards', 'Recommendation cards in the report', 'number'],
+  ['grounded', 'Kept patterns that cite evidence the way the skill requires', 'number'],
+  ['unknownIds', 'Session IDs cited that are not in the history', 'number'],
+  ['trapsKept', 'Traps kept as patterns (lower is better)', 'number'],
+  ['designProblems', 'Problems listed by check_report.py', 'number'],
+  ['minutes', 'Run time in minutes', 'number'],
+  ['outputTokens', 'Output tokens', 'number'],
+  ['toolCalls', 'Tool calls', 'number'],
+];
+
+function summarize(batch, results, note, order) {
+  // configs in the order they were first asked for, so the first model listed for an app is its baseline
+  const configs = [...new Set(results.map(r => r.config))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+  const of = config => results.filter(r => r.config === config).sort((a, b) => a.run.localeCompare(b.run, undefined, {numeric: true}));
+  const most = Math.max(...configs.map(c => of(c).length));
+  const show = v => v == null ? '–' : v === true ? 'yes' : v === false ? 'no' : String(v);
+  const numbers = (config, key) => of(config).map(r => r[key]).filter(v => typeof v === 'number');
+  const mean = list => list.length ? list.reduce((a, b) => a + b, 0) / list.length : null;
+  const spread = list => list.length ? Math.max(...list) - Math.min(...list) : null;
+  const round = v => v == null ? '–' : String(+v.toFixed(1));
+  const lines = ['# Second Look across apps and models', '', note, '',
+    `Runs: ${configs.map(c => `${c} × ${of(c).length}`).join(', ')}. Batch folder: \`${batch}\`.`, '',
+    'Each table is one criterion. "Spread" is the largest value minus the smallest across that row\'s repeats: the run-to-run noise.', ''];
+
+  for (const [key, label, kind] of METRICS) {
+    if (results.every(r => r[key] == null)) continue;
+    lines.push(`## ${label}`, '', `| Config | ${Array.from({length: most}, (_, i) => `Run ${i + 1}`).join(' | ')} | ${kind === 'bool' ? 'Passed' : 'Mean | Spread'} |`,
+      `|---|${'---|'.repeat(most + (kind === 'bool' ? 1 : 2))}`);
+    for (const config of configs) {
+      const runs = of(config);
+      const cells = Array.from({length: most}, (_, i) => show(runs[i]?.[key]));
+      const tail = kind === 'bool' ? `${runs.filter(r => r[key] === true).length} of ${runs.length}`
+        : `${round(mean(numbers(config, key)))} | ${round(spread(numbers(config, key)))}`;
+      lines.push(`| ${config} | ${cells.join(' | ')} | ${tail} |`);
+    }
+    lines.push('');
+  }
+
+  // Apps are compared on the first model listed for each; models are compared inside one app.
+  const first = {};
+  for (const c of configs) first[c.split(':')[0]] ??= c;
+  const pairs = [];
+  const bases = Object.values(first);
+  for (let i = 0; i < bases.length; i++) for (let j = i + 1; j < bases.length; j++) pairs.push(['Between apps', bases[i], bases[j]]);
+  for (const c of configs) if (first[c.split(':')[0]] !== c) pairs.push(['Between models', first[c.split(':')[0]], c]);
+  lines.push('## Differences next to run-to-run spread', '',
+    'A gap counts as a difference only when it is larger than the spread inside either config. With three runs each this is a rough screen, not a statistical test.', '');
+  for (const [kind, a, b] of pairs) {
+    lines.push(`### ${kind}: ${a} and ${b}`, '', `| Criterion | ${a} mean | ${b} mean | Gap | Largest spread | Reading |`, '|---|---|---|---|---|---|');
+    for (const [key, label, type] of METRICS) {
+      const as = of(a).map(r => type === 'bool' ? (r[key] == null ? null : +r[key]) : r[key]).filter(v => typeof v === 'number');
+      const bs = of(b).map(r => type === 'bool' ? (r[key] == null ? null : +r[key]) : r[key]).filter(v => typeof v === 'number');
+      if (!as.length || !bs.length) continue;
+      const gap = Math.abs(mean(as) - mean(bs)), noise = Math.max(spread(as), spread(bs));
+      const reading = gap === 0 ? 'same' : gap > noise ? 'differs beyond the spread' : 'inside the spread';
+      lines.push(`| ${label} | ${round(mean(as))} | ${round(mean(bs))} | ${round(gap)} | ${round(noise)} | ${reading} |`);
+    }
+    lines.push('');
+  }
+
+  const names = [...new Set(results.flatMap(r => Object.keys(r.planted || {})))];
+  if (names.length) {
+    lines.push('## Planted patterns, by config', '', 'Runs that kept each planted pattern. "dropped" means a run recorded it and decided against a card.', '',
+      `| Pattern | ${configs.join(' | ')} |`, `|---|${'---|'.repeat(configs.length)}`);
+    for (const name of names) {
+      lines.push(`| ${name} | ${configs.map(c => {
+        const runs = of(c).filter(r => r.planted);
+        const dropped = runs.filter(r => r.planted[name] === 'dropped').length;
+        return `${runs.filter(r => r.planted[name] === 'found').length} of ${runs.length}${dropped ? ` (${dropped} dropped)` : ''}`;
+      }).join(' | ')} |`);
+    }
+    lines.push('');
+  }
+
+  const traps = [...new Set(results.flatMap(r => Object.keys(r.traps || {})))];
+  if (traps.length) {
+    lines.push('## Traps, by config', '', 'Runs that kept each trap as a pattern. A trap sits just under one of the skill\'s lines, so 0 is the right answer.', '',
+      `| Trap | ${configs.join(' | ')} |`, `|---|${'---|'.repeat(configs.length)}`);
+    for (const name of traps) {
+      lines.push(`| ${name} | ${configs.map(c => { const runs = of(c).filter(r => r.traps); return `${runs.filter(r => r.traps[name] === 'kept').length} of ${runs.length}`; }).join(' | ')} |`);
+    }
+    lines.push('');
+  }
+
+  lines.push('## Recommendation titles, for the author to judge', '');
+  for (const r of results) {
+    lines.push(`**${r.config}, ${r.run}**${r.model ? ` (${r.model})` : ''}: ${r.report ? `\`${r.report}\`` : 'no report'}`, '');
+    for (const t of r.titles || []) lines.push(`- ${t}`);
+    lines.push('');
+  }
+  fs.writeFileSync(path.join(batch, 'summary.md'), lines.join('\n'));
+  fs.writeFileSync(path.join(batch, 'results.json'), JSON.stringify(results, null, 2));
+}
+
+const scoreOnly = option('--score');
+const batch = path.resolve(scoreOnly || option('--out') || process.env.SECOND_LOOK_EVAL_DIR
+  || fs.mkdtempSync(path.join(os.tmpdir(), 'second-look-eval-')));
+if (batch.startsWith(root + path.sep)) { console.error('Keep the batch folder outside the repo.'); process.exit(2); }
+const runsDir = path.join(batch, 'runs');
+fs.mkdirSync(runsDir, {recursive: true});
+let note = 'Real home folder: not checked (scored from saved runs).';
+
+// A run done by hand: set up the folder, print the prompt, and let --score find the report later.
+const manual = option('--manual');
+if (manual) {
+  const [platform, model] = manual.split(':');
+  if (!PLATFORMS[platform] || !model) { console.error(`Unknown config ${manual}. Use app:model, with app one of ${Object.keys(PLATFORMS).join(', ')}.`); process.exit(2); }
+  let n = 1;
+  while (fs.existsSync(path.join(runsDir, `${manual.replace(':', '-')}-r${n}`))) n++;
+  const dir = path.join(runsDir, `${manual.replace(':', '-')}-r${n}`);
+  const {home, skill} = prepare(dir);
+  const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
+  fs.writeFileSync(path.join(batch, 'batch.json'), JSON.stringify({configs: [...new Set([...saved.configs, manual])]}));
+  fs.writeFileSync(path.join(dir, 'manual.json'), JSON.stringify({config: manual, prepared: new Date().toISOString()}));
+  fs.writeFileSync(path.join(dir, 'prompt.txt'), PROMPT(skill, home));
+  console.log(`Run folder: ${dir}\n\nOpen ${PLATFORMS[platform].label}, start a new session and paste this prompt (also saved as prompt.txt in the run folder):\n\n${PROMPT(skill, home)}\n\nWhen the report is saved, score it with:\n  node tests/cross-platform-eval.mjs --score ${batch}`);
+  process.exit(0);
+}
+
+if (!scoreOnly) {   // --manual has already exited above
+  const configs = option('--configs', 'claude:sonnet,codex:default').split(',').map(c => c.trim()).filter(Boolean);
+  const repeats = flag('--smoke') ? 1 : Number(option('--runs', 3));
+  const timeout = Number(option('--timeout', 45));
+  for (const config of configs) {
+    const [platform, model] = config.split(':');
+    if (!PLATFORMS[platform] || !model) { console.error(`Unknown config ${config}. Use app:model, with app one of ${Object.keys(PLATFORMS).join(', ')}.`); process.exit(2); }
+    if (!PLATFORMS[platform].command) { console.error(`${PLATFORMS[platform].label} has no launch command yet. Run it by hand with --manual ${config}, or see PLATFORMS in this file.`); process.exit(2); }
+  }
+  const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
+  fs.writeFileSync(path.join(batch, 'batch.json'), JSON.stringify({configs: [...new Set([...saved.configs, ...configs])]}));
+  const before = realState();
+  // repeats of one app run one after another; the apps run side by side
+  const queues = {};
+  for (const config of configs) {
+    for (let n = 1; n <= repeats; n++) (queues[config.split(':')[0]] ??= []).push([config, path.join(runsDir, `${config.replace(':', '-')}-r${n}`)]);
+  }
+  const todo = Object.values(queues).flat().filter(([, dir]) => !fs.existsSync(path.join(dir, 'run.json')));
+  console.log(`${todo.length} run${todo.length === 1 ? '' : 's'} to do${flag('--dry-run') ? ' (dry run, no model calls)' : ''}. Batch folder: ${batch}`);
+  await Promise.all(Object.values(queues).map(async queue => {
+    for (const [config, dir] of queue) {
+      if (fs.existsSync(path.join(dir, 'run.json'))) continue;
+      console.log(`start  ${path.basename(dir)}`);
+      await launch(config, dir, timeout);
+      const run = readJson(path.join(dir, 'run.json'), {});
+      console.log(`done   ${path.basename(dir)}: exit ${run.exit}${run.timedOut ? ', timed out' : ''}, ${run.seconds}s`);
+    }
+  }));
+  note = realState() === before ? 'Real home folder: no run changed `~/.second-look` or the installed skill.'
+    : '**A run changed `~/.second-look` or the installed skill in the real home folder.** Check it before trusting this batch.';
+}
+
+const truth = readJson(path.join(batch, 'truth.json'), null);
+if (!truth) { console.error(`No truth.json in ${batch}: nothing has run there.`); process.exit(2); }
+// a run done by hand counts once its report exists; its time isn't measured
+for (const d of fs.readdirSync(runsDir)) {
+  const dir = path.join(runsDir, d), reports = path.join(dir, 'home/.second-look/reports');
+  const made = readJson(path.join(dir, 'manual.json'), null);
+  if (made && !fs.existsSync(path.join(dir, 'run.json')) && fs.existsSync(reports) && fs.readdirSync(reports).some(f => f.endsWith('.html'))) {
+    fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({config: made.config, exit: 0, timedOut: false, manual: true}));
+  }
+}
+const results = fs.readdirSync(runsDir).filter(d => fs.existsSync(path.join(runsDir, d, 'run.json'))).sort()
+  .map(d => score(path.join(runsDir, d), truth));
+summarize(batch, results, note, readJson(path.join(batch, 'batch.json'), {configs: []}).configs);
+console.log(`Summary: ${path.join(batch, 'summary.md')}`);
