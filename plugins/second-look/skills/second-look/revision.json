@@ -1,4 +1,4 @@
 {
-  "revision": 92,
-  "benefit": "A review that finds only one or two recommendations now adds quick ideas to try, marked as a Hunch, and points to what else in the report is ready to act on. Reviews also stop padding toward five: a card is dropped when most of your sessions already do what it recommends."
+  "revision": 93,
+  "benefit": "Asking for a Second Look now starts the review right away. Your assistant no longer stops to ask whether it may read a folder the review always reads, such as your Claude scheduled-task descriptions, and it opens with one line on what it is reading."
 }

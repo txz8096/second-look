@@ -189,6 +189,8 @@ use Python's standard library and make no network calls.
 python3 ~/.agents/skills/second-look/scripts/collect.py --days 14
 ```
 
+Besides the session logs listed under [Coverage](#coverage), the collector reads the exports you added in `~/.second-look/exports`, each app's skill folders and global instruction files, and the descriptions of your Claude scheduled tasks in `~/.claude/scheduled-tasks`. It compares those descriptions with how your sessions open, to tell which sessions a schedule started, and never runs a task. Asking for a review is the go-ahead for these reads, so the review starts without a confirmation question.
+
 You can limit a review to an app, project, or date range. Using AI apps at work? Check your company's AI policy before reviewing work sessions.
 
 </details>
