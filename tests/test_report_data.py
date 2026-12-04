@@ -130,6 +130,39 @@ class ReportDataTests(unittest.TestCase):
         out = self.check_changed_template('<td>You may be missing fixes</td>', '<td>No tests found</td><td>no tests found</td>')
         self.assertIn('missing tests are noted 2 times', out)
 
+    def test_checker_rejects_contrast_phrasing_and_inferred_pronouns(self):
+        old = 'You retyped rules 27 times in the last 4 weeks.'
+        out = self.check_changed_template(old, old + ' It shows patterns, not trends. The app is for herself and her family.')
+        self.assertIn('It shows patterns, not trends" sets up a contrast', out)
+        self.assertIn('found "herself"', out)
+        self.assertIn('found "her"', out)
+
+    def test_checker_rejects_a_summary_date_the_evidence_does_not_give(self):
+        old = 'Your preferences are saved in Claude Code and claude.ai, but'
+        out = self.check_changed_template(old, 'Since Nov 25 your preferences are saved in Claude Code and claude.ai, but')
+        self.assertIn("p-rules: the summary gives Nov 25, which the Evidence fold doesn't", out)
+
+    def test_checker_rejects_a_count_that_does_not_match_its_list(self):
+        old = 'You retyped rules 27 times in the last 4 weeks.'
+        out = self.check_changed_template(old, old + ' At least 5 sessions repeated one rule (Nov 3, Nov 5, Nov 9, Nov 12, Nov 18 and Nov 24).')
+        self.assertIn('p-rules: "At least 5 sessions" hedges a count', out)
+        self.assertIn('p-rules: the evidence says 5 sessions and lists 6 dates', out)
+
+    def test_checker_rejects_savings_lines_that_mostly_give_no_estimate(self):
+        template = Path(check.DEFAULT_TEMPLATE).read_text()
+        wordless, changed = re.subn(r'<p class="try-saves"><span class="term".*?</p>', '<p class="try-saves">Means your rules load from one file.</p>', template, flags=re.S)
+        self.assertGreaterEqual(changed, 3)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'report.html'
+            path.write_text(wordless)
+            result = subprocess.run(
+                [sys.executable, str(SCRIPTS / 'check_report.py'), str(path), '--template', str(path),
+                 '--candidates', str(SAMPLE_CANDIDATES)],
+                capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('savings lines give no estimate', result.stdout)
+
     def test_message_lengths_measure_user_text(self):
         wrapper = "<wonder-turn-context>Saved design preferences for this workspace.</wonder-turn-context>"
         texts = ["Fix the chart.", "<custom-card>Keep my markup exactly as written.</custom-card>"]

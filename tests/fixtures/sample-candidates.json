@@ -40,6 +40,23 @@
     }
   },
   "openers_reviewed": 5,
+  "skills": {
+    "checked": 24,
+    "fix": [
+      "release-notes",
+      "pr-review",
+      "beta-feedback-synth",
+      "api-docs",
+      "mermaid-diagrams"
+    ],
+    "look": [
+      "ui-review",
+      "metrics-check",
+      "commit-message",
+      "pdf-tools"
+    ],
+    "unverified": []
+  },
   "candidates": [
     {
       "id": "c1",

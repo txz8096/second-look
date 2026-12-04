@@ -91,7 +91,7 @@ Files that ship with this skill:
 | `references/design-system.md` | Both | Tokens, type, layout and allowed labels. Read it; don't rebuild from it |
 | `scripts/collect.py` | Local | Reads Claude Code, Codex, Grok Build and Antigravity logs and the three data exports |
 | `scripts/prerender.py` | Local | Draws the year charts and the data coverage card into the report so they show where scripts are blocked |
-| `scripts/check_report.py` | Both | Checks the report design and its candidate record. Must print "Design check passed." before you publish |
+| `scripts/check_report.py` | Both | Checks the report design, its wording, the counts and dates that have to agree, and its candidate record. Must print "Design check passed." before you publish |
 | `scripts/report_menu.py` | Local | Lists every saved report in each report's "Latest report" menu |
 | `scripts/open_report.py` | Local | Opens a finished report in the user's own browser |
 | `scripts/add_export.py` | Local | Finds a claude.ai, ChatGPT or Gemini export and files it in `~/.second-look/exports` |
@@ -157,6 +157,10 @@ questions, including after delivery. If an unresolved choice about the requested
 materially prevents useful results, ask one specific question after checking available sources.
 Scheduled runs proceed with whatever they can access, even if an older task prompt says to
 wait for a profile.
+
+Write the profile and the report without gendered pronouns (she, he, her, his) unless the user
+stated their own. A name, a photo or a topic never tells you. The report says "you"; the profile
+names the thing itself ("builds: a habit-tracking app, for personal and family use").
 
 Locally, record supported values in `~/.second-look/profile.md` as part of saving the review.
 On claude.ai, use the profile note alongside the review Log. Keep saved user choices and
@@ -428,7 +432,15 @@ and still works on current models.
    facts, team details) with what they've told you and their `context_file` if verified. A conflict is
    a P1. Quote the line and propose the edit. When the fact is about them personally, leave
    a placeholder for their own words. Flag facts copied across skills and propose one
-   shared reference file.
+   shared reference file. Decide once where a fact lives, and make every fix in the report agree
+   with it: when the fact sits in their `context_file` or in two or more skills, the fix is for
+   each skill to read it from that one file and keep no copy, and no other row pastes the
+   corrected fact back into a skill (see "One problem, one fix, one place").
+   A changed fact also changes what was written around it. Read the rest of the skill for lines
+   that only made sense under the old fact (how to describe it, the tone, the reasons, the
+   examples) and include them in the same fix. Write the new text from the current fact alone:
+   a skill that told a departure as a choice gets new wording for a layoff, and none of the old
+   story's phrases carry over.
 3. **Release scan.** Search what changed since the last review (look back 4 weeks to be
    safe), scoped to their `focus` or the apps and skills used in the review. Sources, newest
    first: the Claude Code changelog, Anthropic news, Claude model releases, the Agent Skills docs, the Codex changelog, the
@@ -449,7 +461,10 @@ and still works on current models.
    **Couldn’t verify** when a required check couldn’t be completed and no issue was confirmed.
    A skill that needs attention appears in a row of "Skills to fix" or "Worth a look"; an
    up-to-date skill gets no row. When a check couldn’t run, say in the scan line how many
-   skills it left unchecked and why. A skill goes in "Skills to fix" only when a copy their apps
+   skills it left unchecked and why. A skill that is only **Couldn’t verify** gets no row either:
+   the scan line carries it. A row may hand that check to another app only when that app can do
+   what this review couldn't, and the row says so ("Claude Code can reach the source repo").
+   Never ask the app the review ran in to do a check the scan line says couldn't be done there. A skill goes in "Skills to fix" only when a copy their apps
    load is wrong, broken or stale. A broken copy that a working copy or plugin of the same
    skill shadows, an empty leftover folder, or a copy no app loads goes in "Worth a look" as
    cleanup. Copies that differ go in "Worth a look" unless the copy an app loads is
@@ -530,16 +545,35 @@ and still works on current models.
 **claude.ai:**
 
 - Call `recent_chats` for the window (page back with `before` until you pass the start
-  date) and `conversation_search` for their main projects and for "Second Look". Open the
-  real work chats, 15–30 of them. Spread the sample across the review window where history is
-  available. Skip chats under 3 messages.
-- For each chat, record: date, kind of work, briefed (goal, background and done criteria in
+  date) and `conversation_search` for their main projects and for "Second Look". These return a
+  list: each session's title, date and summary. That is the **sessions listed**.
+- Open the real work chats and read them in full, 15–30 of them. Those are the **sessions
+  opened**. Spread the sample across the review window where history is available. Skip chats
+  under 3 messages.
+- For each opened chat, record: date, kind of work, briefed (goal, background and done criteria in
   the first message), corrections ("no", "actually", "I meant", "that's not" openers),
   output checked (asked for sources, edge cases or a critique), restart (same topic again
-  within 2 days), rules retyped. Keep a short quote for each pattern you'll cite.
-- Say in the summary that the review rests on a sample ("This is based on a sample of 24 sessions"). Long-session share is "Not measured" here: claude.ai doesn't share token counts.
-- For "What they keep correcting", keep the trimmed words of each correction, not only the
-  count.
+  within 2 days), rules retyped. Keep a short quote for each pattern you'll cite, and the trimmed
+  words of each correction for "What they keep correcting".
+- A summary shows what a session was about and never what happened inside it. Keep the two
+  kinds of evidence apart:
+
+  | Claim | Sessions listed (titles, dates, summaries) | Sessions opened |
+  |---|---|---|
+  | How many sessions, when, the kind of work, the topic or project | Yes | Yes |
+  | A restart: the same topic again within 2 days | Yes, when the titles or summaries show the same topic | Yes |
+  | How a session started, corrections, checks asked for, rules retyped, how a session ended (an unanswered question, an unfinished task), any quote | No | Yes |
+
+  A count of something inside sessions comes from the opened ones and says so: "9 of the 24
+  sessions opened ended on a question nobody answered". Never scale it up to the window ("about
+  30 of your 200 sessions"), and never report it from summaries. A recommendation card rests
+  on opened sessions only: its evidence IDs are chats you opened, and no session count on the
+  card is larger than the number opened.
+- Record both counts in `review.sessions` in the candidate record and on the Log's `Sessions:`
+  line, so the next review and the checker can tell them apart.
+- Say both in the summary, in one plain sentence: "This review listed 203 sessions and opened 24
+  of them in full, so its findings describe those 24." Add no line about what the review is or
+  isn't. Long-session share is "Not measured" here: claude.ai doesn't share token counts.
 - For the year view, use `conversations.json` if they upload it. Without an export, the
   report has no charts: follow "On claude.ai" under "Data scope". Never draw a line from
   one window's sample.
@@ -564,7 +598,7 @@ find this: the evidence is what they said when they corrected the AI. Look for t
    mind isn't a correction. Drop one-off taste calls.
 3. Read their instruction files: the verified `context_file` and, for a project rule, the project's
    own file if it has one. When a rule already covers the correction and it kept coming back after
-   that rule was written, recommend sharpening that rule or turning it into a check, not adding a
+   that rule was written, recommend sharpening that rule or turning it into a check. Don't add a
    second rule. Say which rule.
 4. Keep a group when it came back 3 or more times across at least 2 sessions in the review window.
    Record every group as a `corrections` candidate, kept or dropped with a reason.
@@ -600,6 +634,17 @@ first if the part's headline says so.
   the recommendation saves and say total time saved isn't measured. Compare it with what the recommendation takes.
 - **Usage.** Take it from `usage`: long sessions, what loads at the start, lookups in the main
   session, and the model mix below.
+- **Start from the card's own count.** Every card's evidence has a count: restarts, corrections,
+  rules retyped, repeat requests. Turn it into the saving: what each one cost (a restart's
+  setup, a correction's extra messages) times how often it came up, over the window it was
+  counted in. A words-only line is for the few cases where the fix removes something nobody
+  counted (a check that runs before work ships) or the gain isn't known yet (a retry on a new
+  model). A line that only restates the recommendation ("Means your skills read one file") is
+  no saving. When most cards on the page have no estimate, go back to the counts.
+- **On claude.ai, usage isn't measured, so no saving is a share of usage.** The estimate comes
+  from the sessions opened and says so in its tooltip: "Saves about 6 rewrite rounds every 2
+  weeks", with "Counted in the 24 sessions opened: 9 corrections on slide copy, about 2
+  follow-up messages each." Never scale it to the sessions that were only listed.
 - **How to write it.** "About 30 minutes a week", "About a tenth of your Claude Code usage". Always "about". With
   no count behind it, name what it saves in words ("Fewer fixes after launch") and give no number.
   In `.try-saves`, leave the estimate visible. Put its working in the "How this is estimated" tooltip
@@ -625,8 +670,8 @@ leaves more room in their limit. Use the models they have today, at these levels
 | Middle | Everyday building, edits, first drafts | Decisions that are expensive to undo |
 | Strongest | Hard bugs, big design decisions, work others rely on | Routine work |
 
-No app picks a model per task on its own, so make the recommendation a settings change, not a rule that
-asks the strongest model to judge each task. In Claude Code, the recommendation prompt asks the agent to
+No app picks a model per task on its own, so make the recommendation a settings change. A rule that
+asks the strongest model to judge each task doesn't work. In Claude Code, the recommendation prompt asks the agent to
 read `~/.claude/settings.json` and the helper agent files first, then propose: a middle default
 model for new sessions, switching up with `/model` for hard work (or `opusplan`, which plans on
 Opus and builds on Sonnet, for someone who plans first); `model:` on helper agents and skills that
@@ -713,18 +758,30 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
 
 ```json
 {
-  "review": {"date": "YYYY-MM-DD", "window": ["YYYY-MM-DD", "YYYY-MM-DD"], "app": "Claude Code | Codex | Grok Build | Antigravity | claude.ai", "model": "<model id or 'unknown'>", "effort": "<reasoning effort or 'unknown'>"},
+  "review": {"date": "YYYY-MM-DD", "window": ["YYYY-MM-DD", "YYYY-MM-DD"], "app": "Claude Code | Codex | Grok Build | Antigravity | claude.ai", "model": "<model id or 'unknown'>", "effort": "<reasoning effort or 'unknown'>",
+             "sessions": {"listed": <int>, "opened": <int>}},
   "areas": {
     "briefing":    {"status": "checked | not_available", "note": "<what was read, or why it's not available>"},
     "verification":{...}, "context":{...}, "corrections":{...}, "repeat_work":{...}, "usage":{...}, "delegation":{...}
   },
   "openers_reviewed": <int>,
+  "skills": {"checked": <int>, "fix": ["<skill name>", ...], "look": ["<skill name>", ...], "unverified": ["<skill name>", ...],
+             "fixed_by_card": {"<skill name>": "<id of the article.icard that holds its fix>"}},
   "candidates": [
     {"id": "c1", "area": "<one of the seven areas>", "pattern": "<one line>", "evidence": ["<evidence id>", ...],
      "decision": "kept | dropped", "reason": "<one line>", "card": "<id of the article.icard in the report, only when kept>"}
   ]
 }
 ```
+
+`review.sessions` is for claude.ai only: how many sessions the past-chat tools listed and how
+many you opened in full (see "2. Habit evidence"). `skills` records the skill check whenever
+the Skills page shows results: `checked` is every skill the review looked at; `fix` names each
+skill with a row in "Skills to fix", once; `look` names each skill that appears only in "Worth
+a look"; `unverified` names each skill a check couldn't reach. A skill is in one list at most,
+and the ones in none are up to date. `fixed_by_card` is only for a skill whose fix a
+recommendation card holds (see "One problem, one fix, one place"). The page's counts and the
+Log's `Skills:` line come from these lists.
 
 One HTML file with report pages (Overview, Recommendations, Skills, Habits & usage) and a Settings page, built from `report-template.html`. Its `<title>` stays "Second Look": never add dates or other detail to the tab title, because a stale or copied date misleads.
 Lead with the answer, then the evidence.
@@ -776,13 +833,21 @@ set, name the set with the number ("32 of your 463 Claude Code and Codex session
 logged"), so two different numbers never both read as "your sessions". Before publishing, check that
 each total in the report matches the collector's count for that set and window.
 
+**Counts and dates match what's listed.** Give the exact count of what you read: "6 sessions",
+never "at least 5" above six listed sessions. When a sentence lists sessions or dates, the list
+holds as many as the number says, or it says they're examples ("6 sessions, such as Nov 3 and
+Nov 12"). Take each date from the session's own record. One session has one date everywhere it
+appears: the title, the summary, the evidence and the prompt. Any date in a card's summary is
+also in its Evidence fold.
+
 Skill names, file names and project names stay as they are, even with a word from this list in
 them. Put a name in `<code>` when the checker flags it, and their own words in curly quotes.
 Never rename a real skill to get past the checker.
 
 **How to write.** Start with the finding. One fact per sentence. Say "you". No praise, no
 scene-setting, no closing sentence that sums up. Don't write "not just", "X, not Y" or "rather
-than"; state the point. Count real items: two things stay two, never padded to three. No clause
+than"; state the point ("it shows patterns, not trends" becomes "it's too early to show a
+change over time"). No gendered pronouns for the reader: say "you". Count real items: two things stay two, never padded to three. No clause
 bolted on with "-ing" ("…, showing that"). No colon that sets up a reveal. At most one em dash per
 block. Never use: crucial, robust, seamless, groundbreaking, transformative, vibrant, leverage,
 synergy, paramount, multifaceted, myriad, delve, tapestry. If a sentence could appear unchanged in
@@ -959,6 +1024,23 @@ explanation or a smaller number, use Likely and name that limit in the evidence.
 the set first. The candidate record keeps every decision: a merged candidate stays kept and
 points to the shared card; a dropped one gives its reason.
 
+- **One problem, one fix, one place.** List every problem next to the thing its fix changes,
+  across the Recommendations and Skills pages, before writing either. Each problem appears
+  once, with one fix:
+  - A problem in one skill's own files (a stale fact, a wrong name, a missing file) is one
+    row on the Skills page: "Skills to fix" when confirmed, otherwise "Worth a look". It gets
+    no card and no second row.
+  - A problem with one cause in several places gets one fix that removes the cause: the same
+    fact copied into three skills, or a fact they also keep correcting by hand in sessions. When
+    sessions in the window show the pattern as a kept candidate, the recommendation card holds
+    that fix and its only prompt, which names every skill and file it changes. Otherwise it's
+    one Skills row that names every skill.
+  - A skill that a card fixes and that is wrong today keeps one row in "Skills to fix", so the
+    count stays true. Its fix cell has no prompt: one line that links to the card
+    ("Recommendation 1 fixes this, with your other career facts."). Record it in
+    `skills.fixed_by_card`. It gets no "Worth a look" row.
+  - Two fixes never pull apart. If one prompt tells a skill to read a fact from a shared file
+    and keep no copy, no other prompt writes that fact into the skill.
 - **Merge cards with one cause and one fix.** When two candidates rest on many of the same
   sessions and their recommendations would change the same thing (the same rule file, the same
   habit, the same setting), make one card: title it with the shared cause, put both parts'
@@ -1002,7 +1084,7 @@ points to the shared card; a dropped one gives its reason.
   main session.
 - **Repeat work.** A P1 repeat from "3. Repeat work" gets a card whose recommendation panel sets up the
   schedule, hook or skill. In the recommendation line, say what it does ("runs on its own
-  every Monday"), not the mechanism ("Stop hook").
+  every Monday") and leave out the mechanism ("Stop hook").
 - **Retry on a new model.** A goal from "Goals worth retrying on a new model" gets a card
   titled with the goal and the new model ("A new model could push your page speed further").
   The evidence names the sessions spent on it with their window, the best result so far when a
@@ -1026,12 +1108,12 @@ does. Place a skill by what its own text says its output feeds; when that's uncl
 table starts with the ones other people see." With nothing to fix, say what was checked ("All 24
 skills you use are up to date."). The scan line under it names only
 what the review couldn't check, as a place ("your Grok Build skills folder"), and why; leave it out
-when every check ran. The two tables split findings by one test: a skill confirmed to give wrong information or not work today in a copy their apps load (a conflicting fact, a broken folder with no working copy, a source update) goes in "Skills to fix"; a broken copy that another working copy or plugin shadows is cleanup and goes in "Worth a look". Never say a skill affects work when its sessions run a working copy, and leave shadowed copies out of the summary's broken count; everything else, including a suspected but unconfirmed problem, goes in "Worth a look". Under each heading keep the template's one-line `.sec-note` as written, since it tells the reader which kind of finding the table holds. "Skills to fix" (`#fix-first`; issue, fix), sorted by the summary's groups in the same order, then by runs in the last 90 days. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), and its prompt names every one; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel, no link to a fix elsewhere, and no `.try-saves` line. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
+when every check ran. The two tables split findings by one test: a skill confirmed to give wrong information or not work today in a copy their apps load (a conflicting fact, a broken folder with no working copy, a source update) goes in "Skills to fix"; a broken copy that another working copy or plugin shadows is cleanup and goes in "Worth a look". Never say a skill affects work when its sessions run a working copy, and leave shadowed copies out of the summary's broken count; everything else, including a suspected but unconfirmed problem, goes in "Worth a look". Under each heading keep the template's one-line `.sec-note` as written, since it tells the reader which kind of finding the table holds. "Skills to fix" (`#fix-first`; issue, fix), sorted by the summary's groups in the same order, then by runs in the last 90 days. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), and its prompt names every one; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel and no `.try-saves` line. The one exception is a skill whose fix a recommendation card holds: its fix cell is a single line linking to that card (`<a href="#<card id>">`), with no prompt, so the report has one fix for it. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
 goes low. Keep each prompt under 1,800 characters, as on a recommendation. Never show a diff.
 "Worth a look" (issue, why it matters, how sure, next step), surest first (Sure, then Likely, then Hunch), including the
 starting-context row from "Usage" when it applies. Next steps are something they can do, or an inline recommendation as in "Skills to fix".
 The page lists only skills with something to fix or watch; there is no list of every skill.
-Counts agree across the summary and rows. Keep the summary as plain text, counts included.
+Counts agree across the summary, the rows, the Overview's Skills line and the Log, and they count skills, since one row can cover several skills and one skill can have two rows. Skills that need a fix are the names in `skills.fix`; skills to review are the names in `skills.look`, which appear only in "Worth a look"; up to date is `checked` minus those two and `unverified`. The four add up to the number checked. A problem has one row: the same stale fact never gets a "Skills to fix" row and a "Worth a look" row. The scan line and the rows agree too: a check the scan line says couldn't run isn't a next step for the same app in a row. Keep the summary as plain text, counts included.
 When every row of a column says the same thing, drop the column
 and say it once. Link dated sources beside the finding they support.
 
@@ -1094,7 +1176,7 @@ remove anything about other people before they do.
 Usage is evidence inside the parts above, never a section of its own. It answers two
 questions: where did my usage go, and what can I change. "Usage" means tokens weighted by
 list price (an estimate), because re-reading cached history costs about a tenth of new input.
-Say "usage", never "cost" or "spend": most people are on a plan, not paying per token.
+Say "usage", never "cost" or "spend": most people are on a plan and don't pay per token.
 
 - **Compare only with themselves.** "Typical" is their own median session or request; later
   reviews also compare with the last one. Never compare with other people or a fixed number.
@@ -1290,7 +1372,8 @@ entry in a Log section at the end of the report.
 ## 2026-10-25 (covers Oct 12 – 25)            ← add "(scoped)" for scoped reviews
 Run: <app> · <model> · effort <effort>
 Candidates: <kept> kept · <dropped> dropped · <openers_reviewed> openers read
-Skills: 1 stale · 3 review · 3 current
+Sessions: 203 listed from summaries · 24 opened in full      ← claude.ai only
+Skills: 1 stale · 3 review · 3 current                        ← add "· 2 unchecked" when a check couldn't run
 Snapshot (last 4 weeks): 41 sessions a week · 52% briefed · 1.2 corrections/10 · 15% restarts · 7 rules retyped a week · 61% long-session usage
 Repeats: 3 kept (job tracker summary ×6, voice rewrite ×5, report checker ×4) · 2 dropped
 Corrections: 2 kept (deck "links" means the contents menu ×4, slide copy back to own words ×5) · 1 dropped
@@ -1299,6 +1382,11 @@ Findings: P1 <one-liners> · P2 <count> · P3 <count>
 Recommendations: [ ] <recommendation> · [ ] <recommendation> · [ ] <recommendation>
 Bets: <recommendation>: track <metric>; keep if <rule>; check <date>   (one line per recommendation)
 ```
+
+`Skills:` counts skills, from the candidate record: stale is `skills.fix`, review is
+`skills.look`, unchecked is `skills.unverified`, and current is the rest of `skills.checked`.
+`Sessions:` gives `review.sessions`. A finding in the log that counts something inside sessions
+names the opened ones ("9 of 24 opened"); "read from summaries" is never the basis for one.
 
 The next review reads the open boxes. If a finding shows up in three reviews running, say
 so and recommend a structural change (a hook, a skill, a template) in place of more advice. When a
@@ -1321,7 +1409,7 @@ repeat from the log stops appearing after its recommendation, say so in "Followi
 
 Before generating a findings report, inspect the current-window collector's `preflight` (or
 establish the same facts from available cloud evidence). `no_session_evidence` produces a
-source check in the assistant, not a saved findings report: name the period, what was checked,
+source check in the assistant and no saved findings report: name the period, what was checked,
 which sources were missing or inaccessible, and how to include useful existing history.
 Use “No session evidence was available for this review” when absence is not established.
 A missing app path or unavailable search never proves no activity elsewhere. Show “Your skills

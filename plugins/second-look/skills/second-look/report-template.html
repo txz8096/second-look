@@ -2285,6 +2285,9 @@ stackTables();
     chatgpt: ["Settings → Data controls → Export data. Confirm the export, then download it when it is ready. Availability depends on your account or workspace."],
     gemini_web: ["takeout.google.com → My Activity → Gemini Apps.", "Deselect all, then check My Activity. In All activity data included, deselect all and check Gemini Apps.", "In Multiple formats, set Activity records to JSON. Select Next step, then Create export. Google emails you a download link.", "Your export contains MyActivity.json. The separate Gemini checkbox exports Gems only."],
   };
+  // claude.ai's export starts on its Privacy settings page. The link only opens that page; the steps after it stay as text.
+  const EXPORT_LINKS = {claude_ai: `<a href="https://claude.ai/settings/data-privacy-controls" target="_blank" rel="noopener">Open Privacy settings</a>`};
+  const exportLink = id => EXPORT_LINKS[id] ? `<p>${EXPORT_LINKS[id]}</p>` : "";
   const dayLabel = iso => new Date(iso + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
   const sessionsIn = id => rows.filter(r => r.s === id).reduce((n, r) => n + (r.sessions || 0), 0);
   // The app running this review, when this review is about all it has: say why it's nearly empty, so it doesn't read as a failure.
@@ -2340,7 +2343,7 @@ stackTables();
       const added = s.read_issue ? `<p class="as-t">${readStatus(s)}</p>`
         : s.state === "sampled" ? `<p class="as-t">${sampledLine(s)}. An export adds every session.</p>`
         : s.state === "export" ? `<p class="as-t">${s.latest_session || s.to ? "Added · latest session " + dayLabel(s.latest_session || s.to) : "Export included"}. A newer export adds later sessions.</p>` : "";
-      return row(name(SOURCES, id), `${added}<p class="as-t">${path}</p>${rest.map(t => `<p class="def">${t}</p>`).join("")}`);
+      return row(name(SOURCES, id), `${added}<p class="as-t">${path}</p>${rest.map(t => `<p class="def">${t}</p>`).join("")}${exportLink(id)}`);
     }).join("");
     locals.forEach(el => { el.innerHTML = localHtml; });
     chats.forEach(el => { el.innerHTML = chatHtml; });
@@ -2361,14 +2364,15 @@ stackTables();
       const latest = src.latest_session && src.latest_session <= reportTo ? src.latest_session : dailyDates.sort().at(-1);
       if (src.state === "sampled") return `<span>${sampledLine(src)}</span>` + actionDetails("Add export", label, `
           <p>This review read a sample. Your export holds every session, which the weekly charts need.</p>
-          <p>In claude.ai, open Settings → Privacy → Export data, then download the ZIP from the email. Unzip it, attach <code>conversations.json</code> to a new claude.ai session and paste this request.</p>
+          <p>In claude.ai, open Settings → Privacy → Export data, then download the ZIP from the email.</p>${exportLink(src.id)}
+          <p>Unzip it, attach <code>conversations.json</code> to a new claude.ai session and paste this request.</p>
           <div class="field"><button type="button" class="copy" aria-live="polite">Copy</button><pre>Here is my claude.ai export. Run a new Second Look review with it, and confirm the dates it covers.</pre></div>`);
       if (steps && (src.state === "missing" || src.state === "export" || src.read_issue)) {
         const added = src.state === "export";
         const range = src.read_issue ? readStatus(src) : added ? latest ? `Latest included session: ${dayLabel(latest)}` : "Export included · latest session unknown" : "Export needed";
         const action = added || src.read_issue ? "Replace export" : "Add export";
         return `<span>${range}</span>` + actionDetails(action, label, `
-          ${steps.map(step => `<p>${step}</p>`).join("")}
+          ${steps.map(step => `<p>${step}</p>`).join("")}${exportLink(src.id)}
           <p>${webRun ? "Download the file. A claude.ai review can't read it, so open Claude Code, Codex or Grok Build on your computer, attach the export and paste this request." : "Download the file, then return to your assistant and attach the export. A new review creates a separate report; this saved report stays as it is."}</p>
           <div class="field"><button type="button" class="copy" aria-live="polite">Copy</button><pre>Add my ${label} export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div>`);
       }

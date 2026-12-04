@@ -41,7 +41,7 @@ Usage spent re-reading a session's history once it passes the long-session line.
 _Avoid_: Overhead, bloat, waste
 
 **Long-session line**:
-The session length past which re-reading counts separately. It is a chosen setting, not a measured limit on quality.
+The session length past which re-reading counts separately. It is a setting Second Look chose. No measurement says quality drops there.
 _Avoid_: Context limit, bloat threshold
 
 **Starting context**:
@@ -83,8 +83,16 @@ How many sessions a set holds over one window. The same set and window shows the
 _Avoid_: A second, different total that also reads as "your sessions"
 
 **Evidence**:
-The counts, dates and examples behind a finding, written in the reader's words. It says what happened, such as "printed thousands of lines of test output", with at most two numbers in a sentence.
-_Avoid_: Log lines, prompt counts, tool runs, work abbreviations the reader didn't write (PR, CSS, CI)
+The counts, dates and examples behind a finding, written in the reader's words. It says what happened, such as "printed thousands of lines of test output", with at most two numbers in a sentence. A count is exact and matches any list beside it, and one session has one date everywhere.
+_Avoid_: Log lines, prompt counts, tool runs, work abbreviations the reader didn't write (PR, CSS, CI), "at least 5" beside six listed sessions
+
+**Sessions listed**:
+On claude.ai, the sessions the past-chat tools returned as titles, dates and summaries. They support counts, dates, kinds of work and topics.
+_Avoid_: Sessions read, sessions read from summaries (for a finding about what happened inside a session)
+
+**Sessions opened**:
+On claude.ai, the sessions Second Look read in full. Every finding about what happened inside a session counts these only, as "9 of the 24 sessions opened".
+_Avoid_: A sample (without the number), a count scaled up to the sessions listed ("about 30 of your 200 sessions")
 
 ## Skills
 
@@ -92,9 +100,22 @@ _Avoid_: Log lines, prompt counts, tool runs, work abbreviations the reader didn
 Two folders for the same skill whose contents are different. Copies with the same contents, and one folder linked into several apps, are one skill and no finding.
 _Avoid_: Duplicate (for copies with the same contents), separate copies (without saying whether they differ)
 
+**Skills that need a fix, skills to review**:
+Counts of skills, never of rows. A skill that needs a fix has a row in "Skills to fix". A skill to review appears only in "Worth a look". With the up-to-date and unchecked skills they add up to the number checked, and the page, the Overview and the log give the same numbers.
+_Avoid_: Counting rows as skills, a different count in the log
+
+**One fix**:
+Each problem appears once in a report, with one fix. When a recommendation holds the fix for a skill, the skill's row links to that recommendation and carries no prompt of its own.
+_Avoid_: The same problem as a recommendation, a "Skills to fix" row and a "Worth a look" row; two prompts that change the same skill in different ways
+
 **Leftover folder**:
 A skill folder with no SKILL.md, which no app loads. When another copy or a plugin of the same skill works, nothing is broken: it's cleanup for "Worth a look". It goes in "Skills to fix" only when no working copy reaches the app where the skill is used.
 _Avoid_: Broken skill (when a working copy runs), missing skill
+
+## The reader
+
+Reports say "you". The profile and the report use no gendered pronouns unless the person stated their own.
+_Avoid_: She, he, her, his, inferred from a name or a topic
 
 ## Events and patterns
 

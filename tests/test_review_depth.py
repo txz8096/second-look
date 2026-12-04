@@ -276,6 +276,50 @@ class CandidateGateTests(unittest.TestCase):
         self.record["areas"]["repeat_work"] = {"status": "not_available", "note": "No eligible openers."}
         self.assertEqual(self.problems(), [])
 
+    def test_skills_record_is_required_when_the_page_shows_results(self):
+        del self.record["skills"]
+        self.assertTrue(any(p.startswith("candidates.json is missing skills") for p in self.problems()))
+        self.html = self.html.replace('id="part-3" data-skills-state="available"', 'id="part-3" data-skills-state="none"')
+        self.assertEqual(self.problems(), [])
+
+    def test_skill_counts_agree_across_page_record_and_log(self):
+        self.html += "<p>Skills: 2 stale · 3 review · 2 current</p>"
+        self.assertTrue(any(p.startswith('the log says "Skills: 2 stale · 3 review · 2 current" but the record gives 5 stale · 4 review · 15 current')
+                            for p in self.problems()))
+        self.html = self.html.replace("Skills: 2 stale · 3 review · 2 current", "Skills: 5 stale · 4 review · 15 current")
+        self.assertEqual(self.problems(), [])
+        self.record["skills"]["fix"].remove("api-docs")
+        problems = self.problems()
+        self.assertTrue(any(p.startswith("Skills to fix has 5 rows for the 4 skills") for p in problems))
+        self.assertTrue(any(p.startswith("the Skills summary doesn't give the 4 skills") for p in problems))
+        self.assertIn("the Overview's Skills line doesn't give the 4 skills that need a fix", problems)
+        self.record["skills"]["look"].append("pr-review")
+        self.assertTrue(any(p.startswith("skills lists pr-review more than once") for p in self.problems()))
+
+    def test_a_skill_a_card_fixes_has_no_second_prompt(self):
+        self.record["skills"]["fixed_by_card"] = {"pr-review": "p-trust"}
+        self.assertTrue(any(p.startswith("pr-review: recommendation card p-trust holds its fix") for p in self.problems()))
+        row = re.search(r'<tr><td><b>pr-review</b>.*?</tr>', self.html, re.S).group(0)
+        self.html = self.html.replace(row, '<tr><td><b>pr-review</b> names a tool that doesn’t exist</td>'
+                                           '<td><a href="#p-trust">Recommendation 3 fixes this.</a></td></tr>')
+        self.assertEqual(self.problems(), [])
+        self.record["skills"]["fixed_by_card"] = {"pr-review": "p-rules"}
+        self.assertIn("p-rules: the prompt doesn't name pr-review, which skills.fixed_by_card says it fixes", self.problems())
+
+    def test_claude_ai_findings_count_only_opened_sessions(self):
+        self.record["review"]["app"] = "claude.ai"
+        self.assertTrue(any(p.startswith("review.sessions is required on claude.ai") for p in self.problems()))
+        self.record["review"]["sessions"] = {"listed": 203, "opened": 70}
+        self.assertEqual(self.problems(), [])
+        self.html = self.html.replace("alone came up in 9 sessions", "alone came up in about 90 sessions")
+        self.html += "<p>About 200 sessions read from summaries. Sessions: 203 listed from summaries · 80 opened in full</p>"
+        problems = self.problems()
+        self.assertTrue(any(p.startswith("p-rules: counts 90 sessions, but this review opened 70 in full and listed 203") for p in problems))
+        self.assertTrue(any(p.startswith('"read from summaries" blurs what was read') for p in problems))
+        self.assertTrue(any(p.startswith('the log says "Sessions: 203 listed from summaries · 80 opened in full"') for p in problems))
+        self.record["review"]["sessions"] = {"listed": 203, "opened": 3}
+        self.assertIn("kept candidates cite 5 sessions but only 3 were opened; a finding rests on sessions opened in full", self.problems())
+
     def test_one_card_with_dropped_candidates_passes(self):
         for candidate in self.record["candidates"][1:]:
             card = candidate.pop("card")
