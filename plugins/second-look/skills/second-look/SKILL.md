@@ -569,7 +569,7 @@ and still works on current models.
 3. **Context drift.** When a canonical `context_file` is verified, compare it with `~/.claude/CLAUDE.md`,
    `~/.codex/AGENTS.md`, Grok Build rules and `~/.gemini/GEMINI.md` (Antigravity). Note which rules
    each app is missing.
-4. **Available history.** Run `python3 scripts/collect.py --all-history --trend --state-dir ~/.second-look`, adding
+4. **Available history.** Run `python3 scripts/collect.py --all-history --trend --state-dir ~/.second-look --out ~/.second-look/reports/<report name>.history.json`, adding
    `--review-from YYYY-MM-DD` (the window's first day; leave it out on a first review),
    `--review-app` with the app this review runs in (`claude_code`, `codex`, `cursor` for Grok Build, or
    `antigravity`; leave it out on claude.ai), and
@@ -981,8 +981,11 @@ explains its tokens, type, radii, structure and the parts removed on purpose.
   automation rows. Skip it on claude.ai, where artifacts run scripts.
 - Run `python3 scripts/check_report.py <report.html> --candidates <candidates.json> --evidence <evidence.json>`,
   where the evidence file is the review-window run you saved with `--out`. A local review fails
-  without it. When a candidate cites a session only the available-history run read (a data
-  export, for example), save that run with `--out` too and pass a second `--evidence`. On
+  without it. Save the available-history run with `--out` too
+  (`~/.second-look/reports/<report name>.history.json`) and always pass it as a second
+  `--evidence`, so the 4-week numbers are checked. From that run the checker takes the 4-week
+  numbers and the sessions of apps the review-window run didn't read (a data export, for
+  example); a session from before the window in an app the window run did read still fails. On
   claude.ai, where no collector ran, leave `--evidence` out. Fix every problem it lists
   and run it again. Publish only when it prints "Design check passed."
 - If the template is missing, say so and stop.

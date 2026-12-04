@@ -387,6 +387,29 @@ class CandidateGateTests(unittest.TestCase):
         self.assertEqual(self.problems_with(self.evidence_file(), history), [])
         self.assertTrue(any(p.startswith("--evidence has only an --all-history run") for p in self.problems_with(history)))
 
+    def test_history_run_adds_sessions_only_for_apps_the_window_run_did_not_read(self):
+        window = self.evidence_file()
+        older = ("claude_code:0000a01d", "claude_ai:0000e7b0")
+        history = self.evidence_file("history.json", ids=("claude_code:00000001", "codex:00000002", "claude_code:00000003",
+                                                          "claude_code:00000004", "claude_code:00000005", *older),
+                                     **{"from": "1969-12-31", "all_history": True})
+        self.record["candidates"][1]["evidence"] = ["claude_ai:0000e7b0", "codex:00000002"]   # an export only the history run read
+        self.assertEqual(self.problems_with(window, history), [])
+        self.record["candidates"][1]["evidence"] = ["claude_code:0000a01d", "codex:00000002", "codex:0000dead"]
+        self.assertEqual(self.problems_with(window, history), [
+            "kept candidate 2 cites 1 session from before the review window: claude_code:0000a01d. Dated evidence stays inside "
+            "the window, so cite sessions the review-window run lists, or drop the candidate",
+            "kept candidate 2 cites 1 session ID the collector didn't list for this review: codex:0000dead. "
+            "Copy IDs from the collector's output (its samples or session_ids), or drop the candidate"])
+        # an app the window run read but found no sessions for is still an app it read
+        self.record["candidates"][1]["evidence"] = ["cursor:0000c0de", "codex:00000002"]
+        history = self.evidence_file("history.json", ids=("codex:00000002", "cursor:0000c0de"), **{"from": "1969-12-31", "all_history": True})
+        self.assertEqual(self.problems_with(window, history), [])
+        data = json.loads(window.read_text())
+        data["scope"] = {"sources": [{"id": "cursor", "state": "logs"}, {"id": "claude_ai", "state": "missing"}]}
+        window.write_text(json.dumps(data))
+        self.assertTrue(self.problems_with(window, history)[0].startswith("kept candidate 2 cites 1 session from before the review window: cursor:0000c0de"))
+
     def test_evidence_file_must_come_from_this_collector(self):
         old = self.folder / "old.json"
         old.write_text(json.dumps({"preflight": {"from": "2026-11-16", "to": "2026-11-29"}}))
@@ -661,12 +684,13 @@ class StrongSignalTests(unittest.TestCase):
         self.assertEqual(signals, ["very long sessions took 62% of usage", "40% of 40 new-work sessions started with a brief in the last 4 weeks",
                                    "light sessions on one model took 11% of usage"])
 
-    def test_quiet_numbers_and_an_all_history_run_ask_for_nothing(self):
+    def test_quiet_numbers_ask_for_nothing_and_a_history_run_adds_only_four_week_numbers(self):
         self.record["candidates"] = []
         loud = self.problems()
         self.assertEqual(len(loud), 3)
         self.data["preflight"]["all_history"] = True
-        self.assertEqual(self.problems(), [])
+        self.assertEqual([p.split(": ", 1)[1].split(" (")[0] for p in self.problems()],
+                         ["40% of 40 new-work sessions started with a brief in the last 4 weeks"])
         self.data["preflight"]["all_history"] = False
         self.data["usage"].update(long_share=0.49)
         self.data["usage"]["models"][0]["light_share"] = 0.04
@@ -674,6 +698,23 @@ class StrongSignalTests(unittest.TestCase):
         self.assertEqual(self.problems(), [])
         self.data = {"preflight": self.data["preflight"], "session_ids": self.data["session_ids"]}
         self.assertEqual(self.problems(), [])
+
+    def test_four_week_numbers_are_read_from_the_history_run(self):
+        """The saved review-window run has no 4-week numbers; the --all-history --trend run does."""
+        window = {k: v for k, v in self.data.items() if k != "last_4_weeks"}
+        history = {**self.data, "preflight": {**self.data["preflight"], "all_history": True}}
+        history["usage"] = {**history["usage"], "long_share": 0.9}
+        paths = []
+        for name, data in (("window.json", window), ("history.json", history)):
+            paths.append(self.folder / name)
+            paths[-1].write_text(json.dumps(data))
+        del self.record["candidates"][1]     # briefing
+        del self.record["candidates"][2]     # long sessions (c4, after the delete above)
+        self.assertEqual([p.split(": ", 1)[1].split(" (")[0] for p in check.signal_problems(self.record, paths[:1])],
+                         ["very long sessions took 62% of usage"])
+        self.assertEqual([p.split(": ", 1)[1].split(" (")[0] for p in check.signal_problems(self.record, paths)],
+                         ["very long sessions took 62% of usage", "40% of 40 new-work sessions started with a brief in the last 4 weeks"])
+        self.assertEqual(len(check.signal_problems(self.record, [SAMPLE_COLLECTOR, paths[1]])), 2)
 
     def test_checker_reads_the_signals_from_the_evidence_file(self):
         run = lambda evidence, record: subprocess.run(
