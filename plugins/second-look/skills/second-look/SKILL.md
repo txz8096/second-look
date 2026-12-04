@@ -1236,11 +1236,15 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
 - **claude.ai without an export.** A sample has no weekly history, so set `CUBE` to `[]` and
   `#overview` to `data-history="sampled"`. Fill the built-in "What this review includes" card
   (`.overview-sampled`): the count and the same two days as `SCOPE`, then one row per kind of
-  work with its count. Keep its export steps as written. The card replaces "What you use AI
-  for", and the template hides the Habits & usage page, its sidebar link and its row under
-  "Explore your report", draws Report sources as a plain list with no timeline, and swaps
-  "How sources are read" for the claude.ai wording. Write none of that by hand, and link
-  nothing to `#part-1`. With `data-findings-state="none"`, delete "Your trends and usage are
+  work with its count. Keep its link to Habits & usage as written. The card replaces "What
+  you use AI for". Habits & usage stays in the sidebar and opens the built-in explanation
+  (`.habits-sampled`): why a sample gives no trends, the sample report, and how to add the
+  full history, either the claude.ai export in a new claude.ai review or a review on their
+  computer. Its export rows fill themselves from `SCOPE`, and its row under "Explore your
+  report" switches to the built-in `.dest-sampled` copy. The template also hides the
+  filters, charts and tables, draws Report sources as a plain list with no timeline, and
+  swaps "How sources are read" for the claude.ai wording. Write none of that by hand, and
+  never describe Habits & usage as holding trends. With `data-findings-state="none"`, delete "Your trends and usage are
   still in the report." Keep the summary's sample sentence. `check_report.py` fails a report
   whose `CUBE` is empty while `#overview` is still `data-history="full"`.
 - Cloud sessions (Claude Code or Codex in the cloud, including ones started from a phone) and

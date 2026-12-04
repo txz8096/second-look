@@ -294,9 +294,15 @@ A claude.ai review with no export sets the Overview to `data-history="sampled"`.
 were sampled through chat search, so there is no weekly history. The "What this review includes"
 card (`.overview-sampled`, the same `.review-includes` parts as the sparse Overview) replaces
 "What you use AI for": the count, source and days, one row per kind of work, then "Add your
-claude.ai export to see trends" with the steps in a nested disclosure. The coverage line stays
-and names the sampled days. The Habits & usage page, its sidebar link and its Overview row are
-hidden, and its address opens the Overview. Report sources drops the tracks, axis and legend and
+claude.ai export to see trends" with a link to Habits & usage. The coverage line stays
+and names the sampled days. Habits & usage keeps its sidebar link, with no questions under it,
+and shows one explanation (`.habits-sampled`) in place of its head, filters, charts and tables:
+"No trends in this review" with the reason at headline size, the sample-report banner, then
+"Add your full history" in two numbered groups built from the sparse result's parts
+(`.add-sessions`, `.as-list`, `.as-row`): each web app's export steps, then where to start the
+new review, "On claude.ai" and "On your computer", each with its request to copy. Its Overview
+row reads "No trends in this review, because it read a sample. See how to add your full
+history." with "Add your history" as the link text. Report sources drops the tracks, axis and legend and
 lists each source with a left-aligned status ("24 sessions sampled · Mar 31 – Dec 3" with Add
 export, "Not readable here", "Export needed"); "How sources are read" shows its claude.ai text.
 Never show an empty chart, filter row or table in its place.
