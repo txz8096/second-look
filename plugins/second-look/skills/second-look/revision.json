@@ -1,4 +1,4 @@
 {
-  "revision": 96,
-  "benefit": "Reviews now save your history, report and log every time, check every skill before calling it current, and consider every strong signal in your sessions."
+  "revision": 97,
+  "benefit": "The report no longer says Claude Code deleted weeks that are still on your computer, and text your apps add to messages no longer shows up as instructions you repeat."
 }
