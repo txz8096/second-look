@@ -270,6 +270,32 @@ class CandidateGateTests(unittest.TestCase):
         candidate["evidence"] = ["agent_checks.unchecked_ships"]
         self.assertEqual(self.problems(), [])
 
+    def test_kept_card_fails_when_most_sessions_already_do_it(self):
+        candidate = self.record["candidates"][2]
+        candidate["already_done"] = [82, 93]
+        self.assertIn("kept candidate 3: 82 of 93 sessions already do this, "
+                      "so its evidence argues against a card. Drop it", self.problems())
+        for rate in ([28, 93], [1, 2], None):
+            with self.subTest(rate=rate):
+                candidate["already_done"] = rate
+                self.assertEqual(self.problems(), [])
+        for rate in ([93, 82], [0, 0], [1.5, 3], "82/93", [82]):
+            with self.subTest(rate=rate):
+                candidate["already_done"] = rate
+                self.assertIn("kept candidate 3 needs already_done as [sessions that already do it, "
+                              "sessions where it applies], or null", self.problems())
+        candidate.update(decision="dropped", already_done=[82, 93])
+        self.assertNotIn("Drop it", " ".join(self.problems()))
+
+    def test_more_to_act_on_is_only_for_one_or_two_cards(self):
+        shown = self.html.replace('briefs-more" aria-labelledby="briefs-more-h" hidden>',
+                                  'briefs-more" aria-labelledby="briefs-more-h">')
+        self.assertNotEqual(shown, self.html)
+        self.assertEqual(self.problems(), [])
+        self.html = shown
+        self.assertIn("More to act on in this report is for a page with one or two cards: hide it",
+                      self.problems())
+
     def test_checked_repeat_work_requires_openers(self):
         self.record["openers_reviewed"] = 0
         self.assertIn("repeat_work is checked but openers_reviewed is 0", self.problems())

@@ -276,6 +276,12 @@ reads “Reuse across AI apps”; setup and support vary by app. Delete sample s
 and replace the scope line with measured facts. Not-included and unreadable skill
 files use their own honest copy, without claiming verified absence.
 
+A Recommendations page with one or two cards shows `.briefs-more` under them: the heading "More
+to act on in this report" and the Overview's `.dests` list, one `a.dest` row for each of Skills
+to fix, Recurring reviews and More AI sessions that applies, with dividers between rows and none
+after the last. It stays `hidden` with three or more cards and is never shown in the "none" or
+"sparse" states.
+
 `#part-2[data-findings-state="none"]` uses `.briefs-empty` for adequate evidence with “No
 recommendation this time.” and a link to trends. Remove sample cards. Sparse evidence sets
 `data-findings-state="sparse"` and uses

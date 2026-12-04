@@ -769,7 +769,8 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
              "fixed_by_card": {"<skill name>": "<id of the article.icard that holds its fix>"}},
   "candidates": [
     {"id": "c1", "area": "<one of the seven areas>", "pattern": "<one line>", "evidence": ["<evidence id>", ...],
-     "decision": "kept | dropped", "reason": "<one line>", "card": "<id of the article.icard in the report, only when kept>"}
+     "decision": "kept | dropped", "reason": "<one line>", "card": "<id of the article.icard in the report, only when kept>",
+     "already_done": [<sessions that already do what the recommendation asks>, <sessions where it applies>]}
   ]
 }
 ```
@@ -782,6 +783,10 @@ a look"; `unverified` names each skill a check couldn't reach. A skill is in one
 and the ones in none are up to date. `fixed_by_card` is only for a skill whose fix a
 recommendation card holds (see "One problem, one fix, one place"). The page's counts and the
 Log's `Skills:` line come from these lists.
+
+Every kept candidate carries `already_done`. Fill it when the evidence has that rate: 82 of 93
+sessions with edits ran a check gives `[82, 93]`. Use `null` when it has none, such as a share
+of usage or a count of repeated corrections.
 
 One HTML file with report pages (Overview, Recommendations, Skills, Habits & usage) and a Settings page, built from `report-template.html`. Its `<title>` stays "Second Look": never add dates or other detail to the tab title, because a stale or copied date misleads.
 Lead with the answer, then the evidence.
@@ -855,7 +860,7 @@ someone else's report, add their number or cut it. The chip carries the doubt: a
 card only when it would change what they do. Write the card title the way you'd say it to them in
 one breath. The caps below apply to your text even where the template's sample looks longer.
 
-**Caps.** One card for every pattern with a recommendation that holds up (see "Choose the cards before you write them"), biggest first, with no fixed number: never add a card to reach a count. Card title: a finding, ten
+**Caps.** One card for every pattern with a recommendation that holds up (see "Choose the cards before you write them"), biggest first, with no fixed number: never add a card that has no evidence behind it. A report with fewer than three cards may keep quick Hunch cards to reach three (see the same section). Card title: a finding, ten
 words or fewer. Summary: two sentences that add concrete detail beyond the title, without repeating it. Evidence: up to three facts, each with its count, its window and the app or project it comes from. A card about how they work adds one dated session or a quote from one.
 Why it matters: one sentence about their work. Skills to fix: one row per skill that needs a change, with installed skills
 that are only Behind sharing one row. What you could automate next: every repeat kept. Worth a look: five rows.
@@ -1068,12 +1073,29 @@ points to the shared card; a dropped one gives its reason.
   that overlap. When the report also says that what loads at the start is too large or that
   long sessions take most of their usage, a card that adds a rule says in its evidence why the
   line is worth it (how often the problem comes up, what it costs each time).
-- **Only cards that hold up.** The number of cards comes from the evidence: three strong cards
-  carry more weight than five that include two weak ones. Drop a card when its own evidence
-  mostly argues against it (most sessions already do the thing), and drop a usage card under a
+- **Only cards that hold up.** The number of cards comes from the evidence alone. The sample
+  report's count is no guide: a review can end with one card or with ten, and a weak card takes
+  attention from the strong ones. Drop a card when its own evidence
+  mostly argues against it (most sessions already do the thing): when the evidence has that
+  rate, record it in the candidate's `already_done`, and the design check fails a kept
+  candidate where it is more than half. Drop a usage card under a
   tenth of usage once three cards with a clear saving are kept. A Hunch card stays only when
   its recommendation is quick to try and the risk reaches work other people see; it goes after
-  the Sure and Likely cards with a saving. A dropped pattern can still be named in a sentence
+  the Sure and Likely cards with a saving.
+- **Aim for three.** One or two cards make a thin report. When fewer than three hold up, keep
+  the strongest Hunch cards whose recommendations are quick to try, even when the risk stays
+  with their own work, until the report has three. Each keeps its Hunch chip, and its evidence
+  says how little it rests on ("Seen in 2 sessions since Nov 3"). Every other rule still
+  applies: two evidence IDs, and no card for something most sessions already do. If the
+  report still has fewer than three, stop there and never invent one.
+- **One or two cards: point to the rest of the report.** When the page still has one or two
+  cards, unhide `.briefs-more` ("More to act on in this report") below them. Keep only the rows
+  that are true for this review and delete the others: "Skills to fix" when that table has
+  rows, with their count; "Recurring reviews" when no schedule is set; "More AI sessions" when
+  Report sources lists an app or export that isn't included. Each row links to the place in
+  the report that already holds the action and repeats none of it. Delete the whole block when
+  no row is true, when the page has three or more cards, and in the "none" and "sparse"
+  states, which carry their own messages. A dropped pattern can still be named in a sentence
   of the part headline when it explains the others; it gets no card.
 
 - **Over-trust.** If they ship what they build with AI, include an over-trust pattern when the

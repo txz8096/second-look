@@ -502,7 +502,7 @@ def candidate_problems(html, path):
             continue
         fields = ["id", "area", "pattern", "evidence", "decision", "reason"]
         if candidate.get("decision") == "kept":
-            fields.append("card")
+            fields += ["card", "already_done"]
         for field in fields:
             if field not in candidate:
                 problems.append(f"candidate {i} is missing {field}")
@@ -522,8 +522,19 @@ def candidate_problems(html, path):
                 problems.append(f"kept candidate {i} must point to a report pattern card")
             else:
                 linked.add(card)
+            done = candidate.get("already_done")
+            if done is not None:
+                if not (isinstance(done, list) and len(done) == 2
+                        and all(type(n) is int for n in done) and 0 <= done[0] <= done[1] and done[1] > 0):
+                    problems.append(f"kept candidate {i} needs already_done as [sessions that already do it, "
+                                    "sessions where it applies], or null")
+                elif done[0] * 2 > done[1]:
+                    problems.append(f"kept candidate {i}: {done[0]} of {done[1]} sessions already do this, "
+                                    "so its evidence argues against a card. Drop it")
             if valid_evidence and len(evidence) < 2 and not (evidence and ":" not in evidence[0]):
                 problems.append(f"kept candidate {i} needs at least two evidence IDs or one metric block")
+    if len(cards) >= 3 and re.search(r'<section class="explore briefs-more"(?![^>]*\shidden\b)', html):
+        problems.append("More to act on in this report is for a page with one or two cards: hide it")
     for card in sorted(cards - linked):
         problems.append(f"pattern card {card or '(missing id)'} has no kept candidate")
     return problems + skills_problems(html, record) + sample_problems(html, record)

@@ -721,6 +721,9 @@ th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
 td .def { display: block; margin-top: 4px; }
 td.best { color: var(--accent); font-weight: 600; }
 
+/* One or two recommendations: point to what else in the report is ready to act on. */
+.briefs-more[hidden] { display: none; }
+.briefs-more h3 { font-size: 20px; line-height: 1.4; }
 .briefs-empty, .briefs-sparse { display: none; }
 #part-2[data-findings-state="none"] > :not(.part-head):not(.briefs-empty), #part-2[data-findings-state="none"] .headline { display: none; }
 #part-2[data-findings-state="none"] .briefs-empty { display: grid; gap: 8px; }
@@ -1523,6 +1526,15 @@ Read the project, its notes and recent changes to see what I already tried and w
 Don't change any files yet. End by asking which experiment to run first.</pre></div></div></details>
     </section>
   </article>
+
+  <section class="explore briefs-more" aria-labelledby="briefs-more-h" hidden>
+    <h3 id="briefs-more-h">More to act on in this report</h3>
+    <div class="dests">
+      <a class="dest" href="#fix-first"><span class="dest-text"><span class="dest-t">Skills to fix</span><span class="dest-d">Five skills give wrong information or don’t work.</span></span><span class="dest-go">Review skills<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
+      <a class="dest" href="#review-schedule"><span class="dest-text"><span class="dest-t">Recurring reviews</span><span class="dest-d">Reviews are off, so the next one waits until you ask.</span></span><span class="dest-go">Set up reviews<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
+      <a class="dest" href="#scope-details"><span class="dest-text"><span class="dest-t">More AI sessions</span><span class="dest-d">Add sessions from your other apps so the next review has more to read.</span></span><span class="dest-go">View report sources<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
+    </div>
+  </section>
 
   <div class="briefs-empty"><p>No recommendation this time.</p><p class="def">Your trends and usage are still in the report.</p><a href="#part-1">View trends →</a></div>
   <div class="briefs-sparse"><p>No recommendations yet because of limited sessions.</p><a href="#scope-details">View report sources</a>

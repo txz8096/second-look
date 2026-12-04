@@ -1,4 +1,4 @@
 {
-  "revision": 91,
-  "benefit": "A claude.ai report now keeps the notes for your next review folded away in Settings with a line saying what they are, instead of showing them as a prompt with a Copy button and a link in the sidebar."
+  "revision": 92,
+  "benefit": "A review that finds only one or two recommendations now adds quick ideas to try, marked as a Hunch, and points to what else in the report is ready to act on. Reviews also stop padding toward five: a card is dropped when most of your sessions already do what it recommends."
 }

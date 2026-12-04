@@ -209,6 +209,17 @@ const main = fixture('sample', source);
    assert.equal(await page.locator('.skills-empty').evaluate(n=>n.scrollWidth<=n.clientWidth),true);
   }
   await page.setViewportSize({width:1440,height:1000});
+  const twoCards=source.replace(/  <article id="p-trust"[\s\S]*?(?=  <section class="explore briefs-more")/,'').replace('briefs-more" aria-labelledby="briefs-more-h" hidden>','briefs-more" aria-labelledby="briefs-more-h">');
+  assert.equal(await page.locator('.briefs-more').isVisible(),false);
+  await page.goto(fixture('two-recommendations',twoCards)+'#part-2');
+  assert.equal(await page.locator('#part-2 > .icard').count(),2);
+  assert.equal(await page.locator('.briefs-more').isVisible(),true);
+  assert.equal(await page.locator('.briefs-more h3').innerText(),'More to act on in this report');
+  assert.equal(await page.locator('.briefs-more a.dest').count(),3);
+  assert.equal(await page.locator('.briefs-more').evaluate(n=>n.scrollWidth<=n.clientWidth),true);
+  await page.locator('#part-2').screenshot({path:path.join(output,'two-recommendations.png')});
+  await page.locator('.briefs-more a.dest').first().click();
+  assert.equal(await page.locator('#part-3').isVisible(),true);
   await page.goto(fixture('no-findings',source.replace('data-findings-state="available"','data-findings-state="none"'))+'#part-2');
   assert.equal(await page.locator('.briefs-empty').isVisible(),true);
   assert.equal(await page.locator('.briefs-empty p').first().innerText(),'No recommendation this time.');
@@ -247,7 +258,7 @@ const main = fixture('sample', source);
   assert.deepEqual(await page.locator('#overview .as-chat .as-name').allTextContents(),['claude.ai','Gemini','ChatGPT']);
   assert.equal(await page.locator('#overview .as-keep .fix-approve').innerText(),'Keep a year of logs');
   assert.equal(await page.locator('#overview .sample-callout .btn-accent').isVisible(),true);
-  assert.deepEqual(await page.locator('.add-sessions h3').allTextContents(),['Add more AI sessions from different sources','Add more AI sessions from different sources']);
+  assert.deepEqual(await page.locator('.add-sessions h3').allTextContents(),['Add more AI sessions from different sources','Add more AI sessions from different sources','Add your full history']);
   await page.locator('#overview').screenshot({path:path.join(output,'sparse-overview.png')});
   for (const width of [390,320]) {
    await page.setViewportSize({width,height:1000});
@@ -256,7 +267,7 @@ const main = fixture('sample', source);
   }
   await page.setViewportSize({width:1440,height:1000});
   await page.goto(main);assert.equal(await page.locator('.overview-sparse').isVisible(),false);assert.equal(await page.locator('#work-mix .work-mix-week').count(),13);
-  assert.deepEqual(await page.locator('.explore .dest-t').allTextContents(),['Recommendations','Skills','Habits & usage']);
+  assert.deepEqual(await page.locator('#overview .explore .dest:not(.dest-sampled) .dest-t').allTextContents(),['Recommendations','Skills','Habits & usage']);
   assert.equal(await page.locator('#side a[data-page="part-2"]').innerText(),'Recommendations');
   await page.locator('.explore a[href="#part-2"]').click();
   assert.equal(new URL(page.url()).hash,'#part-2');
