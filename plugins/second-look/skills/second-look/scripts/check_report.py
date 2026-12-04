@@ -838,9 +838,12 @@ def signal_problems(record, paths):
     for path in paths:
         with open(path, encoding="utf-8") as f:   # collector_evidence already read it as JSON with a preflight block
             data = json.load(f)
-        if data["preflight"].get("all_history"):
-            continue   # signals are judged over the review window
+        # Signals are judged over the review window. The 4-week numbers are the exception: they cover the same four
+        # weeks in any run, and only a --trend run has them, which the saved review-window run usually isn't
+        whole_history = data["preflight"].get("all_history")
         for what, area, blocks in strong_signals(data):
+            if whole_history and not blocks[0].startswith("last_4_weeks."):
+                continue
             covered = any((area and c.get("area") == area) or block_of(c.get("evidence") if isinstance(c.get("evidence"), list) else [], blocks)
                           for c in candidates)
             if not covered:
