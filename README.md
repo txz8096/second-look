@@ -104,8 +104,9 @@ and know what it does before their app asks.
    ```
 
 3. Tell the user how to start, in three short lines and no more:
-   - Start here: ask for "a Second Look" in the app you're running in, and name that app.
-     In Claude Code, `/second-look` also works.
+   - Start here: ask for "a Second Look" in this app. Give the user those words as they
+     are. Don't write a longer prompt for them, and don't add an app name, a time
+     window, a scope or "one-time" to it. In Claude Code, `/second-look` also works.
    - If the installer linked other apps, say in one line that they can start a review
      from those too, and that each review reads all of them.
    - After the first report, Second Look offers to add claude.ai, ChatGPT or Gemini
