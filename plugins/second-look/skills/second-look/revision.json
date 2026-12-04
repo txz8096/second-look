@@ -1,4 +1,4 @@
 {
-  "revision": 97,
+  "revision": 98,
   "benefit": "The design check now catches a review that skipped strong signals in your sessions, cited a date in place of a session, or left the Skills page empty."
 }

@@ -188,6 +188,33 @@ try {
   assert.equal(await page.locator('#p-rules .ic-ev').isVisible(), false);
   await page.close();
   console.log('PASS native evidence disclosure with JavaScript disabled. Evidence: ' + output);
+  // The collector couldn't read Claude Code's retention setting: the report says so, and offers no "Keep a year of logs"
+  // button and no claim about how many days Claude Code keeps.
+  const template = fs.readFileSync(fixture, 'utf8'), known = 'const SCOPE = {"retention_days": 30, ';
+  assert.ok(template.includes(known), 'The sample SCOPE must open with retention_days for this check');
+  const unknownFixture = path.join(output, 'retention-unknown.html');
+  fs.writeFileSync(unknownFixture, template.replace(known, 'const SCOPE = {"retention_days": null, "retention_read_issue": "unreadable", '));
+  const shown = async report => {
+    const errors = [];
+    report.on('pageerror', error => errors.push(error.message));
+    await report.goto(pathToFileURL(report === unknown ? unknownFixture : fixture).href);
+    const text = await report.evaluate(() => { const body = document.body.cloneNode(true);
+      body.querySelectorAll('script, style, template').forEach(node => node.remove()); return body.textContent; });
+    return {errors, text, keep: await report.locator('section.try[data-prompt]').count()};
+  };
+  const unknown = await browser.newPage({viewport: {width: 1440, height: 1000}});
+  const sample = await browser.newPage({viewport: {width: 1440, height: 1000}});
+  const [without, withSetting] = [await shown(unknown), await shown(sample)];
+  assert.deepEqual(without.errors, []);
+  assert.equal(without.keep, 0);
+  assert.doesNotMatch(without.text, /Keep a year of logs|null days|undefined days|deletes its logs after|keeps \d+ days|keeps a year of logs/);
+  assert.match(without.text, /couldn’t read Claude Code’s retention setting/);
+  // the same sample with the setting read still offers the button, so the check above can fail
+  assert.ok(withSetting.keep > 0);
+  assert.match(withSetting.text, /Keep a year of logs/);
+  await unknown.close();
+  await sample.close();
+  console.log('PASS unknown Claude Code retention: no Keep button, no retention claim');
 } finally {
   await browser.close();
 }

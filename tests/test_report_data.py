@@ -241,6 +241,105 @@ class ReportDataTests(unittest.TestCase):
         row['days'][0]['date'] = '2026-10-19'
         self.assertTrue(any('parent week' in p for p in check.cube_problems([row],dt.date(2026,10,19))))
 
+    def claude_scope(self, home, days=400):
+        since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)
+        agg = collect.claude_code(home, since)
+        scope = collect.data_scope(home, [agg], {})
+        return scope, next(s for s in scope['sources'] if s['id'] == 'claude_code'), agg
+
+    def ago(self, days):
+        return dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)
+
+    def local_day(self, at):
+        return at.astimezone().date().isoformat()
+
+    def test_unreadable_claude_settings_leave_retention_unknown(self):
+        for broken in ('not json', '[]', '{"cleanupPeriodDays": "soon"}', None):
+            with self.subTest(settings=broken), tempfile.TemporaryDirectory() as home:
+                fake.claude_code_log(home, 'old', [(self.ago(57), fake.OPENER)])
+                settings = fake.claude_settings(home, broken or '{"cleanupPeriodDays": 365}')
+                if broken is None:   # there, and refused: what a command sandbox does
+                    settings.chmod(0)
+                    if os.access(settings, os.R_OK):
+                        self.skipTest('running as a user that ignores file permissions')
+                scope, row, _ = self.claude_scope(home)
+                self.assertIsNone(scope['retention_days'])
+                self.assertEqual(scope['retention_read_issue'], 'invalid' if broken else 'unreadable')
+                self.assertNotIn('at_retention_edge', scope)
+                self.assertNotIn('cut', row)
+                self.assertNotIn('read_issue', row)   # the logs themselves were read
+                self.assertEqual(collect.context_files(home)['claude_cleanupPeriodDays'], scope['retention_read_issue'])
+
+    def test_missing_claude_settings_mean_the_default_retention(self):
+        for settings in (None, '{"theme": "dark"}'):
+            with self.subTest(settings=settings), tempfile.TemporaryDirectory() as home:
+                fake.claude_code_log(home, 'recent', [(self.ago(5), fake.OPENER)])
+                if settings:
+                    fake.claude_settings(home, settings)
+                scope, row, _ = self.claude_scope(home)
+                self.assertEqual(scope['retention_days'], 30)
+                self.assertNotIn('retention_read_issue', scope)
+                self.assertIs(scope['at_retention_edge'], False)
+                self.assertNotIn('cut', row)
+
+    def test_a_year_of_retention_with_old_logs_reports_nothing_deleted(self):
+        with tempfile.TemporaryDirectory() as home:
+            first = self.ago(138)
+            fake.claude_settings(home, '{"cleanupPeriodDays": 365}')
+            fake.claude_code_log(home, 'old', [(first, fake.OPENER)], modified=self.ago(8))
+            fake.claude_code_log(home, 'recent', [(self.ago(2), fake.OPENER)], modified=self.ago(57))
+            scope, row, _ = self.claude_scope(home)
+            self.assertEqual(scope['retention_days'], 365)
+            self.assertEqual(scope['oldest_claude_log'], self.local_day(first))
+            self.assertIs(scope['at_retention_edge'], False)
+            self.assertNotIn('cut', row)
+
+    def test_an_old_session_in_a_recently_written_file_sets_the_oldest_log(self):
+        with tempfile.TemporaryDirectory() as home:
+            first = self.ago(138)
+            fake.claude_code_log(home, 'moved', [(first, fake.OPENER)], modified=self.ago(8))
+            fake.claude_code_log(home, 'untouched', [(self.ago(50), fake.OPENER)], modified=self.ago(57))
+            scope, row, agg = self.claude_scope(home)
+            # default retention, and logs from long before it: nothing here says weeks were deleted
+            self.assertEqual(scope['retention_days'], 30)
+            self.assertEqual(scope['oldest_claude_log'], self.local_day(first))
+            self.assertEqual(scope['oldest_claude_log'], collect.coverage([agg])['claude_code']['first'])
+            self.assertIs(scope['at_retention_edge'], False)
+            self.assertNotIn('cut', row)
+
+    def test_logs_that_stop_at_the_retention_limit_are_cut_at_the_first_session(self):
+        with tempfile.TemporaryDirectory() as home:
+            first = self.ago(29)
+            fake.claude_settings(home, '{"cleanupPeriodDays": 30}')
+            fake.claude_code_log(home, 'first', [(first, fake.OPENER)], modified=self.ago(3))
+            fake.claude_code_log(home, 'recent', [(self.ago(1), fake.OPENER)])
+            scope, row, agg = self.claude_scope(home)
+            self.assertIs(scope['at_retention_edge'], True)
+            self.assertEqual(row['cut'], self.local_day(first))
+            self.assertEqual(row['cut'], collect.coverage([agg])['claude_code']['first'])
+            self.assertEqual(scope['oldest_claude_log'], row['cut'])
+
+    def test_context_an_app_adds_is_not_a_repeated_instruction(self):
+        with tempfile.TemporaryDirectory() as home:
+            rule = "Remember to run the linter and the unit tests before you commit anything."
+            for i in range(4):
+                fake.claude_code_log(home, f'canvas-{i}', [(self.ago(i + 1), fake.WONDER_CONTEXT + f"Design screen {i}. " + rule),
+                                                           (self.ago(i + 1), "Carry on from this earlier turn: " + fake.WONDER_CONTEXT),
+                                                           (self.ago(i + 1), "Apply this review feedback to the design. Each comment is placed at a point inside this node."),
+                                                           (self.ago(i + 1), fake.WONDER_CONTEXT)])
+                fake.claude_code_log(home, f'scheduled-{i}', [(self.ago(i + 1), fake.SCHEDULED)])
+            fake.claude_code_log(home, 'markup', [(self.ago(1), "<saved-design-preferences>" + rule + "</saved-design-preferences>")])
+            _, _, agg = self.claude_scope(home)
+            phrases = collect.repeated_phrases(agg.prompts)
+            self.assertTrue(phrases)
+            said = " ".join(p['phrase'] for p in phrases)
+            self.assertIn("run the linter and the unit tests", said)
+            for boilerplate in ("comes first", "govern its conventions", "authorizes running commands", "follow only the latest", "align text left",
+                                "changed in the notes folder", "inside this node"):
+                self.assertNotIn(boilerplate, said)
+            # the same tag typed by the user, with no app wrapper around it, still counts
+            self.assertEqual(max(p['sessions'] for p in phrases), 5)
+
     def test_export_file_timestamp_is_not_latest_session(self):
         with tempfile.TemporaryDirectory() as home:
             path = Path(home)/'export.json'; path.write_text('{}')
