@@ -91,7 +91,7 @@ Files that ship with this skill:
 | `references/design-system.md` | Both | Tokens, type, layout and allowed labels. Read it; don't rebuild from it |
 | `scripts/collect.py` | Local | Reads Claude Code, Codex, Grok Build and Antigravity logs and the three data exports |
 | `scripts/prerender.py` | Local | Draws the year charts and the data coverage card into the report so they show where scripts are blocked |
-| `scripts/check_report.py` | Both | Checks the report design, its wording, the counts and dates that have to agree, and its candidate record. Must print "Design check passed." before you publish |
+| `scripts/check_report.py` | Both | Checks the report design, its wording, the counts and dates that have to agree, and its candidate record against the collector's saved output. Must print "Design check passed." before you publish |
 | `scripts/report_menu.py` | Local | Lists every saved report in each report's "Latest report" menu |
 | `scripts/open_report.py` | Local | Opens a finished report in the user's own browser |
 | `scripts/add_export.py` | Local | Finds a claude.ai, ChatGPT or Gemini export and files it in `~/.second-look/exports` |
@@ -333,7 +333,7 @@ A dismissal skips that question. If the user leaves, their report is already ava
    **Choose another interval**, and **No, thanks**. Name the runner and explain that an
    automatic review reads their sessions and uses their quota while they're away. For a
    reminder, say they'll get a notification and start the review themselves. For a
-   background CLI run, mention its preapproved file access. If the host only supports
+   background CLI run, mention its preapproved file access and web search for release notes. If the host only supports
    guided setup, tell them before asking.
 
    Yes selects 14 days. If they choose another interval, ask for it in the next turn
@@ -500,8 +500,13 @@ and still works on current models.
 
 **Local:**
 
-1. Run `python3 scripts/collect.py --days 365` for a first full review from this skill’s folder. For later
-   or scoped reviews, pass the number of days in that review’s window. The collector reads
+1. Run `python3 scripts/collect.py --days 365 --out ~/.second-look/reports/<report name>.evidence.json`
+   for a first full review from this skill’s folder. For later
+   or scoped reviews, pass the number of days in that review’s window. `--out` saves a copy of the
+   output for `check_report.py` (see "4. The report"); keep it private, next to the report. Its
+   `preflight` block gives the dates this run read (`from`, `to`): they are the review window, even
+   when the earliest session is later. Its `session_ids` block lists the evidence ID of every
+   session in the window, by app. The collector reads
    Claude Code (`~/.claude/projects`), Codex (`~/.codex/sessions`), Grok Build's local
    database (formerly Cursor; still at Cursor's paths) and Antigravity transcripts (`~/.gemini/antigravity-cli/brain`, plus the app's
    folders when it writes the same files) and prints JSON: sessions, prompts, corrections,
@@ -642,7 +647,10 @@ result before wiring it in. The next review checks whether the same correction c
 Rank findings. P1: a wrong fact in a skill, a broken skill, or a habit that recurred 3+
 times and cost real time. P2: an available update or a smaller habit. P3: housekeeping.
 Drop findings with weak evidence. Record every finding you considered as a candidate. Use the
-collector's evidence IDs. A kept candidate needs at least two IDs, or the block name of a
+collector's evidence IDs: copy them from its samples, or from `session_ids` for a session you
+opened yourself. The checker fails a kept candidate that cites an ID the collector didn't list.
+It can tell that a session exists, never that it shows the pattern, so open the sessions you cite.
+A kept candidate needs at least two IDs, or the block name of a
 single aggregate metric it rests on (for example, `usage.long_sessions`). On claude.ai, use
 the chat IDs from past-chat search as evidence, prefixed with `claude_ai:`.
 
@@ -799,6 +807,10 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
 }
 ```
 
+`review.window` is the collector's `preflight.from` and `preflight.to` from the review-window run,
+copied as they are. A first review's window is the past 365 days; never start it at the earliest
+session. On claude.ai, use the first and last sampled session's days.
+
 `review.sessions` is for claude.ai only: how many sessions the past-chat tools listed and how
 many you opened in full (see "2. Habit evidence"). `skills` records the skill check whenever
 the Skills page shows results: `checked` is every skill the review looked at; `fix` names each
@@ -917,7 +929,11 @@ explains its tokens, type, radii, structure and the parts removed on purpose.
   changes nothing. If it says the chart script failed, open the report in a browser, fix the
   error the console shows, and run it again. Rerun it after any change to the data or the
   automation rows. Skip it on claude.ai, where artifacts run scripts.
-- Run `python3 scripts/check_report.py <report.html> --candidates <candidates.json>`. Fix every problem it lists
+- Run `python3 scripts/check_report.py <report.html> --candidates <candidates.json> --evidence <evidence.json>`,
+  where the evidence file is the review-window run you saved with `--out`. A local review fails
+  without it. When a candidate cites a session only the available-history run read (a data
+  export, for example), save that run with `--out` too and pass a second `--evidence`. On
+  claude.ai, where no collector ran, leave `--evidence` out. Fix every problem it lists
   and run it again. Publish only when it prints "Design check passed."
 - If the template is missing, say so and stop.
 - On claude.ai, publish the filled template as an HTML artifact, from its first line
@@ -1081,7 +1097,9 @@ points to the shared card; a dropped one gives its reason.
   sessions and their recommendations would change the same thing (the same rule file, the same
   habit, the same setting), make one card: title it with the shared cause, put both parts'
   evidence in it, and give it one recommendation and one saving. Keep them apart when the
-  fixes differ, such as a habit change and a settings change.
+  fixes differ, such as a habit change and a settings change. The checker fails a card whose
+  kept candidates cite no evidence in common: give each its own card, or cite the sessions
+  they share.
 - **Count each session's saving once.** One session can be very long, crowded with lookups
   and on the strongest model at once. Before two cards both claim a usage saving for the same
   app, compare the sessions behind them (their IDs or dates). When they overlap, give the

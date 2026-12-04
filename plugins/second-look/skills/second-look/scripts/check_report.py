@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Check a Second Look report against the Second Look design system before publishing.
 
-Usage: python3 check_report.py REPORT.html --candidates CANDIDATES.json [--data COLLECTOR.json] [--template report-template.html]
-Exit 0 when it passes; prints each problem and exits 1 otherwise. --data is the output of collect.py that the
-review read: with it, evidence IDs, their dates and the strong signals are checked against what was collected.
+Usage: python3 check_report.py REPORT.html --candidates CANDIDATES.json --evidence COLLECT.json [--template report-template.html]
+Exit 0 when it passes; prints each problem and exits 1 otherwise.
 """
 import argparse, datetime as dt, hashlib, html as htmllib, json, os, re, shutil, subprocess, sys, tempfile
 
@@ -549,7 +548,82 @@ class PatternCards(HTMLParser):
                 self.ids.add(attrs.get("id") or "")
 
 
-def candidate_problems(html, path, data=None):
+EVIDENCE_ID = re.compile(r"[a-z_]+:[0-9a-f]{8}")
+
+
+def collector_evidence(paths):
+    """The session IDs collect.py listed and the dates its review-window run read, from its saved output."""
+    ids, windows, problems = set(), [], []
+
+    def walk(node):
+        if isinstance(node, dict):
+            node = list(node.values())
+        if isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, str) and EVIDENCE_ID.fullmatch(node):
+            ids.add(node)
+
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError, UnicodeError):
+            problems.append(f"--evidence {path} is missing or isn't JSON; save the collector's output with collect.py --out")
+            continue
+        listed = data.get("session_ids") if isinstance(data, dict) else None
+        dates = data.get("preflight") if isinstance(data, dict) else None
+        if not isinstance(listed, dict) or not isinstance(dates, dict):
+            problems.append(f"--evidence {path} has no session_ids or preflight; run this version's collect.py again with --out")
+            continue
+        for source, hashes in listed.items():
+            ids.update(f"{source}:{h}" for h in str(hashes).split())
+        walk(data)
+        if not dates.get("all_history"):
+            windows.append([dates.get("from"), dates.get("to")])
+    return ids, windows, problems
+
+
+def evidence_problems(record, paths):
+    """Cited session IDs exist in the collector's output, and review.window is the dates the collector read.
+    This shows a session exists, never that it supports the claim."""
+    ids, windows, problems = collector_evidence(paths)
+    if problems:
+        return problems
+    for i, candidate in enumerate(record["candidates"], 1):
+        evidence = candidate.get("evidence") if isinstance(candidate, dict) else None
+        if not isinstance(evidence, list) or candidate.get("decision") != "kept":
+            continue
+        unknown = [e for e in evidence if isinstance(e, str) and EVIDENCE_ID.fullmatch(e) and e not in ids]
+        if unknown:
+            problems.append(f"kept candidate {i} cites {len(unknown)} session ID{'s' if len(unknown) > 1 else ''} the collector didn't list for this review: "
+                            f"{', '.join(unknown)}. Copy IDs from the collector's output (its samples or session_ids), or drop the candidate")
+    window = record["review"].get("window")
+    if not windows:
+        problems.append("--evidence has only an --all-history run; add the review-window run (collect.py --days N --out <file>) "
+                        "so review.window can be checked")
+    elif window not in windows:
+        read = " or ".join(f"{a} to {b}" for a, b in windows)
+        problems.append(f"review.window is {json.dumps(window)}, but the collector read {read}. Use the collector's dates "
+                        "(preflight.from and preflight.to) in the record and in the report's coverage line")
+    return problems + signal_problems(record, paths)
+
+
+def merged_card_problems(kept):
+    """Two kept candidates share a card only when they rest on some of the same evidence."""
+    problems = []
+    for card, group in sorted(kept.items()):
+        alone = [i for i, evidence in group if not any(evidence & other for j, other in group if j != i)]
+        if len(group) > 1 and alone:
+            every = " and ".join(str(i) for i, _ in group)
+            which = "which cite no evidence in common" if len(group) == 2 else \
+                f"and {' and '.join(map(str, alone))} cite{'s' if len(alone) == 1 else ''} no evidence the others cite"
+            problems.append(f"pattern card {card} holds kept candidates {every}, {which}. A merged card rests on "
+                            "shared sessions: give each candidate its own card, or cite the sessions they share")
+    return problems
+
+
+def candidate_problems(html, path, evidence_paths=()):
     if path is None:
         return ["candidates.json is required: record what this review considered (see SKILL.md)"]
     try:
@@ -597,7 +671,7 @@ def candidate_problems(html, path, data=None):
         problems.append("repeat_work is checked but openers_reviewed is 0")
 
     cards = PatternCards(html).ids
-    linked = set()
+    linked, kept = set(), {}
     for i, candidate in enumerate(record["candidates"], 1):
         if not isinstance(candidate, dict):
             problems.append(f"candidate {i} must be an object")
@@ -628,6 +702,8 @@ def candidate_problems(html, path, data=None):
                 problems.append(f"kept candidate {i} must point to a report pattern card")
             else:
                 linked.add(card)
+                if valid_evidence:
+                    kept.setdefault(card, []).append((i, set(evidence)))
             done = candidate.get("already_done")
             rate = block_of(evidence, RATE_BLOCKS) if valid_evidence else None
             if done is None and rate:
@@ -648,10 +724,11 @@ def candidate_problems(html, path, data=None):
         problems.append("More to act on in this report is for a page with one or two cards: hide it")
     for card in sorted(cards - linked):
         problems.append(f"pattern card {card or '(missing id)'} has no kept candidate")
+    problems += merged_card_problems(kept)
     problems += more_to_act_on_problems(html, record, cards) + coverage_problems(html, record)
     problems += skills_problems(html, record) + sample_problems(html, record)
-    if data is not None:
-        problems += data_problems(record, data)
+    if evidence_paths:
+        problems += evidence_problems(record, evidence_paths)
     return problems
 
 
@@ -708,24 +785,6 @@ def coverage_problems(html, record):
     return problems
 
 
-def session_dates(data):
-    """Every session ID in the collector's output, with the days its samples give."""
-    found = {}
-    def walk(node):
-        if isinstance(node, dict):
-            sid = node.get("id")
-            if isinstance(sid, str) and sid.split(":")[0] in SOURCES and ":" in sid:
-                day = to_date(node["date"]) if isinstance(node.get("date"), str) else None
-                found.setdefault(sid, set()).update([day] if day else [])
-            for value in node.values():
-                walk(value)
-        elif isinstance(node, list):
-            for value in node:
-                walk(value)
-    walk(data)
-    return found
-
-
 def number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
@@ -772,35 +831,27 @@ def strong_signals(data):
     return signals
 
 
-def data_problems(record, data):
-    """The record against the collector's output: every session it cites was collected and falls in the
-    review window, and each strong signal in the numbers was considered."""
+def signal_problems(record, paths):
+    """Each strong signal in a review-window run of the collector was considered: it has a candidate."""
     problems = []
-    known = session_dates(data)
-    window = record["review"].get("window")
-    days = [to_date(d) if isinstance(d, str) else None for d in window] if isinstance(window, list) else []
-    candidates = [(i, c) for i, c in enumerate(record["candidates"], 1) if isinstance(c, dict)]
-    for i, candidate in candidates:
-        evidence = candidate.get("evidence")
-        for item in evidence if isinstance(evidence, list) else []:
-            if not isinstance(item, str) or DATED_ID.match(item):
-                continue
-            source = item.split(":")[0]
-            if ":" not in item or source not in SOURCES or source == "claude_ai":   # claude.ai IDs come from past-chat search
-                continue
-            if item not in known:
-                problems.append(f"candidate {i} cites {item}, which isn't a session in the collector's output; "
-                                "cite the id beside a sample you opened")
-            elif len(days) == 2 and None not in days and known[item] and not any(days[0] <= d <= days[1] for d in known[item]):
-                problems.append(f"candidate {i} cites {item}, dated {min(known[item])}, outside the review window "
-                                f"({days[0]} to {days[1]}); dated evidence stays inside the window")
-    for what, area, blocks in strong_signals(data):
-        covered = any((area and c.get("area") == area) or block_of(c.get("evidence") if isinstance(c.get("evidence"), list) else [], blocks)
-                      for _, c in candidates)
-        if not covered:
-            how = f"in the {area} area, or one citing {blocks[0]}" if area else f"citing {blocks[0]}"
-            problems.append(f"no candidate considers a strong signal: {what}. Record one {how}, kept or dropped with its reason")
-    return problems
+    candidates = [c for c in record["candidates"] if isinstance(c, dict)]
+    for path in paths:
+        with open(path, encoding="utf-8") as f:   # collector_evidence already read it as JSON with a preflight block
+            data = json.load(f)
+        if data["preflight"].get("all_history"):
+            continue   # signals are judged over the review window
+        for what, area, blocks in strong_signals(data):
+            covered = any((area and c.get("area") == area) or block_of(c.get("evidence") if isinstance(c.get("evidence"), list) else [], blocks)
+                          for c in candidates)
+            if not covered:
+                how = f"in the {area} area, or one citing {blocks[0]}" if area else f"citing {blocks[0]}"
+                problems.append(f"no candidate considers a strong signal: {what}. Record one {how}, kept or dropped with its reason")
+    return list(dict.fromkeys(problems))
+
+
+def on_claude_ai(path):
+    with open(path, encoding="utf-8") as f:
+        return str(json.load(f)["review"].get("app", "")).strip().lower() == "claude.ai"
 
 
 def named(name, markup):
@@ -943,28 +994,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("report")
     ap.add_argument("--candidates", help="review candidate record (required)")
-    ap.add_argument("--data", metavar="COLLECTOR.json",
-                    help="the output of collect.py this review read; checks evidence IDs, their dates and the strong signals against it")
     ap.add_argument("--template", default=DEFAULT_TEMPLATE)
+    ap.add_argument("--evidence", action="append", default=[], metavar="COLLECT_JSON",
+                    help="collect.py output saved with --out: the review-window run, plus the --all-history run when a candidate "
+                         "cites a session only that run read. Required for a local review; leave it out on claude.ai")
     ap.add_argument("--app-gap-reviewed", action="append", default=[], metavar="APP:MEASURE",
                     help="one app's rate is far from the others and you read its sessions and found the difference real, e.g. codex:restarts")
     a = ap.parse_args()
     html = open(a.report, encoding="utf-8").read()
     # charts drawn by prerender.py are the template script's own output; check only what was written
     html = re.sub(r'(<section id="trends" data-static="">).*?(</section>)', r"\1\2", html, count=1, flags=re.S)
-    data, unread = None, []
-    if a.data:
-        try:
-            with open(a.data, encoding="utf-8") as f:
-                data = json.load(f)
-        except (OSError, ValueError, UnicodeError):
-            data = None
-        if not isinstance(data, dict):
-            data, unread = None, [f"--data {a.data} isn't the JSON that collect.py prints"]
-    else:
-        print("Skipped: evidence IDs, evidence dates and strong signals weren't checked against the collected sessions. "
-              "Pass --data <the output of collect.py> to check them.")
-    problems = candidate_problems(html, a.candidates, data) + unread
+    problems = candidate_problems(html, a.candidates, a.evidence)
+    is_template = os.path.exists(a.template) and os.path.samefile(a.report, a.template)
+    if not a.evidence and not is_template and not problems and not on_claude_ai(a.candidates):
+        problems.append("--evidence is required for a local review: save the review-window run with collect.py --days N --out <file> "
+                        "and pass that file, so cited sessions and review.window can be checked")
 
     styles = style_of(html)
     if len(styles) != 1:
@@ -1059,7 +1103,6 @@ def main():
             problems.append(f'found "{needle}": {why}')
     if re.search(r"<script[^>]+src=", html):
         problems.append("external scripts aren't allowed; keep the template's inline script")
-    is_template = os.path.exists(a.template) and os.path.samefile(a.report, a.template)
     if not is_template:
         for needle, why in SAMPLE.items():
             if needle in markup:

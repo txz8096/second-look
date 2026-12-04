@@ -1,4 +1,14 @@
 {
+  "preflight": {
+    "status": "ready",
+    "from": "2026-11-16",
+    "to": "2026-11-29",
+    "all_history": false
+  },
+  "session_ids": {
+    "claude_code": "00000001 00000003 00000004 00000005 00000006",
+    "codex": "00000002"
+  },
   "window_days": 14,
   "generated": "2026-11-29T09:00",
   "usage": {
@@ -94,11 +104,6 @@
           "id": "claude_code:00000005",
           "date": "2026-11-26",
           "first": "The page is still slow, try again."
-        },
-        {
-          "id": "claude_code:00000007",
-          "date": "2026-10-30",
-          "first": "Set up the project."
         }
       ]
     }
