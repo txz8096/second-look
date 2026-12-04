@@ -1807,6 +1807,7 @@ def main():
         "status": "ready" if any(a.sessions for a in aggs) else "no_session_evidence",
         "from": since.astimezone().date().isoformat(),
         "to": dt.datetime.now().astimezone().date().isoformat(),
+        "all_history": args.all_history,
         "available_skill_files": len(skills),
     }
     metered = usage_by_session(args.home, since)
@@ -1825,6 +1826,10 @@ def main():
     for session in sessions:
         agg = next(a for a in aggs if a.name == session["source"])
         session["project_member"] = agg.project_metadata.get(session["session"], {}).get("member", "")
+    # every session in the window, so check_report.py can tell a cited ID from one no session has
+    result["session_ids"] = {a.name: " ".join(sorted({evidence_id(r).split(":")[1] for r in sessions
+                                                      if r["source"] == a.name and r["start"] >= since}))
+                             for a in aggs if any(r["source"] == a.name for r in sessions)}
     result["projects"] = projects.labels()
     result["project_coverage"] = {a.name: {"sessions": sum(r["source"] == a.name for r in sessions),
         "unknown": sum(r["source"] == a.name and not r["project"] for r in sessions),

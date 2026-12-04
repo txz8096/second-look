@@ -1,4 +1,4 @@
 {
-  "revision": 93,
-  "benefit": "Asking for a Second Look now starts the review right away. Your assistant no longer stops to ask whether it may read a folder the review always reads, such as your Claude scheduled-task descriptions, and it opens with one line on what it is reading."
+  "revision": 95,
+  "benefit": "A report now has to match what was read. The check stops a recommendation that cites a session your history doesn't have, a review period that differs from the dates read, and a card that joins two findings with no sessions in common."
 }

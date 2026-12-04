@@ -346,6 +346,109 @@ class CandidateGateTests(unittest.TestCase):
         self.record["review"]["sessions"] = {"listed": 203, "opened": 3}
         self.assertIn("kept candidates cite 5 sessions but only 3 were opened; a finding rests on sessions opened in full", self.problems())
 
+    def evidence_file(self, name="collect.json", ids=("claude_code:00000001", "codex:00000002", "claude_code:00000003",
+                                                      "claude_code:00000004", "claude_code:00000005"), **preflight):
+        """A saved collect.py output holding only what the checker reads: the session list and the dates."""
+        listed = {}
+        for evidence in ids:
+            source, short = evidence.split(":")
+            listed[source] = (listed.get(source, "") + " " + short).strip()
+        dates = dict(zip(("from", "to"), self.record["review"]["window"]), all_history=False)
+        path = self.folder / name
+        path.write_text(json.dumps({"preflight": {**dates, **preflight}, "session_ids": listed}))
+        return path
+
+    def problems_with(self, *evidence):
+        self.path.write_text(json.dumps(self.record))
+        return check.candidate_problems(self.html, self.path, [str(p) for p in evidence])
+
+    def test_cited_sessions_are_ones_the_collector_listed(self):
+        self.assertEqual(self.problems_with(self.evidence_file()), [])
+        self.record["candidates"][1]["evidence"] = ["claude_code:00000001", "codex:0badc0de", "claude_code:deadbeef"]
+        self.assertTrue(any(p.startswith(
+            "kept candidate 2 cites 2 session IDs the collector didn't list for this review: codex:0badc0de, claude_code:deadbeef.")
+            for p in self.problems_with(self.evidence_file())))
+        # a sample the collector printed counts, a dropped candidate isn't checked, and a chat ID isn't a collector ID
+        sampled = json.loads(self.evidence_file().read_text())
+        sampled["corrections"] = {"samples": [{"id": "codex:0badc0de"}, {"id": "claude_code:deadbeef"}]}
+        (self.folder / "collect.json").write_text(json.dumps(sampled))
+        self.record["candidates"].append({"id": "c7", "area": "briefing", "pattern": "One-off.", "decision": "dropped",
+                                          "reason": "Seen once.", "evidence": ["codex:ffffffff"]})
+        self.record["candidates"][5]["evidence"] += ["claude_ai:6f1c2a9e-0d4b-4c57-9a55-2f0c8f6f2b10"]
+        self.assertEqual(self.problems_with(self.folder / "collect.json"), [])
+
+    def test_review_window_is_the_dates_the_collector_read(self):
+        self.assertEqual(self.problems_with(self.evidence_file()), [])
+        first_session = [p for p in self.problems_with(self.evidence_file(**{"from": "2025-11-29"}))]
+        self.assertEqual(first_session, [
+            'review.window is ["2026-11-16", "2026-11-29"], but the collector read 2025-11-29 to 2026-11-29. Use the '
+            "collector's dates (preflight.from and preflight.to) in the record and in the report's coverage line"])
+        history = self.evidence_file("history.json", **{"from": "1969-12-31", "all_history": True})
+        self.assertEqual(self.problems_with(self.evidence_file(), history), [])
+        self.assertTrue(any(p.startswith("--evidence has only an --all-history run") for p in self.problems_with(history)))
+
+    def test_evidence_file_must_come_from_this_collector(self):
+        old = self.folder / "old.json"
+        old.write_text(json.dumps({"preflight": {"from": "2026-11-16", "to": "2026-11-29"}}))
+        self.assertEqual(self.problems_with(old), [
+            f"--evidence {old} has no session_ids or preflight; run this version's collect.py again with --out"])
+        self.assertTrue(self.problems_with(self.folder / "absent.json")[0].endswith(
+            "is missing or isn't JSON; save the collector's output with collect.py --out"))
+
+    def test_candidates_on_one_card_share_evidence(self):
+        retry = self.record["candidates"][5]
+        retry["card"] = "p-brief"
+        merged = [p for p in self.problems() if "holds kept candidates" in p]
+        self.assertEqual(merged, [
+            "pattern card p-brief holds kept candidates 2 and 6, which cite no evidence in common. A merged card rests on "
+            "shared sessions: give each candidate its own card, or cite the sessions they share"])
+        retry["evidence"].append("claude_code:00000001")
+        self.assertEqual([p for p in self.problems() if "holds kept candidates" in p], [])
+        self.record["candidates"][3]["card"] = "p-brief"
+        self.assertTrue(any(p.startswith("pattern card p-brief holds kept candidates 2 and 4 and 6, and 4 cites no evidence the others cite.")
+                            for p in self.problems()))
+
+    def test_local_review_must_pass_the_collector_output(self):
+        self.path.write_text(json.dumps(self.record))
+        report = self.folder / "report.html"
+        report.write_text(self.html)
+        run = lambda *more: subprocess.run(
+            [sys.executable, str(SCRIPTS / "check_report.py"), str(report), "--candidates", str(self.path), *more],
+            capture_output=True, text=True).stdout
+        self.assertIn("--evidence is required for a local review", run())
+        self.assertNotIn("--evidence is required", run("--evidence", str(self.evidence_file())))
+        self.record["review"].update(app="claude.ai", sessions={"listed": 203, "opened": 70})
+        self.path.write_text(json.dumps(self.record))
+        self.assertNotIn("--evidence is required", run())
+
+    def test_collector_lists_every_session_in_the_window(self):
+        home = self.folder / "home"
+        ids = []
+        for source, sid, age in (("claude_code", "recent", 2), ("codex", "other-app", 30), ("claude_code", "old", 24 * 40)):
+            path = home / (".claude/projects/synthetic" if source == "claude_code" else ".codex/sessions/synthetic") / f"{sid}.jsonl"
+            timestamp = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=age)).isoformat()
+            event = ({"type": "user", "cwd": str(home), "timestamp": timestamp, "message": {"role": "user", "content": "Fix the header."}}
+                     if source == "claude_code" else
+                     {"type": "event_msg", "timestamp": timestamp, "payload": {"type": "user_message", "message": "Fix the footer.", "cwd": str(home)}})
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(event) + "\n")
+            ids.append(hashlib.sha1(sid.encode()).hexdigest()[:8])
+        out = self.folder / "window.json"
+        subprocess.run([sys.executable, str(SCRIPTS / "collect.py"), "--home", str(home), "--days", "14", "--out", str(out)],
+                       capture_output=True, text=True, check=True)
+        data = json.loads(out.read_text())
+        self.assertEqual(data["session_ids"], {"claude_code": ids[0], "codex": ids[1]})
+        today = dt.datetime.now().astimezone().date()
+        self.assertEqual(data["preflight"]["all_history"], False)
+        self.assertEqual([data["preflight"]["from"], data["preflight"]["to"]],
+                         [(dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=14)).astimezone().date().isoformat(), today.isoformat()])
+        self.record["review"]["window"] = [data["preflight"]["from"], data["preflight"]["to"]]
+        self.record["candidates"][1]["evidence"] = [f"claude_code:{ids[0]}", f"codex:{ids[1]}"]
+        self.record["candidates"][5]["evidence"] = [f"claude_code:{ids[0]}", f"claude_code:{ids[2]}"]
+        self.assertEqual([p for p in self.problems_with(out) if p.startswith("kept candidate")], [
+            f"kept candidate 6 cites 1 session ID the collector didn't list for this review: claude_code:{ids[2]}. "
+            "Copy IDs from the collector's output (its samples or session_ids), or drop the candidate"])
+
     def test_one_card_with_dropped_candidates_passes(self):
         for candidate in self.record["candidates"][1:]:
             card = candidate.pop("card")
