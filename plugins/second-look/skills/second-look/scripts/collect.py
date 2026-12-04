@@ -1727,7 +1727,10 @@ def repeated_phrases(prompts, n=6, min_count=3):
     """Word n-grams (n..n+2) that recur across 3+ distinct sessions: likely restated rules."""
     by_gram = collections.defaultdict(set)
     for _, session, text in prompts:
-        text = APP_STATE.sub("", MESSAGE_CONTEXT.sub("", text))   # what the user typed, without the app's context
+        # a schedule's stored prompt is sent on every run and typed once; a comment batch is a tool's template
+        if UNATTENDED_OPENER.match(text) or COMMENT_BATCH.match(text):
+            continue
+        text = APP_STATE.sub("", APP_CONTEXT.sub(" ", text))   # what the user typed, without the app's context
         words = re.findall(r"[a-z']+", SECRET.sub(" ", text).lower())
         grams = set()
         for size in (n, n + 2):
@@ -1749,6 +1752,8 @@ def repeated_phrases(prompts, n=6, min_count=3):
 MESSAGE_CONTEXT = re.compile(
     r"^\s*(?:<(wonder-turn-context|launch-selected-element)\b[^>]*>.*?</\1>\s*)+", re.S | re.I
 )
+# The same recognized blocks wherever they sit: a later turn quoted in a hand-over carries them mid-message.
+APP_CONTEXT = re.compile(r"<(wonder-turn-context|launch-selected-element)\b[^>]*>.*?</\1>", re.S | re.I)
 
 
 def summarize(a, n_samples):

@@ -291,14 +291,18 @@ class ReportDataTests(unittest.TestCase):
             rule = "Remember to run the linter and the unit tests before you commit anything."
             for i in range(4):
                 fake.claude_code_log(home, f'canvas-{i}', [(self.ago(i + 1), fake.WONDER_CONTEXT + f"Design screen {i}. " + rule),
+                                                           (self.ago(i + 1), "Carry on from this earlier turn: " + fake.WONDER_CONTEXT),
+                                                           (self.ago(i + 1), "Apply this review feedback to the design. Each comment is placed at a point inside this node."),
                                                            (self.ago(i + 1), fake.WONDER_CONTEXT)])
+                fake.claude_code_log(home, f'scheduled-{i}', [(self.ago(i + 1), fake.SCHEDULED)])
             fake.claude_code_log(home, 'markup', [(self.ago(1), "<saved-design-preferences>" + rule + "</saved-design-preferences>")])
             _, _, agg = self.claude_scope(home)
             phrases = collect.repeated_phrases(agg.prompts)
             self.assertTrue(phrases)
             said = " ".join(p['phrase'] for p in phrases)
             self.assertIn("run the linter and the unit tests", said)
-            for boilerplate in ("comes first", "govern its conventions", "authorizes running commands", "follow only the latest", "align text left"):
+            for boilerplate in ("comes first", "govern its conventions", "authorizes running commands", "follow only the latest", "align text left",
+                                "changed in the notes folder", "inside this node"):
                 self.assertNotIn(boilerplate, said)
             # the same tag typed by the user, with no app wrapper around it, still counts
             self.assertEqual(max(p['sessions'] for p in phrases), 5)
