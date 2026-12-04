@@ -845,14 +845,18 @@ session. On claude.ai, use the first and last sampled session's days.
 
 An area is `checked` only when its evidence was read, and its note names the collector block or
 files and the count read ("Read all 38 flagged and 12 unflagged samples in
-`corrections.by_project`"). An area you didn't read is `not_available`, with the reason.
+`corrections.by_project`"). An area is `not_available` only when
+the collector has nothing on it, with the reason. When the collector's output holds data for an
+area, read it: the design check fails a `not_available` area the collector has data for.
 
 `review.sessions` is for claude.ai only: how many sessions the past-chat tools listed and how
 many you opened in full (see "2. Habit evidence"). `skills` records the skill check whenever
 the Skills page shows results: `checked` is every skill in the inventory; `fix` names each
 skill with a row in "Skills to fix", once; `look` names each skill that appears only in "Worth
 a look"; `unverified` names each skill a check couldn't reach, including every skill whose file was only
-opened or listed. `checks` lists the steps of "1. Skill freshness" that ran. A skill is in one list at most, and the ones in none are up to date: the fact
+opened or listed. `checks` lists the steps of "1. Skill freshness" that ran. On a local review the fact check and
+the health check always run on the skills they wrote, since those files are on this computer: the design check fails a record
+whose `checks` is only the inventory, or that puts every skill in `unverified`. A skill is in one list at most, and the ones in none are up to date: the fact
 check and health check ran on each, plus the source comparison for an installed one. `fixed_by_card` is only for a skill whose fix a
 recommendation card holds (see "One problem, one fix, one place"). The page's counts and the
 Log's `Skills:` line come from these lists.

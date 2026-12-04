@@ -35,8 +35,8 @@
       "note": "Read long-session and model usage."
     },
     "delegation": {
-      "status": "not_available",
-      "note": "The sample report has no delegation evidence."
+      "status": "checked",
+      "note": "Read the delegation counts: 2 lookup-heavy sessions took 4% of usage, under the line for a card."
     }
   },
   "openers_reviewed": 5,
