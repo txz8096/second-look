@@ -1,4 +1,4 @@
 {
   "revision": 99,
-  "benefit": "The design check now notices when few of your recent sessions started with a brief and the review never considered it."
+  "benefit": "The design check now notices when few of your recent sessions started with a brief and the review never considered it, and still rejects sessions from before the review window."
 }

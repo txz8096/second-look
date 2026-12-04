@@ -552,8 +552,11 @@ EVIDENCE_ID = re.compile(r"[a-z_]+:[0-9a-f]{8}")
 
 
 def collector_evidence(paths):
-    """The session IDs collect.py listed and the dates its review-window run read, from its saved output."""
+    """The session IDs collect.py listed and the dates its review-window run read, from its saved output.
+    An --all-history run adds IDs only for apps no review-window run read (a data export, for example), so a
+    session from before the window in an app the window run did read stays uncitable. Those come back as older."""
     ids, windows, problems = set(), [], []
+    runs = []   # (is the whole history, the IDs it lists, the apps it read)
 
     def walk(node):
         if isinstance(node, dict):
@@ -562,7 +565,7 @@ def collector_evidence(paths):
             for item in node:
                 walk(item)
         elif isinstance(node, str) and EVIDENCE_ID.fullmatch(node):
-            ids.add(node)
+            found.add(node)
 
     for path in paths:
         try:
@@ -576,18 +579,29 @@ def collector_evidence(paths):
         if not isinstance(listed, dict) or not isinstance(dates, dict):
             problems.append(f"--evidence {path} has no session_ids or preflight; run this version's collect.py again with --out")
             continue
+        found = set()
         for source, hashes in listed.items():
-            ids.update(f"{source}:{h}" for h in str(hashes).split())
+            found.update(f"{source}:{h}" for h in str(hashes).split())
         walk(data)
+        scope = data.get("scope") if isinstance(data.get("scope"), dict) else {}
+        read = {s.get("id") for s in scope.get("sources") or [] if isinstance(s, dict) and s.get("state") in ("logs", "export")}
+        runs.append((bool(dates.get("all_history")), found, read | set(listed)))
         if not dates.get("all_history"):
             windows.append([dates.get("from"), dates.get("to")])
-    return ids, windows, problems
+    in_window = set().union(*[apps for whole, _, apps in runs if not whole]) if windows else set()
+    older = set()
+    for whole, found, _ in runs:
+        if whole:
+            older |= {i for i in found if i.split(":")[0] in in_window}
+            found = {i for i in found if i.split(":")[0] not in in_window}
+        ids |= found
+    return ids, windows, problems, older - ids
 
 
 def evidence_problems(record, paths):
     """Cited session IDs exist in the collector's output, and review.window is the dates the collector read.
     This shows a session exists, never that it supports the claim."""
-    ids, windows, problems = collector_evidence(paths)
+    ids, windows, problems, older = collector_evidence(paths)
     if problems:
         return problems
     for i, candidate in enumerate(record["candidates"], 1):
@@ -595,6 +609,11 @@ def evidence_problems(record, paths):
         if not isinstance(evidence, list) or candidate.get("decision") != "kept":
             continue
         unknown = [e for e in evidence if isinstance(e, str) and EVIDENCE_ID.fullmatch(e) and e not in ids]
+        early = [e for e in unknown if e in older]
+        unknown = [e for e in unknown if e not in older]
+        if early:
+            problems.append(f"kept candidate {i} cites {len(early)} session{'s' if len(early) > 1 else ''} from before the review window: "
+                            f"{', '.join(early)}. Dated evidence stays inside the window, so cite sessions the review-window run lists, or drop the candidate")
         if unknown:
             problems.append(f"kept candidate {i} cites {len(unknown)} session ID{'s' if len(unknown) > 1 else ''} the collector didn't list for this review: "
                             f"{', '.join(unknown)}. Copy IDs from the collector's output (its samples or session_ids), or drop the candidate")
@@ -999,8 +1018,8 @@ def main():
     ap.add_argument("--candidates", help="review candidate record (required)")
     ap.add_argument("--template", default=DEFAULT_TEMPLATE)
     ap.add_argument("--evidence", action="append", default=[], metavar="COLLECT_JSON",
-                    help="collect.py output saved with --out: the review-window run, plus the --all-history run when a candidate "
-                         "cites a session only that run read. Required for a local review; leave it out on claude.ai")
+                    help="collect.py output saved with --out: the review-window run, then the --all-history run, which adds the "
+                         "4-week numbers and the sessions of apps the window run didn't read. Required for a local review; leave it out on claude.ai")
     ap.add_argument("--app-gap-reviewed", action="append", default=[], metavar="APP:MEASURE",
                     help="one app's rate is far from the others and you read its sessions and found the difference real, e.g. codex:restarts")
     a = ap.parse_args()

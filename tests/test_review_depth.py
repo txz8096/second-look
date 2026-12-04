@@ -387,6 +387,29 @@ class CandidateGateTests(unittest.TestCase):
         self.assertEqual(self.problems_with(self.evidence_file(), history), [])
         self.assertTrue(any(p.startswith("--evidence has only an --all-history run") for p in self.problems_with(history)))
 
+    def test_history_run_adds_sessions_only_for_apps_the_window_run_did_not_read(self):
+        window = self.evidence_file()
+        older = ("claude_code:0000a01d", "claude_ai:0000e7b0")
+        history = self.evidence_file("history.json", ids=("claude_code:00000001", "codex:00000002", "claude_code:00000003",
+                                                          "claude_code:00000004", "claude_code:00000005", *older),
+                                     **{"from": "1969-12-31", "all_history": True})
+        self.record["candidates"][1]["evidence"] = ["claude_ai:0000e7b0", "codex:00000002"]   # an export only the history run read
+        self.assertEqual(self.problems_with(window, history), [])
+        self.record["candidates"][1]["evidence"] = ["claude_code:0000a01d", "codex:00000002", "codex:0000dead"]
+        self.assertEqual(self.problems_with(window, history), [
+            "kept candidate 2 cites 1 session from before the review window: claude_code:0000a01d. Dated evidence stays inside "
+            "the window, so cite sessions the review-window run lists, or drop the candidate",
+            "kept candidate 2 cites 1 session ID the collector didn't list for this review: codex:0000dead. "
+            "Copy IDs from the collector's output (its samples or session_ids), or drop the candidate"])
+        # an app the window run read but found no sessions for is still an app it read
+        self.record["candidates"][1]["evidence"] = ["cursor:0000c0de", "codex:00000002"]
+        history = self.evidence_file("history.json", ids=("codex:00000002", "cursor:0000c0de"), **{"from": "1969-12-31", "all_history": True})
+        self.assertEqual(self.problems_with(window, history), [])
+        data = json.loads(window.read_text())
+        data["scope"] = {"sources": [{"id": "cursor", "state": "logs"}, {"id": "claude_ai", "state": "missing"}]}
+        window.write_text(json.dumps(data))
+        self.assertTrue(self.problems_with(window, history)[0].startswith("kept candidate 2 cites 1 session from before the review window: cursor:0000c0de"))
+
     def test_evidence_file_must_come_from_this_collector(self):
         old = self.folder / "old.json"
         old.write_text(json.dumps({"preflight": {"from": "2026-11-16", "to": "2026-11-29"}}))
