@@ -172,7 +172,7 @@ To file one by hand instead, put `conversations.json` in `~/.second-look/exports
 
 ## Privacy
 
-- **Local collection with zero network requests.** The Python scripts read logs and exports on your computer and local reviews save reports in `~/.second-look/`. Your assistant processes the review through your model provider under your existing account settings.
+- **Local collection with zero network requests.** The Python scripts read logs and exports on your computer and local reviews save reports, and the collector output each one was checked against, in `~/.second-look/`. Your assistant processes the review through your model provider under your existing account settings.
 - **Update checks.** The installer and ZIP editions request public version information from GitHub. The check sends no session content.
 - **Automatic redaction.** Pattern matching removes common secrets such as API keys, tokens, and passwords before quoting sessions. Read the report before sharing it.
 - **Feedback leaves only when you press Send.** The report makes no request until you send something from its Feedback form. It sends the topic you pick, the report section, your note and any image you add. It never sends recommendation titles or session details on its own. Feedback and screenshots go to a private inbox only the maintainer can read. Reports opened on claude.ai can't reach that inbox, so their Feedback link opens GitHub Issues instead.
@@ -356,7 +356,7 @@ session logs are.
 |---|---|---|---|
 | Claude desktop app | When the scheduler can read local logs | A local desktop task for supported intervals. For an exact two-week interval on a cron-only setup, use the local background job or a reminder | A local runner with access to your session files |
 | Codex app | Yes | A scheduled task in the app runs the full review | The app open, computer on |
-| Terminal (Claude Code or Codex CLI) | Yes | A daily job runs the review in the background, then tells you the report is ready | Computer on; file access approved in advance |
+| Terminal (Claude Code or Codex CLI) | Yes | A daily job runs the review in the background, then tells you the report is ready | Computer on; file access and web search for release notes approved in advance |
 | Grok Build | No | A notification when a review is due; you start it | Computer on (macOS or Linux) |
 | Antigravity | No | A notification when a review is due; you start it | Computer on (macOS or Linux) |
 | claude.ai | When the scheduler can use the skill and past chats | A claude.ai task for its web chats, or a calendar reminder | Second Look installed, chat search and a supported interval for automatic reviews |

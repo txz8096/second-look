@@ -171,9 +171,12 @@ def job_off(dry):
 def agent_command(agent, path):
     if agent == "claude":
         return [path, "-p", HEADLESS_PROMPT, "--permission-mode", "acceptEdits",
-                "--allowedTools", "Read Glob Grep Write Edit Bash(python3 *)",
+                # WebSearch and WebFetch are for the release scan, which Codex can already do
+                "--allowedTools", "Read Glob Grep Write Edit Bash(python3 *) WebSearch WebFetch",
                 "--add-dir", DIR, SKILL]
-    return [path, "exec", "--full-auto", "--skip-git-repo-check", "-C", DIR, HEADLESS_PROMPT]
+    # `codex exec` never stops to ask, and workspace-write limits writes to DIR and temp folders.
+    # Codex CLI 0.167 dropped --full-auto, which stood for the same sandbox.
+    return [path, "exec", "--sandbox", "workspace-write", "--skip-git-repo-check", "-C", DIR, HEADLESS_PROMPT]
 
 
 def set_profile_cadence(value):
