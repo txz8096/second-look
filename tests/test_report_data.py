@@ -19,6 +19,7 @@ def module(name):
     return value
 
 SAMPLE_CANDIDATES = Path(__file__).with_name('fixtures') / 'sample-candidates.json'
+SAMPLE_COLLECTOR = Path(__file__).with_name('fixtures') / 'sample-collector.json'
 
 sys.path.insert(0, str(Path(__file__).parent))
 import fake_histories as fake
@@ -147,6 +148,38 @@ class ReportDataTests(unittest.TestCase):
         out = self.check_changed_template(old, old + ' At least 5 sessions repeated one rule (Nov 3, Nov 5, Nov 9, Nov 12, Nov 18 and Nov 24).')
         self.assertIn('p-rules: "At least 5 sessions" hedges a count', out)
         self.assertIn('p-rules: the evidence says 5 sessions and lists 6 dates', out)
+
+    def test_checker_rejects_a_headline_that_repeats_the_summary(self):
+        template = Path(check.DEFAULT_TEMPLATE).read_text()
+        summary = re.search(r'<p class="summary">(.*?)</p>', template, re.S).group(1)
+        out = self.check_changed_template('<p class="headline"><strong>Most of these fix what the AI knows when a session starts.</strong>',
+                                          '<p class="headline">' + re.sub(r'</?strong>', '', summary) + ' <strong>Start here.</strong>')
+        self.assertIn('the Recommendations headline repeats the Overview summary word for word ("', out)
+
+    def test_checker_rejects_a_report_without_the_report_menu_block(self):
+        template = Path(check.DEFAULT_TEMPLATE).read_text()
+        menu = re.search(r'<!-- report-menu -->.*?<!-- /report-menu -->', template, re.S).group(0)
+        out = self.check_changed_template(menu, '<span class="report-date">Nov 29, 2026</span>')
+        self.assertIn("the app bar's report menu is missing", out)
+        out = self.check_changed_template(menu, '<!-- report-menu --><span class="report-date">Nov 29, 2026</span><!-- /report-menu -->')
+        self.assertIn("the app bar's report menu is missing", out)
+        label = ('<!-- report-menu --><p class="report-pick"><span class="report-pick-t">Latest report</span> '
+                 '<span class="report-date">Nov 29<span class="report-year">, 2026</span></span></p><!-- /report-menu -->')
+        self.assertEqual(check.menu_problems(template.replace(menu, label)), [])
+
+    def test_checker_rejects_data_from_before_an_apps_cut_date(self):
+        cube = [{"week": "2026-07-13", "source": "claude_code", "category": "build", "sessions": 3},
+                {"week": "2026-09-28", "source": "claude_code", "category": "build", "sessions": 0},
+                {"week": "2026-10-05", "source": "claude_code", "category": "build", "sessions": 8},
+                {"week": "2026-07-13", "source": "codex", "category": "build", "sessions": 2}]
+        scope = {"sources": [{"id": "claude_code", "state": "logs", "cut": "2026-10-07"}, {"id": "codex", "state": "logs"}]}
+        self.assertEqual(check.cut_problems(cube, scope), [
+            "SCOPE says Claude Code's sessions start on 2026-10-07, but CUBE has Claude Code sessions in the week of 2026-07-13; "
+            "a cut is the first day the data has for that app, so set it to that day or leave out the weeks before it"])
+        self.assertEqual(check.cut_problems(cube[1:], scope), [])
+        html = 'const SCOPE = ' + json.dumps(scope) + ';\n'
+        self.assertEqual(check.scope_of(html), scope)
+        self.assertEqual(check.scope_of('const SCOPE = sampleScope();\n'), {})
 
     def test_checker_rejects_savings_lines_that_mostly_give_no_estimate(self):
         template = Path(check.DEFAULT_TEMPLATE).read_text()

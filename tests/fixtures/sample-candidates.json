@@ -55,7 +55,14 @@
       "commit-message",
       "pdf-tools"
     ],
-    "unverified": []
+    "unverified": [],
+    "checks": [
+      "inventory",
+      "fact_check",
+      "release_scan",
+      "health_check",
+      "tests"
+    ]
   },
   "candidates": [
     {
@@ -93,7 +100,10 @@
       "decision": "kept",
       "reason": "Supports the matching sample report card.",
       "card": "p-trust",
-      "already_done": null
+      "already_done": [
+        21,
+        93
+      ]
     },
     {
       "id": "c4",

@@ -294,6 +294,38 @@ def app_gap_problems(cube, reviewed=()):
             for g in app_gaps(cube) if f"{g['app']}:{g['measure']}" not in reviewed]
 
 
+def scope_of(html):
+    """The report's SCOPE object, or {} when it isn't plain JSON."""
+    m = re.search(r"const SCOPE = ", html)
+    try:
+        scope = json.JSONDecoder().raw_decode(html, m.end())[0] if m else {}
+    except ValueError:
+        return {}
+    return scope if isinstance(scope, dict) else {}
+
+
+def scope_sources(html):
+    sources = scope_of(html).get("sources")
+    return [s for s in sources if isinstance(s, dict)] if isinstance(sources, list) else []
+
+
+def cut_problems(cube, scope):
+    """A cut is the first day the data has for an app, so the charts hold nothing from before it."""
+    problems = []
+    sources = scope.get("sources")
+    for source in sources if isinstance(sources, list) else []:
+        cut = to_date(str(source.get("cut", ""))) if isinstance(source, dict) else None
+        if not cut:
+            continue
+        weeks = [to_date(r["week"]) for r in cube if r["source"] == source.get("id") and (r.get("sessions") or 0) > 0]
+        early = sorted(w for w in weeks if w and w + dt.timedelta(days=6) < cut)
+        if early:
+            app = APP_NAMES.get(source.get("id"), source.get("id"))
+            problems.append(f"SCOPE says {app}'s sessions start on {cut}, but CUBE has {app} sessions in the week of {early[0]}; "
+                            "a cut is the first day the data has for that app, so set it to that day or leave out the weeks before it")
+    return problems
+
+
 def limit_problems(html, end):
     """LIMITS is the collector's own output, for the same week as END, and its links go to cards on the page."""
     m = re.search(r"const LIMITS = ", html)
@@ -356,6 +388,40 @@ def summary_problems(html):
     return problems
 
 
+def sentences(text):
+    """A text's sentences of five words or more, lowercased, for spotting one written twice."""
+    parts = (re.sub(r"[^\w\s’']", "", s).lower().split() for s in re.split(r"(?<=[.!?])\s+", text))
+    return {" ".join(words) for words in parts if len(words) >= 5}
+
+
+def headline_problems(html):
+    """Each page's headline says its own thing; the Overview summary isn't pasted under another heading."""
+    summary = re.search(r'<p class="summary">(.*?)</p>', html, re.S)
+    if not summary:
+        return []
+    problems = []
+    for pid, name in (("part-2", "Recommendations"), ("part-3", "Skills")):
+        start = html.find(f'id="{pid}"')
+        head = re.search(r'<p class="headline">(.*?)</p>', html[start:], re.S) if start != -1 else None
+        end = re.search(r'<div[^>]*\bclass="(?:part )?page"', html[start:]) if start != -1 else None
+        if not head or (end and end.start() < head.start()):
+            continue
+        shared = sorted(sentences(plain(head[1])) & sentences(plain(summary[1])))
+        if shared:
+            problems.append(f'the {name} headline repeats the Overview summary word for word ("{shared[0][:70]}"); '
+                            "say it once, and give the headline what the summary leaves out")
+    return problems
+
+
+def menu_problems(html):
+    """The app bar keeps the template's report menu slot, which report_menu.py fills."""
+    slot = re.search(r"<!-- report-menu -->(.*?)<!-- /report-menu -->", html, re.S)
+    if slot and re.match(r'\s*<(?:details class="report-menu" id="report-menu"|p class="report-pick")', slot[1]) and 'class="report-date"' in slot[1]:
+        return []
+    return ["the app bar's report menu is missing: keep the template's block between <!-- report-menu --> and <!-- /report-menu -->, "
+            "with the review's date in .report-date. Locally report_menu.py fills it; on claude.ai it holds p.report-pick"]
+
+
 def review_log_problems(html):
     """The notes kept for the next claude.ai review sit folded in Settings: nothing to copy, no sidebar link."""
     problems = []
@@ -414,7 +480,7 @@ def script_problems(html, reviewed=()):
             if bad:
                 problems.append(f'{len(bad)} CUBE rows lack the collector\'s "week" (YYYY-MM-DD), "source" and "category"; paste the cube as collect.py writes it')
             elif cube:  # a claude.ai run with no export has no cube
-                problems += cube_problems(cube, end) + app_gap_problems(cube, reviewed)
+                problems += cube_problems(cube, end) + app_gap_problems(cube, reviewed) + cut_problems(cube, scope_of(html))
             elif re.search(r'id="overview"[^>]*data-history="full"', html):
                 problems.append('CUBE is empty while #overview is data-history="full", so the chart card and the Habits & usage page render empty; on claude.ai without an export set data-history="sampled" and fill the "What this review includes" card')
     node = shutil.which("node")
@@ -438,6 +504,35 @@ def style_of(html):
 
 
 AREAS = ("briefing", "verification", "context", "corrections", "repeat_work", "usage", "delegation")
+# metric blocks that carry their own rate: how many sessions already do the thing, out of those where it applies
+RATE_BLOCKS = {
+    "agent_checks": "sessions with edits where the agent ran a check",
+    "last_4_weeks.briefed": "new-work sessions that started with a brief",
+    "last_4_weeks.checked": "build sessions where you asked for a check",
+}
+# an evidence ID names one session: <source>:<id>. A date in the id's place names no session
+DATED_ID = re.compile(r"^[a-z_]+:\d{4}-\d{2}-\d{2}$")
+# the steps of "1. Skill freshness" in SKILL.md
+SKILL_CHECKS = ("inventory", "fact_check", "release_scan", "health_check", "tests")
+
+# Strong signals in the collector's output. Each needs a candidate, kept or dropped with its reason.
+LONG_SHARE_MIN = 0.5      # very long sessions take most of usage (a line we chose; SKILL.md says "a large share")
+LIMIT_HITS_MIN = 3        # an app's 5-hour and weekly limits filled this many times in the review period (a line we chose)
+FLAGGED_MIN = 3           # flagged corrections in one project, across FLAGGED_SESSIONS_MIN sessions (SKILL.md: 3 or more times across at least 2 sessions)
+FLAGGED_SESSIONS_MIN = 2
+BRIEFED_MAX = 0.5         # under half of new work starts with a brief (a line we chose), with BRIEFED_SESSIONS_MIN sessions behind it
+BRIEFED_SESSIONS_MIN = 10
+READ_HEAVY_MIN = 0.1      # SKILL.md: sessions crowded with lookups take a tenth of usage or more
+LIGHT_SHARE_MIN = 0.05    # SKILL.md: light sessions on one model take at least 5% of usage
+
+
+def block_of(evidence, names):
+    """The first of names an evidence item cites, as the block itself or a field inside it."""
+    for item in evidence:
+        for name in names:
+            if isinstance(item, str) and (item == name or item.startswith(name + ".")):
+                return name
+    return None
 
 
 class PatternCards(HTMLParser):
@@ -511,7 +606,7 @@ def evidence_problems(record, paths):
         read = " or ".join(f"{a} to {b}" for a, b in windows)
         problems.append(f"review.window is {json.dumps(window)}, but the collector read {read}. Use the collector's dates "
                         "(preflight.from and preflight.to) in the record and in the report's coverage line")
-    return problems
+    return problems + signal_problems(record, paths)
 
 
 def merged_card_problems(kept):
@@ -550,6 +645,12 @@ def candidate_problems(html, path, evidence_paths=()):
             problems.append(f"candidates.json has invalid {key}")
     if problems:
         return problems
+
+    review = record["review"]
+    window = review.get("window")
+    days = [to_date(d) if isinstance(d, str) else None for d in window] if isinstance(window, list) else []
+    if not (isinstance(review.get("date"), str) and to_date(review["date"])) or len(days) != 2 or None in days or days[0] > days[1]:
+        problems.append('review needs date ("YYYY-MM-DD") and window (["YYYY-MM-DD", "YYYY-MM-DD"]: the first day read, then the review day)')
 
     areas = record["areas"]
     for area in AREAS:
@@ -591,6 +692,10 @@ def candidate_problems(html, path, evidence_paths=()):
         valid_evidence = isinstance(evidence, list) and all(map(nonblank, evidence))
         if not valid_evidence:
             problems.append(f"candidate {i} needs a list of evidence IDs or metric blocks")
+        for item in evidence if valid_evidence else []:
+            if DATED_ID.match(item):
+                problems.append(f"candidate {i} cites {item}, which is a date where the session's ID goes; "
+                                "an evidence ID is the id beside the sample you opened, such as claude_code:da4f68dd")
         if candidate.get("decision") == "kept":
             card = candidate.get("card")
             if not nonblank(card) or card not in cards:
@@ -600,6 +705,11 @@ def candidate_problems(html, path, evidence_paths=()):
                 if valid_evidence:
                     kept.setdefault(card, []).append((i, set(evidence)))
             done = candidate.get("already_done")
+            rate = block_of(evidence, RATE_BLOCKS) if valid_evidence else None
+            if done is None and rate:
+                problems.append(f"kept candidate {i} rests on {rate}, which has its own rate ({RATE_BLOCKS[rate]}): "
+                                "record already_done as [sessions that already do it, sessions where it applies]. "
+                                "null is for evidence with no such rate")
             if done is not None:
                 if not (isinstance(done, list) and len(done) == 2
                         and all(type(n) is int for n in done) and 0 <= done[0] <= done[1] and done[1] > 0):
@@ -615,9 +725,128 @@ def candidate_problems(html, path, evidence_paths=()):
     for card in sorted(cards - linked):
         problems.append(f"pattern card {card or '(missing id)'} has no kept candidate")
     problems += merged_card_problems(kept)
+    problems += more_to_act_on_problems(html, record, cards) + coverage_problems(html, record)
+    problems += skills_problems(html, record) + sample_problems(html, record)
     if evidence_paths:
         problems += evidence_problems(record, evidence_paths)
-    return problems + skills_problems(html, record) + sample_problems(html, record)
+    return problems
+
+
+def more_to_act_on_problems(html, record, cards):
+    """A page with one or two cards points to what else the report holds to act on."""
+    overview = re.search(r'<div[^>]*\bid="overview"[^>]*>', html)
+    findings = re.search(r'<div[^>]*\bid="part-2"[^>]*>', html)
+    if not 1 <= len(cards) <= 2 or (overview and 'data-history="sparse"' in overview[0]) \
+            or (findings and re.search(r'data-findings-state="(?:none|sparse)"', findings[0])):
+        return []
+    shown = re.search(r'<section class="explore briefs-more"(?![^>]*\shidden\b)[^>]*>(.*?)</section>', html, re.S)
+    skills = record.get("skills") if isinstance(record.get("skills"), dict) else {}
+    rows = []
+    if isinstance(skills.get("fix"), list) and skills["fix"]:
+        rows.append(("#fix-first", "Skills to fix", "skills.fix names skills that need a fix"))
+    if any(s.get("state") == "missing" for s in scope_sources(html)):
+        rows.append(("#scope-details", "More AI sessions", "Report sources lists an app or export that isn't included"))
+    return [f'the page has {len(cards)} recommendation{"s" if len(cards) > 1 else ""} and {why}, so show "More to act on in this report" '
+            f'(section.briefs-more, without hidden) with its {name} row (href="{href}")'
+            for href, name, why in rows if not shown or f'href="{href}"' not in shown[1]]
+
+
+def coverage_problems(html, record):
+    """The Overview's coverage line gives the review window once, in the one form every report uses."""
+    overview = re.search(r'<div[^>]*\bid="overview"[^>]*>', html)
+    if not overview or 'data-history="sparse"' in overview[0]:
+        return []   # a sparse Overview hides the line; "What this review includes" gives the dates
+    line = re.search(r'<p class="[^"]*\breport-span\b[^"]*"[^>]*>(.*?)</p>', html, re.S)
+    form = ('"This review reads your sessions from <first day> to <review day>[, since your last review]. Charts and 4-week numbers '
+            'run through <Sunday of the END week>, the end of the last full week, and skills were checked on <review day>."')
+    if not line:
+        return [f"the Overview has no coverage line (p.report-span); under the h1, write {form}"]
+    text = plain(line[1])
+    if text.startswith("This review reads a sample of your claude.ai sessions from "):
+        return []   # claude.ai without an export: its two days are the sampled sessions' own
+    if not text.startswith("This review reads your sessions from "):
+        return [f'the coverage line reads "{text[:80]}"; write it in this form: {form}']
+    problems = []
+    said = [(m[:3].lower(), int(d)) for m, d, _ in DATE.findall(text)]
+    review = record.get("review") if isinstance(record.get("review"), dict) else {}
+    window = review.get("window") if isinstance(review.get("window"), list) else []
+    days = [to_date(d) for d in window + [review.get("date")] if isinstance(d, str)]
+    if len(window) == 2 and len(days) == 3 and None not in days:
+        key = lambda d: (d.strftime("%b").lower(), d.day)
+        if len(said) < 2 or said[0] != key(days[0]) or said[1] not in (key(days[1]), key(days[2])):
+            problems.append(f"the coverage line's dates don't match review.window ({window[0]} to {window[1]}); "
+                            "it reads from the window's first day to the review day")
+    end = re.search(r'const END = "(\d{4}-\d{2}-\d{2})";', html)
+    through = re.search(r"run through (" + MONTHS + r") (\d{1,2})\b", text)
+    sunday = to_date(end[1]) + dt.timedelta(days=6) if end and to_date(end[1]) else None
+    if through and sunday and (through[1][:3].lower(), int(through[2])) != (sunday.strftime("%b").lower(), sunday.day):
+        problems.append(f'the coverage line says charts run through {through[1]} {through[2]}, but the END week closes on '
+                        f'{sunday:%b} {sunday.day}; take the Sunday from END')
+    return problems
+
+
+def number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def strong_signals(data):
+    """What the collector's own numbers say is worth a look: (what it is, the area it belongs to or None,
+    the metric blocks a candidate would cite). A candidate in the area, or one citing a block, covers it."""
+    block = lambda name: data.get(name) if isinstance(data.get(name), dict) else {}
+    usage, signals = block("usage"), []
+    share = usage.get("long_share")
+    if number(share) and share >= LONG_SHARE_MIN:
+        signals.append((f"very long sessions took {share:.0%} of usage (usage.long_share)", None,
+                        ("usage.long_share", "usage.long_sessions", "usage.biggest", "last_4_weeks.long_session_share")))
+    apps = block("limits").get("apps")
+    full = []
+    for app in apps if isinstance(apps, list) else []:
+        if not isinstance(app, dict):
+            continue
+        weekly = app.get("weekly") if isinstance(app.get("weekly"), dict) else {}
+        five, week = (n if number(n) else 0 for n in (app.get("since_review"), weekly.get("since_review")))
+        if five + week >= LIMIT_HITS_MIN:
+            full.append(f"{APP_NAMES.get(app.get('id'), app.get('id'))} filled its 5-hour limit {five} times and its weekly limit {week} times")
+    if full:
+        signals.append((" and ".join(full) + " in the period this review covers (limits)", None, ("limits", "usage.limit_hits")))
+    projects = block("corrections").get("by_project")
+    busy = [p for p in projects if isinstance(p, dict) and number(p.get("flagged")) and p["flagged"] >= FLAGGED_MIN
+            and number(p.get("flagged_sessions")) and p["flagged_sessions"] >= FLAGGED_SESSIONS_MIN] if isinstance(projects, list) else []
+    if busy:
+        signals.append((f"{sum(p['flagged'] for p in busy)} flagged corrections in {len(busy)} project{'s' if len(busy) > 1 else ''} "
+                        "with 3 or more across at least 2 sessions (corrections.by_project)", "corrections", ("corrections",)))
+    briefed = block("last_4_weeks").get("briefed")
+    if isinstance(briefed, dict) and number(briefed.get("now")) and briefed["now"] < BRIEFED_MAX \
+            and number(briefed.get("sessions_now")) and briefed["sessions_now"] >= BRIEFED_SESSIONS_MIN:
+        signals.append((f"{briefed['now']:.0%} of {briefed['sessions_now']} new-work sessions started with a brief in the last 4 weeks "
+                        "(last_4_weeks.briefed)", "briefing", ("last_4_weeks.briefed",)))
+    heavy = block("delegation").get("read_heavy_usage_share")
+    if number(heavy) and heavy >= READ_HEAVY_MIN:
+        signals.append((f"sessions crowded with lookups took {heavy:.0%} of usage (delegation.read_heavy_usage_share)",
+                        "delegation", ("delegation",)))
+    models = usage.get("models")
+    light = max([m["light_share"] for m in models if isinstance(m, dict) and number(m.get("light_share"))] or [0]) if isinstance(models, list) else 0
+    if light >= LIGHT_SHARE_MIN:
+        signals.append((f"light sessions on one model took {light:.0%} of usage (usage.models)", None, ("usage.models",)))
+    return signals
+
+
+def signal_problems(record, paths):
+    """Each strong signal in a review-window run of the collector was considered: it has a candidate."""
+    problems = []
+    candidates = [c for c in record["candidates"] if isinstance(c, dict)]
+    for path in paths:
+        with open(path, encoding="utf-8") as f:   # collector_evidence already read it as JSON with a preflight block
+            data = json.load(f)
+        if data["preflight"].get("all_history"):
+            continue   # signals are judged over the review window
+        for what, area, blocks in strong_signals(data):
+            covered = any((area and c.get("area") == area) or block_of(c.get("evidence") if isinstance(c.get("evidence"), list) else [], blocks)
+                          for c in candidates)
+            if not covered:
+                how = f"in the {area} area, or one citing {blocks[0]}" if area else f"citing {blocks[0]}"
+                problems.append(f"no candidate considers a strong signal: {what}. Record one {how}, kept or dropped with its reason")
+    return list(dict.fromkeys(problems))
 
 
 def on_claude_ai(path):
@@ -647,13 +876,31 @@ def skills_problems(html, record):
         return ["candidates.json skills needs checked (a number) and fix, look and unverified (lists of skill names)"]
     problems = []
     every = [n for v in lists.values() for n in v]
+    current = skills["checked"] - len(set(every))
+    part = html[tag.start():]
+    part = part[:part.find('id="part-1"')] if 'id="part-1"' in part else part
+    headline = plain((re.search(r'<p class="headline">(.*?)</p>', part, re.S) or [None, ""])[1])
+    scan_line = plain((re.search(r'<p class="part-meta">(.*?)</p>', part, re.S) or [None, ""])[1])
+    if skills["checked"] > 0:
+        checks = skills.get("checks")
+        if not (isinstance(checks, list) and checks and all(c in SKILL_CHECKS for c in checks)):
+            problems.append("skills.checks is required when skills were checked: list the checks that ran, from "
+                            + ", ".join(SKILL_CHECKS) + ' (the steps of "1. Skill freshness")')
+        elif current > 0 and set(checks) == {"inventory"}:
+            problems.append(f"{current} skills count as up to date, but skills.checks lists only the inventory, which shows a skill exists; "
+                            "run the fact check or the release scan, or name the skills in skills.unverified and say why in the scan line")
+        if lists["unverified"] and not scan_line:
+            problems.append(f"skills.unverified names {len(lists['unverified'])} skills, but the Skills page has no scan line (p.part-meta) "
+                            "saying what couldn't be checked and why")
+        if not lists["fix"] and not lists["look"] and current > 0 \
+                and not (re.search(r"\bup to date\b", headline, re.I) and says_count(headline, current)):
+            problems.append(f"the Skills page has no rows and its summary doesn't say the {current} skills checked are up to date; "
+                            f'with nothing to fix, say what was checked ("All {current} skills you use are up to date.")')
     for name in sorted({n for n in every if every.count(n) > 1}):
         problems.append(f"skills lists {name} more than once; a skill counts once: fix when it has a row in Skills to fix, look when it appears only in Worth a look")
     if skills["checked"] < len(set(every)):
         problems.append(f"skills.checked is {skills['checked']} but {len(set(every))} skills are named; checked counts every skill the review looked at")
 
-    part = html[tag.start():]
-    part = part[:part.find('id="part-1"')] if 'id="part-1"' in part else part
     cut = lambda text, *marks: min([text.find(m) for m in marks if m in text] or [len(text)])
     start = part.find('id="fix-first"')
     fix_part = part[start:][:cut(part[start:], ">Worth a look</h3>", 'class="skills-empty"')] if start != -1 else ""
@@ -671,7 +918,6 @@ def skills_problems(html, record):
         if not named(name, look_part):
             problems.append(f"skills.look names {name}, which no Worth a look row names")
     if fix:
-        headline = plain((re.search(r'<p class="headline">(.*?)</p>', part, re.S) or [None, ""])[1])
         if not says_count(headline, len(fix)):
             problems.append(f"the Skills summary doesn't give the {len(fix)} skills that need a fix; the summary, the rows and the log count the same skills")
         overview = re.search(r'<div[^>]*\bid="overview"[^>]*>', html)
@@ -878,6 +1124,8 @@ def main():
     problems += lint_problems(markup)
     problems += contrast_problems(markup)
     problems += summary_problems(html)
+    problems += headline_problems(html)
+    problems += menu_problems(html)
     problems += review_log_problems(html)
     problems += wording_problems(markup)
     problems += card_problems(report_markup)

@@ -1,4 +1,4 @@
 {
-  "revision": 97,
-  "benefit": "The report no longer says Claude Code deleted weeks that are still on your computer, and text your apps add to messages no longer shows up as instructions you repeat."
+  "revision": 98,
+  "benefit": "The design check now catches a review that skipped strong signals in your sessions, cited a date in place of a session, or left the Skills page empty."
 }
