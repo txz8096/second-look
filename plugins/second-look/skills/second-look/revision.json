@@ -1,4 +1,4 @@
 {
-  "revision": 96,
-  "benefit": "Reviews now save your history, report and log every time, check every skill before calling it current, and consider every strong signal in your sessions."
+  "revision": 97,
+  "benefit": "The design check now catches a review that skipped strong signals in your sessions, cited a date in place of a session, or left the Skills page empty."
 }
