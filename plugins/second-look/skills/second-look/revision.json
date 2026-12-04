@@ -1,4 +1,4 @@
 {
-  "revision": 87,
-  "benefit": "A claude.ai report made without an export now shows what was sampled and how to add your export for trends, in place of an empty chart and an empty Habits & usage page."
+  "revision": 88,
+  "benefit": "Reports now give each problem one fix in one place, counts and dates that agree on every page, and a saving estimated from each recommendation's own count. On claude.ai, findings count only the sessions Second Look opened in full, and a report made without an export shows what was sampled and how to add your export for trends."
 }
