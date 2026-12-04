@@ -18,6 +18,25 @@ A review runs in four steps, then the report:
 3. **Repeat work.** Which requests keep coming back by hand, and what runs without them?
 4. **The report.** One file, built from the template, with an overview and three pages, including recommendations they can try.
 
+**What a review never does.** These hold in every app. A passing design check excuses none of them.
+
+- **Change or stand in for a script.** Run each script in `scripts/` as shipped, with the commands
+  this file gives. Never rewrite, patch or wrap one, never run a changed copy, and never put your
+  own code in place of `collect.py`, `skill_copies.py`, `prerender.py`, `check_report.py`,
+  `report_menu.py` or `open_report.py`. If one fails or is too slow, say which one and what the
+  report will miss, or stop.
+- **Leave out sessions, projects or apps on its own.** Only the user narrows a review (see
+  "Running a review"). Locally, nothing else is hidden, capped or sampled.
+- **Build the report by cutting the sample apart.** Fill the template section by section and
+  delete only what "Design rules" names.
+- **Count work it didn't do.** A skill is up to date, and an area checked, only after the steps
+  this file gives for it ran. Evidence IDs are copied from the collector output.
+- **Finish without saving, or save somewhere else quietly.** A local review ends with
+  `history.json` written by the `--state-dir` run, the report and its candidate record in
+  `~/.second-look/reports/`, `profile.md` and a `log.md` entry. If the app's sandbox blocks
+  writing to `~/.second-look`, ask for permission. If that fails, say exactly which of these
+  weren't saved. Never fall back to another folder, such as Downloads, without saying so.
+
 ## Where you're running
 
 Check first, then follow the matching column everywhere below.
@@ -219,7 +238,8 @@ the skill at” locally or “Run a scheduled Second Look review” on claude.ai
 Every review is a full review: all their apps, everything since the last review (or the past
 365 days if there’s no previous full review), the full skill check and the full report. Narrow it only when they
 name a narrower scope ("just my Grok Build sessions", "since Oct 1"); then scope the window to what
-they named and mark the log entry `(scoped)`.
+they named and mark the log entry `(scoped)`. Leaving out a project, an app or a kind of session
+is a scope too: only they choose it, and the coverage line and the Log entry name it.
 
 | | Full review (default) | Scoped review (only when they ask) |
 |---|---|---|
@@ -434,9 +454,9 @@ and still works on current models.
    and claude.ai for skills found through
    its inventory. Name each copy by its app. When multiple verified app
    paths point to the same skill folder, resolve the links and count one installation.
-   List all verified apps for that installation. For separate copies with the same name,
-   run `python3 scripts/skill_copies.py` (add any other skill folders as arguments), which
-   compares their contents. Its `linked` names are one folder reached from several apps and its
+   List all verified apps for that installation. Locally, always run
+   `python3 scripts/skill_copies.py` (add any other skill folders as arguments): it finds
+   copies with the same name and compares their contents. Its `linked` names are one folder reached from several apps and its
    `same` names are copies with the same contents: neither needs a fix or counts as a finding.
    Its `differ` names are the finding. Count only those, name each skill and say which files
    differ. On claude.ai, compare the copies you can read by hand.
@@ -551,7 +571,8 @@ and still works on current models.
    `--claude-export ~/.second-look/exports/claude/conversations.json` and
    `--chatgpt-export ~/.second-look/exports/chatgpt/conversations.json` and
    `--gemini-export ~/.second-look/exports/gemini/MyActivity.json` when those files
-   exist. It returns `cube` (weekly rows by source, kind of work and project, each with additive daily `days` totals), `limits`
+   exist. Every local review runs this, a first review included: it is the run that saves
+   `history.json`, and the report's `CUBE` and `LIMITS` come from its output. It returns `cube` (weekly rows by source, kind of work and project, each with additive daily `days` totals), `limits`
    (see "5-hour limits in the last week"), `coverage`,
    `label_samples` and an `automation` block matched across available raw history. Spot-check the
    labels against the samples before trusting a number. Use evidence dated within the review window
@@ -646,9 +667,13 @@ result before wiring it in. The next review checks whether the same correction c
 
 Rank findings. P1: a wrong fact in a skill, a broken skill, or a habit that recurred 3+
 times and cost real time. P2: an available update or a smaller habit. P3: housekeeping.
-Drop findings with weak evidence. Record every finding you considered as a candidate. Use the
-collector's evidence IDs: copy them from its samples, or from `session_ids` for a session you
-opened yourself. The checker fails a kept candidate that cites an ID the collector didn't list.
+Drop findings with weak evidence. Record every finding you considered as a candidate. Each of
+these in the collector output gets one, kept or dropped with a reason that gives the number:
+`usage.long_share` of a tenth or more, any `usage.limit_hits`, flagged `corrections`, briefed
+starts under half, and `agent_checks.unchecked_ships` above 0. Use the
+collector's evidence IDs: copy them as written from its samples, or from `session_ids` for a
+session you opened yourself, and never build one from an app name and a date. The checker fails
+a kept candidate that cites an ID the collector didn't list.
 It can tell that a session exists, never that it shows the pattern, so open the sessions you cite.
 A kept candidate needs at least two IDs, or the block name of a
 single aggregate metric it rests on (for example, `usage.long_sessions`). On claude.ai, use
@@ -671,8 +696,9 @@ first if the part's headline says so.
   setup, a correction's extra messages) times how often it came up, over the window it was
   counted in. A words-only line is for the few cases where the fix removes something nobody
   counted (a check that runs before work ships) or the gain isn't known yet (a retry on a new
-  model). A line that only restates the recommendation ("Means your skills read one file") is
-  no saving. When most cards on the page have no estimate, go back to the counts.
+  model). It names the result for them ("Fewer fixes after launch"). A line that restates the
+  recommendation or the step its prompt runs ("Means your skills read one file", "Checks the
+  page while it's still open") is no saving. When most cards on the page have no estimate, go back to the counts.
 - **On claude.ai, usage isn't measured, so no saving is a share of usage.** The estimate comes
   from the sessions opened and says so in its tooltip: "Saves about 6 rewrite rounds every 2
   weeks", with "Counted in the 24 sessions opened: 9 corrections on slide copy, about 2
@@ -793,11 +819,12 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
   "review": {"date": "YYYY-MM-DD", "window": ["YYYY-MM-DD", "YYYY-MM-DD"], "app": "Claude Code | Codex | Grok Build | Antigravity | claude.ai", "model": "<model id or 'unknown'>", "effort": "<reasoning effort or 'unknown'>",
              "sessions": {"listed": <int>, "opened": <int>}},
   "areas": {
-    "briefing":    {"status": "checked | not_available", "note": "<what was read, or why it's not available>"},
+    "briefing":    {"status": "checked | not_available", "note": "<what was read and how many, or why it's not available>"},
     "verification":{...}, "context":{...}, "corrections":{...}, "repeat_work":{...}, "usage":{...}, "delegation":{...}
   },
   "openers_reviewed": <int>,
   "skills": {"checked": <int>, "fix": ["<skill name>", ...], "look": ["<skill name>", ...], "unverified": ["<skill name>", ...],
+             "checks": ["inventory", "fact_check", "release_scan", "health_check", "tests"],
              "fixed_by_card": {"<skill name>": "<id of the article.icard that holds its fix>"}},
   "candidates": [
     {"id": "c1", "area": "<one of the seven areas>", "pattern": "<one line>", "evidence": ["<evidence id>", ...],
@@ -811,18 +838,24 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
 copied as they are. A first review's window is the past 365 days; never start it at the earliest
 session. On claude.ai, use the first and last sampled session's days.
 
+An area is `checked` only when its evidence was read, and its note names the collector block or
+files and the count read ("Read all 38 flagged and 12 unflagged samples in
+`corrections.by_project`"). An area you didn't read is `not_available`, with the reason.
+
 `review.sessions` is for claude.ai only: how many sessions the past-chat tools listed and how
 many you opened in full (see "2. Habit evidence"). `skills` records the skill check whenever
-the Skills page shows results: `checked` is every skill the review looked at; `fix` names each
+the Skills page shows results: `checked` is every skill in the inventory; `fix` names each
 skill with a row in "Skills to fix", once; `look` names each skill that appears only in "Worth
-a look"; `unverified` names each skill a check couldn't reach. A skill is in one list at most,
-and the ones in none are up to date. `fixed_by_card` is only for a skill whose fix a
+a look"; `unverified` names each skill a check couldn't reach, including every skill whose file was only
+opened or listed. `checks` lists the steps of "1. Skill freshness" that ran. A skill is in one list at most, and the ones in none are up to date: the fact
+check and health check ran on each, plus the source comparison for an installed one. `fixed_by_card` is only for a skill whose fix a
 recommendation card holds (see "One problem, one fix, one place"). The page's counts and the
 Log's `Skills:` line come from these lists.
 
 Every kept candidate carries `already_done`. Fill it when the evidence has that rate: 82 of 93
-sessions with edits ran a check gives `[82, 93]`. Use `null` when it has none, such as a share
-of usage or a count of repeated corrections.
+sessions with edits ran a check gives `[82, 93]`, and a card that rests on `agent_checks` always
+has it (`agent_checked` of `sessions_with_edits`). Use `null` only when it has none, such as a
+share of usage or a count of repeated corrections.
 
 One HTML file with report pages (Overview, Recommendations, Skills, Habits & usage) and a Settings page, built from `report-template.html`. Its `<title>` stays "Second Look": never add dates or other detail to the tab title, because a stale or copied date misleads.
 Lead with the answer, then the evidence.
@@ -908,6 +941,14 @@ explains its tokens, type, radii, structure and the parts removed on purpose.
   scripts exactly as they are. The viewport line and the styles are what make the report
   readable on a phone. Don't add CSS, inline styles, colors or fonts. If something doesn't fit,
   use an existing component or leave it out.
+- Fill the copy section by section, in the order under "Sections, in order". Delete only what
+  this file names: sample cards and rows you have no finding for, `#last-cycle` on a first
+  review, an empty `.last-group`, `details.ic-rule-comparison` on a one-app card, `.briefs-more`
+  or its untrue rows, `#automate-next` with no repeats, the sample schedule controls, and what
+  the "none", "sparse" and claude.ai states remove. Everything else stays: the `report-menu`
+  comments and the menu between them (locally `report_menu.py` fills it), `.briefs-more` on a
+  page with one or two cards, and the Skills page's summary, scan line and every table that
+  has rows. Never cut a region with a pattern that runs across sections.
 - Change only content: text, cards, table rows, chip labels from the allowed list, the "What you could automate next" rows, and the four data values at the top of the trends
   script. Leave the rest of the script as it is.
   - `END`: the Monday of the last complete week, as `"YYYY-MM-DD"` (the collector's
@@ -938,8 +979,8 @@ explains its tokens, type, radii, structure and the parts removed on purpose.
 - If the template is missing, say so and stop.
 - On claude.ai, publish the filled template as an HTML artifact, from its first line
   through the closing `</script>`, in order.
-- Keep it private. Locally, if you can't publish, save it to
-  `~/.second-look/reports/<end-date>.html` and say where it is.
+- Keep it private. Locally, save it to `~/.second-look/reports/<end-date>.html` and say where
+  it is.
 - Locally, once the design check passes, run `python3 scripts/open_report.py <report.html>`
   so the report opens in their own browser. App preview panes, like the Claude desktop app's,
   can show a local file without its scripts or keep an old copy after a rebuild. In your
@@ -1015,12 +1056,12 @@ ship and skill unwrapped. See "Habit terms" in the design system.
 
 **App bar and sidebar.** Set the review's date in `.report-date`. Locally, once the report is saved in `~/.second-look/reports/` as `<end-date>.html`, run `python3 scripts/report_menu.py <report.html>`. It fills the menu in every saved report, so they can all reach each other, and shows a plain label when there's only one. On claude.ai, replace everything between the `report-menu` comments with `<p class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Oct 25<span class="report-year">, 2026</span></span></p>`, because an artifact has no folder of saved reports. Keep the Feedback button (`#report-issue`), its popover (`#fb`, including `data-endpoint`) and the light and dark switch (`#theme-btn`) as they are. On claude.ai, an artifact can't reach the feedback inbox, so replace the Feedback `button` and the `noscript` line after it with `<a class="feedback" id="report-issue" href="https://github.com/txz8096/second-look/issues/new" target="_blank" rel="noopener" title="Report an issue on GitHub. Leave your prompts out of it.">Feedback</a>`, and delete the `#fb` popover. Never put recommendation titles, prompts or session details into the popover: it offers section names only, because what the reader sends leaves their computer. Keep sidebar labels free of counts or badges. On desktop keep the sidebar pinned below the app bar and sized to the viewport, with the compact footer at the viewport bottom. On phones it remains a viewport-height drawer with the same pinned footer.
 
-**Overview** (`#overview`). The `h1` stays "Report Overview". Under it, the coverage line (`p.report-span`) says once what period the report covers, in this form: "This review reads your sessions from <window's first day> to <review day>[, since your last review]. Charts and 4-week numbers run through <Sunday of the `END` week>, the end of the last full week, and skills were checked on <review day>." Take the window from `review.window` and the Sunday from `END`. Add ", since your last review" only when there was one, and leave out the skills clause when no skills were checked. Every other date in the report falls inside one of these spans or is scoped plainly ("last 4 weeks", "since your last review", "checked on Dec 3", a dated session or release), so no two date ranges disagree; dated evidence stays inside the review window. On claude.ai without an export, the line reads "This review reads a sample of your claude.ai sessions from <first sampled session's day> to <last sampled session's day>[, since your last review], and skills were checked on <review day>." It names no charts, and its two days are the ones in the Log entry, the Overview's "What this review includes" card and the claude.ai row of `SCOPE`. A sparse Overview hides this line, because "What this review includes" gives the dates. Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills says in one short sentence how many skills need a fix and who the most serious ones affect ("Five need a fix, and two affect work other people see."). Habits & usage says what the charts cover and over how long, ending on the same Sunday as the coverage line.
+**Overview** (`#overview`). The `h1` stays "Report Overview". Under it, the coverage line (`p.report-span`) says once what period the report covers, in this form: "This review reads your sessions from <window's first day> to <review day>[, since your last review]. Charts and 4-week numbers run through <Sunday of the `END` week>, the end of the last full week, and skills were checked on <review day>." Take the window from `review.window` and the Sunday from `END`. Add ", since your last review" only when there was one, and leave out the skills clause when no skills were checked. When the user left out a project, an app or a kind of session, add one sentence after it naming what was left out. Every other date in the report falls inside one of these spans or is scoped plainly ("last 4 weeks", "since your last review", "checked on Dec 3", a dated session or release), so no two date ranges disagree; dated evidence stays inside the review window. On claude.ai without an export, the line reads "This review reads a sample of your claude.ai sessions from <first sampled session's day> to <last sampled session's day>[, since your last review], and skills were checked on <review day>." It names no charts, and its two days are the ones in the Log entry, the Overview's "What this review includes" card and the claude.ai row of `SCOPE`. A sparse Overview hides this line, because "What this review includes" gives the dates. Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills says in one short sentence how many skills need a fix and who the most serious ones affect ("Five need a fix, and two affect work other people see."). Habits & usage says what the charts cover and over how long, ending on the same Sunday as the coverage line.
 
 **Recommendations based on your AI sessions** (`#part-2`). A headline sized like the Overview summary
 that names what most of the recommendations come down to, in the reader's terms ("Most of these
 come down to what the AI knows when a session starts"), by the same rules as the Overview summary, including what's at
-stake: no card titles, counts or next steps, since the cards carry those. "Following up on your last review" (`#last-cycle`) sits on the Overview, only when an
+stake: no card titles, counts or next steps, since the cards carry those. It repeats no sentence of the Overview summary. "Following up on your last review" (`#last-cycle`) sits on the Overview, only when an
 earlier review logged recommendations (delete it on a first review): one card per decision (`.last-group`), headed "Keep doing these" (Keep), "Try more" (Revise) or "You can stop these" (Drop), without heading icons. Delete a group with no recommendations, and let the rest fill the row. Each recommendation is a `details.last-fix`: its name, one short result with the number when there is one ("You used it more: 11% to 18%", "Too soon to tell, 2 weeks in", "Not tried yet. Now only for long prototypes"). Put what changed, with its window, in the fold. Name what a percentage measures and which apps it covers in the result or its expanded explanation. All recommendations start collapsed. The verdict cites the outcome the recommendation was meant to move, as well as whether they used it. Add a second only when something else more likely explains it, or the recommendation is younger than the window. Then one card per briefing, context, memory, correction or repeat-work pattern,
 biggest first (time and usage saved). Number the cards from 1 in the `.rank` circle, and put any card without a recommendation last, so a card's number is its recommendation's number. Each card: a title that states the finding; one how-sure chip (Sure, Likely, Hunch)
 followed by the apps as plain text, including every app its evidence names; a full-width, left-aligned `.ic-summary` paragraph directly below the heading, with no "What happens" label. Explain the behavior and what the title leaves out in two sentences; add detail without restating the title. Put the evidence inside one native `details.ic-evidence`, collapsed by default and labelled "Evidence", as one `.ic-ev` block with no inner heading. Keep the evidence's windows, limits and supporting quotes there. Leave out a separate "Why it matters" group: the recommendation's savings line already says what fixing it changes. When the same standing rule
@@ -1049,7 +1090,9 @@ Pick the form that fits the recommendation, and don't force every recommendation
 should act differently every time; a skill, hook or schedule for steps that repeat; a settings
 change when the app already has a setting for it (default model, a helper agent's or skill's
 `model:`, a skill's `disable-model-invocation`); a one-time prompt or a habit when only the user
-can do it, such as briefing or opening a fresh session. A settings prompt asks the agent to read
+can do it, such as briefing or opening a fresh session. When the AI should do something every
+time, such as a check before shipping, the prompt saves the rule; it never covers one coming
+task ("For my next deck edit…"). A settings prompt asks the agent to read
 the current settings first, skip what's already set, show the exact change and the file it goes
 in, and wait for the user's yes before changing anything; after the change, it reads back what
 changed. Choose one app the user uses and can act from. For a rule shared across apps, the copyable prompt
@@ -1177,7 +1220,7 @@ install problems, and what that does to the sessions that use them. Never name s
 does. Place a skill by what its own text says its output feeds; when that's unclear, place it in
 "only their own sessions". When skills that feed work other people see need a fix, end with "The
 table starts with the ones other people see." With nothing to fix, say what was checked ("All 24
-skills you use are up to date."). The scan line under it names only
+skills you use are up to date."), counting only skills outside `skills.unverified`. The scan line under it names only
 what the review couldn't check, as a place ("your Grok Build skills folder"), and why; leave it out
 when every check ran. The two tables split findings by one test: a skill confirmed to give wrong information or not work today in a copy their apps load (a conflicting fact, a broken folder with no working copy, a source update) goes in "Skills to fix"; a broken copy that another working copy or plugin shadows is cleanup and goes in "Worth a look". Never say a skill affects work when its sessions run a working copy, and leave shadowed copies out of the summary's broken count; everything else, including a suspected but unconfirmed problem, goes in "Worth a look". Under each heading keep the template's one-line `.sec-note` as written, since it tells the reader which kind of finding the table holds. "Skills to fix" (`#fix-first`; issue, fix), sorted by the summary's groups in the same order, then by runs in the last 90 days. Installed skills whose only issue is a source update share one row ("23 installed skills have updates", fix: update them from source), and its prompt names every one; an installed skill gets its own row only when it's broken. Every fix cell is an inline recommendation (`section.try.try-inline`, inside the cell): one line saying what to ask which app ("Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6."), "Open in <app>" beside that line in the row's `div.try-head`, styled as a link, and the prompt in the collapsed "View prompt" fold under it, with `data-app`, `data-app-name` and a unique id (`fix-pr-review`) as on a recommendation panel. Every fix takes this form, however big: no pink panel and no `.try-saves` line. The one exception is a skill whose fix a recommendation card holds: its fix cell is a single line linking to that card (`<a href="#<card id>">`), with no prompt, so the report has one fix for it. Put the time it takes at the end of the line when you know it ("(5 min)"). Pick `data-app` by the same rule as recommendations, from the app the skill lives in. The prompt is editable like every recommendation prompt, and asks the app to show the change and wait for a yes. For a skill change, the prompt ends "Then tell me in plain words what changed, and wait for my yes before you save it." That ending is for Claude Code and Codex copies only. For claude.ai, follow "Prompts for claude.ai": the prompt asks for the full corrected `SKILL.md` and the changes, says "Don't try to save it.", and the cell names the Edit with Claude path. A sentence on why goes under the issue as `.def`. Weigh impact by use: a skill with no runs
 goes low. Keep each prompt under 1,800 characters, as on a recommendation. Never show a diff.
