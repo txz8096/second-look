@@ -1,0 +1,136 @@
+{
+  "window_days": 14,
+  "generated": "2026-11-29T09:00",
+  "usage": {
+    "metered_sessions": 60,
+    "long_line": 150000,
+    "long_sessions": 14,
+    "long_share": 0.62,
+    "models": [
+      {
+        "model": "model-large",
+        "sessions": 40,
+        "share": 0.8,
+        "light_sessions": 12,
+        "light_share": 0.11,
+        "light_samples": [
+          {
+            "id": "claude_code:00000006",
+            "date": "2026-11-20",
+            "first": "Rename one heading."
+          }
+        ]
+      }
+    ],
+    "limit_hits": {
+      "claude_code": {
+        "five_hour": 1
+      }
+    }
+  },
+  "agent_checks": {
+    "sessions_with_edits": 93,
+    "agent_checked": 21,
+    "unchecked_ships": 10,
+    "unchecked_samples": [
+      {
+        "id": "claude_code:00000001",
+        "source": "claude_code",
+        "date": "2026-11-18",
+        "first": "Ship the Atlas beta page."
+      }
+    ]
+  },
+  "delegation": {
+    "sessions": 80,
+    "delegated_sessions": 9,
+    "read_heavy_sessions": 2,
+    "read_heavy_usage_share": 0.04,
+    "read_heavy_samples": []
+  },
+  "corrections": {
+    "sessions": 80,
+    "followups": 120,
+    "flagged": 3,
+    "by_project": [
+      {
+        "project": "project-atlas",
+        "followups": 70,
+        "flagged": 2,
+        "flagged_sessions": 2,
+        "samples": [
+          {
+            "id": "codex:00000002",
+            "date": "2026-11-19",
+            "flagged": true,
+            "text": "No, keep the old title."
+          }
+        ]
+      },
+      {
+        "project": "project-beacon",
+        "followups": 50,
+        "flagged": 1,
+        "flagged_sessions": 1,
+        "samples": []
+      }
+    ]
+  },
+  "automation": {
+    "sessions": 80,
+    "opener_sample": {
+      "project-atlas": [
+        {
+          "id": "claude_code:00000003",
+          "date": "2026-11-17",
+          "first": "Make the page load faster."
+        },
+        {
+          "id": "claude_code:00000004",
+          "date": "2026-11-21",
+          "first": "Speed up the landing page."
+        },
+        {
+          "id": "claude_code:00000005",
+          "date": "2026-11-26",
+          "first": "The page is still slow, try again."
+        },
+        {
+          "id": "claude_code:00000007",
+          "date": "2026-10-30",
+          "first": "Set up the project."
+        }
+      ]
+    }
+  },
+  "last_4_weeks": {
+    "briefed": {
+      "now": 0.4,
+      "before": 0.35,
+      "sessions_now": 40,
+      "sessions_before": 32,
+      "can_report_change": true
+    }
+  },
+  "limits": {
+    "from": "2026-11-23",
+    "to": "2026-11-29",
+    "review_from": "2026-11-16",
+    "apps": [
+      {
+        "id": "claude_code",
+        "hits": [
+          {
+            "day": 2,
+            "slot": 3
+          }
+        ],
+        "since_review": 1,
+        "weekly": {
+          "hits": [],
+          "since_review": 0
+        }
+      }
+    ]
+  }
+}
