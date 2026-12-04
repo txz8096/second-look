@@ -1,4 +1,4 @@
 {
-  "revision": 86,
-  "benefit": "Reviews now read what you keep correcting by hand, such as a project fact the AI gets wrong or copy you keep putting back in your own words, and recommend a project rule, a question the AI asks first, or a check that runs on its own."
+  "revision": 87,
+  "benefit": "A claude.ai report made without an export now shows what was sampled and how to add your export for trends, in place of an empty chart and an empty Habits & usage page."
 }

@@ -96,7 +96,13 @@ try {
     };
     for (const [id, label] of PAGES) {
       if (id !== 'part-1') { await visit(id, label, id === 'scope-details' ? 'report-sources' : id); continue; }
-      // each Habits question shows its own charts
+      // a sampled claude.ai report has no Habits & usage page: its link must be gone and its address must land on the Overview
+      if (await page.locator('#overview[data-history="sampled"]').count()) {
+        if (await page.locator('a[href="#part-1"]').evaluateAll(as => as.some(a => a.getClientRects().length))) problems.push('Habits & usage: a sampled report still links to it');
+        await page.evaluate(() => goTo('part-1'));
+        if (await page.evaluate(() => document.body.dataset.page) !== 'overview') problems.push('Habits & usage: a sampled report still opens it');
+        continue;
+      }
       const groups = await page.locator('#habit-questions [data-g]').evaluateAll(as => as.map(a => [a.dataset.g, a.textContent.trim()]));
       if (!groups.length) problems.push('Habits & usage: no questions to open');
       await visit('part-1', label, 'habits');

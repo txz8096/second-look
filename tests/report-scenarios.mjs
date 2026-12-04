@@ -104,12 +104,31 @@ function reviewAppEmpty() {
   return replace(html, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
 }
 
+// A claude.ai review with no export: sessions sampled through chat search, so no cube, no limits and no local apps.
+function claudeAiSampled() {
+  const scope = {sources: sampleScope.sources.map(({id}) =>
+    id === 'claude_ai' ? {id, state: 'sampled', sessions: 24, from: '2026-03-31', to: '2026-12-03'}
+      : ['chatgpt', 'gemini_web'].includes(id) ? {id, state: 'missing'} : {id, state: 'not_readable'})};
+  let html = replace(source, 'id="overview" data-history="full"', 'id="overview" data-history="sampled"');
+  html = replace(html, /<p class="def report-span">[^\n]*<\/p>/,
+    '<p class="def report-span">This review reads a sample of your claude.ai sessions from Mar 31 to Dec 3, and skills were checked on Dec 3.</p>');
+  html = replace(html, /<p class="summary">[^\n]*<\/p>/,
+    '<p class="summary"><strong>New work is where things go wrong.</strong> This is based on a sample of 24 sessions. When you start something new, the AI begins before it has the full picture, and that’s where your restarts cluster.</p>');
+  html = replace(html, /  <div class="auto-next" id="automate-next">[\s\S]*?(?=  <div class="split">)/, '');
+  html = replace(html, cubeSlot, 'const CUBE = [];');
+  html = replace(html, scopeSlot, `const SCOPE = ${JSON.stringify(scope)};`);
+  html = replace(html, /const MILESTONES = [^\n]+;/, 'const MILESTONES = [];');
+  html = replace(html, /const LIMIT_RECS = [^\n]+;/, 'const LIMIT_RECS = {};');
+  return replace(html, 'const LIMITS = sampleLimits();', 'const LIMITS = null;');
+}
+
 const scenarios = {
   full: source,
   'few-sessions': fewSessions(),
   'claude-30-days': claude30Days(),
   'partial-year': partialYear(),
   'review-app-empty': reviewAppEmpty(),
+  'claude-ai-sampled': claudeAiSampled(),
   'no-findings': replace(withoutRecommendations(source, 'none'), /<p class="summary">[^\n]*<\/p>/,
     '<p class="summary">You gave the AI more to go on up front over the past year and needed fewer corrections. This review found no clear next step to recommend.</p>'),
 };
