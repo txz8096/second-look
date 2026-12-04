@@ -2,6 +2,8 @@ import contextlib
 import datetime as dt
 import io
 from pathlib import Path
+import re
+import shutil
 import sys
 import subprocess
 import tempfile
@@ -105,3 +107,45 @@ class ScheduledUpdateTests(unittest.TestCase):
             schedule.save(dict(schedule.load(), enabled=True, method="headless"))
             schedule.main()
         job_on.assert_not_called()
+
+
+class LaunchCommandTests(unittest.TestCase):
+    """Pins how the background job starts each app, so a flag a CLI drops fails here first."""
+
+    def setUp(self):
+        patcher = patch.multiple(schedule, DIR="/home/u/.second-look", SKILL="/home/u/.agents/skills/second-look")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_claude_launch_command(self):
+        self.assertEqual(schedule.agent_command("claude", "/bin/claude"), [
+            "/bin/claude", "-p", schedule.HEADLESS_PROMPT, "--permission-mode", "acceptEdits",
+            "--allowedTools", "Read Glob Grep Write Edit Bash(python3 *)",
+            "--add-dir", "/home/u/.second-look", "/home/u/.agents/skills/second-look"])
+
+    def test_codex_launch_command(self):
+        self.assertEqual(schedule.agent_command("codex", "/bin/codex"), [
+            "/bin/codex", "exec", "--sandbox", "workspace-write", "--skip-git-repo-check",
+            "-C", "/home/u/.second-look", schedule.HEADLESS_PROMPT])
+
+    def help_for(self, agent, *args):
+        """The installed CLI's answer to --help, or skip the test when the CLI isn't installed."""
+        path = shutil.which(agent)
+        if not path:
+            self.skipTest("%s isn't installed" % agent)
+        try:
+            return subprocess.run([path, *args, "--help"], capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            self.skipTest("%s --help didn't run: %s" % (agent, e))
+
+    def test_installed_codex_accepts_the_launch_flags(self):
+        # codex rejects an unknown flag or value even when --help follows it
+        flags = schedule.agent_command("codex", "codex")[1:-1]
+        result = self.help_for("codex", *flags)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_installed_claude_lists_the_launch_flags(self):
+        cmd = schedule.agent_command("claude", "claude")
+        text = self.help_for("claude").stdout
+        for flag in [arg for arg in cmd if arg.startswith("-")] + ["acceptEdits"]:
+            self.assertRegex(text, r"(?<![\w-])%s(?![\w-])" % re.escape(flag), "claude --help no longer lists " + flag)
