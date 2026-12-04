@@ -99,6 +99,8 @@ MONTHS = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?"
 # when the evidence happened: a date, or one of the report's named windows
 WINDOW = re.compile(MONTHS + r" \d{1,2}\b|\blast 4 weeks\b|\b4 weeks before\b|\bsince your last review\b", re.I)
 # a savings line says what they get back; a task belongs in the panel's h4 or its prompt
+# A claude.ai chat can't save a skill, write to Instructions or fetch from GitHub.
+CLAUDE_AI_CANT = re.compile(r"before you save|wait for my yes before you (?:save|delete)|update my skill|write to my instructions|pull from GitHub|save this as a preference", re.I)
 SAVES_TASK = re.compile(r"\s*(?:compare|check|track|measure|run|try|start|write|ask|review|test|note|watch|see|use|add|open)\b", re.I)
 # "Open in <app>" starts a new session, so a prompt can't lean on one already under way
 PROMPT_MIDWAY = re.compile(r"\bat the next\b|\b(?:in|during|for the rest of|earlier in|later in) (?:this|the current|our) (?:session|conversation|chat)\b|\bas (?:we )?discussed\b", re.I)
@@ -689,6 +691,10 @@ def main():
             problems.append(f'{pid}: put the prompt in the "View prompt" fold (details.try-prompt)')
         elif len(htmllib.unescape(re.sub(r"<[^>]+>", "", prompt[1]))) > 1800:
             problems.append(f'{pid}: keep the prompt under 1,800 characters so it fits in the app link')
+        if prompt and 'data-app-name="claude.ai"' in panel:
+            claude_ai_ask = CLAUDE_AI_CANT.search(plain(prompt[1]))
+            if claude_ai_ask:
+                problems.append(f'{pid}: a claude.ai chat can\'t do this ("{claude_ai_ask[0]}"); ask for the full corrected text and say "Don\'t try to save it.", or give the text to paste and the setting it goes in')
         if prompt and PROMPT_MIDWAY.search(plain(prompt[1])):
             problems.append(f'{pid}: the prompt reads as if a session is under way ("{PROMPT_MIDWAY.search(plain(prompt[1]))[0]}"); the button opens a new session, so say what to do from a fresh start')
         for line in savings:
