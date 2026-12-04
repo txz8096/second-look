@@ -339,7 +339,8 @@ stop the review, skip a pass or write the report without the evidence.
 - **While you wait,** post the still-going line every 2 minutes ("Progress while it runs", point
   3) and do work that doesn't need the output, such as the skill check.
 - **Slow or hung.** Treat a pass as hung only when its command hasn't returned after four times
-  the estimate, or after 15 minutes, whichever is longer. Then stop that command, say so in one
+  the estimate, or after 30 minutes, whichever is longer. A busy computer can make a healthy
+  pass several times slower. Then stop that command, say so in one
   line, and run it once more, alone and in the foreground. If the second run also passes that
   limit, or a pass exits with an error, stop: say which pass, how long it ran and the size of the
   logs, and that no report was saved.
@@ -569,7 +570,9 @@ and still works on current models.
 
 **Local:**
 
-1. Run `python3 scripts/collect.py --days 365 --out ~/.second-look/reports/<report name>.evidence.json`
+1. Run `mkdir -p ~/.second-look/reports` first: on a first review the folder doesn't exist, the
+   collector doesn't create it, and the pass would end with an error after reading everything.
+   Then run `python3 scripts/collect.py --days 365 --out ~/.second-look/reports/<report name>.evidence.json`
    for a first full review from this skill’s folder. For later
    or scoped reviews, pass the number of days in that review’s window. It takes minutes on a
    large history and writes nothing until it finishes: wait for the command to return (see

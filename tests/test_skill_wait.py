@@ -54,7 +54,7 @@ class CollectorWaitTests(unittest.TestCase):
         self.assertRegex(self.section, r"[Nn]ever start a second")
 
     def test_hung_needs_a_stated_wait(self):
-        self.assertRegex(self.section, r"15 minutes")
+        self.assertRegex(self.section, r"30 minutes")
         self.assertRegex(self.section, r"four times")
         self.assertRegex(self.section, r"run it once more")
 
@@ -63,8 +63,13 @@ class CollectorWaitTests(unittest.TestCase):
         progress = progress[:progress.index("The lines a local run shows")]
         self.assertIn("Waiting for the collector", progress)
         for command in ("collect.py --days 365 --out", "collect.py --all-history --trend --state-dir ~/.second-look --out"):
-            after = self.flat[self.flat.index("Run `python3 scripts/" + command):][:1400]
+            after = self.flat[self.flat.index("un `python3 scripts/" + command):][:1400]
             self.assertIn("Waiting for the collector", after, command)
+
+    def test_reports_folder_is_made_before_the_first_pass(self):
+        # collect.py opens --out only after reading everything, and never creates its folder.
+        make = self.flat.index("`mkdir -p ~/.second-look/reports`")
+        self.assertLess(make, self.flat.index("un `python3 scripts/collect.py --days 365 --out"))
 
 
 if __name__ == "__main__":
