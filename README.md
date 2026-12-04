@@ -356,7 +356,7 @@ session logs are.
 |---|---|---|---|
 | Claude desktop app | When the scheduler can read local logs | A local desktop task for supported intervals. For an exact two-week interval on a cron-only setup, use the local background job or a reminder | A local runner with access to your session files |
 | Codex app | Yes | A scheduled task in the app runs the full review | The app open, computer on |
-| Terminal (Claude Code or Codex CLI) | Yes | A daily job runs the review in the background, then tells you the report is ready | Computer on; file access approved in advance |
+| Terminal (Claude Code or Codex CLI) | Yes | A daily job runs the review in the background, then tells you the report is ready | Computer on; file access and web search for release notes approved in advance |
 | Grok Build | No | A notification when a review is due; you start it | Computer on (macOS or Linux) |
 | Antigravity | No | A notification when a review is due; you start it | Computer on (macOS or Linux) |
 | claude.ai | When the scheduler can use the skill and past chats | A claude.ai task for its web chats, or a calendar reminder | Second Look installed, chat search and a supported interval for automatic reviews |

@@ -1,4 +1,4 @@
 {
-  "revision": 94,
+  "revision": 95,
   "benefit": "A report now has to match what was read. The check stops a recommendation that cites a session your history doesn't have, a review period that differs from the dates read, and a card that joins two findings with no sessions in common."
 }
