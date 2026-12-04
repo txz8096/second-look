@@ -333,7 +333,7 @@ A dismissal skips that question. If the user leaves, their report is already ava
    **Choose another interval**, and **No, thanks**. Name the runner and explain that an
    automatic review reads their sessions and uses their quota while they're away. For a
    reminder, say they'll get a notification and start the review themselves. For a
-   background CLI run, mention its preapproved file access. If the host only supports
+   background CLI run, mention its preapproved file access and web search for release notes. If the host only supports
    guided setup, tell them before asking.
 
    Yes selects 14 days. If they choose another interval, ask for it in the next turn

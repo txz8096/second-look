@@ -120,7 +120,7 @@ class LaunchCommandTests(unittest.TestCase):
     def test_claude_launch_command(self):
         self.assertEqual(schedule.agent_command("claude", "/bin/claude"), [
             "/bin/claude", "-p", schedule.HEADLESS_PROMPT, "--permission-mode", "acceptEdits",
-            "--allowedTools", "Read Glob Grep Write Edit Bash(python3 *)",
+            "--allowedTools", "Read Glob Grep Write Edit Bash(python3 *) WebSearch WebFetch",
             "--add-dir", "/home/u/.second-look", "/home/u/.agents/skills/second-look"])
 
     def test_codex_launch_command(self):

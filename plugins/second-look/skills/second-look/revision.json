@@ -1,4 +1,4 @@
 {
   "revision": 94,
-  "benefit": "A background review run by the Codex CLI now starts on current Codex versions. It used a launch flag that Codex CLI 0.167 removed, so the review stopped before it began and you got a \"didn't finish\" notification."
+  "benefit": "A background review run by the Codex CLI now starts on current Codex versions, where it used to stop before it began. A background review run by Claude Code can now search the web, so it checks release notes the way a Codex one does."
 }
