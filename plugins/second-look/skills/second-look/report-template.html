@@ -1551,13 +1551,13 @@ Don't change any files yet. End by asking which experiment to run first.</pre></
       <tbody>
         <tr><td><b>release-notes</b> still lists last quarter’s pricing tiers<span class="def">Its output goes into every changelog.</span></td><td><section class="try try-inline" id="fix-release-notes" aria-label="Fix: release-notes" data-app="copy" data-app-name="claude.ai">
           <div class="try-head"><div class="try-text">
-            <p class="try-line">Ask claude.ai to replace the old pricing table in your release-notes skill (5&nbsp;min).</p>
+            <p class="try-line">Paste this into Edit with Claude on your release-notes skill (Customize → Skills) to replace the old pricing table (5&nbsp;min).</p>
             <p class="fix-status" role="status" aria-live="polite"></p>
           </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Update my release-notes skill. Delete the pricing table and put this line in its place: "Read prices from docs/pricing.md. Never keep a copy here."
-Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
+<pre>Update my release-notes skill. Write the full corrected SKILL.md with the pricing table deleted and this line in its place: "Read prices from docs/pricing.md. Never keep a copy here."
+Then tell me in plain words what changed. Don’t try to save it.</pre></div></div></details>
         </section></td></tr>
         <tr><td><b>pr-review</b> names a tool that doesn’t exist, so the visual check can get skipped<span class="def">Recommendation 3, checking beta work before it ships, works better with it.</span></td><td><section class="try try-inline" id="fix-pr-review" aria-label="Fix: pr-review" data-app="claude-desktop" data-app-name="Claude Code">
           <div class="try-head"><div class="try-text">
@@ -1571,23 +1571,22 @@ Then tell me in plain words what changed, and wait for my yes before you save it
         </section></td></tr>
         <tr><td><b>beta-feedback-synth</b> says the team has 4 engineers; your notes say 6</td><td><section class="try try-inline" id="fix-beta-feedback-synth" aria-label="Fix: beta-feedback-synth" data-app="copy" data-app-name="claude.ai">
           <div class="try-head"><div class="try-text">
-            <p class="try-line">Ask claude.ai to change the team size in your beta-feedback-synth skill from 4 to 6 (1&nbsp;min).</p>
+            <p class="try-line">Paste this into Edit with Claude on your beta-feedback-synth skill (Customize → Skills) to change the team size from 4 to 6 (1&nbsp;min).</p>
             <p class="fix-status" role="status" aria-live="polite"></p>
           </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Update my beta-feedback-synth skill. Change the team size from 4 engineers to 6.
-Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
+<pre>Update my beta-feedback-synth skill. Write the full corrected SKILL.md with the team size changed from 4 engineers to 6, and show what changed.
+Don’t try to save it.</pre></div></div></details>
         </section></td></tr>
         <tr><td><b>api-docs</b> is installed twice, and the claude.ai copy is older<span class="def">Two versions give different advice.</span></td><td><section class="try try-inline" id="fix-api-docs" aria-label="Fix: api-docs" data-app="copy" data-app-name="claude.ai">
           <div class="try-head"><div class="try-text">
-            <p class="try-line">Ask claude.ai to help you delete the older copy of your api-docs skill.</p>
+            <p class="try-line">Delete the older copy of your api-docs skill in Customize → Skills.</p>
             <p class="fix-status" role="status" aria-live="polite"></p>
           </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>My api-docs skill is installed twice, and the claude.ai copy is older. Help me delete the older copy and keep the newer one.
-Tell me which copy you’ll delete, and wait for my yes before you delete it.</pre></div></div></details>
+<pre>My api-docs skill is installed twice, and the claude.ai copy is older. Compare these files by hand: I’ll paste both copies. Tell me which one is older. I’ll delete it myself in Customize → Skills.</pre></div></div></details>
         </section></td></tr>
         <tr><td><b>mermaid-diagrams</b> is missing its main file, so it never loads</td><td><section class="try try-inline" id="fix-mermaid-diagrams" aria-label="Fix: mermaid-diagrams" data-app="claude-desktop" data-app-name="Claude Code">
           <div class="try-head"><div class="try-text">
@@ -1609,13 +1608,13 @@ Tell me where you’ll install it from, and wait for my yes before you change an
       <tbody>
         <tr><td>Your team details are copied into beta-feedback-synth, ui-review and metrics-check</td><td>The copies already disagree</td><td><span class="conf strong">Sure</span></td><td><section class="try try-inline" id="try-team-details" aria-label="Next step: team details" data-app="copy" data-app-name="claude.ai">
           <div class="try-head"><div class="try-text">
-            <p class="try-line">Ask claude.ai to move your team details into one shared file.</p>
+            <p class="try-line">Paste this into Edit with Claude on each of the three skills (Customize → Skills) to move your team details into one shared file.</p>
             <p class="fix-status" role="status" aria-live="polite"></p>
           </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>My team details are copied into my beta-feedback-synth, ui-review and metrics-check skills, and the copies disagree. Move them into one shared file and have each skill read it.
-Show me the shared file and each change, and wait for my yes before you save anything.</pre></div></div></details>
+<pre>My team details are copied into my beta-feedback-synth, ui-review and metrics-check skills, and the copies disagree. Write one shared file with the details and the full corrected SKILL.md for each skill, so each reads that file. Show what changed in each.
+Don’t try to save anything.</pre></div></div></details>
         </section></td></tr>
         <tr><td>commit-message and pdf-tools are behind their source.</td><td>You may be missing fixes</td><td><span class="conf strong">Sure</span></td><td><section class="try try-inline" id="try-skill-updates" aria-label="Next step: skill updates" data-app="claude-desktop" data-app-name="Claude Code">
           <div class="try-head"><div class="try-text">
@@ -1639,13 +1638,13 @@ Tell me what you found and wait for my yes before changing anything.</pre></div>
         </section></td></tr>
         <tr><td>ui-review doesn’t know about Claude Design, and loads all three platform guides every time</td><td>It misses a current app and loads more than it needs</td><td><span class="conf sugg">Likely</span></td><td><section class="try try-inline" id="try-ui-review" aria-label="Next step: ui-review" data-app="copy" data-app-name="claude.ai">
           <div class="try-head"><div class="try-text">
-            <p class="try-line">Ask claude.ai to add Claude Design to your ui-review skill and have it load one platform guide at a time.</p>
+            <p class="try-line">Paste this into Edit with Claude on your ui-review skill (Customize → Skills) to add Claude Design and load one platform guide at a time.</p>
             <p class="fix-status" role="status" aria-live="polite"></p>
           </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Update my ui-review skill. Add Claude Design to the apps it knows, and have it load one platform guide at a time instead of all three.
-Then tell me in plain words what changed, and wait for my yes before you save it.</pre></div></div></details>
+<pre>Update my ui-review skill. Write the full corrected SKILL.md that adds Claude Design to the apps it knows and loads one platform guide at a time instead of all three.
+Then tell me in plain words what changed. Don’t try to save it.</pre></div></div></details>
         </section></td></tr>
         <tr><td>No skill has a test</td><td>A model update could change how a skill behaves without you noticing</td><td><span class="conf val">Hunch</span></td><td><section class="try try-inline" id="try-skill-tests" aria-label="Next step: skill tests" data-app="copy" data-app-name="claude.ai">
           <div class="try-head"><div class="try-text">
@@ -1654,7 +1653,7 @@ Then tell me in plain words what changed, and wait for my yes before you save it
           </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Copy prompt</button></div></div>
           <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
             <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Write 3 test prompts for my release-notes skill and 3 for my ui-review skill, each with what a good answer should include. Show them to me and wait for my yes before you save anything.</pre></div></div></details>
+<pre>Write 3 test prompts for my release-notes skill and 3 for my ui-review skill, each with what a good answer should include. Show them to me here. Don’t try to save them.</pre></div></div></details>
         </section></td></tr>
       </tbody></table></div>
   </section>
