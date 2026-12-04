@@ -1224,15 +1224,14 @@ def data_scope(home, aggs, export_paths, review_app=None):
     review_app: the app running this review, so the report can say why it shows few or no sessions."""
     now = dt.datetime.now()
     cov = coverage(aggs)
-    try:
-        retention = json.load(open(os.path.join(home, ".claude/settings.json"))).get("cleanupPeriodDays", 30)
-    except Exception:
-        retention = 30
-    log_times = [mtime for p in glob.glob(os.path.join(home, ".claude/projects/*/*.jsonl"))
-                 if (mtime := log_mtime(p)) is not None]
-    oldest = dt.datetime.fromtimestamp(min(log_times)) if log_times else None
-    # logs reaching back to the retention limit mean older ones were deleted
-    at_edge = bool(oldest and (now - oldest).days >= retention - 3)
+    retention, retention_issue = claude_retention(home)
+    # The first Claude Code message read, never a file's modification time: a log is rewritten when its
+    # session is resumed or moved, so that time can be months later than the sessions inside.
+    oldest = dt.date.fromisoformat(cov["claude_code"]["first"]) if cov.get("claude_code") else None
+    # Logs that stop where the retention limit falls mean older ones were deleted. Logs that reach well past
+    # the limit show nothing was deleted there, whatever the setting says.
+    at_edge = None if retention is None else bool(
+        oldest and retention - 3 <= (now.date() - oldest).days <= retention + RETENTION_SLACK)
     local = {
         "claude_code": os.path.isdir(os.path.join(home, ".claude/projects")),
         "codex": os.path.isdir(os.path.join(home, ".codex/sessions")),
@@ -1247,7 +1246,7 @@ def data_scope(home, aggs, export_paths, review_app=None):
         if sid == review_app:
             row["review_app"] = True
         if sid == "claude_code" and present and at_edge:
-            row["cut"] = oldest.date().isoformat()
+            row["cut"] = oldest.isoformat()
         if cov.get(sid):
             row["latest_session"] = cov[sid]["last"]
         sources.append(row)
@@ -1269,8 +1268,39 @@ def data_scope(home, aggs, export_paths, review_app=None):
             row["read_issue"] = issue
             if row["state"] == "not_found":   # a blocked folder looks absent, but the app is there
                 row["state"] = "logs"
-    return {"through": now.date().isoformat(), "retention_days": retention, "oldest_claude_log": oldest.date().isoformat() if oldest else None,
-            "at_retention_edge": at_edge, "sources": sources}
+    scope = {"through": now.date().isoformat(), "retention_days": retention,
+             "oldest_claude_log": oldest.isoformat() if oldest else None, "sources": sources}
+    if retention is None:   # unknown retention: no claim about deleted weeks either way
+        scope["retention_read_issue"] = retention_issue
+    else:
+        scope["at_retention_edge"] = at_edge
+    return scope
+
+
+CLAUDE_RETENTION_DEFAULT = 30   # days, when cleanupPeriodDays isn't set (Claude Code settings reference)
+RETENTION_SLACK = 14            # days past the limit a log can sit before the next cleanup, or a session can span
+
+
+def claude_retention(home):
+    """(days Claude Code keeps its logs, None) or (None, why the setting couldn't be read).
+    No settings file or no cleanupPeriodDays in it means Claude Code's default applies. A file that is there
+    but can't be opened or parsed leaves the retention unknown: a command sandbox can refuse the read."""
+    path = os.path.join(home, ".claude/settings.json")
+    try:
+        with open(path) as f:
+            settings = json.load(f)
+    except FileNotFoundError:
+        return CLAUDE_RETENTION_DEFAULT, None
+    except OSError:
+        return None, "unreadable"
+    except ValueError:
+        return None, "invalid"
+    if not isinstance(settings, dict):
+        return None, "invalid"
+    days = settings.get("cleanupPeriodDays", CLAUDE_RETENTION_DEFAULT)
+    if isinstance(days, bool) or not isinstance(days, int) or days < 1:
+        return None, "invalid"
+    return days, None
 
 
 def source_read_issue(agg):
@@ -1688,11 +1718,8 @@ def context_files(home):
         out[label] = {"path": rel, "bytes": len(blob),
                       "sha1": hashlib.sha1(blob).hexdigest()[:10],
                       "days_since_edit": int((dt.datetime.now().timestamp() - os.path.getmtime(p)) / 86400)}
-    settings = os.path.join(home, ".claude/settings.json")
-    try:
-        out["claude_cleanupPeriodDays"] = json.load(open(settings)).get("cleanupPeriodDays", 30)
-    except Exception:
-        out["claude_cleanupPeriodDays"] = "default (30)"
+    days, issue = claude_retention(home)
+    out["claude_cleanupPeriodDays"] = issue or days
     return out
 
 
@@ -1700,6 +1727,10 @@ def repeated_phrases(prompts, n=6, min_count=3):
     """Word n-grams (n..n+2) that recur across 3+ distinct sessions: likely restated rules."""
     by_gram = collections.defaultdict(set)
     for _, session, text in prompts:
+        # a schedule's stored prompt is sent on every run and typed once; a comment batch is a tool's template
+        if UNATTENDED_OPENER.match(text) or COMMENT_BATCH.match(text):
+            continue
+        text = APP_STATE.sub("", APP_CONTEXT.sub(" ", text))   # what the user typed, without the app's context
         words = re.findall(r"[a-z']+", SECRET.sub(" ", text).lower())
         grams = set()
         for size in (n, n + 2):
@@ -1721,6 +1752,8 @@ def repeated_phrases(prompts, n=6, min_count=3):
 MESSAGE_CONTEXT = re.compile(
     r"^\s*(?:<(wonder-turn-context|launch-selected-element)\b[^>]*>.*?</\1>\s*)+", re.S | re.I
 )
+# The same recognized blocks wherever they sit: a later turn quoted in a hand-over carries them mid-message.
+APP_CONTEXT = re.compile(r"<(wonder-turn-context|launch-selected-element)\b[^>]*>.*?</\1>", re.S | re.I)
 
 
 def summarize(a, n_samples):

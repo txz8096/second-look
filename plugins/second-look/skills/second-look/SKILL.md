@@ -324,8 +324,11 @@ as plain text and accept typed replies.
 A dismissal skips that question. If the user leaves, their report is already available.
 
 1. **Claude Code retention.** Ask only when this review is running in local Claude Code and
-   you can verify that cleanup is enabled with a retention period shorter than 365 days. Use the effective retention when known,
-   and use 30 days for the default. Ask “Keep your Claude Code history for one year instead
+   you can verify that cleanup is enabled with a retention period shorter than 365 days. `scope.retention_days`
+   from `collect.py` is the effective retention: the saved `cleanupPeriodDays`, or 30 days, Claude Code's default,
+   when the setting is absent. When it is `null`, the collector couldn't read the settings file
+   (`scope.retention_read_issue` says `unreadable` or `invalid`): skip this question and tell the user in one
+   line that Second Look couldn't read Claude Code's retention setting. Never assume 30 days then. Ask “Keep your Claude Code history for one year instead
    of 30 days?” Substitute the actual number if it differs. Show **Keep one year** and
    **Keep current setting**. Explain before asking that this sets `cleanupPeriodDays` to
    `365` in the user settings and that previously deleted sessions stay gone. Only on
@@ -554,7 +557,9 @@ and still works on current models.
    `~/Library/Application Support/Cursor`. Before you report the source as missing, run the same
    `collect.py` command once more outside the sandbox. In Antigravity, set `BypassSandbox`, which
    asks the user first. Use the second run's output. If the user declines, or the source is still
-   unreadable, continue without it. Do the same when `project_coverage` shows `blocked` sessions
+   unreadable, continue without it. `scope.retention_read_issue: unreadable` has the same usual cause:
+   the sandbox refused `~/.claude/settings.json`. Rerun the same way and use the second run's `scope`. If
+   it is still set, continue: the report makes no claim about how long Claude Code keeps its logs. Do the same when `project_coverage` shows `blocked` sessions
    for any app, in this run or the `--state-dir` run in step 4: the sandbox refused the folders
    those sessions worked in (often under `~/Documents`), so they would show no project and the
    Project filter would put most of the work under Unknown.
@@ -1331,14 +1336,21 @@ steps to add the data. When an app deleted its older logs inside the Overview ch
 says so in a dashed panel over the empty weeks (or under the bars when fewer than six weeks are empty),
 with one "Keep a year of logs" button that opens Claude Code with the change while it still keeps
 fewer than 365 days. The Habits charts hatch those weeks and label them "Claude Code deleted earlier
-weeks". Hovering or tapping anywhere over them, or the label, opens a card with the reason and the same button. Write none of this by hand.
+weeks". Hovering or tapping anywhere over them, or the label, opens a card with the reason and the same button.
+When `retention_days` is `null`, the report shows no deleted-weeks panel and no button, and its Claude Code
+source row says the retention setting couldn't be read. Write none of this by hand.
 
 - **Locally,** copy `scope` from `collect.py` into `SCOPE`. Each source has a `state`: `logs`,
   `export` (with `to`, the date of the latest session in the export, or the file's date when no session could be read), `missing` (an export not added), or `not_found` (the
   app isn't on this computer). `cut` marks the first day Second Look has for a source whose
-  older logs were deleted. `collect.py` sets it for Claude Code when its logs reach back to the
-  `cleanupPeriodDays` limit. When `history.json` holds Claude Code weeks from before
-  `oldest_claude_log`, set `cut` to the first of those weeks instead. `review_app` marks the
+  older logs were deleted. `collect.py` sets it for Claude Code when the first Claude Code session it
+  read sits at the `cleanupPeriodDays` limit, and the `cut` is that session's date. Logs that reach well
+  past the limit show nothing was deleted, so they get no `cut`. `oldest_claude_log` is the date of the
+  first Claude Code message read. When `history.json` holds Claude Code weeks from before
+  `oldest_claude_log`, set `cut` to the first of those weeks instead. Never add a `cut` that is later than
+  a week with Claude Code sessions in `CUBE`, and never add one when `retention_days` is `null`: then
+  `scope` carries `retention_read_issue` and no `at_retention_edge`, and nothing says logs were deleted.
+  Copy `retention_days` and `retention_read_issue` as given. `review_app` marks the
   app this review runs in. When that app has at most one session, the report says on its own
   that this review is all it has so far.
 - **On claude.ai,** mark Claude Code, Codex, Grok Build and Antigravity `not_readable`, and
@@ -1397,7 +1409,7 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
   and destinations. Retain supported observations and charts, and omit weak
   claims. These are different outcomes.
 - **First review.** Same report, no extra sections. "Following up on your last review" is deleted, and each chart shows whatever
-  weeks exist. A first review usually still has earlier data: Claude Code keeps 30 days, Codex
+  weeks exist. A first review usually still has earlier data: Claude Code keeps 30 days by default, Codex
   and Grok Build keep everything, so compare with the window before from logs whenever it exists.
 
 **"Keep a year of logs."** The report offers this option where applicable. When the user asks
@@ -1575,5 +1587,6 @@ earlier window with fewer than five qualifying sessions and gives its dates and 
 Unsupported measures and absent fields
 stay unavailable, never 0%; another export with the same fields cannot restore them.
 Keep each collector-provided `read_issue` in `SCOPE`: `partial`, `unreadable` or `invalid_export`.
+Keep `retention_read_issue` there too.
 Settings shows the affected source count, the data that was included and recovery steps on
 the affected rows. Missing session counts are unknown.

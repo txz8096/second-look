@@ -125,12 +125,22 @@ function claudeAiSampled() {
   return replace(html, 'const LIMITS = sampleLimits();', 'const LIMITS = null;');
 }
 
+// The collector couldn't read Claude Code's settings (a command sandbox refused the file) and found no Claude Code
+// sessions: the report makes no claim about how long logs are kept and offers no "Keep a year of logs" button.
+function retentionUnknown() {
+  const scope = {...sampleScope, retention_days: null, retention_read_issue: 'unreadable'};
+  const rows = sampleRows().filter(row => row.source !== 'claude_code');
+  const html = replace(source, scopeSlot, `const SCOPE = ${JSON.stringify(scope)};`);
+  return replace(html, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
+}
+
 const scenarios = {
   full: source,
   'few-sessions': fewSessions(),
   'claude-30-days': claude30Days(),
   'partial-year': partialYear(),
   'review-app-empty': reviewAppEmpty(),
+  'retention-unknown': retentionUnknown(),
   'claude-ai-sampled': claudeAiSampled(),
   'no-findings': replace(withoutRecommendations(source, 'none'), /<p class="summary">[^\n]*<\/p>/,
     '<p class="summary">You gave the AI more to go on up front over the past year and needed fewer corrections. This review found no clear next step to recommend.</p>'),
