@@ -1,4 +1,4 @@
 {
-  "revision": 94,
-  "benefit": "A background review run by the Codex CLI now starts on current Codex versions, where it used to stop before it began. A background review run by Claude Code can now search the web, so it checks release notes the way a Codex one does."
+  "revision": 95,
+  "benefit": "A report now has to match what was read. The check stops a recommendation that cites a session your history doesn't have, a review period that differs from the dates read, and a card that joins two findings with no sessions in common."
 }
