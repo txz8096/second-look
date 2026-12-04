@@ -574,8 +574,9 @@ and still works on current models.
 - Say both in the summary, in one plain sentence: "This review listed 203 sessions and opened 24
   of them in full, so its findings describe those 24." Add no line about what the review is or
   isn't. Long-session share is "Not measured" here: claude.ai doesn't share token counts.
-- For the year view, use `conversations.json` if they upload it. Without an export, show
-  the trends as "No data". Never draw a line from one window's sample.
+- For the year view, use `conversations.json` if they upload it. Without an export, the
+  report has no charts: follow "On claude.ai" under "Data scope". Never draw a line from
+  one window's sample.
 
 ### What they keep correcting
 
@@ -969,7 +970,7 @@ ship and skill unwrapped. See "Habit terms" in the design system.
 
 **App bar and sidebar.** Set the review's date in `.report-date`. Locally, once the report is saved in `~/.second-look/reports/` as `<end-date>.html`, run `python3 scripts/report_menu.py <report.html>`. It fills the menu in every saved report, so they can all reach each other, and shows a plain label when there's only one. On claude.ai, replace everything between the `report-menu` comments with `<p class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">Oct 25<span class="report-year">, 2026</span></span></p>`, because an artifact has no folder of saved reports. Keep the Feedback button (`#report-issue`), its popover (`#fb`, including `data-endpoint`) and the light and dark switch (`#theme-btn`) as they are. On claude.ai, an artifact can't reach the feedback inbox, so replace the Feedback `button` and the `noscript` line after it with `<a class="feedback" id="report-issue" href="https://github.com/txz8096/second-look/issues/new" target="_blank" rel="noopener" title="Report an issue on GitHub. Leave your prompts out of it.">Feedback</a>`, and delete the `#fb` popover. Never put recommendation titles, prompts or session details into the popover: it offers section names only, because what the reader sends leaves their computer. Keep sidebar labels free of counts or badges. On desktop keep the sidebar pinned below the app bar and sized to the viewport, with the compact footer at the viewport bottom. On phones it remains a viewport-height drawer with the same pinned footer.
 
-**Overview** (`#overview`). The `h1` stays "Report Overview". Under it, the coverage line (`p.report-span`) says once what period the report covers, in this form: "This review reads your sessions from <window's first day> to <review day>[, since your last review]. Charts and 4-week numbers run through <Sunday of the `END` week>, the end of the last full week, and skills were checked on <review day>." Take the window from `review.window` and the Sunday from `END`. Add ", since your last review" only when there was one, and leave out the skills clause when no skills were checked. Every other date in the report falls inside one of these spans or is scoped plainly ("last 4 weeks", "since your last review", "checked on Dec 3", a dated session or release), so no two date ranges disagree; dated evidence stays inside the review window. A sparse Overview hides this line, because "What this review includes" gives the dates. Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills says in one short sentence how many skills need a fix and who the most serious ones affect ("Five need a fix, and two affect work other people see."). Habits & usage says what the charts cover and over how long, ending on the same Sunday as the coverage line.
+**Overview** (`#overview`). The `h1` stays "Report Overview". Under it, the coverage line (`p.report-span`) says once what period the report covers, in this form: "This review reads your sessions from <window's first day> to <review day>[, since your last review]. Charts and 4-week numbers run through <Sunday of the `END` week>, the end of the last full week, and skills were checked on <review day>." Take the window from `review.window` and the Sunday from `END`. Add ", since your last review" only when there was one, and leave out the skills clause when no skills were checked. Every other date in the report falls inside one of these spans or is scoped plainly ("last 4 weeks", "since your last review", "checked on Dec 3", a dated session or release), so no two date ranges disagree; dated evidence stays inside the review window. On claude.ai without an export, the line reads "This review reads a sample of your claude.ai sessions from <first sampled session's day> to <last sampled session's day>[, since your last review], and skills were checked on <review day>." It names no charts, and its two days are the ones in the Log entry, the Overview's "What this review includes" card and the claude.ai row of `SCOPE`. A sparse Overview hides this line, because "What this review includes" gives the dates. Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report": keep its three rows and their links. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills says in one short sentence how many skills need a fix and who the most serious ones affect ("Five need a fix, and two affect work other people see."). Habits & usage says what the charts cover and over how long, ending on the same Sunday as the coverage line.
 
 **Recommendations based on your AI sessions** (`#part-2`). A headline sized like the Overview summary
 that names what most of the recommendations come down to, in the reader's terms ("Most of these
@@ -1227,7 +1228,21 @@ weeks". Hovering or tapping anywhere over them, or the label, opens a card with 
   app this review runs in. When that app has at most one session, the report says on its own
   that this review is all it has so far.
 - **On claude.ai,** mark Claude Code, Codex, Grok Build and Antigravity `not_readable`, and
-  claude.ai `export` only when they uploaded `conversations.json`.
+  claude.ai `export` only when they uploaded `conversations.json`. When you read their
+  sessions through the past-chat tools with no export, mark claude.ai `sampled`, with how
+  many sessions you opened and the days of the first and last one:
+  `{"id": "claude_ai", "state": "sampled", "sessions": 24, "from": "YYYY-MM-DD", "to": "YYYY-MM-DD"}`.
+  Use `missing` for claude.ai only when you could read no sessions at all.
+- **claude.ai without an export.** A sample has no weekly history, so set `CUBE` to `[]` and
+  `#overview` to `data-history="sampled"`. Fill the built-in "What this review includes" card
+  (`.overview-sampled`): the count and the same two days as `SCOPE`, then one row per kind of
+  work with its count. Keep its export steps as written. The card replaces "What you use AI
+  for", and the template hides the Habits & usage page, its sidebar link and its row under
+  "Explore your report", draws Report sources as a plain list with no timeline, and swaps
+  "How sources are read" for the claude.ai wording. Write none of that by hand, and link
+  nothing to `#part-1`. With `data-findings-state="none"`, delete "Your trends and usage are
+  still in the report." Keep the summary's sample sentence. `check_report.py` fails a report
+  whose `CUBE` is empty while `#overview` is still `data-history="full"`.
 - Cloud sessions (Claude Code or Codex in the cloud, including ones started from a phone) and
   sessions on another computer or SSH host leave no logs here. The Report sources text already
   says so; keep that sentence. If someone says they mostly work in cloud sessions, tell them in

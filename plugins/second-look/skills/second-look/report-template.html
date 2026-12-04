@@ -757,6 +757,20 @@ a.btn-accent:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 #overview[data-history="sparse"] .overview-sparse { display: grid; gap: 24px; }
 #overview[data-history="sparse"] > :is(.work-mix, #last-cycle, .explore), #overview[data-history="sparse"] .report-span { display: none; }
 .overview-sparse .add-sessions { margin-top: 8px; }
+/* claude.ai without an export: sessions were sampled from a search of past sessions, so there's no weekly history to chart */
+.icard.overview-sampled, .read-sampled { display: none; }
+#overview[data-history="sampled"] .overview-sampled { display: grid; }
+#overview[data-history="sampled"] > .work-mix, #overview[data-history="sampled"] .dest[href="#part-1"] { display: none; }
+body:has(#overview[data-history="sampled"]) :is(.side-group, #part-1, .briefs-empty a[href="#part-1"], .tl .track, .tl-axis, .tl-legend, .read-local) { display: none; }
+body:has(#overview[data-history="sampled"]) .read-sampled { display: block; }
+body:has(#overview[data-history="sampled"]) .tl-row { grid-template-columns: 112px minmax(0, 1fr); align-items: start; }
+body:has(#overview[data-history="sampled"]) .tl-status { text-align: left; }
+.sampled-more { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+.sampled-more p { margin: 0; font-size: 14px; line-height: 20px; }
+.sampled-more .sampled-t { font-weight: 600; }
+.sampled-more details.nested { margin-top: 8px; border-bottom: 0; }
+.sampled-more details.nested > summary { padding-bottom: 0; }
+.sampled-more details.nested > .body { display: grid; gap: 8px; padding: 12px 0 0 24px; }
 .review-includes { gap: 12px; }
 .ri-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
 .ri-head h2 { font-size: 16px; line-height: 1.5; letter-spacing: 0; }
@@ -1273,6 +1287,23 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
         <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Add this export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div></div></div>
   </section>
 </div>
+
+<!-- claude.ai without an export: set data-history="sampled" on #overview and fill this card. It replaces the chart, and the Habits & usage page, its sidebar link and its row under "Explore your report" hide. -->
+<section class="icard review-includes overview-sampled" aria-labelledby="sampled-h">
+  <div class="ri-head"><h2 id="sampled-h">What this review includes</h2><a href="#scope-details">View report sources →</a></div>
+  <p>24 sessions sampled from claude.ai · Mar 31–Dec 3</p>
+  <div class="ri-rows"><div class="ri-row"><span>Writing</span><span>9 sessions</span></div><div class="ri-row"><span>Research</span><span>7 sessions</span></div><div class="ri-row"><span>Planning &amp; ideas</span><span>5 sessions</span></div><div class="ri-row"><span>Questions &amp; advice</span><span>3 sessions</span></div></div>
+  <div class="sampled-more">
+    <p class="sampled-t">Add your claude.ai export to see trends</p>
+    <p class="def">This review searched your past sessions and read a sample, which is enough for recommendations. Charts of how your habits change week by week need every session, and your export has them.</p>
+    <details class="nested"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>How to add your export</span></summary>
+      <div class="body">
+        <p>1. In claude.ai, open Settings → Privacy → Export data, then download the ZIP from the email.</p>
+        <p>2. Unzip it, attach <code>conversations.json</code> to a new claude.ai session and paste this request.</p>
+        <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Here is my claude.ai export. Run a new Second Look review with it, and confirm the dates it covers.</pre></div>
+      </div></details>
+  </div>
+</section>
 
 <section class="icard work-mix" aria-labelledby="work-mix-title">
   <h2 id="work-mix-title">What you use AI for</h2>
@@ -1818,7 +1849,8 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
       <h3 id="coverage-title">Report sources</h3>
     </div>
     <details class="nested"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>How sources are read</span></summary>
-      <p>One local review can read Codex, Claude Code, Grok Build and Antigravity sessions on this computer. To include sessions from web apps in a local review, add an export. Claude Code and Codex cloud sessions, including ones started from a phone, run on remote machines and aren't included. A Claude Code session you drive from your phone with Remote Control runs on this computer, so it is.</p>
+      <p class="read-sampled">This review ran on claude.ai and searched your past sessions there, then read a sample of them. Claude Code, Codex, Grok Build and Antigravity keep their sessions on your computer, where a claude.ai review can't open them. Run Second Look in one of those apps to include them. Your claude.ai export holds every session, so adding it brings weekly charts.</p>
+      <p class="read-local">One local review can read Codex, Claude Code, Grok Build and Antigravity sessions on this computer. To include sessions from web apps in a local review, add an export. Claude Code and Codex cloud sessions, including ones started from a phone, run on remote machines and aren't included. A Claude Code session you drive from your phone with Remote Control runs on this computer, so it is.</p>
       <p>Second Look hides matches for common API key, access <code>token</code>, password, and email patterns before quoting sessions.</p>
     </details>
       <p id="scope-read-issues" class="def" hidden></p>
@@ -1962,6 +1994,7 @@ stackTables();
   const CUBE = sampleCube();
   // SCOPE: the collector's "scope" object, pasted as is. What each source can show.
   // state: logs | export | missing (an export not added) | not_found (app not on this computer) | not_readable (a claude.ai run)
+  //        | sampled (claude.ai read through its search of past sessions, no export): {"id": "claude_ai", "state": "sampled", "sessions": 24, "from": "YYYY-MM-DD", "to": "YYYY-MM-DD"}
   // cut: the first day Second Look has for a source whose earlier data was deleted
   // review_app: true on the app this review ran in (collect.py --review-app)
   const SCOPE = {"retention_days": 30, "sources": [
@@ -2235,6 +2268,10 @@ stackTables();
   const reviewApp = () => { const src = SCOPE.sources.find(s => s.review_app && s.state === "logs" && !s.read_issue);
     return src && sessionsIn(src.id) <= 1 ? src : null; };
   const reviewAppNote = src => `You ran this review in ${name(SOURCES, src.id)}, which has ${sessionsIn(src.id) ? "almost " : ""}no other sessions on this computer yet. Sessions you start there from now on show up in your next review.`;
+  // claude.ai read through its search of past sessions: how many sessions were sampled and over which days
+  const sampledLine = src => `${src.sessions ? `${src.sessions} ${src.sessions === 1 ? "session" : "sessions"} sampled` : "Sessions sampled"}${src.from && src.to ? ` · ${dayLabel(src.from)} – ${dayLabel(src.to)}` : ""}`;
+  // a claude.ai run can't take a ChatGPT or Gemini export; those go into a review on the person's computer
+  const webRun = SCOPE.sources.some(s => s.state === "not_readable");
   const readStatus = src => src.read_issue === "partial" ? "Partly read" : src.read_issue === "invalid_export" ? "Export not recognized" : "Couldn’t open history";
   const scopeCard = (label, title, body, steps = [], align = "") =>
     `<span class="term" tabindex="0"${align ? ` data-align="${align}"` : ""}>${label}<span class="term-card" role="tooltip"><span class="card-h">${title}</span>${body}${steps.map(s => `<span class="card-step">${s}</span>`).join("")}</span></span>`;
@@ -2278,6 +2315,7 @@ stackTables();
       const s = src(id), [first, ...more] = EXPORT_STEPS[id], m = first.match(/^(.*?→[^.]*)\.\s*(.*)$/);
       const path = m ? m[1] : first, rest = (m && m[2] ? [m[2]] : []).concat(more);
       const added = s.read_issue ? `<p class="as-t">${readStatus(s)}</p>`
+        : s.state === "sampled" ? `<p class="as-t">${sampledLine(s)}. An export adds every session.</p>`
         : s.state === "export" ? `<p class="as-t">${s.latest_session || s.to ? "Added · latest session " + dayLabel(s.latest_session || s.to) : "Export included"}. A newer export adds later sessions.</p>` : "";
       return row(name(SOURCES, id), `${added}<p class="as-t">${path}</p>${rest.map(t => `<p class="def">${t}</p>`).join("")}`);
     }).join("");
@@ -2298,13 +2336,17 @@ stackTables();
       const steps = EXPORT_STEPS[src.id];
       const dailyDates = rows.filter(r => r.s === src.id).flatMap(r => r.days || []).map(d => d.date).filter(d => d <= reportTo);
       const latest = src.latest_session && src.latest_session <= reportTo ? src.latest_session : dailyDates.sort().at(-1);
+      if (src.state === "sampled") return `<span>${sampledLine(src)}</span>` + actionDetails("Add export", label, `
+          <p>This review read a sample. Your export holds every session, which the weekly charts need.</p>
+          <p>In claude.ai, open Settings → Privacy → Export data, then download the ZIP from the email. Unzip it, attach <code>conversations.json</code> to a new claude.ai session and paste this request.</p>
+          <div class="field"><button type="button" class="copy" aria-live="polite">Copy</button><pre>Here is my claude.ai export. Run a new Second Look review with it, and confirm the dates it covers.</pre></div>`);
       if (steps && (src.state === "missing" || src.state === "export" || src.read_issue)) {
         const added = src.state === "export";
         const range = src.read_issue ? readStatus(src) : added ? latest ? `Latest included session: ${dayLabel(latest)}` : "Export included · latest session unknown" : "Export needed";
         const action = added || src.read_issue ? "Replace export" : "Add export";
         return `<span>${range}</span>` + actionDetails(action, label, `
           ${steps.map(step => `<p>${step}</p>`).join("")}
-          <p>Download the file, then return to your assistant and attach the export. A new review creates a separate report; this saved report stays as it is.</p>
+          <p>${webRun ? "Download the file. A claude.ai review can't read it, so open Claude Code, Codex or Grok Build on your computer, attach the export and paste this request." : "Download the file, then return to your assistant and attach the export. A new review creates a separate report; this saved report stays as it is."}</p>
           <div class="field"><button type="button" class="copy" aria-live="polite">Copy</button><pre>Add my ${label} export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div>`);
       }
       if (src.read_issue) {
@@ -2325,7 +2367,7 @@ stackTables();
       return first === 0 ? "Full year" : `Since ${mon(weeks[first])}`;
     };
     const sources = SCOPE.sources.map(src => {
-      const on = activeWeeks(src.id, "sessions"), whole = ["missing", "not_readable"].includes(src.state);
+      const on = activeWeeks(src.id, "sessions"), whole = ["missing", "not_readable", "sampled"].includes(src.state);
       const unknown = whole || src.read_issue;
       const track = (unknown ? `<i class="seg-out" style="left:0;width:100%"></i>` : "")
         + segs(on, !unknown && src.cut ? Math.max(0, idxOf(src.cut)) : 0);
@@ -3392,7 +3434,9 @@ document.addEventListener("focusin", e => { if (e.target.closest(".tbl")) e.targ
 // ---- one page at a time: the sidebar, the explore rows and every in-page link ----
 // Scripts off, every page stays on show, one after the other.
 function showPage(id) {
-  const page = document.getElementById(id) || document.getElementById("overview");
+  let page = document.getElementById(id) || document.getElementById("overview");
+  // a sampled report has no Habits & usage page, so an old link to it lands on the Overview
+  if (page.id === "part-1" && document.getElementById("overview").dataset.history === "sampled") page = document.getElementById("overview");
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p === page));
   document.querySelectorAll(".side-nav a[data-page]").forEach(a => {
     const on = a.dataset.page === page.id;
