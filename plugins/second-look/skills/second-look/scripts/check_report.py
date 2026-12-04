@@ -89,7 +89,12 @@ LINT = [
     (r"\b(?:window|metered) usage\b", 'say whose usage over which period, such as "of your Claude Code usage since Jul 19"'),
     (r"\blog lines?\b", "say what happened in the reader's words"),
     (r"\d+\.\d+\s?%", 'round a percentage to a whole number, with "about" when it is an estimate'),
+    (r"\b(?:she|he|her|hers|herself|him|himself|his)\b", 'a gendered pronoun; the report says "you", and the profile names the thing itself, unless the person stated their pronouns'),
+    (r"\brather than\b", "contrast phrasing; state the point"),
 ]
+# "X, not Y" sets up a contrast; the report states the point. Rule names in a card's rule table are the reader's own words
+CONTRAST = re.compile(r"[^.!?¶]{0,40}, not\b[^.!?¶]{0,30}")
+RULE_TABLES = re.compile(r'<details class="nested ic-rule-comparison">.*?</details>', re.S)
 MONTHS = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?"
 # when the evidence happened: a date, or one of the report's named windows
 WINDOW = re.compile(MONTHS + r" \d{1,2}\b|\blast 4 weeks\b|\b4 weeks before\b|\bsince your last review\b", re.I)
@@ -97,6 +102,12 @@ WINDOW = re.compile(MONTHS + r" \d{1,2}\b|\blast 4 weeks\b|\b4 weeks before\b|\b
 SAVES_TASK = re.compile(r"\s*(?:compare|check|track|measure|run|try|start|write|ask|review|test|note|watch|see|use|add|open)\b", re.I)
 # "Open in <app>" starts a new session, so a prompt can't lean on one already under way
 PROMPT_MIDWAY = re.compile(r"\bat the next\b|\b(?:in|during|for the rest of|earlier in|later in) (?:this|the current|our) (?:session|conversation|chat)\b|\bas (?:we )?discussed\b", re.I)
+DATE = re.compile(r"\b(" + MONTHS + r") (\d{1,2})(?:\s?[–-]\s?(\d{1,2})\b)?", re.I)
+NUMBER_WORDS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+                "sixteen seventeen eighteen nineteen twenty").split()
+# an evidence count is the exact number read; a hedge beside a list reads as a miscount
+HEDGED_COUNT = re.compile(r"\b(?:at least|more than|over|up to|around|roughly) (?:\d+|" + "|".join(NUMBER_WORDS) + r") (?:[a-z-]+ ){0,2}sessions?\b", re.I)
+SESSION_COUNT = re.compile(r"\b(\d[\d,]*) (?:[a-z-]+ ){0,2}sessions?\b", re.I)
 NO_TESTS = re.compile(r"\b(?:no|without|missing) (?:tests?|evals?)\b", re.I)
 
 
@@ -110,6 +121,26 @@ def lint_problems(html):
         for word in sorted({m.group(0) for m in re.finditer(pattern, text, re.I)}):
             problems.append(f'found "{word}" in the page text: {why}. If it is a name or their own words, keep it: put a name in <code> and their words in curly quotes')
     return problems
+
+
+def contrast_problems(html):
+    """The report states its point; it doesn't set one thing against another with ", not"."""
+    text = RULE_TABLES.sub(" ", html)
+    text = re.sub(r"<(style|script|svg|pre|blockquote|code|title|q)\b.*?</\1>", " ", text, flags=re.S | re.I)
+    text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
+    text = re.sub(r"</(?:p|div|li|td|th|h\d|summary|dt|dd|span)>", " ¶ ", text)
+    text = re.sub(r"“[^”]*”|‘[^’]*’|\"[^\"\n]*\"", " ", plain(text))
+    return [f'"{m.group(0).strip(" ¶")}" sets up a contrast with ", not"; state the point in one plain sentence'
+            for m in CONTRAST.finditer(text)]
+
+
+def dates_in(text):
+    """Every day a text names, with a range such as "Oct 14–15" counted day by day."""
+    days = set()
+    for month, first, last in DATE.findall(text):
+        for day in range(int(first), max(int(first), int(last or first)) + 1):
+            days.add((month[:3].lower(), day))
+    return days
 
 
 def plain(markup):
@@ -139,6 +170,18 @@ def card_problems(html):
         evidence = plain(" ".join(re.findall(r'<div class="ic-ev">(.*?)</div>', card, re.S)))
         if not re.search(r"\d", evidence) or not WINDOW.search(evidence):
             problems.append(f'{cid}: the Evidence fold needs a count and when it happened (a date, "last 4 weeks" or "since your last review")')
+        summary = plain(" ".join(re.findall(r'<p class="ic-summary">(.*?)</p>', card, re.S)))
+        missing = sorted(dates_in(summary) - dates_in(evidence))
+        if missing:
+            where = ", ".join(f"{m.capitalize()} {d}" for m, d in missing)
+            problems.append(f"{cid}: the summary gives {where}, which the Evidence fold doesn't; one session has one date everywhere, taken from its own record")
+        for hedge in sorted({m.group(0) for m in HEDGED_COUNT.finditer(summary + " ¶ " + evidence)}):
+            problems.append(f'{cid}: "{hedge}" hedges a count; give the exact number of sessions read')
+        for sentence in re.split(r"(?<=[a-z0-9)”])[.!?](?:\s|$)", evidence):
+            counts = [int(n.replace(",", "")) for n in SESSION_COUNT.findall(sentence)]
+            listed = len(DATE.findall(sentence))
+            if counts and listed >= 2 and listed > max(counts):
+                problems.append(f"{cid}: the evidence says {max(counts)} sessions and lists {listed} dates; the count matches the list, or the list says it gives examples")
         tags = re.search(r'<p class="ic-tags">(.*?)</p>', card, re.S)
         panel = re.search(r'<section class="try[^"]*"[^>]*data-app="(?:codex|claude-desktop)"[^>]*data-app-name="([^"]+)"', card)
         if tags and panel and htmllib.unescape(panel[1]) not in plain(tags[1]):
@@ -453,6 +496,121 @@ def candidate_problems(html, path):
                 problems.append(f"kept candidate {i} needs at least two evidence IDs or one metric block")
     for card in sorted(cards - linked):
         problems.append(f"pattern card {card or '(missing id)'} has no kept candidate")
+    return problems + skills_problems(html, record) + sample_problems(html, record)
+
+
+def named(name, markup):
+    return re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", plain(markup), re.I)
+
+
+def says_count(text, n):
+    words = [str(n)] + ([NUMBER_WORDS[n]] if n < len(NUMBER_WORDS) else [])
+    return any(re.search(r"(?<![\w-])" + w + r"(?![\w-])", text, re.I) for w in words)
+
+
+def skills_problems(html, record):
+    """The Skills page, the Overview and the log count the same skills, and each skill has one fix."""
+    tag = re.search(r'<div[^>]*\bid="part-3"[^>]*>', html)
+    if not tag or 'data-skills-state="none"' in tag.group(0):
+        return []
+    skills = record.get("skills")
+    if not isinstance(skills, dict):
+        return ["candidates.json is missing skills: record how many skills were checked and which need a fix, a look or couldn't be checked (see SKILL.md)"]
+    lists = {key: skills.get(key, []) for key in ("fix", "look", "unverified")}
+    if type(skills.get("checked")) is not int or any(not isinstance(v, list) or not all(map(nonblank, v)) for v in lists.values()):
+        return ["candidates.json skills needs checked (a number) and fix, look and unverified (lists of skill names)"]
+    problems = []
+    every = [n for v in lists.values() for n in v]
+    for name in sorted({n for n in every if every.count(n) > 1}):
+        problems.append(f"skills lists {name} more than once; a skill counts once: fix when it has a row in Skills to fix, look when it appears only in Worth a look")
+    if skills["checked"] < len(set(every)):
+        problems.append(f"skills.checked is {skills['checked']} but {len(set(every))} skills are named; checked counts every skill the review looked at")
+
+    part = html[tag.start():]
+    part = part[:part.find('id="part-1"')] if 'id="part-1"' in part else part
+    cut = lambda text, *marks: min([text.find(m) for m in marks if m in text] or [len(text)])
+    start = part.find('id="fix-first"')
+    fix_part = part[start:][:cut(part[start:], ">Worth a look</h3>", 'class="skills-empty"')] if start != -1 else ""
+    start = part.find(">Worth a look</h3>")
+    look_part = part[start:][:cut(part[start:], 'class="skills-empty"')] if start != -1 else ""
+    rows = [r for r in re.findall(r"<tr\b[^>]*>(.*?)</tr>", fix_part, re.S) if "<th" not in r]
+
+    fix, cards = lists["fix"], PatternCards(html).ids
+    for name in fix:
+        if not named(name, fix_part):
+            problems.append(f"skills.fix names {name}, which no Skills to fix row names")
+    if len(rows) > len(fix):
+        problems.append(f"Skills to fix has {len(rows)} rows for the {len(fix)} skills in skills.fix; one row per skill that needs a change, and one problem gets one row")
+    for name in lists["look"]:
+        if not named(name, look_part):
+            problems.append(f"skills.look names {name}, which no Worth a look row names")
+    if fix:
+        headline = plain((re.search(r'<p class="headline">(.*?)</p>', part, re.S) or [None, ""])[1])
+        if not says_count(headline, len(fix)):
+            problems.append(f"the Skills summary doesn't give the {len(fix)} skills that need a fix; the summary, the rows and the log count the same skills")
+        overview = re.search(r'<div[^>]*\bid="overview"[^>]*>', html)
+        line = re.search(r'<a class="dest" href="#part-3">.*?<span class="dest-d">(.*?)</span>', html, re.S)
+        if line and not (overview and 'data-history="sparse"' in overview.group(0)) and not says_count(plain(line[1]), len(fix)):
+            problems.append(f"the Overview's Skills line doesn't give the {len(fix)} skills that need a fix")
+
+    held = skills.get("fixed_by_card") or {}
+    if not isinstance(held, dict):
+        problems.append("skills.fixed_by_card must map a skill name to the id of the card that holds its fix")
+        held = {}
+    for name, card in held.items():
+        if name not in fix or card not in cards:
+            problems.append(f"skills.fixed_by_card: {name} must be in skills.fix and point to a pattern card in the report")
+            continue
+        article = re.search(rf'<article\b[^>]*id="{re.escape(card)}"[^>]*>.*?</article>', html, re.S)
+        if not article or not any(named(name, pre) for pre in re.findall(r"<pre>(.*?)</pre>", article[0], re.S)):
+            problems.append(f"{card}: the prompt doesn't name {name}, which skills.fixed_by_card says it fixes")
+        row = next((r for r in rows if named(name, re.sub(r"<pre>.*?</pre>", "", r, flags=re.S))), "")
+        if "<pre>" in row or f'href="#{card}"' not in row:
+            problems.append(f"{name}: recommendation card {card} holds its fix, so its Skills to fix row links to that card (href=\"#{card}\") and has no prompt of its own; one problem gets one fix")
+    for row in rows:
+        if "<pre>" not in row and not any(f'href="#{card}"' in row for card in held.values()):
+            problems.append(f'"{plain(row)[:60]}": a Skills to fix row needs its prompt, or a link to the card recorded in skills.fixed_by_card')
+
+    text = plain(re.sub(r"<(style|script)\b.*?</\1>", " ", html, flags=re.S | re.I))
+    log = re.search(r"Skills: (\d+) stale · (\d+) review · (\d+) current(?: · (\d+) unchecked)?", text)
+    if log:
+        want = (len(fix), len(lists["look"]), skills["checked"] - len(set(every)), len(lists["unverified"]))
+        if tuple(int(n or 0) for n in log.groups()) != want:
+            problems.append(f'the log says "{log.group(0)}" but the record gives {want[0]} stale · {want[1]} review · {want[2]} current · {want[3]} unchecked; '
+                            "these count skills (stale is skills.fix, review is skills.look), and with the unchecked ones they add up to skills.checked")
+    return problems
+
+
+def sample_problems(html, record):
+    """On claude.ai a finding rests on the sessions opened in full, never on the ones only listed from summaries."""
+    review = record.get("review") or {}
+    if str(review.get("app", "")).strip().lower() != "claude.ai":
+        return []
+    sessions = review.get("sessions")
+    if not isinstance(sessions, dict) or type(sessions.get("listed")) is not int or type(sessions.get("opened")) is not int:
+        return ["review.sessions is required on claude.ai: {\"listed\": sessions the past-chat tools returned, \"opened\": sessions read in full}"]
+    listed, opened = sessions["listed"], sessions["opened"]
+    problems = []
+    if not 0 <= opened <= listed:
+        problems.append(f"review.sessions says {opened} opened of {listed} listed; opened sessions are among the listed ones")
+    cited = {e for c in record.get("candidates", []) if isinstance(c, dict) and c.get("decision") == "kept"
+             for e in (c.get("evidence") if isinstance(c.get("evidence"), list) else []) if isinstance(e, str) and ":" in e}
+    if len(cited) > opened:
+        problems.append(f"kept candidates cite {len(cited)} sessions but only {opened} were opened; a finding rests on sessions opened in full")
+    for card in re.findall(r"<article\b[^>]*class=\"icard[^\"]*\"[^>]*>.*?</article>", html, re.S):
+        cid = (re.search(r'id="([^"]+)"', card) or [None, "a pattern card"])[1]
+        parts = re.findall(r'<h3>(.*?)</h3>|<p class="ic-summary">(.*?)</p>|<div class="ic-ev">(.*?)</div>', card, re.S)
+        words = plain(" ¶ ".join("".join(part) for part in parts))
+        for n in sorted({int(n.replace(",", "")) for n in SESSION_COUNT.findall(words)}):
+            if n > opened and n != listed:
+                problems.append(f"{cid}: counts {n} sessions, but this review opened {opened} in full and listed {listed}; "
+                                f'what happened inside sessions is counted in the opened ones ("9 of the {opened} sessions opened"), never scaled up')
+    text = plain(re.sub(r"<(style|script)\b.*?</\1>", " ", html, flags=re.S | re.I))
+    if re.search(r"\bread from summaries\b", text, re.I):
+        problems.append(f'"read from summaries" blurs what was read; say {listed} sessions listed from summaries and {opened} opened in full')
+    log = re.search(r"Sessions: ([\d,]+) listed from summaries · ([\d,]+) opened in full", text)
+    if log and (int(log[1].replace(",", "")), int(log[2].replace(",", ""))) != (listed, opened):
+        problems.append(f'the log says "{log.group(0)}" but review.sessions gives {listed} listed and {opened} opened')
     return problems
 
 
@@ -508,6 +666,7 @@ def main():
     # The schedule and deleted-history controls share the panel styling.
     # Apply recommendation rules only to full recommendations and inline fixes.
     report_markup = re.sub(r'<script\b[^>]*>.*?</script>', '', html, flags=re.I | re.S)
+    panels = wordless = 0
     for match in re.finditer(r'<section class="(try(?: [^"]*)?)"[^>]*>.*?</section>', report_markup, re.S):
         classes = set(match[1].split())
         if classes.intersection({'try-schedule', 'work-mix-gap', 'cut-card'}):
@@ -531,6 +690,9 @@ def main():
         if prompt and PROMPT_MIDWAY.search(plain(prompt[1])):
             problems.append(f'{pid}: the prompt reads as if a session is under way ("{PROMPT_MIDWAY.search(plain(prompt[1]))[0]}"); the button opens a new session, so say what to do from a fresh start')
         for line in savings:
+            said = plain(re.sub(r'<span class="term-card".*', "", line, flags=re.S))
+            panels += 1
+            wordless += not re.search(r"\d|\babout\b", said, re.I)
             if SAVES_TASK.match(plain(re.sub(r'<span class="term-card".*', "", line, flags=re.S))):
                 problems.append(f'{pid}: the try-saves line reads as a task; say what the recommendation saves, in words when there is no count')
             if not re.search(r"\babout\b", line, re.I):
@@ -539,6 +701,9 @@ def main():
             tooltip = re.search(r'<span class="term-card" role="tooltip" id="([^"]+)">.*?<span class="saves-how">\s*[^\s<]', line, re.S)
             if not trigger or not tooltip or trigger[1] != tooltip[1]:
                 problems.append(f'{pid}: put the savings calculation in a tooltip linked from the focusable estimate')
+    if panels >= 3 and wordless * 2 > panels:
+        problems.append(f"{wordless} of {panels} savings lines give no estimate; start from each card's own count (how often it came up, what each time cost) "
+                        "and keep a words-only line for a saving nobody counted")
     cards = re.findall(r'<article\b[^>]*class="icard[^"]*"[^>]*>\s*<div class="ic-head">(?:<span class="rank">(\d+)</span>)?', html)
     if cards != [str(i + 1) for i in range(len(cards))]:
         problems.append('number the pattern cards 1, 2, 3 in order: <span class="rank">1</span> first in each .ic-head')
@@ -575,6 +740,7 @@ def main():
         problems.append("green/red change classes used on the user's numbers; changes are plain text")
 
     problems += lint_problems(markup)
+    problems += contrast_problems(markup)
     problems += summary_problems(html)
     problems += wording_problems(markup)
     problems += card_problems(report_markup)

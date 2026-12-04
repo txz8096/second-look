@@ -1,4 +1,4 @@
 {
-  "revision": 86,
-  "benefit": "Reviews now read what you keep correcting by hand, such as a project fact the AI gets wrong or copy you keep putting back in your own words, and recommend a project rule, a question the AI asks first, or a check that runs on its own."
+  "revision": 87,
+  "benefit": "Reports now give each problem one fix in one place, counts and dates that agree on every page, a saving estimated from each recommendation's own count, and, on claude.ai, findings counted only in the sessions Second Look opened in full."
 }
