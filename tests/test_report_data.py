@@ -349,5 +349,21 @@ class ReportDataTests(unittest.TestCase):
             self.assertEqual([k for k in collect.usage_by_session(home, since) if k[0] == 'codex'], [('codex', 'mine')])
             self.assertEqual({t['session']: t['main'] for t in collect.codex_turns(home, since)}, {'mine': True, 'reviewer': False})
 
+    def test_review_notes_stay_folded_in_settings_without_copy_or_sidebar_link(self):
+        template = (SCRIPTS.parent / "report-template.html").read_text(encoding="utf-8")
+        self.assertEqual(check.review_log_problems(template), [])
+        scope = 'const SCOPE = {"sources": [{"id": "claude_ai", "state": "sampled"}, {"id": "codex", "state": "not_readable"}]};\n'
+        section = '<section class="icard" id="review-log" aria-labelledby="review-log-title"%s><h3>Notes for your next review</h3><details class="nested"><summary>View notes</summary><div class="body">%s</div></details></section>'
+        side = '<div class="side-about" id="side-about">%s</div></aside>'
+        good = side % "" + section % ("", "<pre># Second Look profile</pre>") + scope
+        self.assertEqual(check.review_log_problems(good), [])
+        self.assertTrue(any("hidden" in p for p in check.review_log_problems(side % "" + section % (" hidden", "<pre></pre>") + scope)))
+        self.assertTrue(any("Copy" in p for p in check.review_log_problems(
+            side % "" + section % ("", '<div class="field"><button type="button" class="copy">Copy</button><pre>x</pre></div>') + scope)))
+        self.assertTrue(any("sidebar" in p for p in check.review_log_problems(
+            side % '<a class="side-about-link" href="#review-log">Profile and review log</a>' + section % ("", "<pre>x</pre>") + scope)))
+        self.assertTrue(any("#review-log" in p for p in check.review_log_problems(side % "" + scope)))
+
+
 if __name__ == '__main__':
     unittest.main()

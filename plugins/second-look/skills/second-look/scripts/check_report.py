@@ -356,6 +356,32 @@ def summary_problems(html):
     return problems
 
 
+def review_log_problems(html):
+    """The notes kept for the next claude.ai review sit folded in Settings: nothing to copy, no sidebar link."""
+    problems = []
+    side = re.search(r'<div class="side-about"[^>]*>(.*?)</aside>', html, re.S)
+    if side and re.search(r'href="#review-log"|review log', side.group(1), re.I):
+        problems.append("the sidebar links to the review notes; they are for the next review to read, so keep them in Settings with no link in the sidebar")
+    m = re.search(r'<section[^>]*id="review-log"([^>]*)>(.*?)</section>', html, re.S)
+    scope_m = re.search(r"const SCOPE = (\{.*?\});\n", html, re.S)
+    on_claude_ai = bool(scope_m and '"not_readable"' in scope_m.group(1))
+    if not m:
+        if on_claude_ai:
+            problems.append('a claude.ai report needs the template\'s #review-log section ("Notes for your next review") in Settings; it is where the next review reads the profile and the Log entry')
+        return problems
+    attrs, body = m.groups()
+    if re.search(r'class="[^"]*\b(copy|field)\b', body):
+        problems.append("the review notes have a Copy button or a prompt field; nobody pastes them anywhere, so keep the template's plain pre inside its fold")
+    pre = re.search(r"<pre>(.*?)</pre>", body, re.S)
+    filled = bool(pre and pre.group(1).strip())
+    hidden = bool(re.search(r"\bhidden\b", attrs))
+    if on_claude_ai and (hidden or not filled):
+        problems.append("on claude.ai, remove hidden from #review-log and put the profile and this review's Log entry in its pre; the next review has nowhere else to read them")
+    if not on_claude_ai and not hidden:
+        problems.append("a local report keeps #review-log hidden; the profile and the Log are saved in ~/.second-look/")
+    return problems
+
+
 def script_problems(html, reviewed=()):
     """The trends data slot and, when node is installed, a syntax check of the inline script."""
     problems = []
@@ -750,6 +776,7 @@ def main():
     problems += lint_problems(markup)
     problems += contrast_problems(markup)
     problems += summary_problems(html)
+    problems += review_log_problems(html)
     problems += wording_problems(markup)
     problems += card_problems(report_markup)
 

@@ -28,7 +28,7 @@ Check first, then follow the matching column everywhere below.
 | Sessions to read | `scripts/collect.py` | The past-chat tools (`conversation_search`, `recent_chats`), plus any `conversations.json` they upload |
 | Their skills | Supported skill folders and any saved `skill_dirs` | `/mnt/skills/user/*/SKILL.md` when code execution is on; otherwise use any skill files they provided |
 | This skill's files | The folder this file is in | `/mnt/skills/user/second-look/` (find it with `ls /mnt/skills/*/second-look`) |
-| Profile and log | `~/.second-look/` | Memory if it's on; otherwise the Log section at the end of the last Second Look report |
+| Profile and log | `~/.second-look/` | Memory if it's on; otherwise "Notes for your next review" in the last Second Look report's Settings |
 | Repeat work | `automation` block from `collect.py` | Not measured: claude.ai doesn't log how a chat started or which tools ran |
 | Report | Built from `report-template.html` and checked | Same, then published as an artifact |
 
@@ -47,7 +47,7 @@ describe the missing apps as access the user declined or blocked.
    is missing, the skill was uploaded without its files. Say "Second Look was uploaded
    without report-template.html; re-upload the whole zip" and stop before building a
    report. Never rebuild the design from memory.
-3. Memory is on, for the profile and log. If it isn't, use the last report's Log section.
+3. Memory is on, for the profile and log. If it isn't, use "Notes for your next review" in the last report's Settings.
 
 ## Before generating any report
 
@@ -1173,7 +1173,7 @@ and say it once. Link dated sources beside the finding they support.
   with the cards that act on each app's limits, by card id and what each covers (`["p-long", "long sessions"]`), or
   leave an app's list empty. On claude.ai, set `LIMITS` to `null` and the section hides.
 
-**Sidebar footer** (`#side-about`). Keep the Report sources link to `#scope-details`, the “Removed detected secrets” tooltip, and About Second Look. Keep the sources this report used and their dates or statuses in Settings. Link guidance to the original page alongside the finding it supports. On claude.ai, add the profile and the Log entry after the footer links.
+**Sidebar footer** (`#side-about`). Keep the Report sources link to `#scope-details`, the “Removed detected secrets” tooltip, and About Second Look. Keep the sources this report used and their dates or statuses in Settings. Link guidance to the original page alongside the finding it supports. The footer holds these three and nothing else: never add a link to the profile or the Log there.
 
 Reports contain real prompts. Keep them private unless the user chooses to share one, and
 remove anything about other people before they do.
@@ -1372,8 +1372,15 @@ Reviews saved before Nov 2026 used other names; the collector renames them when 
 
 ## Log
 
-Locally, append to `~/.second-look/log.md` after each review. On claude.ai, put the same
-entry in a Log section at the end of the report.
+Locally, append to `~/.second-look/log.md` after each review, and leave the template's
+`#review-log` section hidden.
+
+On claude.ai there's no folder to save to, so the report carries the notes for the next
+review. In Settings, remove `hidden` from the built-in `#review-log` section ("Notes for your
+next review") and put the profile, then the same entry, in its `pre`. Keep its sentence and
+its closed fold as written. These notes are for the next review to read; the reader has
+nothing to do with them. So never give them a Copy button, a `.field` wrapper, a prompt
+style or a link in the sidebar, and never build a section of your own for them.
 
 ```
 ## 2026-10-25 (covers Oct 12 – 25)            ← add "(scoped)" for scoped reviews

@@ -1,4 +1,4 @@
 {
-  "revision": 90,
-  "benefit": "Fix and recommendation prompts you paste into claude.ai now ask only for things a chat can do: they ask for the corrected skill text and tell you to apply it with Edit with Claude, instead of asking the chat to save it."
+  "revision": 91,
+  "benefit": "A claude.ai report now keeps the notes for your next review folded away in Settings with a line saying what they are, instead of showing them as a prompt with a Copy button and a link in the sidebar."
 }

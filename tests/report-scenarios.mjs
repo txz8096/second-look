@@ -119,6 +119,9 @@ function claudeAiSampled() {
   html = replace(html, scopeSlot, `const SCOPE = ${JSON.stringify(scope)};`);
   html = replace(html, /const MILESTONES = [^\n]+;/, 'const MILESTONES = [];');
   html = replace(html, /const LIMIT_RECS = [^\n]+;/, 'const LIMIT_RECS = {};');
+  // claude.ai has no folder, so the notes for the next review show, folded, in Settings
+  html = replace(html, 'id="review-log" aria-labelledby="review-log-title" hidden>', 'id="review-log" aria-labelledby="review-log-title">');
+  html = replace(html, '<div class="body"><pre></pre></div>', '<div class="body"><pre># Second Look profile\nbuilds: a habit-tracking app, for personal and family use\ncadence: not set\n\n## 2026-12-03 (covers Mar 31 – Dec 3, 2026)\nRun: claude.ai\nSnapshot: not measured. 24 sessions opened of 203 listed; no export</pre></div>');
   return replace(html, 'const LIMITS = sampleLimits();', 'const LIMITS = null;');
 }
 

@@ -635,6 +635,8 @@ button.copy { position: absolute; top: 6px; right: 6px; z-index: 1; display: inl
 button.copy::before { content: ""; width: 14px; height: 14px; background: var(--muted); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") center / contain no-repeat; }
 pre { margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--r-8); padding: 12px 84px 12px 12px;
   font-size: 13px; line-height: 20px; white-space: pre-wrap; word-break: break-word; }
+/* notes kept for the next claude.ai review: read-only, so no room is held for a Copy button */
+#review-log pre { padding-right: 12px; }
 /* with scripts, a recommendation's prompt is a text box: Copy and Open in <app> send what's in it. Print keeps the plain prompt */
 textarea.prompt-edit { display: block; width: 100%; box-sizing: border-box; min-height: 120px; margin: 0; resize: vertical; field-sizing: content;
   color: var(--fg); background: var(--code-bg); border: 1px solid var(--line); border-radius: var(--r-8); padding: 12px 84px 12px 12px; font: 13px/20px var(--mono); }
@@ -1880,6 +1882,14 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
       <div class="tl" id="tl-sources"></div>
       <div class="tl-axis" id="tl-axis"></div>
       <div class="tl-legend"><span><i class="seg-data"></i>Data</span><span><i style="background:var(--seg-track)"></i>No sessions</span><span><i class="seg-out"></i>Outside what Second Look can see</span></div>
+  </section>
+  <!-- claude.ai only: remove `hidden` and fill the pre with the profile and this review's Log entry. claude.ai has no folder to save them in, so the next review reads them here. Locally leave this section hidden: both are saved in ~/.second-look/. No Copy button and no sidebar link: nobody acts on these notes. -->
+  <section class="icard" id="review-log" aria-labelledby="review-log-title" hidden>
+    <h3 id="review-log-title">Notes for your next review</h3>
+    <p class="def">Second Look keeps these so your next review can follow up on this one. claude.ai has no folder to save them in, so they stay in this report. Nothing here needs you to do anything.</p>
+    <details class="nested"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View notes</span></summary>
+      <div class="body"><pre></pre></div>
+    </details>
   </section>
 </div>
 </main>
