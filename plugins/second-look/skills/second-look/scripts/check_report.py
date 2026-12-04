@@ -850,8 +850,43 @@ def strong_signals(data):
     return signals
 
 
+def area_data(data):
+    """The areas a collector run has something to read for: {area: what it holds and where}."""
+    block = lambda name: data.get(name) if isinstance(data.get(name), dict) else {}
+    count = lambda value: value if number(value) else 0
+    held = {}
+    labels = data.get("label_samples")
+    briefed = block("last_4_weeks").get("briefed")
+    if isinstance(labels, list) and labels:
+        held["briefing"] = f"{len(labels)} labeled session starts (label_samples)"
+    elif isinstance(briefed, dict) and count(briefed.get("sessions_now")):
+        held["briefing"] = f"{briefed['sessions_now']} new-work sessions with a briefed rate (last_4_weeks.briefed)"
+    for area, name, field, what in (
+            ("verification", "agent_checks", "sessions_with_edits", "sessions with edits"),
+            ("corrections", "corrections", "followups", "follow-up messages"),
+            ("usage", "usage", "metered_sessions", "sessions with usage numbers"),
+            ("delegation", "delegation", "sessions", "sessions with delegation counts")):
+        if count(block(name).get(field)):
+            held[area] = f"{block(name)[field]} {what} ({name})"
+    openers = block("automation").get("opener_sample")
+    rows = sum(len(v) for v in openers.values() if isinstance(v, list)) if isinstance(openers, dict) else 0
+    if rows:
+        held["repeat_work"] = f"{rows} opening messages (automation.opener_sample)"
+    return held
+
+
+def area_problems(record, data):
+    """An area is not_available only when the collector has nothing on it. Skipping what it read is no reason."""
+    areas = record["areas"]
+    return [f"area {area} is not_available, but the collector read {what}. Read it and mark the area checked, "
+            "with what you read in its note; not_available is for an area the collector has nothing on"
+            for area, what in area_data(data).items()
+            if isinstance(areas.get(area), dict) and areas[area].get("status") == "not_available"]
+
+
 def signal_problems(record, paths):
-    """Each strong signal in a review-window run of the collector was considered: it has a candidate."""
+    """Each strong signal in a review-window run of the collector was considered: it has a candidate.
+    Each area that run has data for was read."""
     problems = []
     candidates = [c for c in record["candidates"] if isinstance(c, dict)]
     for path in paths:
@@ -860,6 +895,8 @@ def signal_problems(record, paths):
         # Signals are judged over the review window. The 4-week numbers are the exception: they cover the same four
         # weeks in any run, and only a --trend run has them, which the saved review-window run usually isn't
         whole_history = data["preflight"].get("all_history")
+        if not whole_history:
+            problems += area_problems(record, data)
         for what, area, blocks in strong_signals(data):
             if whole_history and not blocks[0].startswith("last_4_weeks."):
                 continue
@@ -903,6 +940,8 @@ def skills_problems(html, record):
     part = part[:part.find('id="part-1"')] if 'id="part-1"' in part else part
     headline = plain((re.search(r'<p class="headline">(.*?)</p>', part, re.S) or [None, ""])[1])
     scan_line = plain((re.search(r'<p class="part-meta">(.*?)</p>', part, re.S) or [None, ""])[1])
+    review = record.get("review") if isinstance(record.get("review"), dict) else {}
+    local = str(review.get("app", "")).strip().lower() != "claude.ai"   # on claude.ai some skills can only be listed
     if skills["checked"] > 0:
         checks = skills.get("checks")
         if not (isinstance(checks, list) and checks and all(c in SKILL_CHECKS for c in checks)):
@@ -911,6 +950,14 @@ def skills_problems(html, record):
         elif current > 0 and set(checks) == {"inventory"}:
             problems.append(f"{current} skills count as up to date, but skills.checks lists only the inventory, which shows a skill exists; "
                             "run the fact check or the release scan, or name the skills in skills.unverified and say why in the scan line")
+        elif local and set(checks) == {"inventory"}:
+            problems.append("skills.checks lists only the inventory, which shows which skills exist and whether copies differ. "
+                            "The fact check and the health check read skill files on this computer, so they can always run: "
+                            "run both on the skills they wrote, then record them in skills.checks")
+        elif local and len(set(lists["unverified"])) == skills["checked"]:
+            problems.append(f"all {skills['checked']} skills are in skills.unverified, so the skill check reached none of them. "
+                            "Skill files are on this computer: run the fact check and the health check on the skills they wrote, "
+                            "and leave in skills.unverified only the skills a check couldn't reach")
         if lists["unverified"] and not scan_line:
             problems.append(f"skills.unverified names {len(lists['unverified'])} skills, but the Skills page has no scan line (p.part-meta) "
                             "saying what couldn't be checked and why")

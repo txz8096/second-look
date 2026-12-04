@@ -1,4 +1,4 @@
 {
-  "revision": 99,
-  "benefit": "The design check now notices when few of your recent sessions started with a brief and the review never considered it, and still rejects sessions from before the review window."
+  "revision": 100,
+  "benefit": "A review can no longer skip your skills by listing them all as unchecked, or skip a habit area your sessions have data for, so reports come back with fewer gaps."
 }

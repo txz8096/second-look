@@ -536,6 +536,26 @@ class CandidateGateTests(unittest.TestCase):
         self.record["skills"]["checks"] = ["inventory", "fact_check"]
         self.assertEqual(self.problems(), [])
 
+    def test_inventory_alone_is_no_skill_check_on_a_local_review(self):
+        every = self.record["skills"]["fix"] + self.record["skills"]["look"]
+        self.record["skills"].update(checked=len(every), checks=["inventory"])   # no skill left to count as up to date
+        self.assertTrue(any(p.startswith("skills.checks lists only the inventory, which shows which skills exist") for p in self.problems()))
+        self.record["review"]["app"] = "claude.ai"
+        self.assertFalse(any(p.startswith("skills.checks lists only the inventory") for p in self.problems()))
+
+    def test_every_skill_unverified_is_no_skill_check_on_a_local_review(self):
+        empty = '<div class="part page" id="part-3" data-skills-state="available"><div class="part-head">' \
+                '<h2>Keep your skills current</h2><p class="headline">The freshness check is incomplete.</p>' \
+                '<p class="part-meta">146 skill names were inventoried.</p></div></div>\n'
+        self.html = re.sub(r'<div class="part page" id="part-3".*?(?=<div class="part page" id="part-1")', lambda _: empty, self.html, flags=re.S)
+        names = [f"skill-{n}" for n in range(146)]
+        self.record["skills"] = {"checked": 146, "fix": [], "look": [], "unverified": names, "checks": ["inventory"], "fixed_by_card": {}}
+        self.assertTrue(any(p.startswith("skills.checks lists only the inventory, which shows which skills exist") for p in self.problems()))
+        self.record["skills"]["checks"] = ["inventory", "fact_check", "health_check"]   # named, but nothing came of them
+        self.assertTrue(any(p.startswith("all 146 skills are in skills.unverified, so the skill check reached none of them") for p in self.problems()))
+        self.record["review"]["app"] = "claude.ai"
+        self.assertFalse(any("skills.unverified, so the skill check" in p for p in self.problems()))
+
     def test_skills_page_with_no_rows_says_what_is_up_to_date(self):
         empty = '<div class="part page" id="part-3" data-skills-state="available"><div class="part-head">' \
                 '<h2>Keep your skills current</h2><p class="headline">HEADLINE</p></div></div>\n'
@@ -636,6 +656,26 @@ class StrongSignalTests(unittest.TestCase):
                 self.record["candidates"].append({"id": "c7", "area": area or "usage", "pattern": "Considered.", "evidence": evidence,
                                                   "decision": "dropped", "reason": "Read the samples; nothing recurring."})
                 self.assertEqual(self.problems(), [])
+
+    def test_an_area_the_collector_has_data_for_is_read(self):
+        self.record["areas"]["briefing"] = {"status": "not_available", "note": "Did not validate briefing labels against the original sessions."}
+        self.record["areas"]["usage"] = {"status": "not_available", "note": "Skipped."}
+        self.assertEqual(self.problems(), [
+            "area briefing is not_available, but the collector read 40 new-work sessions with a briefed rate (last_4_weeks.briefed). "
+            "Read it and mark the area checked, with what you read in its note; not_available is for an area the collector has nothing on",
+            "area usage is not_available, but the collector read 60 sessions with usage numbers (usage). "
+            "Read it and mark the area checked, with what you read in its note; not_available is for an area the collector has nothing on"])
+        self.data["label_samples"] = [{"source": "codex", "briefed": True}] * 12
+        self.assertIn("12 labeled session starts (label_samples)", self.problems()[0])
+        del self.data["label_samples"], self.data["last_4_weeks"], self.data["usage"]
+        self.assertEqual(self.problems(), [])   # nothing collected for the area: not_available stands
+        self.record["areas"]["repeat_work"] = {"status": "not_available", "note": "No eligible openers."}
+        self.assertTrue(self.problems()[0].startswith("area repeat_work is not_available, but the collector read"))
+        self.data["automation"]["opener_sample"] = {}
+        self.assertEqual(self.problems(), [])
+        self.data["preflight"]["all_history"] = True
+        self.record["areas"]["corrections"] = {"status": "not_available", "note": "Skipped."}
+        self.assertEqual(self.problems(), [])   # areas are judged over the review window
 
     def test_signals_the_sample_covers_fail_once_their_candidate_is_gone(self):
         del self.record["candidates"][3:5]   # long sessions, model choice
