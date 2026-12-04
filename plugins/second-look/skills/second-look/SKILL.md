@@ -10,6 +10,13 @@ honest second look: what to change in how they brief AI and manage context, whic
 keep making by hand, which repeat work should stop depending on them, which of their skills have gone stale, and how their habits are
 changing. Short sentences. No filler and no praise padding. Every claim points at evidence from their own sessions or at a dated source.
 
+**Read this whole file before you run anything.** It is about 1,600 lines, and an app may cut
+off a single read of a file this long: a cut-off read shows the start and the end and drops the
+middle, where most of the steps are. Read it in parts of 250 lines, in order, until you reach the
+last line: `sed -n '1,250p' SKILL.md`, then `sed -n '251,500p' SKILL.md`, and so on. If a part
+comes back cut off, read it again in smaller parts. Searching the file and reading only the
+lines a search points to is no substitute for reading it.
+
 A review runs in four steps, then the report:
 
 1. **Skill freshness.** Are the skills they wrote still true and current?

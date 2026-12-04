@@ -1,4 +1,4 @@
 {
-  "revision": 100,
-  "benefit": "A review can no longer skip your skills by listing them all as unchecked, or skip a habit area your sessions have data for, so reports come back with fewer gaps."
+  "revision": 101,
+  "benefit": "Reviews now read all of Second Look's instructions before they start, so steps in the middle of the file are no longer skipped when an app cuts a long read short."
 }

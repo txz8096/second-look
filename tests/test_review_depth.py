@@ -730,5 +730,30 @@ class StrongSignalTests(unittest.TestCase):
                       "Record one citing usage.long_share, kept or dropped with its reason", result.stdout)
 
 
+class SkillFileTests(unittest.TestCase):
+    """SKILL.md is longer than one read returns in some apps, so it opens by saying how to read all of it."""
+    PART = 250             # lines per part, as SKILL.md gives them
+    PART_CHARS = 36000     # a Codex read was cut off at about 41,000 characters (Dec 4, 2026 review)
+
+    def setUp(self):
+        self.lines = (SCRIPTS.parent / "SKILL.md").read_text().split("\n")
+
+    def test_the_opening_says_to_read_the_whole_file_in_parts(self):
+        opening = "\n".join(self.lines[:25])
+        self.assertIn("**Read this whole file before you run anything.**", opening)
+        self.assertIn(f"Read it in parts of {self.PART} lines", opening)
+        self.assertIn(f"`sed -n '1,{self.PART}p' SKILL.md`", opening)
+
+    def test_the_stated_length_stays_close_to_the_real_one(self):
+        said = re.search(r"It is about ([\d,]+) lines", "\n".join(self.lines[:25]))
+        self.assertTrue(said)
+        stated = int(said[1].replace(",", ""))
+        self.assertLessEqual(abs(stated - len(self.lines)), stated * 0.1, f"SKILL.md has {len(self.lines)} lines; update its opening")
+
+    def test_each_part_fits_in_one_read(self):
+        sizes = [sum(len(line) + 1 for line in self.lines[i:i + self.PART]) for i in range(0, len(self.lines), self.PART)]
+        self.assertLessEqual(max(sizes), self.PART_CHARS, f"a {self.PART}-line part of SKILL.md runs to {max(sizes)} characters; use smaller parts")
+
+
 if __name__ == "__main__":
     unittest.main()
