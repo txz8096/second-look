@@ -38,13 +38,45 @@ These must match everywhere they appear:
 - Privacy claims
 - Sample data that appears on more than one surface
 
+## Fix lanes
+
+The `triage-and-dispatch` skill reads this section when a test run or a report turns into a list of fixes. Each fix runs in its own session and belongs to one lane. Judge by what the user ends up reading or seeing, not by which file changes.
+
+**Needs the author.** The fix changes any of these:
+
+- What Second Look says in the chat: its messages, questions, options and closing lines, including the wording in `SKILL.md` that the model repeats to the user
+- How the report looks or reads: layout, copy, charts, part and section names, what a card contains, how many cards appear, the words in `GLOSSARY.md`
+- What a number means: its definition, time window, denominator, unit or the rounding shown
+- The landing page, the README or any other surface in "Keep every surface in step"
+
+Build it, then hand it over with the `review-brief` skill. It merges when the author says to. When a user would notice the difference between two reasonable answers, ask the author which before building.
+
+**Auto-merge.** Everything else: crashes, wrong command flags, a script that reads or counts wrongly against an unchanged definition, a missing or weak check in `check_report.py`, install and schedule bugs, tests, refactors. The fix session merges its own pull request without waiting for the author when all of these hold:
+
+- The Python tests (`python3 -m unittest discover -s tests -p 'test_*.py'`), every `tests/report-*.mjs` that runs without a local service, `npm run lint` and `npm run build` pass. Name any test you skipped and why
+- A test fails before the fix and passes after it. If the fix has none, add one
+- The diff changes nothing listed under "Needs the author", and "Keep every surface in step" asks for no copy change on another surface
+- For a calculation, the checks in "Same evidence, same numbers" pass
+
+If one doesn't hold, the fix moves to "Needs the author". When unsure which lane a fix is in, it needs the author. After an auto-merge, post what changed and the check results on the Linear issue. An auto-merge never includes a release.
+
+## Same evidence, same numbers
+
+Second Look runs in several apps, and a user who reviews the same history in two of them should get the same numbers. A number in the report or the chat comes out the same for the same evidence, whichever app and model run the review.
+
+- Scripts compute the numbers. Where the model has to estimate, `SKILL.md` gives one formula with named inputs, and every app uses it
+- Each number has one definition and one implementation. Code that differs by app only reads that app's history; it never calculates differently
+- When apps record different things, the report says what each number covers. It doesn't fill the gap with a guess
+- A fix to a calculation changes that one shared place, and adds or updates a fixture test that asserts the number
+- A fix that changes what a number means is in the "Needs the author" lane
+
 ## Shipping
 
-Ship changes to `plugins/second-look/skills/second-look/` or `README.md` through a pull request against `main`, never a direct push. List the changed files in the description, and merge only when the author says to. Before pushing anything else straight to `main`, say which files will go.
+Ship changes to `plugins/second-look/skills/second-look/` or `README.md` through a pull request against `main`, never a direct push. List the changed files in the description, and merge only when the author says to. The one exception is a fix in the auto-merge lane (see "Fix lanes"), which merges once its conditions hold. Before pushing anything else straight to `main`, say which files will go.
 
 `second-look.zip` packs everything under `plugins/second-look/skills/second-look/`. Only changes in that folder can make the release zip out of date.
 
-When shipping changed skill contents, increment the integer in the skill’s `revision.json` and describe a concrete user benefit. This manifest lets reviews detect changes on main even between tagged releases.
+When shipping changed skill contents, increment the integer in the skill’s `revision.json` and describe a concrete user benefit. Several fix sessions can be open at once, so set the integer last: rebase onto `main` right before merging and take the next number. This manifest lets reviews detect changes on main even between tagged releases.
 
 Pushing `report-template.html` updates the live sample report even without a release. A push that touches none of the paths in `.github/workflows/deploy-pages.yml` (a README-only change, for example) runs no deploy, which is expected. When you report a ship, state in one line, as a fact and without asking, whether that folder differs from the latest release tag (`git diff --name-only <tag> HEAD -- plugins/second-look/skills/second-look/`), so the author can see what the next release will carry.
 
