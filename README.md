@@ -299,7 +299,8 @@ Read a report before you share it.
 
 Turn on chat search, code execution and memory, then [add the Second Look plugin](#claudeai).
 Without chat search or a `conversations.json` export, habit numbers show as "Not measured"
-instead of a guess.
+instead of a guess. With chat search alone, the report rests on a sample of your sessions and
+has no trend charts; attach your `conversations.json` export to a new review to get them.
 </details>
 
 <details>

@@ -344,6 +344,8 @@ def script_problems(html, reviewed=()):
                 problems.append(f'{len(bad)} CUBE rows lack the collector\'s "week" (YYYY-MM-DD), "source" and "category"; paste the cube as collect.py writes it')
             elif cube:  # a claude.ai run with no export has no cube
                 problems += cube_problems(cube, end) + app_gap_problems(cube, reviewed)
+            elif re.search(r'id="overview"[^>]*data-history="full"', html):
+                problems.append('CUBE is empty while #overview is data-history="full", so the chart card and the Habits & usage page render empty; on claude.ai without an export set data-history="sampled" and fill the "What this review includes" card')
     node = shutil.which("node")
     scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
     if node and scripts:
