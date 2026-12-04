@@ -70,11 +70,21 @@ choice when it applies. Ask a question only when you can't tell which case fits.
    Grok Build or Antigravity history reviewed and they're on macOS or Linux, give
    them the command from step 2 below to paste into Terminal, with the step 1
    explanation. Give one command only, with no options.
-4. **Any other app whose shell can't reach the user's home folder, for a user on
-   macOS or Linux:** Don't try the install. Give them the command from step 2 to
-   paste into Terminal, with the step 1 explanation (minus the permission
-   sentence) and the step 3 start lines.
-5. **Native Windows or ChatGPT:** Explain that this session can't do the local
+4. **Your shell runs on the user's macOS or Linux computer but is blocked from
+   writing to their home folder** (a sandboxed session): Ask for permission before
+   you hand anything to the user. Give the step 1 explanation, then request approval
+   through your app's own permission prompt to run the step 2 command with access to
+   the home folder. Once approved, finish the install yourself and follow step 3.
+   Only if your app has no way to grant that access, or the user declines, use
+   case 5.
+5. **Any other app whose shell can't reach the user's home folder, for a user on
+   macOS or Linux** (a shell that runs in the cloud, for example): Don't try the
+   install. Give them the command from step 2 to paste into Terminal, with the
+   step 1 explanation (minus the permission sentence) and the step 3 start lines.
+   Step 3's wording rules still apply: the words to start a review are "a Second
+   Look" and nothing longer.
+6. **Native Windows, or a chat with no shell at all** (ChatGPT or Gemini in a
+   browser, for example): Explain that this session can't do the local
    install. For claude.ai chats, give the [claude.ai plugin steps](#claudeai). For
    ChatGPT or Gemini chats, explain how to
    [export and import them](#add-your-claudeai-chatgpt-and-gemini-history) using a
