@@ -2069,9 +2069,12 @@ stackTables();
   // weeks an app deleted: the Overview chart and the habit charts say the same thing and offer the same one fix,
   // a "Keep a year of logs" button that opens Claude Code with the change, while Claude Code still keeps less than a year
   const KEEP_PROMPT = "Keep a year of my Claude Code logs: set cleanupPeriodDays to 365 in ~/.claude/settings.json and keep every other setting. Show me the change and wait for my yes before you save it.";
-  const canKeep = id => id === "claude_code" && SCOPE.retention_days < 365;
+  // null when the collector couldn't read Claude Code's setting: then the report makes no claim about how long logs are kept
+  const RETENTION = Number.isInteger(SCOPE.retention_days) ? SCOPE.retention_days : null;
+  const RETENTION_UNKNOWN = "Second Look couldn’t read Claude Code’s retention setting, so it can’t say how long logs are kept.";
+  const canKeep = id => id === "claude_code" && RETENTION !== null && RETENTION < 365;
   const keepAttrs = id => canKeep(id) ? ` data-app="claude-desktop" data-app-name="Claude Code" data-label="Keep a year of logs" data-prompt="${esc(KEEP_PROMPT)}"` : "";
-  const keepBody = (id, day) => `<p>${canKeep(id) ? `It keeps ${SCOPE.retention_days} days of logs, so nothing before ${day} is left to read.` : `They were gone before you set it to keep a year, so they can't come back.`}</p>`;
+  const keepBody = (id, day) => `<p>${canKeep(id) ? `It keeps ${RETENTION} days of logs, so nothing before ${day} is left to read.` : id === "claude_code" && RETENTION === null ? RETENTION_UNKNOWN : `They were gone before you set it to keep a year, so they can't come back.`}</p>`;
   const keepActions = id => canKeep(id) ? `<div class="fix-actions"><button type="button" class="fix-approve">Keep a year of logs</button><span class="muted">Opens Claude Code to change one setting</span></div><p class="fix-status" role="status" aria-live="polite"></p>` : "";
   const CHART_CATEGORIES = {
     coding: "orange", design: "green", writing: "orange-bright", research: "blue-light",
@@ -2322,9 +2325,9 @@ stackTables();
   const readStatus = src => src.read_issue === "partial" ? "Partly read" : src.read_issue === "invalid_export" ? "Export not recognized" : "Couldn’t open history";
   const scopeCard = (label, title, body, steps = [], align = "") =>
     `<span class="term" tabindex="0"${align ? ` data-align="${align}"` : ""}>${label}<span class="term-card" role="tooltip"><span class="card-h">${title}</span>${body}${steps.map(s => `<span class="card-step">${s}</span>`).join("")}</span></span>`;
-  const keepSteps = () => SCOPE.retention_days < 365 ? ["Say <code>keep a year of logs</code> and Second Look raises it to 365 days for you."] : ["Earlier weeks can't be recovered."];
+  const keepSteps = () => canKeep("claude_code") ? ["Say <code>keep a year of logs</code> and Second Look raises it to 365 days for you."] : ["Earlier weeks can't be recovered."];
   const cutCard = (src, label, align) => scopeCard(label, `${name(SOURCES, src.id)}: weeks before ${dayLabel(src.cut)} are gone`,
-    `${name(SOURCES, src.id)} deletes its logs after ${SCOPE.retention_days} days unless you change its settings. Second Look saves weekly totals at each review, so nothing more is lost from here.`, keepSteps(), align);
+    `${RETENTION === null ? RETENTION_UNKNOWN : `${name(SOURCES, src.id)} deletes its logs after ${RETENTION} days unless you change its settings.`} Second Look saves weekly totals at each review, so nothing more is lost from here.`, keepSteps(), align);
   const activeWeeks = (id, key) => { const s = new Set(); rows.forEach(r => { if (r.s === id && r[key] > 0) s.add(r.w); }); return s; };
   // weeks with sessions but no usage counts: usage for them was never recorded
   const usageCut = id => { const sess = activeWeeks(id, "sessions"), met = activeWeeks(id, "metered"); if (!met.size) return null;
@@ -2350,8 +2353,9 @@ stackTables();
       if (s.state === "not_readable") return row(label, `<p class="as-t">Not readable here</p><p class="def">Run Second Look on your computer to include it.</p>`);
       if (reviewApp() === s) return row(label, `<p class="as-t">Only this review</p><p class="def">${reviewAppNote(s)}</p>${canKeep(id) ? `<section class="try as-keep" aria-label="Keep a year of Claude Code logs"${keepAttrs(id)}>${keepActions(id)}</section>` : ""}`);
       if (id === "claude_code") {
-        const title = n ? plural(n) : canKeep(id) ? `No sessions in the last ${SCOPE.retention_days} days` : "No sessions yet";
-        const detail = canKeep(id) ? `Claude Code deletes its logs after ${SCOPE.retention_days} days. Keep a year from now on, and your next reviews can look further back. Weeks already deleted stay gone.`
+        const title = n ? plural(n) : canKeep(id) ? `No sessions in the last ${RETENTION} days` : "No sessions yet";
+        const detail = canKeep(id) ? `Claude Code deletes its logs after ${RETENTION} days. Keep a year from now on, and your next reviews can look further back. Weeks already deleted stay gone.`
+          : RETENTION === null ? `${RETENTION_UNKNOWN} Each session you start adds to your next review.`
           : "Claude Code keeps a year of logs, so each session you start adds to your next review.";
         return row(label, `<p class="as-t">${title}</p><p class="def">${detail}</p>${canKeep(id) ? `<section class="try as-keep" aria-label="Keep a year of Claude Code logs"${keepAttrs(id)}>${keepActions(id)}</section>` : ""}`);
       }
