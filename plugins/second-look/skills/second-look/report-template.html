@@ -760,17 +760,23 @@ a.btn-accent:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 /* claude.ai without an export: sessions were sampled from a search of past sessions, so there's no weekly history to chart */
 .icard.overview-sampled, .read-sampled { display: none; }
 #overview[data-history="sampled"] .overview-sampled { display: grid; }
-#overview[data-history="sampled"] > .work-mix, #overview[data-history="sampled"] .dest[href="#part-1"] { display: none; }
-body:has(#overview[data-history="sampled"]) :is(.side-group, #part-1, .briefs-empty a[href="#part-1"], .tl .track, .tl-axis, .tl-legend, .read-local) { display: none; }
+#overview[data-history="sampled"] > .work-mix, #overview[data-history="sampled"] .dest[href="#part-1"]:not(.dest-sampled), #overview:not([data-history="sampled"]) .dest-sampled { display: none; }
+/* Habits & usage stays in the sidebar and opens one explanation with the ways to add the full history, never empty charts, filters or tables */
+body:has(#overview[data-history="sampled"]) :is(.side-sub, .side-chev, #part-1 > :not(.habits-sampled), .briefs-empty a[href="#part-1"], .tl .track, .tl-axis, .tl-legend, .read-local) { display: none; }
+body:has(#overview[data-history="sampled"]) .side-group > a.on { background: var(--accent-soft); color: var(--accent); }
+.habits-sampled { display: none; }
+body:has(#overview[data-history="sampled"]) .habits-sampled { display: grid; gap: 24px; }
+.habits-sampled .add-sessions { margin-top: 8px; }
+.habits-sampled .as-row { grid-template-columns: 140px minmax(0, 1fr); }
+.habits-sampled .as-status .field { margin-top: 4px; }
+@media (max-width: 600px) { .habits-sampled .as-row { grid-template-columns: 1fr; } }
 body:has(#overview[data-history="sampled"]) .read-sampled { display: block; }
 body:has(#overview[data-history="sampled"]) .tl-row { grid-template-columns: 112px minmax(0, 1fr); align-items: start; }
 body:has(#overview[data-history="sampled"]) .tl-status { text-align: left; }
 .sampled-more { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
 .sampled-more p { margin: 0; font-size: 14px; line-height: 20px; }
 .sampled-more .sampled-t { font-weight: 600; }
-.sampled-more details.nested { margin-top: 8px; border-bottom: 0; }
-.sampled-more details.nested > summary { padding-bottom: 0; }
-.sampled-more details.nested > .body { display: grid; gap: 8px; padding: 12px 0 0 24px; }
+.sampled-more a { margin-top: 4px; font-size: 14px; justify-self: start; }
 .review-includes { gap: 12px; }
 .ri-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
 .ri-head h2 { font-size: 16px; line-height: 1.5; letter-spacing: 0; }
@@ -1288,7 +1294,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   </section>
 </div>
 
-<!-- claude.ai without an export: set data-history="sampled" on #overview and fill this card. It replaces the chart, and the Habits & usage page, its sidebar link and its row under "Explore your report" hide. -->
+<!-- claude.ai without an export: set data-history="sampled" on #overview and fill this card. It replaces the chart. Habits & usage keeps its sidebar link and opens the built-in explanation (.habits-sampled), and its row under "Explore your report" switches to the .dest-sampled copy. -->
 <section class="icard review-includes overview-sampled" aria-labelledby="sampled-h">
   <div class="ri-head"><h2 id="sampled-h">What this review includes</h2><a href="#scope-details">View report sources →</a></div>
   <p>24 sessions sampled from claude.ai · Mar 31–Dec 3</p>
@@ -1296,12 +1302,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   <div class="sampled-more">
     <p class="sampled-t">Add your claude.ai export to see trends</p>
     <p class="def">This review searched your past sessions and read a sample, which is enough for recommendations. Charts of how your habits change week by week need every session, and your export has them.</p>
-    <details class="nested"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>How to add your export</span></summary>
-      <div class="body">
-        <p>1. In claude.ai, open Settings → Privacy → Export data, then download the ZIP from the email.</p>
-        <p>2. Unzip it, attach <code>conversations.json</code> to a new claude.ai session and paste this request.</p>
-        <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Here is my claude.ai export. Run a new Second Look review with it, and confirm the dates it covers.</pre></div>
-      </div></details>
+    <a href="#part-1">See how to add your history →</a>
   </div>
 </section>
 
@@ -1335,6 +1336,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
       <a class="dest" href="#part-2"><span class="dest-text"><span class="dest-t">Recommendations</span><span class="dest-d">Six recommendations, led by your rules, how new work starts and final checks, plus three more.</span></span><span class="dest-go">View recommendations<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
       <a class="dest" href="#part-3"><span class="dest-text"><span class="dest-t">Skills</span><span class="dest-d">Five need a fix, and two affect work other people see.</span></span><span class="dest-go">Review skills<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
       <a class="dest" href="#part-1"><span class="dest-text"><span class="dest-t">Habits &amp; usage</span><span class="dest-d">How you brief, check, refine and use your apps over time.</span></span><span class="dest-go">View trends<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
+      <a class="dest dest-sampled" href="#part-1"><span class="dest-text"><span class="dest-t">Habits &amp; usage</span><span class="dest-d">No trends in this review, because it read a sample. See how to add your full history.</span></span><span class="dest-go">Add your history<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
     </div>
   </section>
 </div>
@@ -1690,6 +1692,27 @@ Then tell me in plain words what changed, and wait for my yes before you save it
   <div class="part-head">
     <h2 id="habits-title">How your habits are changing</h2>
   </div>
+
+<!-- claude.ai without an export (data-history="sampled" on #overview): this replaces the head, filters, charts and tables. Keep it as written; the export rows fill themselves. -->
+<div class="habits-sampled">
+  <div class="part-head">
+    <h2>No trends in this review</h2>
+    <p class="headline">On claude.ai, Second Look searches your past sessions and reads a sample of them. Charts of how your habits change week by week need every session, so this review draws no trends from a sample. Add your full history, and your next review shows them.</p>
+  </div>
+  <div class="sample-callout"><p>See a report with more history</p><a class="btn-accent" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a></div>
+  <section class="add-sessions" aria-labelledby="add-history-h">
+    <h3 id="add-history-h">Add your full history</h3>
+    <div class="as-group"><div class="as-head"><h4>1. Download your export</h4><p class="def">claude.ai, ChatGPT and Gemini keep your sessions online. An export holds every one.</p></div>
+      <div class="as-list as-chat"></div></div>
+    <div class="as-group"><div class="as-head"><h4>2. Start a new review with it</h4><p class="def">Pick where to run it. Each one creates a new report, and this one stays as it is.</p></div>
+      <div class="as-list">
+        <div class="as-row"><span class="as-name">On claude.ai</span><div class="as-status"><p class="as-t">Unzip your claude.ai export and attach <code>conversations.json</code> to a new session.</p><p class="def">Covers your claude.ai sessions. Paste this request.</p>
+          <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Here is my claude.ai export. Run a new Second Look review with it, and confirm the dates it covers.</pre></div></div></div>
+        <div class="as-row"><span class="as-name">On your computer</span><div class="as-status"><p class="as-t">Open Claude Code, Codex or Grok Build and attach the downloaded ZIP.</p><p class="def">Also reads the apps on that computer, and takes ChatGPT and Gemini exports. Paste this request.</p>
+          <div class="field"><button type="button" class="copy" hidden>Copy</button><pre>Add this export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div></div></div>
+      </div></div>
+  </section>
+</div>
 
 <section id="trends">
   <p class="def nojs-note">Open this file in a browser to see the charts.</p>
@@ -2290,7 +2313,7 @@ stackTables();
   let addSessionsDone = false;
   function renderAddSessions() {
     const locals = document.querySelectorAll(".as-local"), chats = document.querySelectorAll(".as-chat");
-    if (addSessionsDone || !locals.length) return;
+    if (addSessionsDone || !(locals.length || chats.length)) return;
     addSessionsDone = true;
     const src = id => SCOPE.sources.find(s => s.id === id) || {id, state: "not_found"};
     const count = sessionsIn;
@@ -3434,9 +3457,7 @@ document.addEventListener("focusin", e => { if (e.target.closest(".tbl")) e.targ
 // ---- one page at a time: the sidebar, the explore rows and every in-page link ----
 // Scripts off, every page stays on show, one after the other.
 function showPage(id) {
-  let page = document.getElementById(id) || document.getElementById("overview");
-  // a sampled report has no Habits & usage page, so an old link to it lands on the Overview
-  if (page.id === "part-1" && document.getElementById("overview").dataset.history === "sampled") page = document.getElementById("overview");
+  const page = document.getElementById(id) || document.getElementById("overview");
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p === page));
   document.querySelectorAll(".side-nav a[data-page]").forEach(a => {
     const on = a.dataset.page === page.id;

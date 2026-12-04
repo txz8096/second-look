@@ -96,13 +96,15 @@ try {
     };
     for (const [id, label] of PAGES) {
       if (id !== 'part-1') { await visit(id, label, id === 'scope-details' ? 'report-sources' : id); continue; }
-      // a sampled claude.ai report has no Habits & usage page: its link must be gone and its address must land on the Overview
+      // a sampled claude.ai report keeps Habits & usage as one explanation: no questions, filters, charts or tables
       if (await page.locator('#overview[data-history="sampled"]').count()) {
-        if (await page.locator('a[href="#part-1"]').evaluateAll(as => as.some(a => a.getClientRects().length))) problems.push('Habits & usage: a sampled report still links to it');
-        await page.evaluate(() => goTo('part-1'));
-        if (await page.evaluate(() => document.body.dataset.page) !== 'overview') problems.push('Habits & usage: a sampled report still opens it');
+        await visit('part-1', label, 'habits');
+        const stray = await page.evaluate(() => [...document.querySelectorAll('#part-1 :is(.filters, .chart, table, #groups), #habit-questions')].filter(el => el.getClientRects().length).length);
+        if (stray) problems.push('Habits & usage: a sampled report still shows filters, charts, tables or questions');
+        if (!await page.locator('.habits-sampled .as-chat .as-row').count()) problems.push('Habits & usage: a sampled report shows no export steps');
         continue;
       }
+      // each Habits question shows its own charts
       const groups = await page.locator('#habit-questions [data-g]').evaluateAll(as => as.map(a => [a.dataset.g, a.textContent.trim()]));
       if (!groups.length) problems.push('Habits & usage: no questions to open');
       await visit('part-1', label, 'habits');
