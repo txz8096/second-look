@@ -1,4 +1,4 @@
 {
-  "revision": 103,
-  "benefit": "A review no longer stops without a report when a Codex session ran a shell command holding a search pattern such as \\s or \\d."
+  "revision": 104,
+  "benefit": "A first review no longer gives up while your session history is still being read, and it creates its reports folder first, so a large history ends with a saved report."
 }
