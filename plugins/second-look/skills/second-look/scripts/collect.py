@@ -11,7 +11,7 @@ Usage: python3 collect.py [--days 7] [--home ~] [--out summary.json]
 from statistics import median
 from contextlib import closing
 from pathlib import Path
-import argparse, collections, datetime as dt, functools, glob, hashlib, json, os, re, sqlite3, sys
+import argparse, array, collections, datetime as dt, functools, glob, hashlib, json, os, re, sqlite3, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from projects import ProjectStore, lock_state
 from history import HistoryStore
@@ -57,6 +57,8 @@ CORRECTION = re.compile(
     re.I)
 SECRET = re.compile(r"(sk-[A-Za-z0-9_-]{10,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}|"
                     r"(?i:api[_-]?key|token|password)\s*[:=]\s*\S+)")
+# SECRET, with the address branch tried only at the first character of a run of address characters. redact() uses both.
+SECRET_RUN_START = re.compile(SECRET.pattern.replace("|[A-Za-z0-9._%+-]+@", "|(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@"))
 # Not typed by the user, though the app logs it as the user's turn: tool notes, the instruction files and
 # environment an app injects, notices that background work finished, a schedule firing inside an open
 # session, the marker an interrupted reply leaves, and the summary that replaces a compacted conversation.
@@ -139,15 +141,33 @@ REPEAT_WORDS = 5      # openers with fewer content words ("continue", "fix it") 
 # context an app adds around the request. App tags have a - or _ in the name; <div> or <task> is something the user pasted or wrote
 WRAPPER = re.compile(r"<([a-z]+[-_][\w-]*)\b[^>]*>.*?</\1>", re.S | re.I)
 APP_STATE = re.compile(r"The result of `get_app_state` tool call:.*", re.S)   # Pencil adds this after the request
-URL = re.compile(r"\S+://\S+")   # paths and domains would make unrelated requests look alike
+# paths and domains would make unrelated requests look alike. An address runs from one space to the next, so it is
+# looked for only at the start of such a run: looking at every character of a long unbroken paste cost its length squared
+URL = re.compile(r"(?<!\S)\S+://\S+")
 COMMENT_BATCH = re.compile(r"^\s*Apply this review feedback to the design\b")   # Pencil's template around review comments
 CODING_TOOLS = {"claude_code", "codex", "cursor", "antigravity"}
 LOGGED = {"claude_code", "codex"}   # the tools that log tool calls and tokens
 BUILD_CATEGORIES = {"coding", "design", "writing", "research"}
 
 
+def redact(text, repl):
+    """SECRET.sub(repl, text) for a plain-text repl: the same result, in time that grows with the text's length.
+    SECRET tries the address branch at every character of an unbroken run of address characters, and each try
+    reads to the end of the run, so a pasted token or base64 blob costs its length squared. Every start in one
+    run reaches the same end and fails or matches alike, so SECRET_RUN_START tries a run once, at its first
+    character. Where a match ends in the middle of a run, SECRET itself gets the one try at that spot."""
+    out, pos = [], 0
+    m = SECRET_RUN_START.search(text)
+    while m:
+        out += (text[pos:m.start()], repl)
+        pos = m.end()
+        m = SECRET.match(text, pos) or SECRET_RUN_START.search(text, pos)
+    out.append(text[pos:])
+    return "".join(out)
+
+
 def clean(text, n=300):
-    text = SECRET.sub("[redacted]", " ".join(str(text).split()))
+    text = redact(" ".join(str(text).split()), "[redacted]")
     return text[:n]
 
 
@@ -181,6 +201,23 @@ def iter_jsonl(path, issues=None):
     except OSError:
         if issues is not None:
             issues.add("access")
+
+
+def _lines_with(path, *needles):
+    """Parsed log entries whose raw line mentions one of the needles. A pass that reads a few kinds of entry
+    names what each must contain, so the rest of a large log is never parsed."""
+    try:
+        with open(path, encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                if any(needle in line for needle in needles):
+                    try:
+                        e = json.loads(line)
+                    except Exception:
+                        continue
+                    if isinstance(e, dict):
+                        yield e
+    except OSError:
+        return
 
 
 def transcript_files(root, issues, recursive=False):
@@ -724,7 +761,7 @@ def usage_by_session(home, since):
             continue
         turns, seen = [], set()
         models = collections.Counter()
-        for e in iter_jsonl(path):
+        for e in _lines_with(path, '"usage"'):   # only a reply that logged its usage is counted
             ts = parse_ts(e.get("timestamp"))
             if ts and ts < since:
                 continue
@@ -797,22 +834,6 @@ def claude_limit_hit(e):
             reset = int((due if due > local else due + dt.timedelta(days=1)).timestamp())
     return {"app": "claude_code", "kind": kind, "at": int(at.timestamp()),
             "reset": int(reset) if isinstance(reset, (int, float)) else None, "session": e.get("sessionId")}
-
-
-def _lines_with(path, needle):
-    """Parsed log entries whose raw line mentions needle. Most lines don't, so most are never parsed."""
-    try:
-        with open(path, encoding="utf-8", errors="ignore") as f:
-            for line in f:
-                if needle in line:
-                    try:
-                        e = json.loads(line)
-                    except Exception:
-                        continue
-                    if isinstance(e, dict):
-                        yield e
-    except OSError:
-        return
 
 
 def claude_limit_hits(home, since):
@@ -1063,7 +1084,8 @@ def starting_context(home, metered):
             continue
         oldest = min(oldest, os.path.getmtime(path), os.path.getctime(path))
         in_window = os.path.basename(path)[:-6] in recent
-        for e in iter_jsonl(path):
+        # a skill run, a slash command or the setup an attachment records: nothing else in the log is read here
+        for e in _lines_with(path, '"Skill"', "command-name", '"attachment"'):
             for c in (e.get("message") or {}).get("content") or [] if e.get("type") == "assistant" else []:
                 if isinstance(c, dict) and c.get("type") == "tool_use" and c.get("name") == "Skill":
                     runs[(c.get("input") or {}).get("skill", "?")] += 1
@@ -1723,21 +1745,45 @@ def context_files(home):
     return out
 
 
+PHRASE_SLOTS = 1 << 24   # counters for the first pass of repeated_phrases(): 16 MB, whatever the history's size
+
+
+def phrase_grams(text, n):
+    """The distinct word n-grams (n and n+2 words) in one message, or none for a message nobody typed."""
+    # a schedule's stored prompt is sent on every run and typed once; a comment batch is a tool's template
+    if UNATTENDED_OPENER.match(text) or COMMENT_BATCH.match(text):
+        return set()
+    text = APP_STATE.sub("", APP_CONTEXT.sub(" ", text))   # what the user typed, without the app's context
+    words = re.findall(r"[a-z']+", redact(text, " ").lower())
+    return {" ".join(words[i:i + size]) for size in (n, n + 2) for i in range(len(words) - size + 1)}
+
+
 def repeated_phrases(prompts, n=6, min_count=3):
     """Word n-grams (n..n+2) that recur across 3+ distinct sessions: likely restated rules."""
-    by_gram = collections.defaultdict(set)
+    # Nearly every n-gram in a long history appears in one session, and holding them all took over a gigabyte.
+    # The first pass counts sessions per slot of a fixed table, where n-grams can share a slot, so a slot's count
+    # is never under an n-gram's own. The second pass keeps the exact sessions only for n-grams in a slot that reached min_count.
+    by_session = collections.defaultdict(list)
     for _, session, text in prompts:
-        # a schedule's stored prompt is sent on every run and typed once; a comment batch is a tool's template
-        if UNATTENDED_OPENER.match(text) or COMMENT_BATCH.match(text):
-            continue
-        text = APP_STATE.sub("", APP_CONTEXT.sub(" ", text))   # what the user typed, without the app's context
-        words = re.findall(r"[a-z']+", SECRET.sub(" ", text).lower())
-        grams = set()
-        for size in (n, n + 2):
-            for i in range(len(words) - size + 1):
-                grams.add(" ".join(words[i:i + size]))
-        for g in grams:
-            by_gram[g].add(session)
+        by_session[session].append(text)
+    slots, mask, need = bytearray(PHRASE_SLOTS), PHRASE_SLOTS - 1, min(min_count, 255)
+    placed = []   # (session, message, the slots its n-grams fell in): four bytes an n-gram
+    for session, texts in by_session.items():
+        seen = set()
+        for text in texts:
+            mine = array.array("I", (hash(g) & mask for g in phrase_grams(text, n)))
+            if mine:
+                placed.append((session, text, mine))
+                seen.update(mine)
+        for slot in seen:
+            if slots[slot] < 255:
+                slots[slot] += 1
+    by_gram = collections.defaultdict(set)
+    for session, text, mine in placed:
+        if any(slots[slot] >= need for slot in mine):   # most messages hold nothing that recurs
+            for g in phrase_grams(text, n):
+                if slots[hash(g) & mask] >= need:
+                    by_gram[g].add(session)
     hits = sorted(((len(s), g) for g, s in by_gram.items() if len(s) >= min_count), reverse=True)
     kept = []
     for c, g in hits:
