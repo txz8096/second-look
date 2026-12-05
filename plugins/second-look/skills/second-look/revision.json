@@ -1,4 +1,4 @@
 {
-  "revision": 104,
-  "benefit": "A first review no longer gives up while your session history is still being read, and it creates its reports folder first, so a large history ends with a saved report."
+  "revision": 105,
+  "benefit": "The helper-agent recommendation now shows what a helper agent would actually save: the file reads and searches your main session re-reads on later replies, not the whole usage of those sessions."
 }
