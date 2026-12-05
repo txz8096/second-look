@@ -746,6 +746,7 @@ def candidate_problems(html, path, evidence_paths=()):
     problems += merged_card_problems(kept)
     problems += more_to_act_on_problems(html, record, cards) + coverage_problems(html, record)
     problems += skills_problems(html, record) + sample_problems(html, record)
+    problems += usage_saving_problems(html, record, evidence_paths)
     if evidence_paths:
         problems += evidence_problems(record, evidence_paths)
     return problems
@@ -906,6 +907,69 @@ def signal_problems(record, paths):
                 how = f"in the {area} area, or one citing {blocks[0]}" if area else f"citing {blocks[0]}"
                 problems.append(f"no candidate considers a strong signal: {what}. Record one {how}, kept or dropped with its reason")
     return list(dict.fromkeys(problems))
+
+
+def saving_percent(markup):
+    """The share of usage a savings line gives, as a whole percent, or None. Its tooltip isn't part of the line."""
+    said = plain(re.sub(r'<span class="term-card".*', "", markup, flags=re.S))
+    m = re.search(r"\babout (\d+%|half|a third|a quarter|a fifth|a tenth|two thirds) of (?:your |the )?[^.]*\busage\b", said, re.I)
+    if not m:
+        return None
+    words = {"half": 50, "a third": 33, "a quarter": 25, "a fifth": 20, "a tenth": 10, "two thirds": 67}
+    return int(m[1][:-1]) if m[1].endswith("%") else words[m[1].lower()]
+
+
+def usage_saving_problems(html, record, paths):
+    """The helper-agent card's saving is the collector's lookup carry, never the crowded sessions' whole usage, and two
+    cards that share sessions don't claim more of those sessions' usage than they used ("Delegation" in SKILL.md)."""
+    data = None
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as f:
+                run = json.load(f)
+        except (OSError, ValueError, UnicodeError):
+            continue
+        if isinstance(run, dict) and isinstance(run.get("delegation"), dict) and not (run.get("preflight") or {}).get("all_history"):
+            data = run
+            break
+    problems = []
+    lines = {}
+    for card in re.finditer(r'<article\b([^>]*)>.*?</article>', html, re.S):
+        cid = re.search(r'\bid="([^"]+)"', card[1])
+        if not re.search(r'\bclass="icard\b', card[1]) or not cid:
+            continue
+        saves = re.search(r'<p class="try-saves">(.*?)</p>', card[0], re.S)
+        if saves:
+            lines[cid[1]] = saves[1]
+    if data is None:
+        return problems
+    deleg = data["delegation"]
+    kept = [c for c in record.get("candidates") or [] if isinstance(c, dict) and c.get("decision") == "kept"
+            and isinstance(c.get("evidence"), list)]
+    helper_cards = {c.get("card") for c in kept if c.get("area") == "delegation"}
+    long_cards = {c.get("card") for c in kept if block_of(c["evidence"], ("usage.long_share", "usage.long_sessions"))} - helper_cards
+    whole = deleg.get("read_heavy_usage_share")
+    for card in sorted(helper_cards):
+        pct = saving_percent(lines.get(card, ""))
+        if pct is None:
+            continue
+        if isinstance(whole, (int, float)) and pct >= round(whole * 100):
+            problems.append(f"{card}: the helper-agent saving, about {pct}%, is the whole usage of the sessions crowded with lookups "
+                            f"(delegation.read_heavy_usage_share, {whole:.0%}); those sessions keep their building in the main session. "
+                            "Give delegation.lookup_carry_share (see \"Delegation\" in SKILL.md)")
+            continue
+        # the long-session card's re-reading already counts the lookups carried past the long line
+        beside_long = any(saving_percent(lines.get(other, "")) is not None for other in long_cards)
+        key = "lookup_carry_share_without_long" if beside_long else "lookup_carry_share"
+        want = deleg.get(key)
+        if isinstance(want, (int, float)) and pct != round(want * 100):
+            problems.append(f"{card}: the helper-agent saving is about {pct}%, but delegation.{key} is {want:.1%}; "
+                            f"give that number, rounded to a whole percent")
+        reread = deleg.get("read_heavy_reread_share")
+        if beside_long and isinstance(whole, (int, float)) and isinstance(reread, (int, float)) and pct + reread * 100 > whole * 100 + 0.5:
+            problems.append(f"{card}: with the long-session card's re-reading in the same sessions ({reread:.0%}), the two savings claim "
+                            f"{pct + reread * 100:.0f}% of usage from sessions that used {whole:.0%}; give delegation.lookup_carry_share_without_long")
+    return problems
 
 
 def on_claude_ai(path):

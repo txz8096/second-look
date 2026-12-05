@@ -283,6 +283,39 @@ READER_LIMITS = {
 }
 
 
+def shell_segments(blob):
+    """The commands in one shell call, without cd. Commit messages, heredocs and grep patterns aren't commands."""
+    bare = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?.*?\n\1\b|\"(\\.|[^\"\\])*\"|'[^']*'", " ", blob, flags=re.S)
+    return [p for p in re.split(r"&&|\|\||[;|\n]", bare) if p.strip() and not re.match(r"\s*cd\b", p)]
+
+
+def is_lookup(name, blob, shell=False):
+    """A tool call that only reads: a file read, a search, or a shell command made of read-only commands.
+    The same test as the reads counted in each session's timeline."""
+    if name in READ_TOOLS:
+        return True
+    if not shell or name in EDIT_TOOLS or "*** Begin Patch" in blob:
+        return False
+    segs = shell_segments(blob)
+    return bool(segs) and all(READ_ONLY.match(p) for p in segs)
+
+
+def codex_commands(blob):
+    """The shell commands inside a Codex tool call: {"command": ["bash", "-lc", "..."]} or exec_command({cmd: "..."})."""
+    cmds = [unescaped(s) for s in re.findall(r'\bcmd"?\s*:\s*"((?:\\.|[^"\\])*)"', blob)]
+    return cmds + [unescaped(s) for s in re.findall(r'"command":\s*\[[^\]]*?"((?:\\.|[^"\\])*)"\s*\]', blob)]
+
+
+def codex_lookup(p):
+    """Whether one Codex tool call only reads."""
+    name = p.get("name") or p.get("type")
+    blob = " ".join(str(p.get(k) or "") for k in ("arguments", "input", "action"))
+    cmds = codex_commands(blob)
+    if "*** Begin Patch" in blob or not cmds:
+        return is_lookup(name, blob)
+    return all(is_lookup(name, c, shell=True) for c in cmds)
+
+
 class Agg:
     def __init__(self, name, since=None):
         self.name = name
@@ -316,9 +349,7 @@ class Agg:
         if name in READ_TOOLS:
             self.timeline[session].append(("read", name))
         if shell and not edit:
-            # commit messages, heredocs and grep patterns aren't commands
-            bare = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?.*?\n\1\b|\"(\\.|[^\"\\])*\"|'[^']*'", " ", blob, flags=re.S)
-            segs = [p for p in re.split(r"&&|\|\||[;|\n]", bare) if p.strip() and not re.match(r"\s*cd\b", p)]
+            segs = shell_segments(blob)
             if segs and all(READ_ONLY.match(p) for p in segs):
                 self.timeline[session].append(("read", "shell"))
             runs = [p for p in segs if not READ_ONLY.match(p)]
@@ -518,9 +549,7 @@ def codex(home, since):
             elif kind in ("function_call", "custom_tool_call", "local_shell_call"):
                 a.add_tool(ts, session, p.get("name") or kind)
                 blob = " ".join(str(p.get(k) or "") for k in ("arguments", "input", "action"))
-                # the shell command sits inside JSON or JS: {"command": ["bash", "-lc", "..."]} or exec_command({cmd: "..."})
-                cmds = [unescaped(s) for s in re.findall(r'\bcmd"?\s*:\s*"((?:\\.|[^"\\])*)"', blob)]
-                cmds += [unescaped(s) for s in re.findall(r'"command":\s*\[[^\]]*?"((?:\\.|[^"\\])*)"\s*\]', blob)]
+                cmds = codex_commands(blob)
                 if "*** Begin Patch" in blob or not cmds:
                     a.add_action(session, p.get("name") or kind, blob)
                 for cmd in cmds:
@@ -765,13 +794,39 @@ def _turn(source, ctx, usage, out_rows):
     out_rows.append((ctx, usage, reread))
 
 
+def lookup_carry(source, replies):
+    """What lookups cost a main session after the reply that first read them: their results stay in its context and
+    are read again, at the cached rate, on every later reply. A helper agent that returns a short answer keeps them out.
+    replies: (context, output tokens, the reply's tool calls as is-a-lookup flags), in order. A lookup's result is the
+    context growth on the next reply less what that reply's predecessor wrote, split evenly across its tool calls.
+    Returns (carry, the part of it above LONG_LINE, which the long-session re-reading already counts)."""
+    w = WEIGHTS[source]["read"]
+    carry = beyond = carried = 0
+    prev = None
+    for ctx, out, calls in replies:
+        new = 0
+        if prev is not None:
+            p_ctx, p_out, p_calls = prev
+            if ctx < p_ctx / 2:     # compacted: what was carried is gone
+                carried = 0
+            elif p_calls:
+                new = max(0, ctx - p_ctx - p_out) * sum(p_calls) / len(p_calls)
+        carried = min(carried, ctx)
+        carry += carried * w
+        beyond += min(carried, max(0, ctx - LONG_LINE)) * w
+        # this reply reads the newest results for the first time, as a helper agent would; the replies after it count them
+        carried += new
+        prev = (ctx, out, calls)
+    return carry, beyond
+
+
 def usage_by_session(home, since):
     """Per-session usage from the token counts Claude Code and Codex log. Other tools don't record tokens."""
-    out, used_model = {}, {}
+    out, used_model, carries = {}, {}, {}
     for path in glob.glob(os.path.join(home, ".claude/projects/*/*.jsonl")):
         if os.path.getmtime(path) < since.timestamp():
             continue
-        turns, seen = [], set()
+        replies, by_id = [], {}
         models = collections.Counter()
         for e in _lines_with(path, '"usage"'):   # only a reply that logged its usage is counted
             ts = parse_ts(e.get("timestamp"))
@@ -779,34 +834,56 @@ def usage_by_session(home, since):
                 continue
             msg = e.get("message") or {}
             u = msg.get("usage") if e.get("type") == "assistant" and not e.get("isSidechain") else None
-            if not u or msg.get("id") in seen:
+            if not u:
                 continue
-            seen.add(msg.get("id"))
-            if msg.get("model") and not str(msg["model"]).startswith("<"):
-                models[msg["model"]] += 1
-            _turn("claude_code", *claude_usage(u), turns)
-        if turns:
-            out[("claude_code", os.path.basename(path)[:-6])] = turns
-            used_model[("claude_code", os.path.basename(path)[:-6])] = models.most_common(1)[0][0] if models else None
+            # one reply is logged as several entries, one per content block, all with the same id and usage
+            reply = by_id.get(msg.get("id"))
+            if reply is None:
+                reply = by_id[msg.get("id")] = {"u": u, "calls": []}
+                replies.append(reply)
+                if msg.get("model") and not str(msg["model"]).startswith("<"):
+                    models[msg["model"]] += 1
+            for c in msg.get("content") if isinstance(msg.get("content"), list) else ():
+                if isinstance(c, dict) and c.get("type") == "tool_use":
+                    inp = c.get("input") if isinstance(c.get("input"), dict) else {}
+                    bash = c.get("name") == "Bash"
+                    reply["calls"].append(is_lookup(c.get("name", "?"), str(inp.get("command", "")) if bash else json.dumps(inp), shell=bash))
+        if replies:
+            key = ("claude_code", os.path.basename(path)[:-6])
+            turns, steps = [], []
+            for r in replies:
+                ctx, usage = claude_usage(r["u"])
+                _turn("claude_code", ctx, usage, turns)
+                steps.append((ctx, r["u"].get("output_tokens", 0), r["calls"]))
+            out[key], carries[key] = turns, lookup_carry("claude_code", steps)
+            used_model[key] = models.most_common(1)[0][0] if models else None
     for path in glob.glob(os.path.join(home, ".codex/sessions/**/*.jsonl"), recursive=True):
         if os.path.getmtime(path) < since.timestamp() or codex_helper_run(path):
             continue
-        turns, last, model = [], None, None
+        turns, steps, calls, last, model = [], [], [], None, None
         for e in iter_jsonl(path):
             p = e.get("payload") if isinstance(e.get("payload"), dict) else {}
             model = p.get("model") or model
+            if p.get("type") in ("function_call", "custom_tool_call", "local_shell_call"):
+                calls.append(codex_lookup(p))   # the calls a reply makes come before its token count
+                continue
             if p.get("type") != "token_count" or not p.get("info"):
                 continue
             total, u = p["info"].get("total_token_usage"), p["info"].get("last_token_usage") or {}
             if not total or total == last:
                 continue
             last = total
-            _turn("codex", *codex_usage(u), turns)
+            ctx, usage = codex_usage(u)
+            _turn("codex", ctx, usage, turns)
+            steps.append((ctx, u.get("output_tokens", 0), calls))
+            calls = []
         if turns:
-            out[("codex", os.path.basename(path)[:-6])] = turns
-            used_model[("codex", os.path.basename(path)[:-6])] = model
+            key = ("codex", os.path.basename(path)[:-6])
+            out[key], carries[key] = turns, lookup_carry("codex", steps)
+            used_model[key] = model
     sessions = {k: {"usage": sum(t[1] for t in v), "reread": sum(t[2] for t in v), "turns": len(v),
-                    "peak": max(t[0] for t in v), "start_tokens": v[0][0], "model": used_model.get(k)} for k, v in out.items()}
+                    "peak": max(t[0] for t in v), "start_tokens": v[0][0], "model": used_model.get(k),
+                    "lookup_carry": carries[k][0], "lookup_carry_long": carries[k][1]} for k, v in out.items()}
     return sessions
 
 
@@ -1518,7 +1595,8 @@ def _usage_fields(m):
     if not m:
         return {}
     return {"usage": m["usage"], "reread": m["reread"], "peak": m["peak"], "start_tokens": m["start_tokens"],
-            "turns": m.get("turns", 0), "long": m["peak"] > LONG_LINE, "model": m.get("model")}
+            "turns": m.get("turns", 0), "long": m["peak"] > LONG_LINE, "model": m.get("model"),
+            "lookup_carry": m.get("lookup_carry", 0), "lookup_carry_long": m.get("lookup_carry_long", 0)}
 
 
 def session_cube(sessions):
@@ -1605,11 +1683,19 @@ def delegation_summary(sessions, n=5):
             "read_heavy_line": READ_HEAVY,
             "read_heavy_sessions": len(heavy),
             "read_heavy_usage_share": round(sum(r.get("usage", 0) for r in heavy) / total, 2) if total else None,
+            # what a helper agent would save in those sessions: lookup results re-read on later replies ("Delegation" in SKILL.md)
+            "lookup_carry_share": round(sum(r.get("lookup_carry", 0) for r in heavy) / total, 3) if total else None,
+            # the part of the long-session re-reading inside the crowded sessions, so two cards never claim more than those sessions used
+            "read_heavy_reread_share": round(sum(r.get("reread", 0) for r in heavy) / total, 3) if total else None,
+            "lookup_carry_share_without_long": round(sum(r.get("lookup_carry", 0) - r.get("lookup_carry_long", 0)
+                                                         for r in heavy) / total, 3) if total else None,
             "read_heavy_samples": [{"id": evidence_id(r), "source": r["source"], "date": r["start"].astimezone().date().isoformat(), "reads": r["reads"],
                                     "peak_tokens": r.get("peak"), "first": clean(r["first"], 120)}
                                    for r in sorted(heavy, key=lambda r: -r["reads"])[:n]],
             "note": "Reads are file reads, searches and read-only shell commands in the main session. "
-                    "A subagent's own reading stays in its context and isn't counted."}
+                    "A subagent's own reading stays in its context and isn't counted. lookup_carry_share is the usage in "
+                    "the crowded sessions that went to re-reading lookup results on the replies after the one that read them; "
+                    "_without_long leaves out the part above the long-session line, which the long-session re-reading counts."}
 
 
 def corrections_summary(sessions, total=48):
