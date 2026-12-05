@@ -1,4 +1,4 @@
 {
-  "revision": 102,
-  "benefit": "Collecting a large session history takes about a third of the time it did, so a first review with a year of sessions no longer stalls for minutes when sessions hold long pasted text."
+  "revision": 103,
+  "benefit": "A review no longer stops without a report when a Codex session ran a shell command holding a search pattern such as \\s or \\d."
 }
