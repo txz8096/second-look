@@ -1,4 +1,4 @@
 {
-  "revision": 101,
-  "benefit": "Reviews now read all of Second Look's instructions before they start, so steps in the middle of the file are no longer skipped when an app cuts a long read short."
+  "revision": 102,
+  "benefit": "Collecting a large session history takes about a third of the time it did, so a first review with a year of sessions no longer stalls for minutes when sessions hold long pasted text."
 }
