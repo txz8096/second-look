@@ -1,4 +1,4 @@
 {
-  "revision": 102,
-  "benefit": "Collecting a large session history takes about a third of the time it did, so a first review with a year of sessions no longer stalls for minutes when sessions hold long pasted text."
+  "revision": 103,
+  "benefit": "A first review no longer gives up while your session history is still being read, and it creates its reports folder first, so a large history ends with a saved report."
 }

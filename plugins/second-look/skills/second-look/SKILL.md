@@ -316,13 +316,15 @@ On claude.ai, the opening line names past chats as the source and adds the one l
 
 ### Waiting for the collector
 
-`collect.py` reads every session log in the window, and on a large history that takes minutes.
+`collect.py` reads every session log in the window, and on a large history or a busy computer
+that takes minutes.
 The review can't continue without its output, so wait for it. Time passing is never a reason to
 stop the review, skip a pass or write the report without the evidence.
 
-- **How long it takes.** About 2 minutes for each GB of logs, for each of the two passes ("2.
-  Habit evidence", steps 1 and 4): 3 minutes 18 seconds for the `--days 365` pass on 1.7 GB,
-  measured on one Mac. Both passes started together take longer each. Before the first pass,
+- **How long it takes.** Up to 1 minute for each GB of logs, for each of the two passes ("2.
+  Habit evidence", steps 1 and 4): 42 seconds for the `--days 365` pass on 1.7 GB, measured on
+  one Mac. A busy computer makes it several times slower, and both passes started together
+  take longer each. Before the first pass,
   run `du -sh ~/.claude/projects ~/.codex/sessions` for the size. Use the estimate to decide how
   long to wait. In the chat, keep the opening line at "a few minutes" and give the size, never a
   number of minutes, in the still-going line.
