@@ -63,7 +63,7 @@ try {
   await range(page, '12 months');
   for (const id of ['sessions', 'checked', 'agentchecked', 'uncheckedships']) for (const row of (await table(page, id)).slice(1)) {
     if (/^No sessions in/.test(row[1])) assert.match(row[1], /^No sessions in the week of \w+ \d+$/, row.join(' / '));
-    if (/^Only/.test(row[1])) assert.match(row[1], /^Only \d+ [\w ]*sessions? [\w ]*in these 4 weeks\. A value needs 5$/, row.join(' / '));
+    if (/^Only/.test(row[1])) assert.match(row[1], /^Only \d+ [\w ]*sessions? [\w ]*in (this week|these [234] weeks)\. A value needs 5$/, row.join(' / '));
     assert.doesNotMatch(row[1], /that week|Too few sessions to show \(/, row.join(' / '));
   }
 
@@ -97,6 +97,29 @@ try {
     await page.locator('#grp-usage').screenshot({path: path.join(output, `partial-year-12-months-${width}.png`)});
     await page.close();
   }
+
+  // ---- Claude Code and Codex start after the other apps: each table row is dated by the weeks its value covers ----
+  page = await open(scenario('late-sources'));
+  await range(page, '12 months');
+  const all = (await table(page, 'sessions')).slice(1);
+  const weeksIn = label => { const [a, b] = label.split(' – ').map(d => new Date(d + ', 2026')); return Math.round((b - a) / 864e5 + 1) / 7; };
+  // a rate sums every week of its window, so its rows carry the same dates and session counts as the all-app chart
+  for (const id of ['agentchecked', 'readheavy', 'unattended', 'parallel', 'longshare']) {
+    const rows = (await table(page, id)).slice(1);
+    assert.deepEqual(rows.map(r => [r[0], r[2]]), all.map(r => [r[0], r[2]]), id);
+  }
+  // a count averages the weeks since its data began, so from then on its rows start there, and any reason counts the same weeks
+  for (const id of ['uncheckedships', 'repeats', 'setups']) for (const row of (await table(page, id)).slice(1)) {
+    if (!/^(Nothing to count|No sessions)/.test(row[1])) assert.ok(new Date(row[0].split(' – ')[0] + ', 2026') >= new Date('2026-07-13'), `${id}: ${row.join(' / ')}`);
+    const said = row[1].match(/in (this week|these (\d) weeks)/);
+    if (said) assert.equal(said[2] ? Number(said[2]) : 1, weeksIn(row[0]), `${id}: ${row.join(' / ')}`);
+  }
+  // Antigravity's one session is after the last charted day: its row says when, not that nothing was found
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('#tl-sources .tl-row')]
+    .find(r => r.querySelector('.tl-name').textContent === 'Antigravity').querySelector('.tl-status').textContent),
+    'Latest session Dec 3, after the charts end');
+  assert.deepEqual(page.errors, []);
+  await page.close();
 
   // ---- a few weeks of history keeps the last 8 weeks in view, so both comparison windows stay on the chart ----
   page = await open(scenario('few-sessions'));

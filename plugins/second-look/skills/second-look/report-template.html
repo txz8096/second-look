@@ -2314,6 +2314,8 @@ stackTables();
   const exportLink = id => EXPORT_LINKS[id] ? `<p>${EXPORT_LINKS[id]}</p>` : "";
   const dayLabel = iso => new Date(iso + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
   const sessionsIn = id => rows.filter(r => r.s === id).reduce((n, r) => n + (r.sessions || 0), 0);
+  // a source whose sessions all fall after the last charted day was still found: say when, so its empty row doesn't read as "nothing there"
+  const afterEnd = src => src.latest_session && src.latest_session > reportTo ? `Latest session ${dayLabel(src.latest_session)}, after the charts end` : null;
   // The app running this review, when this review is about all it has: say why it's nearly empty, so it doesn't read as a failure.
   const reviewApp = () => { const src = SCOPE.sources.find(s => s.review_app && s.state === "logs" && !s.read_issue);
     return src && sessionsIn(src.id) <= 1 ? src : null; };
@@ -2360,7 +2362,7 @@ stackTables();
         return row(label, `<p class="as-t">${title}</p><p class="def">${detail}</p>${canKeep(id) ? `<section class="try as-keep" aria-label="Keep a year of Claude Code logs"${keepAttrs(id)}>${keepActions(id)}</section>` : ""}`);
       }
       const keeps = id === "antigravity" ? "" : `${label} keeps every session, so these are all of them. `;
-      return row(label, `<p class="as-t">${n ? plural(n) : "No sessions yet"}</p><p class="def">${n ? keeps + "Each one" : "Each session"} you start adds to your next review.</p>`);
+      return row(label, `<p class="as-t">${n ? plural(n) : afterEnd(s) || "No sessions yet"}</p><p class="def">${n ? keeps + "Each one" : "Each session"} you start adds to your next review.</p>`);
     }).join("");
     const chatHtml = ["claude_ai", "gemini_web", "chatgpt"].map(id => {
       const s = src(id), [first, ...more] = EXPORT_STEPS[id], m = first.match(/^(.*?→[^.]*)\.\s*(.*)$/);
@@ -2414,7 +2416,7 @@ stackTables();
       if (reviewApp() === src) return scopeCard("Only this review", `${label}: only this review so far`, `<p>${reviewAppNote(src)}</p>`, [], "end");
       if (latest && !src.cut) return `Latest included session: ${dayLabel(latest)}`;
       if (src.cut) return cutCard(src, `Since ${dayLabel(src.cut)}`, "end");
-      if (first == null) return "No sessions";
+      if (first == null) return afterEnd(src) || "No sessions";
       if (last < WEEKS - 3) return `No sessions since ${mon(weeks[last])}`;
       return first === 0 ? "Full year" : `Since ${mon(weeks[first])}`;
     };
@@ -3020,7 +3022,6 @@ stackTables();
     const idx = []; for (let i = i0; i < viewEnd; i++) idx.push(i);
     // a week with no sessions stays a gap; otherwise the point is the running value up to that week
     const raw = idx.map(i => value(m, totals[i]) == null ? null : windowVal(m, totals, i - ROLL + 1, i));
-    const sessionsIn = idx.map(i => totals.slice(Math.max(0, i - ROLL + 1), i + 1).reduce((a, t) => a + t.sessions, 0));
     const vals = raw.filter(v => v != null);
     const lastA = windowVal(m, totals, viewEnd - 4, viewEnd - 1);
     // a comparison needs 8 weeks since this metric's data began
@@ -3040,8 +3041,12 @@ stackTables();
     // a count is drawn as a 4-week average, and says so: one week's own total is a different number
     card.innerHTML = `<div class="chart-head"><h3>${title}</h3></div><p class="def">${m.def}${m.den ? "" : ` The line is a ${ROLL}-week average.`}</p>`;
     const firstData = raw.findIndex(v => v != null);
-    // the first week of the 4 a point covers. Weeks before this chart's data began aren't in its average, so they aren't in its dates either
-    const windowFrom = i => Math.min(i, Math.max(0, first, i - ROLL + 1));
+    // the first of the weeks a point covers, as windowVal counts them, never before the saved history starts. A rate sums all 4 weeks,
+    // so its dates match the all-app charts. A count averages only the weeks since its own data began, so from then on its dates start there too
+    const historyFrom = totals.findIndex(t => t.sessions > 0), from = !m.den && first >= 0 ? first : historyFrom;
+    const windowFrom = i => Math.min(i, Math.max(0, i >= from ? from : historyFrom, i - ROLL + 1));
+    // the sessions in exactly those weeks, so a row's dates and its count agree
+    const sessionsIn = idx.map(i => totals.slice(windowFrom(i), i + 1).reduce((a, t) => a + t.sessions, 0));
     const usageMetric = m.den === "usage" || m.den === "metered";
     const chosen = (state.source !== "all" ? [state.source] : SOURCES.map(([id]) => id));
     // usage and agent-side metrics come only from Claude Code and Codex
@@ -3154,14 +3159,14 @@ stackTables();
     const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true;
     // why a week has no point: no sessions at all, under the session floor, or nothing this chart counts
     const floorKey = m.floor || (m.den && !["usage", "prompts"].includes(m.den) ? m.den : null);
-    // each reason names the week or the kind of session it's about, since the count beside it covers all 4 weeks
+    // each reason names the week or the kind of session it's about, since the count beside it covers every week in the row
     const FLOOR_NAMES = {build: ["build or research session", "build or research sessions"], edited: ["session with code changes", "sessions with code changes"],
       metered: ["Claude Code or Codex session", "Claude Code or Codex sessions"], logged: ["Claude Code or Codex session", "Claude Code or Codex sessions"]};
     const gapText = (i, inSpan) => {
       if (!totals[i].sessions) return inSpan ? `No sessions in the week of ${mon(weeks[i])}` : "No sessions";
-      const den = floorKey ? sumRows(totals.slice(Math.max(0, i - ROLL + 1), i + 1), [floorKey])[floorKey] : 0;
+      const from = windowFrom(i), n = i - from + 1, den = floorKey ? sumRows(totals.slice(from, i + 1), [floorKey])[floorKey] : 0;
       const [one, many] = FLOOR_NAMES[floorKey] || ["qualifying session", "qualifying sessions"];
-      return den > 0 && den < MIN_DEN ? `Only ${den} ${den === 1 ? one : many} in these ${ROLL} weeks. A value needs ${MIN_DEN}` : `Nothing to count in the week of ${mon(weeks[i])}`;
+      return den > 0 && den < MIN_DEN ? `Only ${den} ${den === 1 ? one : many} in ${n === 1 ? "this week" : `these ${n} weeks`}. A value needs ${MIN_DEN}` : `Nothing to count in the week of ${mon(weeks[i])}`;
     };
     const move = ev => {
       const r = svg.getBoundingClientRect(), sx = (ev.clientX - r.left) * W / r.width;
@@ -3228,7 +3233,7 @@ stackTables();
       }
     }
     card.appendChild(plot); card.appendChild(tip);
-    // every row covers the 4 weeks its point on the line does, and each column says what it counts
+    // every row covers the weeks its point on the line does, and each column says what it counts
     card.appendChild(chartData(`${m.title}, ${ROLL} weeks at a time`, ["Weeks", m.den ? "Value over those weeks" : "Average per week", "Sessions in those weeks"],
       idx.map((wi, k) => [`${mon(weeks[windowFrom(wi)])} – ${mon(sunOf(weeks[wi]))}`, raw[k] == null ? gapText(wi, sessionsIn[k]) : m.fmt(raw[k]) + (m.unit || ""), sessionsIn[k]])));
     document.getElementById(m.el).appendChild(card);
