@@ -460,6 +460,18 @@ def claude_code(home, since):
     return a.finish()
 
 
+JSON_ESCAPE = re.compile(r'\\u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|\\["\\/bfnrt]')
+
+
+def unescaped(s):
+    """The text of a quoted string cut out of a tool call. The string is JSON or JavaScript, and JavaScript
+    allows what JSON rejects (\\s or \\d in a pattern, a typed line break), so those parts are kept as written."""
+    try:
+        return json.loads(f'"{s}"')
+    except ValueError:
+        return JSON_ESCAPE.sub(lambda m: json.loads(f'"{m.group()}"'), s)
+
+
 def codex_helper_run(path):
     """Codex started this session itself, as its approval reviewer or another helper, or another app's
     assistant started it to hand work over, so it isn't one the user ran."""
@@ -507,8 +519,8 @@ def codex(home, since):
                 a.add_tool(ts, session, p.get("name") or kind)
                 blob = " ".join(str(p.get(k) or "") for k in ("arguments", "input", "action"))
                 # the shell command sits inside JSON or JS: {"command": ["bash", "-lc", "..."]} or exec_command({cmd: "..."})
-                cmds = [json.loads(f'"{s}"') for s in re.findall(r'\bcmd"?\s*:\s*"((?:\\.|[^"\\])*)"', blob)]
-                cmds += [json.loads(f'"{s}"') for s in re.findall(r'"command":\s*\[[^\]]*?"((?:\\.|[^"\\])*)"\s*\]', blob)]
+                cmds = [unescaped(s) for s in re.findall(r'\bcmd"?\s*:\s*"((?:\\.|[^"\\])*)"', blob)]
+                cmds += [unescaped(s) for s in re.findall(r'"command":\s*\[[^\]]*?"((?:\\.|[^"\\])*)"\s*\]', blob)]
                 if "*** Begin Patch" in blob or not cmds:
                     a.add_action(session, p.get("name") or kind, blob)
                 for cmd in cmds:
