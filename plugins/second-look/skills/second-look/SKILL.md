@@ -235,8 +235,8 @@ for a review, run `python3 scripts/schedule.py status`. If `unopened_report` has
 
 "Your <Month D> review is ready. Want to go through it, or run a new one?"
 
-If they want to go through it, run `python3 scripts/open_report.py <path>`, offer the walkthrough
-(below) and close with which recommendations they want to try. Don't collect anything or run `reviewed`, so
+If they want to go through it, run `python3 scripts/open_report.py <path>` and close with which
+recommendations they want to try. Don't collect anything or run `reviewed`, so
 the schedule doesn't move. If they want a new one, carry on with a full review.
 
 Skip this check when they name a scope, when they already asked for a new review, and on scheduled
@@ -254,7 +254,7 @@ is a scope too: only they choose it, and the coverage line and the Log entry nam
 | Window | Since `last_review` from `schedule.py status`, or the past 365 days when there’s no previous full review | What they name. Ask once if the scope is unclear and costly to guess |
 | Skill check | Full | Only if asked, or the last check is over 14 days old |
 | Report | Full | Same layout, scoped to the window |
-| Afterwards | Deliver the report and offer the optional 30-minute walkthrough. After the first full report, ask the questions in “After the first full report”, one at a time. | Close with one question: which recommendation they want to try |
+| Afterwards | Deliver the report. After the first full report, ask the questions in “After the first full report”, one at a time. | Close with one question: which recommendation they want to try |
 | Log | New dated entry, then run `python3 scripts/schedule.py reviewed` | Entry marked `(scoped)`. Don't run `reviewed`; the schedule doesn't move |
 
 ### Progress while it runs
@@ -411,8 +411,7 @@ A dismissal skips that question. If the user leaves, their report is already ava
    Yes selects 14 days. If they choose another interval, ask for it in the next turn
    and wait for their answer before setting anything up. Accept an interval they already
    typed. On No, dismissal, or no response, leave scheduling alone. Ask again only if
-   they bring it up. Keep the walkthrough available without another question alongside
-   the first-report choices.
+   they bring it up.
 
 ## Recurring reviews
 
@@ -477,22 +476,6 @@ start". That's expected; don't call it out as a finding.
 | "when's my next review?" | `schedule.py status` |
 
 Confirm in one line what changed and the next due date.
-
-### The walkthrough (full reviews, 30 minutes)
-
-| Block | Time | What happens |
-|---|---|---|
-| Check-in | 0–2 min | The recommendations from the last review: done or not? One sentence each |
-| Coaching | 2–15 min | Skill P1s first, then habit P1s, then P2s as time allows. Tie one habit to a measured trend |
-| Questions | 15–28 min | They ask anything. Answer from evidence and say when you don't know |
-| Close | 28–30 min | Confirm which recommendations they'll try: every recommendation in the report. Log them |
-
-Open with a question. Then show the evidence. The report holds every finding; the call
-covers what fits.
-
-Each finding you raise has five parts: the pattern in one sentence with a count or date; the
-evidence (their real prompt or the exact skill line, two lines at most); the better version,
-ready to paste; why, in one line with a dated source; and where the change goes.
 
 ## 1. Skill freshness
 
