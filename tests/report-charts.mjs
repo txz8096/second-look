@@ -114,10 +114,14 @@ try {
     const said = row[1].match(/in (this week|these (\d) weeks)/);
     if (said) assert.equal(said[2] ? Number(said[2]) : 1, weeksIn(row[0]), `${id}: ${row.join(' / ')}`);
   }
-  // Antigravity's one session is after the last charted day: its row says when, not that nothing was found
-  assert.equal(await page.evaluate(() => [...document.querySelectorAll('#tl-sources .tl-row')]
-    .find(r => r.querySelector('.tl-name').textContent === 'Antigravity').querySelector('.tl-status').textContent),
-    'Latest session Dec 3, after the charts end');
+  // Antigravity's one session is after the last charted day: its row says when, not that nothing was found, and its card says why
+  const [said, card] = await page.evaluate(() => {
+    const status = [...document.querySelectorAll('#tl-sources .tl-row')].find(r => r.querySelector('.tl-name').textContent === 'Antigravity').querySelector('.tl-status');
+    const term = status.querySelector('.term'), tip = term.querySelector('.term-card');
+    return [term.firstChild.textContent, tip.textContent];
+  });
+  assert.equal(said, 'Latest session Dec 3, after the charts end');
+  assert.equal(card, 'Antigravity: why its track is emptyThe charts show only complete weeks, Monday to Sunday, so a week with only a few days of sessions doesn’t look like a sudden drop. They end on Nov 29, and Antigravity’s sessions came after that.A review after Dec 6 adds them to the charts.');
   assert.deepEqual(page.errors, []);
   await page.close();
 

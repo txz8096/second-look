@@ -2314,8 +2314,16 @@ stackTables();
   const exportLink = id => EXPORT_LINKS[id] ? `<p>${EXPORT_LINKS[id]}</p>` : "";
   const dayLabel = iso => new Date(iso + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric"});
   const sessionsIn = id => rows.filter(r => r.s === id).reduce((n, r) => n + (r.sessions || 0), 0);
-  // a source whose sessions all fall after the last charted day was still found: say when, so its empty row doesn't read as "nothing there"
-  const afterEnd = src => src.latest_session && src.latest_session > reportTo ? `Latest session ${dayLabel(src.latest_session)}, after the charts end` : null;
+  // a source whose sessions all fall after the last charted day was still found: say when, so its empty row doesn't read as "nothing there",
+  // and the card says why the charts stop there and when the session joins them
+  const afterEnd = (src, align = "end") => {
+    if (!src.latest_session || src.latest_session <= reportTo) return null;
+    const label = name(SOURCES, src.id), day = new Date(src.latest_session + "T00:00:00");
+    const weekEnd = dayLabel(isoDay(sunOf(new Date(day.getFullYear(), day.getMonth(), day.getDate() - (day.getDay() + 6) % 7))));
+    return scopeCard(`Latest session ${dayLabel(src.latest_session)}, after the charts end`, `${label}: why its track is empty`,
+      `The charts show only complete weeks, Monday to Sunday, so a week with only a few days of sessions doesn’t look like a sudden drop. They end on ${dayLabel(reportTo)}, and ${label}’s sessions came after that.`,
+      [`A review after ${weekEnd} adds them to the charts.`], align);
+  };
   // The app running this review, when this review is about all it has: say why it's nearly empty, so it doesn't read as a failure.
   const reviewApp = () => { const src = SCOPE.sources.find(s => s.review_app && s.state === "logs" && !s.read_issue);
     return src && sessionsIn(src.id) <= 1 ? src : null; };
@@ -2362,7 +2370,7 @@ stackTables();
         return row(label, `<p class="as-t">${title}</p><p class="def">${detail}</p>${canKeep(id) ? `<section class="try as-keep" aria-label="Keep a year of Claude Code logs"${keepAttrs(id)}>${keepActions(id)}</section>` : ""}`);
       }
       const keeps = id === "antigravity" ? "" : `${label} keeps every session, so these are all of them. `;
-      return row(label, `<p class="as-t">${n ? plural(n) : afterEnd(s) || "No sessions yet"}</p><p class="def">${n ? keeps + "Each one" : "Each session"} you start adds to your next review.</p>`);
+      return row(label, `<p class="as-t">${n ? plural(n) : afterEnd(s, "") || "No sessions yet"}</p><p class="def">${n ? keeps + "Each one" : "Each session"} you start adds to your next review.</p>`);
     }).join("");
     const chatHtml = ["claude_ai", "gemini_web", "chatgpt"].map(id => {
       const s = src(id), [first, ...more] = EXPORT_STEPS[id], m = first.match(/^(.*?→[^.]*)\.\s*(.*)$/);
