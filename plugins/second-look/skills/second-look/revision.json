@@ -1,4 +1,4 @@
 {
-  "revision": 107,
-  "benefit": "The helper-agent recommendation now shows what a helper agent would actually save: the file reads and searches your main session re-reads on later replies, not the whole usage of those sessions."
+  "revision": 108,
+  "benefit": "Corrections you type or dictate in Chinese, such as 还要改, 没有显示 or 这个热力图不好, now count as corrections, so the review can see what you keep correcting in those sessions."
 }

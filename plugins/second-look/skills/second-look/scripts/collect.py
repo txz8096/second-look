@@ -51,9 +51,21 @@ def project_name(cwd):
             return ""
         folder = parent
 
+# Pushback on what the AI produced. English leads the message; Chinese is matched anywhere, since dictated
+# Chinese opens on fillers (嗯, 呃) and the pushback often comes mid-message. The lookbehinds skip questions
+# and phrases that only contain the words: 对不对, 有没有, 好不好, 是不是这样, 没错, 不好意思, 如果不行.
+CORRECTION_ZH = (
+    r"(?<!对)不对|(?<!是)不是这样|不是这个意思|不是我(想)?要的|"
+    r"(理解|搞|弄|看|写|改|算|听)错|(?<!没)错了|"
+    r"还是(不行|不对|错|一样|老样子|有问题|报错|没(有)?(用|变|改|显示|生效|反应|出来))|"
+    r"(还是|这样|这个|也|都|根本|完全|依然|仍然|^)不行(?!的话)|"
+    r"(?<!有)没(有)?(显示|生效|反应|变化)|显示不出|打不开|跑不(起来|通)|加载不出|白屏|坏了|崩了|"
+    r"又(错|坏|报错|出错|是这样)|报错了|出错了|还(要|得)(再)?改(?!\w)|"
+    r"(这|那)[^，,。.？?！!\n]{0,15}(?<!好)不好(?!意思|说)(?![吗嘛呢么])|难看|好丑|太丑|不好看|"
+    r"我(刚才|之前|已经|明明)说(过|了)")
 CORRECTION = re.compile(
     r"^\s*(no[,. ]|nope|actually|that'?s not|not what i|wrong|i said|i meant|instead[,]|"
-    r"don'?t |stop |again[,.]|still (not|wrong|broken)|you (missed|forgot|ignored))",
+    r"don'?t |stop |again[,.]|still (not|wrong|broken)|you (missed|forgot|ignored))|" + CORRECTION_ZH,
     re.I)
 SECRET = re.compile(r"(sk-[A-Za-z0-9_-]{10,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}|"
                     r"(?i:api[_-]?key|token|password)\s*[:=]\s*\S+)")
@@ -90,7 +102,7 @@ PUSHBACK = re.compile(
     r"too (polished|formal))|(doesn'?t|does not) sound like me|(use|keep) my (own )?(words|wording|phrasing|phrase)|"
     r"in my (own )?words|plainer|more plain(ly)?|not the (point|message)|not what i (meant|wanted|asked)|"
     r"(estimate|number|range|math|calculation)s?\b.{0,40}\b(wrong|off|too (wide|high|low|narrow)|doesn'?t add up)|"
-    r"不对|不是这个意思|不是我要的|我是说|我说的是|搞错|理解错|太书面|太正式|太官方|用我的原话|我的原话|我的意思是|语气不对|算错)", re.I)
+    r"(?<!对)不对|不是这个意思|不是我要的|我是说|我说的是|搞错|理解错|太书面|太正式|太官方|用我的原话|我的原话|我的意思是|语气不对|算错)", re.I)
 STYLE = re.compile(r"(no filler|skip (the )?(filler|preamble|intro)|use (a )?tables?|bullet points?|"
                    r"be (more )?concise|short sentences|plain (language|english)|"
                    r"don'?t use (jargon|emojis?|bullets)|ask (me )?clarifying questions|cite (your )?sources)", re.I)

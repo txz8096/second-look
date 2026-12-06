@@ -644,7 +644,8 @@ and still works on current models.
   opened**. Spread the sample across the review window where history is available. Skip chats
   under 3 messages.
 - For each opened chat, record: date, kind of work, briefed (goal, background and done criteria in
-  the first message), corrections ("no", "actually", "I meant", "that's not" openers),
+  the first message), corrections ("no", "actually", "I meant", "that's not" openers, or Chinese pushback anywhere in
+  the message, such as 不对, 还是不行, 没有显示, 还要改),
   output checked (asked for sources, edge cases or a critique), restart (same topic again
   within 2 days), rules retyped. Keep a short quote for each pattern you'll cite, and the trimmed
   words of each correction for "What they keep correcting".
