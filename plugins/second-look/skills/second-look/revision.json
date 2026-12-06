@@ -1,4 +1,4 @@
 {
-  "revision": 103,
-  "benefit": "A review no longer stops without a report when a Codex session ran a shell command holding a search pattern such as \\s or \\d."
+  "revision": 104,
+  "benefit": "After a review, Second Look no longer offers a 30-minute walkthrough; it delivers the report and asks which recommendations to try."
 }
