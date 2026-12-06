@@ -30,8 +30,9 @@ A review runs in four steps, then the report:
 - **Change or stand in for a script.** Run each script in `scripts/` as shipped, with the commands
   this file gives. Never rewrite, patch or wrap one, never run a changed copy, and never put your
   own code in place of `collect.py`, `skill_copies.py`, `prerender.py`, `check_report.py`,
-  `report_menu.py` or `open_report.py`. If one fails or is too slow, say which one and what the
-  report will miss, or stop.
+  `report_menu.py` or `open_report.py`. If one fails, say which one and what the report will miss,
+  or stop. A script that is still running hasn't failed: wait for it. `collect.py` takes minutes
+  on a large history (see "Waiting for the collector").
 - **Leave out sessions, projects or apps on its own.** Only the user narrows a review (see
   "Running a review"). Locally, nothing else is hidden, capped or sampled.
 - **Build the report by cutting the sample apart.** Fill the template section by section and
@@ -267,7 +268,9 @@ know what's being read and that it's still moving.
    per app, skills that need fixes, repeat requests found. No progress bars; a chat can't
    update a line in place.
 3. **Never silent for more than 2 minutes.** If a step runs past 2 minutes, post one line
-   saying it's still going, why it's slow, and that nothing is wrong.
+   saying it's still going, why it's slow, and that nothing is wrong. Post another every 2
+   minutes for as long as the step runs; these lines don't count toward the total in point 6.
+   A slow step is never a reason to stop or to skip it (see "Waiting for the collector").
 4. **A failed source doesn't stop the run.** Say which app couldn't be read, what the report
    will be missing, and how to include it next time, then carry on. Stop only for the cases
    this file already says to stop for, such as a missing `report-template.html`. The app you
@@ -296,6 +299,12 @@ A slow step:
 Still reading Grok Build history. It's large (2,400 sessions), so this step takes longer. Nothing's wrong.
 ```
 
+The collector on a large history, with the size `du -sh` gave:
+
+```
+Still reading your sessions. Your history is large (1.7 GB of logs), so this step takes several minutes. Nothing's wrong.
+```
+
 An app that couldn't be read:
 
 ```
@@ -304,6 +313,39 @@ Couldn't read Grok Build's history: the app blocked access. The review continues
 
 On claude.ai, the opening line names past chats as the source and adds the one line from
 "Where you're running" about what you can't see from there.
+
+### Waiting for the collector
+
+`collect.py` reads every session log in the window, and on a large history or a busy computer
+that takes minutes.
+The review can't continue without its output, so wait for it. Time passing is never a reason to
+stop the review, skip a pass or write the report without the evidence.
+
+- **How long it takes.** Up to 1 minute for each GB of logs, for each of the two passes ("2.
+  Habit evidence", steps 1 and 4): 42 seconds for the `--days 365` pass on 1.7 GB, measured on
+  one Mac. A busy computer makes it several times slower, and both passes started together
+  take longer each. Before the first pass,
+  run `du -sh ~/.claude/projects ~/.codex/sessions` for the size. Use the estimate to decide how
+  long to wait. In the chat, keep the opening line at "a few minutes" and give the size, never a
+  number of minutes, in the still-going line.
+- **Run each pass as one command and wait for it to return.** Give the command the longest wait
+  the app allows. If the app hands the turn back while the command is still running, check that
+  same command again and keep waiting. Never start a second copy of a pass that is still
+  running: two copies slow each other down, and both write the same files.
+- **The pass is finished when its command returns.** That is the only signal. The collector
+  prints its JSON and writes the `--out` file once, at the very end, so an empty or missing
+  `--out` file, or an empty file you redirected its output to, is what a healthy run looks like
+  until then. An app's sandbox can block `ps` and `pgrep`, so "operation not permitted" or an
+  empty process list says nothing about whether the collector is alive. Don't read the
+  collector's source to guess where it is.
+- **While you wait,** post the still-going line every 2 minutes ("Progress while it runs", point
+  3) and do work that doesn't need the output, such as the skill check.
+- **Slow or hung.** Treat a pass as hung only when its command hasn't returned after four times
+  the estimate, or after 30 minutes, whichever is longer. A busy computer can make a healthy
+  pass several times slower. Then stop that command, say so in one
+  line, and run it once more, alone and in the foreground. If the second run also passes that
+  limit, or a pass exits with an error, stop: say which pass, how long it ran and the size of the
+  logs, and that no report was saved.
 
 ## After the first full report
 
@@ -513,9 +555,13 @@ and still works on current models.
 
 **Local:**
 
-1. Run `python3 scripts/collect.py --days 365 --out ~/.second-look/reports/<report name>.evidence.json`
+1. Run `mkdir -p ~/.second-look/reports` first: on a first review the folder doesn't exist, the
+   collector doesn't create it, and the pass would end with an error after reading everything.
+   Then run `python3 scripts/collect.py --days 365 --out ~/.second-look/reports/<report name>.evidence.json`
    for a first full review from this skill’s folder. For later
-   or scoped reviews, pass the number of days in that review’s window. `--out` saves a copy of the
+   or scoped reviews, pass the number of days in that review’s window. It takes minutes on a
+   large history and writes nothing until it finishes: wait for the command to return (see
+   "Waiting for the collector"). `--out` saves a copy of the
    output for `check_report.py` (see "4. The report"); keep it private, next to the report. Its
    `preflight` block gives the dates this run read (`from`, `to`): they are the review window, even
    when the earliest session is later. Its `session_ids` block lists the evidence ID of every
@@ -566,7 +612,8 @@ and still works on current models.
    `--claude-export ~/.second-look/exports/claude/conversations.json` and
    `--chatgpt-export ~/.second-look/exports/chatgpt/conversations.json` and
    `--gemini-export ~/.second-look/exports/gemini/MyActivity.json` when those files
-   exist. Every local review runs this, a first review included: it is the run that saves
+   exist. This pass reads all history, so it takes at least as long as step 1: wait for the
+   command to return (see "Waiting for the collector"). Every local review runs this, a first review included: it is the run that saves
    `history.json`, and the report's `CUBE` and `LIMITS` come from its output. It returns `cube` (weekly rows by source, kind of work and project, each with additive daily `days` totals), `limits`
    (see "5-hour limits in the last week"), `coverage`,
    `label_samples` and an `automation` block matched across available raw history. Spot-check the
