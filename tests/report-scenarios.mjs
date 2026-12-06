@@ -104,6 +104,18 @@ function reviewAppEmpty() {
   return replace(html, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
 }
 
+// A first review run in Grok Build: Antigravity's only session falls after the charts end, and Claude Code and Codex,
+// the apps that log agent work, start three weeks after the others. Report sources says when Antigravity's session was,
+// and the Claude Code-only chart tables date each row by the weeks its value covers.
+function lateSources() {
+  const scope = {...sampleScope, sources: sampleScope.sources.map(source =>
+    source.id === 'antigravity' ? {id: 'antigravity', state: 'logs', latest_session: '2026-12-03'} : source)};
+  const rows = sampleRows().filter(row => row.week >= '2026-06-22' && row.source !== 'antigravity'
+    && (!['claude_code', 'codex'].includes(row.source) || row.week >= '2026-07-13'));
+  const html = replace(source, scopeSlot, `const SCOPE = ${JSON.stringify(scope)};`);
+  return replace(html, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
+}
+
 // A claude.ai review with no export: sessions sampled through chat search, so no cube, no limits and no local apps.
 function claudeAiSampled() {
   const scope = {sources: sampleScope.sources.map(({id}) =>
@@ -140,6 +152,7 @@ const scenarios = {
   'claude-30-days': claude30Days(),
   'partial-year': partialYear(),
   'review-app-empty': reviewAppEmpty(),
+  'late-sources': lateSources(),
   'retention-unknown': retentionUnknown(),
   'claude-ai-sampled': claudeAiSampled(),
   'no-findings': replace(withoutRecommendations(source, 'none'), /<p class="summary">[^\n]*<\/p>/,

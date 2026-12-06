@@ -1,4 +1,4 @@
 {
-  "revision": 105,
-  "benefit": "After a review, Second Look no longer offers a 30-minute walkthrough; it delivers the report and asks which recommendations to try."
+  "revision": 106,
+  "benefit": "Report sources now says when an app's only sessions came after the charts end, where it used to say \"No sessions\", with a hover card that explains why, and the Claude Code-only chart tables date each row by the weeks its value covers."
 }
