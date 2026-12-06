@@ -1,4 +1,4 @@
 {
-  "revision": 108,
-  "benefit": "Corrections you type or dictate in Chinese, such as 还要改, 没有显示 or 这个热力图不好, now count as corrections, so the review can see what you keep correcting in those sessions."
+  "revision": 109,
+  "benefit": "In \"What you use AI for\" each kind of work now has its own color (orange, green, gold, sky blue, violet, rose, gray), so the thin segments at the top of each week no longer blur two oranges and three blues together, and they stay apart under red-green color blindness."
 }
