@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parents[1] / 'plugins/second-look/skills/second-look/scripts'
 
@@ -480,6 +481,79 @@ class ReportDataTests(unittest.TestCase):
             self.assertEqual(agg.sessions, {'mine'})
             self.assertEqual([k for k in collect.usage_by_session(home, since) if k[0] == 'codex'], [('codex', 'mine')])
             self.assertEqual({t['session']: t['main'] for t in collect.codex_turns(home, since)}, {'mine': True, 'reviewer': False})
+
+    def test_lookup_carry_counts_lookup_results_on_the_replies_after_the_one_that_read_them(self):
+        at = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)
+        def reply(mid, ctx, tools, side=False):
+            usage = {"input_tokens": 0, "cache_read_input_tokens": ctx, "cache_creation_input_tokens": 0, "output_tokens": 100}
+            return [{"type": "assistant", "timestamp": at.isoformat(), "isSidechain": side, "message": {
+                "id": mid, "usage": usage, "content": [{"type": "tool_use", "name": n, "input": i}]}} for n, i in tools]
+        rows = (reply("m1", 10_000, [("Read", {"file_path": "a.py"}), ("Grep", {"pattern": "x"})])   # one reply, two entries
+                + reply("helper", 90_000, [("Read", {"file_path": "b.py"})], side=True)                 # a helper agent's own reading
+                + reply("m2", 30_100, [("Bash", {"command": "npm test"})])    # the 20,000 tokens the lookups returned, read once
+                + reply("m3", 30_200, [("Edit", {"file_path": "a.py"})])      # carried: 20,000 x 0.1
+                + reply("m4", 160_000, [("Bash", {"command": "sed -n 1,9p a.py"})]))   # carried again, 10,000 of it past the long line
+        with tempfile.TemporaryDirectory() as home:
+            fake.jsonl(Path(home)/".claude/projects/app/crowded.jsonl", rows)
+            folder = Path(home)/".codex/sessions/2026/12/01"
+            def count(n, ctx):
+                return {"timestamp": at.isoformat(), "type": "event_msg", "payload": {"type": "token_count", "info": {
+                    "total_token_usage": {"input_tokens": n}, "last_token_usage": {"input_tokens": ctx, "output_tokens": 0}}}}
+            def call(cmd):
+                return {"timestamp": at.isoformat(), "type": "response_item", "payload": {
+                    "type": "function_call", "name": "exec_command", "arguments": json.dumps({"cmd": cmd})}}
+            fake.codex_session(folder, "lookups", [(at, "Find where the limit is read")], extra=[
+                call("rg limit src"), count(1, 5_000), call("apply_patch"), count(2, 15_000), count(3, 16_000)])
+            metered = collect.usage_by_session(home, at - dt.timedelta(days=1))
+        claude = metered[("claude_code", "crowded")]
+        self.assertEqual((claude["turns"], claude["lookup_carry"], claude["lookup_carry_long"]), (4, 4_000, 1_000))
+        codex = metered[("codex", "lookups")]
+        self.assertEqual((codex["lookup_carry"], codex["lookup_carry_long"]), (1_000, 0))
+
+    def test_delegation_saving_is_the_lookup_carry_of_crowded_sessions(self):
+        start = dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc)
+        row = dict(source="claude_code", start=start, first="Read the repo", peak=200_000, delegations={})
+        rows = [dict(row, id="aaaaaaaa", read_heavy=True, reads=40, usage=100_000, lookup_carry=4_000, lookup_carry_long=1_000),
+                dict(row, id="bbbbbbbb", read_heavy=False, reads=3, usage=100_000, lookup_carry=500, lookup_carry_long=0)]
+        with mock.patch.object(collect, "evidence_id", lambda r: "claude_code:" + r["id"]):
+            got = collect.delegation_summary(rows)
+        # the whole usage of the crowded sessions is 50%; a helper agent saves the 2% their lookups cost after being read
+        self.assertEqual((got["read_heavy_usage_share"], got["lookup_carry_share"], got["lookup_carry_share_without_long"]),
+                         (0.5, 0.02, 0.015))
+
+    def test_checker_holds_the_helper_agent_saving_to_the_lookup_carry(self):
+        def card(cid, saves):
+            return (f'<article id="{cid}" class="icard"><div class="ic-head"><h3>t</h3></div><section class="try">'
+                    f'<p class="try-saves"><span class="term" tabindex="0" aria-describedby="s-{cid}">{saves}'
+                    f'<span class="term-card" role="tooltip" id="s-{cid}"><span class="saves-how">About 22% of about 81% is about 18%.</span>'
+                    '</span></span></p></section></article>')
+        record = {"candidates": [
+            {"card": "p-long", "area": "usage", "decision": "kept", "evidence": ["usage.long_share", "claude_code:26b786f2"]},
+            {"card": "p-reads", "area": "delegation", "decision": "kept", "evidence": ["delegation.read_heavy_usage_share", "claude_code:26b786f2"]}]}
+        # the Dec 5 Grok Build report's numbers, with what this collector adds
+        deleg = {"read_heavy_usage_share": 0.38, "lookup_carry_share": 0.031, "lookup_carry_share_without_long": 0.008,
+                 "read_heavy_reread_share": 0.12}
+        def problems(reads, long="About 18% of your Claude Code and Codex usage", **change):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp)/"run.json"
+                path.write_text(json.dumps({"preflight": {"all_history": False}, "delegation": dict(deleg, **change)}))
+                html = card("p-long", long) + card("p-reads", reads)
+                return check.usage_saving_problems(html, record, [str(path)])
+        dec5 = problems("About 38% of your Claude Code and Codex usage")
+        self.assertEqual(len(dec5), 1)
+        self.assertIn("whole usage of the sessions crowded with lookups", dec5[0])
+        self.assertEqual(problems("About 1% of your Claude Code and Codex usage"), [])
+        # beside the long-session card, the part past the long line is already counted there
+        self.assertIn("lookup_carry_share_without_long is 0.8%", problems("About 3% of your Claude Code and Codex usage")[0])
+        self.assertEqual(problems("About 3% of your Claude Code and Codex usage", long="Fewer restarts"), [])
+        # two cards never claim more of the crowded sessions than they used
+        over = problems("About 1% of your Claude Code and Codex usage", read_heavy_reread_share=0.38)
+        self.assertEqual(len(over), 1)
+        self.assertIn("claim 39% of usage from sessions that used 38%", over[0])
+        # a collector run from before the lookup carry still catches the whole-usage saving
+        old = problems("About 38% of your Claude Code and Codex usage", lookup_carry_share=None,
+                       lookup_carry_share_without_long=None, read_heavy_reread_share=None)
+        self.assertEqual(len(old), 1)
 
     def test_review_notes_stay_folded_in_settings_without_copy_or_sidebar_link(self):
         template = (SCRIPTS.parent / "report-template.html").read_text(encoding="utf-8")

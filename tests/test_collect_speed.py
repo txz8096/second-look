@@ -130,7 +130,8 @@ class FewerLinesParsedTests(unittest.TestCase):
         self.assertLess(loads.call_count, 10)   # 1,006 before: both passes parsed every line
         ctx, weighted = collect.claude_usage(usage)
         self.assertEqual(metered, {("claude_code", "s1"): {"usage": weighted, "reread": 0, "turns": 1, "peak": 31500,
-                                                           "start_tokens": 31500, "model": "claude-opus-5-5"}})
+                                                           "start_tokens": 31500, "model": "claude-opus-5-5",
+                                                           "lookup_carry": 0, "lookup_carry_long": 0}})
         self.assertEqual(ctx, 31500)
         self.assertEqual({k: start[k] for k in ("typical_tokens", "skills_listed", "skills_run", "unused_skills")},
                          {"typical_tokens": 31500, "skills_listed": 2, "skills_run": 2, "unused_skills": []})

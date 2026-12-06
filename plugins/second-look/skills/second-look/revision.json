@@ -1,4 +1,4 @@
 {
-  "revision": 106,
-  "benefit": "Report sources now says when an app's only sessions came after the charts end, where it used to say \"No sessions\", with a hover card that explains why, and the Claude Code-only chart tables date each row by the weeks its value covers."
+  "revision": 107,
+  "benefit": "The helper-agent recommendation now shows what a helper agent would actually save: the file reads and searches your main session re-reads on later replies, not the whole usage of those sessions."
 }

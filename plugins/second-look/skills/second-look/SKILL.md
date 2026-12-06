@@ -582,7 +582,8 @@ and still works on current models.
      citing the number.
    - `delegation`: sessions that handed work to a subagent (by purpose: research, check,
      build, sorted by keywords in each request, so treat the types as estimates) and "Sessions crowded with lookups" (`read_heavy`: 25+ reads and searches in the main
-     session, whether or not a subagent also ran) with their share of usage.
+     session, whether or not a subagent also ran) with their share of usage, and what a helper
+     agent would save in them (`lookup_carry_share`, see "Delegation" under "Choose the cards before you write them").
    - `usage.models`: which model each session mostly ran on, each model's share of usage, and
      the light sessions on it (short, no code edits) with samples. See "Saving time and usage".
    - `automation`: see "3. Repeat work".
@@ -732,7 +733,9 @@ first if the part's headline says so.
   minutes; don't treat typing time as the whole saving. When durations aren't supported, name what
   the recommendation saves and say total time saved isn't measured. Compare it with what the recommendation takes.
 - **Usage.** Take it from `usage`: long sessions, what loads at the start, lookups in the main
-  session, and the model mix below.
+  session (`delegation.lookup_carry_share`, by the formula under "Delegation"), and the model mix below.
+  A saving is the part of the usage the recommendation removes, never the whole usage of the
+  sessions it applies to.
 - **Start from the card's own count.** Every card's evidence has a count: restarts, corrections,
   rules retyped, repeat requests. Turn it into the saving: what each one cost (a restart's
   setup, a correction's extra messages) times how often it came up, over the window it was
@@ -1244,7 +1247,21 @@ points to the shared card; a dropped one gives its reason.
   delegation card: the recommendation hands wide reading to a helper agent that returns a short answer,
   and hands checks to a fresh helper agent that gets the claim and where to verify it, never
   the reasoning behind it. Keep building, taste and anything that needs their own facts in the
-  main session.
+  main session. Its saving is what the helper keeps out of the main session: the lookup results
+  that stay in its context and are read again on every later reply. The collector computes it:
+
+  `lookup_carry_share` = (for each crowded session, for each reply after the one that first read a
+  lookup's result: that result's tokens still in context × the cached-read price) ÷ all Claude Code
+  and Codex usage
+
+  Use `delegation.lookup_carry_share` as the collector gives it. When the page also has the
+  long-session card, use `delegation.lookup_carry_share_without_long` instead, since that card's
+  re-reading already counts the rest. Round it to the nearest whole percent and name the apps ("Saves
+  about 3% of your Claude Code and Codex usage"); when it rounds to 0%, give no number and say it in words. Never
+  give `read_heavy_usage_share` as the saving: it is all the usage of those sessions, and their
+  building stays in the main session. The tooltip gives both: "The 37 sessions crowded with
+  lookups took about 38% of your Claude Code and Codex usage. Re-reading their lookup results on
+  later replies took about 3%."
 - **Repeat work.** A P1 repeat from "3. Repeat work" gets a card whose recommendation panel sets up the
   schedule, hook or skill. In the recommendation line, say what it does ("runs on its own
   every Monday") and leave out the mechanism ("Stop hook").
