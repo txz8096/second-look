@@ -117,5 +117,49 @@ class CorrectionWordingTests(unittest.TestCase):
         self.assertEqual([flag for _, flag in row["followups"]], [True, False, True, False])
 
 
+# The same bug fixed again and again, across two sessions in one project. Synthetic wording in the
+# shape of a real case: a report's corner navigation and some Habits numbers kept "not working".
+REPEATED_BUG = [
+    [(0, "Install the report and open it. Check the corner navigation and the Habits numbers."),
+     (5, "The navigation in the bottom right is not working"),
+     (12, "还是不行，右下角的导航点了没反应"),
+     (20, "Habits 的数字没有显示")],
+    [(0, "Let's look at the report again in the design file."),
+     (6, "又坏了，导航还是没有反应"),
+     (14, "It's still not fixed, the Habits numbers are blank again")],
+]
+# One session with one ordinary correction
+ONE_CORRECTION = [(0, "Draft the release notes for this week's changes. Keep them to five bullets."),
+                  (4, "No, that's not what I meant. Group them by app."),
+                  (9, "看到了")]
+
+
+class RepeatedBugFixtureTests(unittest.TestCase):
+    """SKILL.md "What they keep correcting" keeps a group at 3+ corrections across at least 2 sessions.
+    The collector's numbers per project are what that threshold is read against."""
+
+    def summary(self, sessions):
+        start = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)
+        with tempfile.TemporaryDirectory() as home:
+            for n, turns in enumerate(sessions):
+                at = start + dt.timedelta(hours=n * 6)
+                fake.claude_code_log(home, f"s{n}", [(at + dt.timedelta(minutes=m), t) for m, t in turns])
+            agg = collect.claude_code(home, start - dt.timedelta(days=1))
+            return collect.corrections_summary(collect.sessions_of([agg]))
+
+    def test_repeated_bug_reaches_the_threshold(self):
+        (project,) = self.summary(REPEATED_BUG)["by_project"]
+        self.assertEqual(project["flagged"], 5)
+        self.assertEqual(project["flagged_sessions"], 2)
+        flagged = [s["text"] for s in project["samples"] if s["flagged"]]
+        self.assertIn("又坏了，导航还是没有反应", flagged)
+
+    def test_one_ordinary_correction_stays_below_it(self):
+        (project,) = self.summary([ONE_CORRECTION])["by_project"]
+        self.assertEqual(project["flagged"], 1)
+        self.assertEqual(project["flagged_sessions"], 1)
+        self.assertFalse(project["flagged"] >= 3 and project["flagged_sessions"] >= 2)
+
+
 if __name__ == "__main__":
     unittest.main()

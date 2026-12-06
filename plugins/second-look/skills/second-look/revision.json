@@ -1,4 +1,4 @@
 {
-  "revision": 110,
-  "benefit": "Pushback partway through an English message, such as \"the navigation is not working\", \"there is an error\" or \"this part is wrong\", now counts as a correction, so the review sees more of what you keep correcting."
+  "revision": 111,
+  "benefit": "When you keep reporting the same bug after each fix (\"still not working\", \"还是不行\"), the review now spots it and suggests a rule that makes the AI find the root cause and prove the fix with a failing test before calling it done."
 }
