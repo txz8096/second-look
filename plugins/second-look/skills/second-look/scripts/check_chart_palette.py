@@ -18,21 +18,28 @@ def contrast(first, second):
 
 def problems(source):
     issues = []
-    colors = dict(re.findall(r"--chart-([\w-]+):\s*(#[\da-fA-F]{6})\s*;", source))
+    token = r"--chart-([\w-]+):\s*(#[\da-fA-F]{6})\s*;"
+    # a light-theme override (the Other gray) gets its own text pairing
+    light = re.search(r':root\[data-mode="light"\] \{(.*?)\}', source, re.S)
+    light_colors = dict(re.findall(token, light.group(1))) if light else {}
+    dark_colors = dict(re.findall(token, source[:light.start()] if light else source))
     categories = re.search(r"const CHART_CATEGORIES = \{(.*?)\};", source, re.S)
-    if not categories or not {"black", "white", "pink"} <= colors.keys():
+    if not categories or not {"black", "white", "pink"} <= dark_colors.keys():
         return ["Missing the chart palette or stable stacked-category mapping"]
-    white_names = {"orange", "blue", "blue-deep", "pink-deep"}
-    fills = set(colors) - {"black", "white"}
+    white_names = {"orange", "violet"}
+    light_white_names = {"gray"}
+    fills = set(dark_colors) - {"black", "white"}
     fills.update(re.findall(r':\s*"([\w-]+)"', categories.group(1)))
-    for name in set(fills):
-        if name not in colors:
+    pairs = [(name, dark_colors.get(name), "white" if name in white_names else "black", "") for name in sorted(fills)]
+    pairs += [(name, value, "white" if name in light_white_names else "black", " (light theme)")
+              for name, value in sorted(light_colors.items())]
+    for name, value, ink, theme in pairs:
+        if value is None:
             issues.append(f"Undefined chart color: {name}")
             continue
-        ink = colors["white" if name in white_names else "black"]
-        ratio = contrast(colors[name], ink)
+        ratio = contrast(value, dark_colors[ink])
         if ratio < 4.5:
-            issues.append(f"{name} and its specified text pairing have {ratio:.2f}:1; need 4.5:1")
+            issues.append(f"{name}{theme} and its specified text pairing have {ratio:.2f}:1; need 4.5:1")
     for required in ('function chartData(', '.chart-values {',
                      'workMix.appendChild(chartData(', 'card.appendChild(chartData(',
                      'scope="row"', 'scope="col"', '<caption>'):

@@ -302,9 +302,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   /* status: states only (a skill is broken, a recommendation was kept), never a grade of the person */
   --p1: #FF6568;
   --code-bg: #0A0A0A; --term-code: rgb(0 0 0 / .08); --drawer-shadow: rgb(0 0 0 / .4);
-  --chart-orange: #c44601; --chart-orange-bright: #f57600; --chart-blue-light: #8babf1;
-  --chart-blue: #0073e6; --chart-blue-deep: #054fb9; --chart-green: #5ba300;
-  --chart-lime: #89ce00; --chart-pink: #e6308a; --chart-pink-deep: #b51963;
+  /* one hue per kind of work in the stacked Overview chart; pink is the single-series color */
+  --chart-orange: #c44601; --chart-green: #5ba300; --chart-gold: #e3b505; --chart-sky: #56b4e9;
+  --chart-violet: #8f5bd6; --chart-rose: #cc79a7; --chart-gray: #d4d4d4; --chart-pink: #e6308a;
   --chart-black: #000000; --chart-white: #ffffff;
   --series: var(--chart-pink); --grid: rgb(255 255 255 / .1); --cursor: rgb(255 255 255 / .2); --seg-track: #262626; --seg-on: #0A0A0A;
   --display: "Manrope", ui-sans-serif, system-ui, sans-serif; --sans: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -321,7 +321,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   --accent-soft: rgb(176 42 85 / .07); --accent-soft-2: rgb(176 42 85 / .28);
   --p1: #C81E2B;
   --code-bg: #F5F5F5; --term-code: rgb(255 255 255 / .16); --drawer-shadow: rgb(0 0 0 / .14);
-  --series: #D1416B; --grid: rgb(0 0 0 / .1); --cursor: rgb(0 0 0 / .2); --seg-track: #E5E5E5; --seg-on: #FFFFFF;
+  --chart-gray: #525252; --series: #D1416B; --grid: rgb(0 0 0 / .1); --cursor: rgb(0 0 0 / .2); --seg-track: #E5E5E5; --seg-on: #FFFFFF;
   color-scheme: light;
 }
 html, body { background: var(--bg); }
@@ -2077,8 +2077,8 @@ stackTables();
   const keepBody = (id, day) => `<p>${canKeep(id) ? `It keeps ${RETENTION} days of logs, so nothing before ${day} is left to read.` : id === "claude_code" && RETENTION === null ? RETENTION_UNKNOWN : `They were gone before you set it to keep a year, so they can't come back.`}</p>`;
   const keepActions = id => canKeep(id) ? `<div class="fix-actions"><button type="button" class="fix-approve">Keep a year of logs</button><span class="muted">Opens Claude Code to change one setting</span></div><p class="fix-status" role="status" aria-live="polite"></p>` : "";
   const CHART_CATEGORIES = {
-    coding: "orange", design: "green", writing: "orange-bright", research: "blue-light",
-    planning: "blue", advice: "blue-deep", other: "lime"
+    coding: "orange", design: "green", writing: "gold", research: "sky",
+    planning: "violet", advice: "rose", other: "gray"
   };
   const chartPaint = color => `--chart-fill:var(--chart-${color})`;
   const categoryPaint = id => chartPaint(CHART_CATEGORIES[id] || CHART_CATEGORIES.other);
