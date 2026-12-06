@@ -1,4 +1,4 @@
 {
-  "revision": 107,
-  "benefit": "The helper-agent recommendation now shows what a helper agent would actually save: the file reads and searches your main session re-reads on later replies, not the whole usage of those sessions."
+  "revision": 108,
+  "benefit": "In \"What you use AI for\" each kind of work now has its own color (orange, green, gold, sky blue, violet, rose, gray), so the thin segments at the top of each week no longer blur two oranges and three blues together, and they stay apart under red-green color blindness."
 }
