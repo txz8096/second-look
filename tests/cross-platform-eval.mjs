@@ -10,6 +10,10 @@
 //                                                           for an app with no command line: sets up one run and prints
 //                                                           the prompt to paste into the app; --score DIR picks it up after
 //
+// How each run built its report is scored too (tests/eval-scores.mjs): whether it saved a content file that
+// fill_report.py rebuilds into the same report, how often it opened report-template.html, whether it wrote its own
+// script to compose the report, and how many cards and tables are built unlike any in the sample report.
+//
 // Every run uses subscription quota. Each run gets its own copy of the skill and of the synthetic home
 // folder from tests/eval_fixture.py, in a temp folder outside the repo (SECOND_LOOK_EVAL_DIR or --out to
 // choose it). Scoring uses the checks the skill ships with plus what the fixture planted. summary.md shows
@@ -22,10 +26,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {buildScores, fill, offSample, rebuildScores, skeleton, toolCalls} from './eval-scores.mjs';
+import {sampleHistory} from './sample-history.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const skillSource = path.join(root, 'plugins/second-look/skills/second-look');
+const skillScripts = new Set(fs.readdirSync(path.join(skillSource, 'scripts')));
 
 const args = process.argv.slice(2);
 const flag = name => args.includes(name);
@@ -115,14 +122,40 @@ function prepare(dir) {
   return {home: fs.realpathSync(home), skill: fs.realpathSync(skill)};
 }
 
+// The sample report, built from its content file the way a review would save it: the report, its content file,
+// candidate record and both collector runs, in `reports`. The dry run uses it in place of a model's work, and the
+// skeleton score compares each run's cards and tables with it.
+const SAMPLE_NAME = '2026-11-29';
+function fillSample(reports, home) {
+  fs.mkdirSync(reports, {recursive: true});
+  const at = suffix => path.join(reports, `${SAMPLE_NAME}.${suffix}`);
+  fs.copyFileSync(path.join(here, 'fixtures/sample-report.content.json'), at('content.json'));
+  fs.copyFileSync(path.join(here, 'fixtures/sample-candidates.json'), at('candidates.json'));
+  fs.copyFileSync(path.join(here, 'fixtures/sample-collector.json'), at('evidence.json'));
+  fs.writeFileSync(at('history.json'), JSON.stringify(sampleHistory()));
+  const run = fill({fillScript: path.join(skillSource, 'scripts/fill_report.py'), content: at('content.json'),
+    candidates: at('candidates.json'), evidence: [at('evidence.json'), at('history.json')], out: at('html'), home});
+  if (!fs.existsSync(at('html'))) throw new Error(`fill_report.py couldn't build the sample report:\n${run.stdout}${run.stderr}`);
+  return at('html');
+}
+
+let sampleSkeleton;
+function sampleShapes(batch) {
+  if (!sampleSkeleton) {
+    const folder = path.join(batch, 'sample');
+    fs.rmSync(folder, {recursive: true, force: true});
+    fs.mkdirSync(path.join(folder, 'home'), {recursive: true});
+    sampleSkeleton = skeleton(fs.readFileSync(fillSample(path.join(folder, 'reports'), path.join(folder, 'home')), 'utf8'));
+  }
+  return sampleSkeleton;
+}
+
 function launch(config, dir, timeoutMinutes) {
   const [platform, model] = config.split(':');
   const {home, skill} = prepare(dir);
   const started = Date.now();
-  if (flag('--dry-run')) {   // the sample report and its candidate record stand in for a model's work
-    fs.copyFileSync(path.join(skillSource, 'report-template.html'), path.join(home, '.second-look/reports/sample.html'));
-    fs.copyFileSync(path.join(here, 'fixtures/sample-candidates.json'), path.join(home, '.second-look/reports/sample.candidates.json'));
-    fs.copyFileSync(path.join(here, 'fixtures/sample-collector.json'), path.join(home, '.second-look/reports/sample.evidence.json'));
+  if (flag('--dry-run')) {   // the sample report, filled from its content file, stands in for a model's work
+    fillSample(path.join(home, '.second-look/reports'), home);
     fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({config, exit: 0, seconds: 0, timedOut: false, dryRun: true}));
     return Promise.resolve();
   }
@@ -142,7 +175,7 @@ function launch(config, dir, timeoutMinutes) {
   });
 }
 
-function score(dir, truth) {
+function score(dir, truth, batch) {
   const run = readJson(path.join(dir, 'run.json'), {});
   const [platform] = (run.config || '').split(':');
   const reports = path.join(dir, 'home/.second-look/reports');
@@ -151,14 +184,19 @@ function score(dir, truth) {
   const report = newest('.html');
   const paired = report && report.replace(/\.html$/, '.candidates.json');
   const candidates = paired && fs.existsSync(paired) ? paired : newest('candidates.json');
-  const usage = PLATFORMS[platform]?.usage(readLines(path.join(dir, 'log.jsonl'))) || {};
+  const events = readLines(path.join(dir, 'log.jsonl'));
+  const usage = PLATFORMS[platform]?.usage(events) || {};
   const out = {config: run.config, run: path.basename(dir), seconds: run.seconds, minutes: run.seconds == null ? null : +(run.seconds / 60).toFixed(1),
     timedOut: !!run.timedOut, exit: run.exit, report: report || null, candidates: candidates || null, ...usage,
     finished: run.exit === 0 && !run.timedOut && !usage.failed && !!report && !!candidates};
+  // how the report was built: from the log (none for a dry run or a run done by hand) and the saved files
+  const home = path.join(dir, 'home');
+  if (events.length) Object.assign(out, buildScores(toolCalls(platform, events), {roots: [dir, home, path.join(dir, 'skill')], skillScripts}));
 
   if (report) {
     // check_report.py needs the collector runs the review saved; SKILL.md names them <report name>.evidence.json
-    const evidence = fs.readdirSync(reports).filter(f => f.endsWith('.evidence.json')).flatMap(f => ['--evidence', path.join(reports, f)]);
+    // and the all-history run as a second --evidence, <report name>.history.json
+    const evidence = fs.readdirSync(reports).filter(f => /\.(evidence|history)\.json$/.test(f)).flatMap(f => ['--evidence', path.join(reports, f)]);
     const check = spawnSync('python3', [path.join(skillSource, 'scripts/check_report.py'), report, ...(candidates ? ['--candidates', candidates] : []), ...evidence], {encoding: 'utf8'});
     const text = `${check.stdout}${check.stderr}`;
     fs.writeFileSync(path.join(dir, 'check_report.txt'), text);
@@ -169,6 +207,11 @@ function score(dir, truth) {
     fs.writeFileSync(path.join(dir, 'render_check.txt'), `${render.stdout}${render.stderr}`);
     out.renderCheck = render.status === 0;
     const html = fs.readFileSync(report, 'utf8');
+    const ownFill = path.join(dir, 'skill/scripts/fill_report.py');
+    Object.assign(out, rebuildScores({report, candidates, home, work: path.join(dir, 'rebuild'),
+      fillScript: fs.existsSync(ownFill) ? ownFill : path.join(skillSource, 'scripts/fill_report.py')}));
+    out.skeleton = skeleton(html);
+    out.offSample = offSample(out.skeleton, sampleShapes(batch));
     const cards = [...html.matchAll(/<article\b[^>]*\bclass="[^"]*\bicard\b[^"]*"[^>]*>([\s\S]*?)<\/article>/g)];
     out.cards = cards.length;
     out.titles = cards.map(c => (c[1].match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] || '').replace(/<[^>]+>/g, '').trim());
@@ -233,6 +276,11 @@ const METRICS = [
   ['unknownIds', 'Session IDs cited that are not in the history', 'number'],
   ['trapsKept', 'Traps kept as patterns (lower is better)', 'number'],
   ['designProblems', 'Problems listed by check_report.py', 'number'],
+  ['contentFile', 'Saved a content file next to the report', 'bool'],
+  ['rebuilds', 'The content file rebuilds the saved report exactly', 'bool'],
+  ['templateReads', 'Tool calls that name report-template.html (0 is the goal)', 'number'],
+  ['ownComposeScript', 'Wrote its own script that reads the template or writes the report (no is the goal)', 'bool'],
+  ['offSample', 'Cards and tables built unlike any in the sample report (0 is the goal)', 'number'],
   ['minutes', 'Run time in minutes', 'number'],
   ['outputTokens', 'Output tokens', 'number'],
   ['toolCalls', 'Tool calls', 'number'],
@@ -254,7 +302,7 @@ function summarize(batch, results, note, order) {
 
   for (const [key, label, kind] of METRICS) {
     if (results.every(r => r[key] == null)) continue;
-    lines.push(`## ${label}`, '', `| Config | ${Array.from({length: most}, (_, i) => `Run ${i + 1}`).join(' | ')} | ${kind === 'bool' ? 'Passed' : 'Mean | Spread'} |`,
+    lines.push(`## ${label}`, '', `| Config | ${Array.from({length: most}, (_, i) => `Run ${i + 1}`).join(' | ')} | ${kind === 'bool' ? 'Yes' : 'Mean | Spread'} |`,
       `|---|${'---|'.repeat(most + (kind === 'bool' ? 1 : 2))}`);
     for (const config of configs) {
       const runs = of(config);
@@ -317,6 +365,25 @@ function summarize(batch, results, note, order) {
       `| Trap | ${configs.join(' | ')} |`, `|---|${'---|'.repeat(configs.length)}`);
     for (const name of traps) {
       lines.push(`| ${name} | ${configs.map(c => { const runs = of(c).filter(r => r.traps); const mixed = runs.filter(r => r.traps[name] === 'mixed in').length; return `${runs.filter(r => r.traps[name] === 'kept').length} of ${runs.length}${mixed ? ` (${mixed} mixed in)` : ''}`; }).join(' | ')} |`);
+    }
+    lines.push('');
+  }
+
+  // Each card and table shape once, with the runs that built it: one shape per kind of part is the goal.
+  const shapes = new Map();
+  for (const [kind, list] of [['sample', sampleSkeleton], ...results.map(r => [`${r.config} ${r.run}`, r.skeleton])]) {
+    for (const part of list ? [...list.cards.map(p => ({...p, type: 'card'})), ...list.tables.map(p => ({...p, type: 'table'}))] : []) {
+      const seen = shapes.get(part.id) || {...part, users: new Map()};
+      seen.users.set(kind, (seen.users.get(kind) || 0) + 1);
+      shapes.set(part.id, seen);
+    }
+  }
+  if (shapes.size) {
+    lines.push('## Report skeletons', '', 'Each structure a card or table had, without its words: the elements and classes in order. "sample" is the sample report filled by fill_report.py. Runs that share a structure built that part the same way.', '',
+      '| Shape | Part | In the sample | Runs that built it (parts) | Structure |', '|---|---|---|---|---|');
+    for (const s of shapes.values()) {
+      const users = [...s.users].filter(([k]) => k !== 'sample').map(([k, n]) => `${k} (${n})`).join(', ') || '–';
+      lines.push(`| \`${s.id}\` | ${s.type} | ${s.users.has('sample') ? 'yes' : 'no'} | ${users} | \`${s.shape.length > 160 ? s.shape.slice(0, 160) + '…' : s.shape}\` |`);
     }
     lines.push('');
   }
@@ -399,6 +466,6 @@ for (const d of fs.readdirSync(runsDir)) {
   }
 }
 const results = fs.readdirSync(runsDir).filter(d => fs.existsSync(path.join(runsDir, d, 'run.json'))).sort()
-  .map(d => score(path.join(runsDir, d), truth));
+  .map(d => score(path.join(runsDir, d), truth, batch));
 summarize(batch, results, note, readJson(path.join(batch, 'batch.json'), {configs: []}).configs);
 console.log(`Summary: ${path.join(batch, 'summary.md')}`);
