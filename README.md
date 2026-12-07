@@ -181,7 +181,8 @@ To file one by hand instead, put `conversations.json` in `~/.second-look/exports
 <details>
 <summary>Inspect what the collector reads</summary>
 
-Both [collect.py](plugins/second-look/skills/second-look/scripts/collect.py) and
+[collect.py](plugins/second-look/skills/second-look/scripts/collect.py),
+[fill_report.py](plugins/second-look/skills/second-look/scripts/fill_report.py), which builds the report, and
 [check_report.py](plugins/second-look/skills/second-look/scripts/check_report.py)
 use Python's standard library and make no network calls.
 
