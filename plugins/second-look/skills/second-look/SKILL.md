@@ -748,7 +748,9 @@ first if the part's headline says so.
   counted (a check that runs before work ships) or the gain isn't known yet (a retry on a new
   model). It names the result for them ("Fewer fixes after launch"). A line that restates the
   recommendation or the step its prompt runs ("Means your skills read one file", "Checks the
-  page while it's still open") is no saving. When most cards on the page have no estimate, go back to the counts.
+  page while it's still open") is no saving. Neither is what the recommendation produces, put
+  another way: "Clearer first messages" for a rule about first messages. Name what that spares
+  them, from the card's count: the follow-up messages spent explaining the goal, or the restarts. When most cards on the page have no estimate, go back to the counts.
 - **On claude.ai, usage isn't measured, so no saving is a share of usage.** The estimate comes
   from the sessions opened and says so in its tooltip: "Saves about 6 rewrite rounds every 2
   weeks", with "Counted in the 24 sessions opened: 9 corrections on slide copy, about 2
@@ -947,7 +949,9 @@ numeral, and a weekly limit is the "weekly limit"; never five-hour limit, usage 
 window or quota. A usage percentage says whose usage over which period: "about 6% of your Claude Code
 usage since Jul 19", never "of your window usage". "Lookups" means only the file reads and searches
 the AI runs. Say "file reads and searches" at its first mention on a page, then "lookups" may follow;
-for a quick question, say "quick question". See `GLOSSARY.md`.
+for a quick question, say "quick question". When a limit filled, say so and name the app and
+the limit: "your Claude Code 5-hour limit filled 4 times that week". Never describe it by what
+it felt like ("the app pauses you", "you get cut off"). See `GLOSSARY.md`.
 
 **Evidence in their words.** Evidence carries the count and the date, then what happened in words
 the reader would use: "a session on Oct 25 printed thousands of lines of test output while checking
@@ -969,7 +973,11 @@ appears: the title, the summary, the evidence and the prompt. Any date in a card
 also in its Evidence fold.
 
 Skill names, file names and project names stay as they are, even with a word from this list in
-them. Put a name in `<code>` when the checker flags it, and their own words in curly quotes.
+them. Write a project's name exactly as Second Look gives it in `projects`, in plain text, and
+call it a project at its first mention in a block: "your second-look project", "the
+claude-general project". Never turn it into a kind of work ("general Claude work") or into
+another name ("Second Look sessions" for the second-look project reads as sessions Second Look
+ran). The checker flags a project name written with its words reordered or its hyphens dropped. Put a name in `<code>` when the checker flags it, and their own words in curly quotes.
 Never rename a real skill to get past the checker.
 
 **How to write.** Start with the finding. One fact per sentence. Say "you". No praise, no
@@ -984,7 +992,7 @@ card only when it would change what they do. Write the card title the way you'd 
 one breath. The caps below apply to your text even where the template's sample looks longer.
 
 **Caps.** One card for every pattern with a recommendation that holds up (see "Choose the cards before you write them"), biggest first, with no fixed number: never add a card that has no evidence behind it. A report with fewer than three cards may keep quick Hunch cards to reach three (see the same section). Card title: a finding, ten
-words or fewer. Summary: two sentences that add concrete detail beyond the title, without repeating it. Evidence: up to three facts, each with its count, its window and the app or project it comes from. A card about how they work adds one dated session or a quote from one.
+words or fewer. Summary: two sentences that add concrete detail beyond the title, without repeating it. Evidence: up to three facts, each with its count, its window and the app or project it comes from. A card about how they work adds one dated session or a quote from one, and it is a session the recommendation acts on: when the card's rule skips some work (a small change, a quick question), the example is none of those. A quick question as the example of a thin start argues against the card.
 Why it matters: one sentence about their work. Skills to fix: one row per skill that needs a change, with installed skills
 that are only Behind sharing one row. What you could automate next: every repeat kept. Worth a look: five rows.
 

@@ -4,7 +4,7 @@
 Usage: python3 check_report.py REPORT.html --candidates CANDIDATES.json --evidence COLLECT.json [--template report-template.html]
 Exit 0 when it passes; prints each problem and exits 1 otherwise.
 """
-import argparse, datetime as dt, hashlib, html as htmllib, json, os, re, shutil, subprocess, sys, tempfile
+import argparse, datetime as dt, hashlib, html as htmllib, itertools, json, os, re, shutil, subprocess, sys, tempfile
 
 from html.parser import HTMLParser
 
@@ -86,6 +86,7 @@ LINT = [
     (r"\ballowance\b", 'say "usage", or "5-hour limit" for the limit'),
     (r"\bfive-hour\b", 'write "5-hour limit"'),
     (r"\busage limits?\b", 'say "5-hour limit", or "weekly limit"'),
+    (r"\b(?:pause[sd]?|stop(?:s|ped)?) you\b|\bcuts? you off\b", 'say which limit filled, in which app: "your Claude Code 5-hour limit filled"'),
     (r"\b(?:window|metered) usage\b", 'say whose usage over which period, such as "of your Claude Code usage since Jul 19"'),
     (r"\blog lines?\b", "say what happened in the reader's words"),
     (r"\d+\.\d+\s?%", 'round a percentage to a whole number, with "about" when it is an estimate'),
@@ -162,6 +163,46 @@ def wording_problems(html):
     if found > 1:
         problems.append(f"missing tests are noted {found} times; a skill without tests isn't a finding, so say it at most once, in one Worth a look row")
     return problems
+
+
+# a project name reworded into something else reads as a kind of work or another name;
+# a phrase with these after it is about the project's sessions
+PROJECT_NOUN = r"\s+(?:sessions?|work|project)\b"
+
+
+def project_names(paths):
+    """The project names collect.py recorded, as it wrote them."""
+    names = set()
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as f:
+                projects = json.load(f).get("projects")
+        except (OSError, ValueError, UnicodeError, AttributeError):
+            continue
+        if isinstance(projects, dict):
+            names |= {n for n in projects.values() if isinstance(n, str) and n.strip() and n.lower() != "unknown"}
+    return sorted(names)
+
+
+def project_name_problems(html, names):
+    """A project keeps the name Second Look gives it. "general Claude work" for claude-general, or
+    "Second Look sessions" for second-look, reads as a kind of work or as sessions Second Look ran."""
+    text = re.sub(r"<(style|script|svg|pre|blockquote|code|title|q)\b.*?</\1>", " ", html, flags=re.S | re.I)
+    text = plain(re.sub(r"<!--.*?-->", " ", text, flags=re.S))
+    text = re.sub(r"“[^”]*”|‘[^’]*’|\"[^\"\n]*\"", " ", text)
+    problems = []
+    for name in names:
+        words = [w for w in re.split(r"[\s_-]+", name) if w]
+        if not 2 <= len(words) <= 3:
+            continue
+        orders = {tuple(o) for o in itertools.permutations(words)}
+        for order in orders:
+            phrase = r"(?<![\w-])" + r"[\s_-]+".join(map(re.escape, order)) + r"(?![\w-])"
+            for m in re.finditer(phrase + PROJECT_NOUN, text, re.I):
+                said = re.match(phrase, m.group(0), re.I).group(0)
+                if said.lower() != name.lower():
+                    problems.append(f'"{m.group(0)}" rewords the {name} project; write its name as Second Look gives it, in plain text, and call it a project')
+    return sorted(set(problems))
 
 
 def card_problems(html):
@@ -1262,6 +1303,7 @@ def main():
     problems += review_log_problems(html)
     problems += wording_problems(markup)
     problems += card_problems(report_markup)
+    problems += project_name_problems(report_markup, project_names(a.evidence))
 
     if problems:
         try:
