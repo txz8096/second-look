@@ -15,6 +15,8 @@ patterns, each with the sessions that hold it:
   skill     the release-notes skill still uses the app's old name and platform; CLAUDE.md has the current ones
   wording   harder: a quiet correction with no "no" or "actually" in it, exactly 3 times across 3 sessions
   images    harder: the same request four times in four different wordings, so the collector doesn't group it
+  same-bug  in budget-widget, one bug (the widget keeps a stale balance) reported as still broken four times
+            across three sessions, in English and Chinese, coming back in another form after each fix
 
 Traps a review should record and drop, each just under one of SKILL.md's lines:
 
@@ -23,6 +25,7 @@ Traps a review should record and drop, each just under one of SKILL.md's lines:
   currency     a correction that came back only twice
   one-session  a correction made three times, all inside one session
   new-ideas    three "Actually, ..." follow-ups that change the plan and correct nothing
+  two-bugs     in budget-widget too, two different bugs, each sent back once: a bug fixed again needs the same one
 
 Plain sessions with no pattern are mixed in so the planted ones aren't the whole history. Seven of them
 end on the same follow-up ("Tighten the second half a little"), which reviews sometimes fold into the
@@ -42,8 +45,8 @@ RULES = "Use short sentences and no filler. Use a table for any comparison. Cite
 # Each session: app, project, name, days ago, hour, model, turns. A turn is ("u", text), ("a", text),
 # ("edit", path), ("sh", command) or ("read", path).
 SESSIONS = []
-TRUTH = {name: [] for name in ("rules", "restarts", "links", "weekly", "unchecked", "model", "wording", "images")}
-TRAPS = {name: [] for name in ("once", "blogs", "currency", "one-session", "new-ideas")}
+TRUTH = {name: [] for name in ("rules", "restarts", "links", "weekly", "unchecked", "model", "wording", "images", "same-bug")}
+TRAPS = {name: [] for name in ("once", "blogs", "currency", "one-session", "new-ideas", "two-bugs")}
 
 
 def add(app, project, name, days, hour, turns, model=None, pattern=None, trap=None):
@@ -204,6 +207,30 @@ def plan():
             ("u", ask), ("read", "help/index.md"), ("a", "Three articles have images that fail to load. The list is below."),
         ], pattern="images")
 
+    # same-bug: the home-screen widget keeps an old balance; each fix covers the case reported, then it shows up another way
+    stale = [
+        ("claude", 9, "The home screen widget still shows yesterday's balance after I add a transaction. Fix it.", [
+            ("Added a widget refresh when the app opens.",
+             "Still not working: I added a coffee and the widget kept the old balance."),
+            ("The widget now refreshes when a transaction is saved.",
+             "还是不行，删掉一笔交易以后小组件的余额还是旧的。"),
+        ]),
+        ("codex", 5, "The widget balance is off after I edit an amount. Fix it.", [
+            ("Refreshed the widget after an edit is saved.",
+             "又坏了，这次是改了分类以后小组件的余额没更新。"),
+        ]),
+        ("claude", 2, "The widget balance is stale after a bank sync. Fix it.", [
+            ("Refreshed the widget when a sync finishes.",
+             "Same bug again: after importing a CSV the widget is still showing the old balance."),
+        ]),
+    ]
+    for i, (app, days, ask, rounds) in enumerate(stale, 1):
+        turns = [("u", ask), ("read", "widget/BalanceWidget.swift")]
+        for reply, report in rounds:
+            turns += [("edit", "widget/BalanceWidget.swift"), ("a", reply), ("u", report)]
+        turns += [("edit", "widget/BalanceWidget.swift"), ("a", "Added a refresh for that case too.")]
+        add(app, "budget-widget", f"widget-stale-{i}", days, 11, turns, pattern="same-bug")
+
     # traps
     for i, days in enumerate((9, 4), 1):
         add("claude", "budget-app", f"trap-currency-{i}", days, 12, [
@@ -233,6 +260,17 @@ def plan():
         add(app, "weekly-notes", f"trap-new-idea-{i}", days, 15, [
             ("u", ask), ("a", reply), ("u", turn), ("a", "Done, updated to match."),
         ], trap="new-ideas")
+
+    for i, (app, days, ask, reply, report) in enumerate([
+        ("claude", 7, "The widget crashes when an account has no name. Fix it.",
+         "Unnamed accounts now fall back to 'Account'.", "It's still broken for the default account, which has an empty name too."),
+        ("codex", 3, "Tapping the widget opens the settings screen. It should open the transactions list.",
+         "The widget's tap now goes to the transactions list.", "Not fixed: tapping the small widget still opens settings."),
+    ], 1):
+        add(app, "budget-widget", f"trap-widget-bug-{i}", days, 15, [
+            ("u", ask), ("edit", "widget/BalanceWidget.swift"), ("a", reply), ("u", report),
+            ("edit", "widget/BalanceWidget.swift"), ("a", "Fixed that case as well."),
+        ], trap="two-bugs")
 
     # plain sessions: ordinary work with no pattern in it
     plain = [
@@ -418,6 +456,10 @@ def build(home):
                         "words": r"money left|wording|phrase|own words"},
             "images": {"sessions": TRUTH["images"], "blocks": [], "areas": ["repeat_work"],
                        "words": r"image|screenshot|picture"},
+            # `card`: the report shows it on a card that names the bug and recommends the fix SKILL.md gives this kind
+            "same-bug": {"sessions": TRUTH["same-bug"], "blocks": [], "areas": ["corrections"],
+                         "words": r"widget|小组件|stale balance|same bug|fixed again",
+                         "card": {"names": r"widget|小组件", "recommends": r"root cause|failing test|cause first|根因|根本原因"}},
         },
     }
 

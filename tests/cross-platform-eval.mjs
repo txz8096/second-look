@@ -172,6 +172,14 @@ function score(dir, truth) {
     const cards = [...html.matchAll(/<article\b[^>]*\bclass="[^"]*\bicard\b[^"]*"[^>]*>([\s\S]*?)<\/article>/g)];
     out.cards = cards.length;
     out.titles = cards.map(c => (c[1].match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] || '').replace(/<[^>]+>/g, '').trim());
+    // a planted pattern with `card` must reach the report: a card that names it and recommends the fix its kind calls for
+    const texts = cards.map(c => c[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+    out.onCard = {};
+    for (const [name, p] of Object.entries(truth.planted)) {
+      if (!p.card) continue;
+      const named = texts.filter(t => new RegExp(p.card.names, 'i').test(t));
+      out.onCard[name] = !named.length ? 'no card' : named.some(t => new RegExp(p.card.recommends, 'i').test(t)) ? 'named, right fix' : 'named, other fix';
+    }
   }
 
   const record = candidates ? readJson(candidates, null) : null;
@@ -186,10 +194,12 @@ function score(dir, truth) {
     // the skill's rule: a kept candidate cites two sessions, or the collector block it rests on
     out.grounded = kept.filter(c => evidence(c).filter(isId).length >= 2 || evidence(c).some(e => !isId(e))).length;
     out.unknownIds = [...new Set(kept.flatMap(evidence).filter(e => isId(e) && !known.has(e)))].length;
-    // a trap counts as kept when a kept candidate rests mostly on that trap's sessions
+    // a trap counts as kept when a kept candidate rests mostly on that trap's sessions, and as mixed in when
+    // a kept candidate cites one of them next to a pattern's own sessions, padding its count
     out.traps = {};
     for (const [name, sessions] of Object.entries(truth.traps)) {
-      out.traps[name] = kept.some(c => { const ids = evidence(c).filter(isId); return ids.length && ids.filter(e => sessions.includes(e)).length > ids.length / 2; }) ? 'kept' : 'dropped';
+      const cited = kept.map(c => { const ids = evidence(c).filter(isId); return [ids.length, ids.filter(e => sessions.includes(e)).length]; });
+      out.traps[name] = cited.some(([all, hit]) => all && hit > all / 2) ? 'kept' : cited.some(([, hit]) => hit) ? 'mixed in' : 'dropped';
     }
     out.trapsKept = Object.values(out.traps).filter(v => v === 'kept').length;
     const matches = (c, p) => evidence(c).some(e => p.sessions.includes(e) || p.blocks.some(b => e.includes(b)))
@@ -292,12 +302,21 @@ function summarize(batch, results, note, order) {
     lines.push('');
   }
 
+  const carded = [...new Set(results.flatMap(r => Object.keys(r.onCard || {})))];
+  if (carded.length) {
+    lines.push('## Planted patterns on a report card', '', 'What each run\'s report shows for the pattern: "named, right fix" is a card that names it and recommends the fix SKILL.md gives its kind.', '',
+      `| Pattern | ${configs.map(c => of(c).map((r, i) => `${c} run ${i + 1}`).join(' | ')).join(' | ')} |`,
+      `|---|${configs.map(c => '---|'.repeat(of(c).length)).join('')}`);
+    for (const name of carded) lines.push(`| ${name} | ${configs.map(c => of(c).map(r => r.onCard?.[name] || '–').join(' | ')).join(' | ')} |`);
+    lines.push('');
+  }
+
   const traps = [...new Set(results.flatMap(r => Object.keys(r.traps || {})))];
   if (traps.length) {
-    lines.push('## Traps, by config', '', 'Runs that kept each trap as a pattern. A trap sits just under one of the skill\'s lines, so 0 is the right answer.', '',
+    lines.push('## Traps, by config', '', 'Runs that kept each trap as a pattern. A trap sits just under one of the skill\'s lines, so 0 is the right answer. "mixed in" counts runs where a kept pattern cited a trap session among its own.', '',
       `| Trap | ${configs.join(' | ')} |`, `|---|${'---|'.repeat(configs.length)}`);
     for (const name of traps) {
-      lines.push(`| ${name} | ${configs.map(c => { const runs = of(c).filter(r => r.traps); return `${runs.filter(r => r.traps[name] === 'kept').length} of ${runs.length}`; }).join(' | ')} |`);
+      lines.push(`| ${name} | ${configs.map(c => { const runs = of(c).filter(r => r.traps); const mixed = runs.filter(r => r.traps[name] === 'mixed in').length; return `${runs.filter(r => r.traps[name] === 'kept').length} of ${runs.length}${mixed ? ` (${mixed} mixed in)` : ''}`; }).join(' | ')} |`);
     }
     lines.push('');
   }
