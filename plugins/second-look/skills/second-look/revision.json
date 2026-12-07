@@ -1,4 +1,4 @@
 {
-  "revision": 118,
-  "benefit": "Adds the script that builds a report from the review's content file, so the markup always comes from the template and the same findings give the same report in every app. Reviews don't call it yet."
+  "revision": 119,
+  "benefit": "The final report check no longer fails a report over chart text the template draws itself, and it now checks every row of What you could automate next."
 }

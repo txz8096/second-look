@@ -93,6 +93,26 @@ class ReportDataTests(unittest.TestCase):
             )
         self.assertNotIn('keep the Open in <app> button', result.stdout)
 
+    def test_checker_skips_drawn_charts_and_checks_the_automation_rows(self):
+        # what prerender.py leaves: #trends marked data-static, chart text the script wrote after
+        # the automation rows' nested sections
+        drawn = '<div class="chart"><p>Very long sessions accounted for 61% of measured usage.</p></div>'
+        html = Path(check.DEFAULT_TEMPLATE).read_text()
+        html = html.replace('<section id="trends">', '<section id="trends" data-static="">', 1)
+        start, end = prerender.element_by_id(html, 'trends', 'section')
+        html = html[:end - len('</section>')] + drawn + html[end - len('</section>'):]
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / '2026-11-29.html'
+            report.write_text(html)
+            result = subprocess.run(
+                [sys.executable, str(SCRIPTS / 'check_report.py'), str(report),
+                 '--candidates', str(SAMPLE_CANDIDATES), '--evidence', str(SAMPLE_COLLECTOR)],
+                capture_output=True, text=True,
+            )
+        self.assertNotIn('measured usage', result.stdout)
+        # the first automation row is the review's own writing, so it is still checked
+        self.assertIn("the automation list still holds the template's sample rows", result.stdout)
+
     def test_report_checker_accepts_template_with_utility_controls(self):
         template = Path(check.DEFAULT_TEMPLATE)
         result = subprocess.run(

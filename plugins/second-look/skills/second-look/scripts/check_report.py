@@ -9,6 +9,9 @@ import argparse, datetime as dt, hashlib, html as htmllib, itertools, json, os, 
 from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from prerender import element_by_id
+
 DEFAULT_TEMPLATE = os.path.join(os.path.dirname(HERE), "report-template.html")
 
 REPORT_FONTS = ("Inter", "Manrope", "JetBrains Mono")
@@ -1189,6 +1192,24 @@ def sample_problems(html, record):
     return problems
 
 
+def without_drawn_charts(html):
+    """Drop what prerender.py drew into #trends: that text is the template script's own output.
+
+    Keeps #automate-next, the repeat-work rows the review writes, which the script moves in
+    among the charts. Both are found by balanced tags, since they hold nested sections."""
+    found = element_by_id(html, "trends", "section")
+    if not found:
+        return html
+    start, end = found
+    opening = html[start:html.index(">", start) + 1]
+    if "data-static" not in opening:
+        return html
+    section = html[start:end]
+    rows = element_by_id(section, "automate-next")
+    kept = section[rows[0]:rows[1]] if rows else ""
+    return html[:start] + opening + kept + "</section>" + html[end:]
+
+
 def nonblank(value):
     return isinstance(value, str) and bool(value.strip())
 
@@ -1205,8 +1226,7 @@ def main():
                     help="one app's rate is far from the others and you read its sessions and found the difference real, e.g. codex:restarts")
     a = ap.parse_args()
     html = open(a.report, encoding="utf-8").read()
-    # charts drawn by prerender.py are the template script's own output; check only what was written
-    html = re.sub(r'(<section id="trends" data-static="">).*?(</section>)', r"\1\2", html, count=1, flags=re.S)
+    html = without_drawn_charts(html)
     problems = candidate_problems(html, a.candidates, a.evidence)
     is_template = os.path.exists(a.template) and os.path.samefile(a.report, a.template)
     if not a.evidence and not is_template and not problems and not on_claude_ai(a.candidates):
