@@ -1,4 +1,4 @@
 {
-  "revision": 112,
-  "benefit": "Saying something is buggy, such as \"in mobile it's buggy\", now counts as a correction, so a bug you keep reporting is less likely to slip past the review."
+  "revision": 113,
+  "benefit": "A report with inline Skills fixes now passes the design check after its charts are drawn in, so it can be published with charts that show even when scripts are off."
 }

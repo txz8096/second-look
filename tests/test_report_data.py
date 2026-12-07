@@ -69,6 +69,30 @@ class ReportDataTests(unittest.TestCase):
         self.assertGreater(expected[0], 0)
         self.assertEqual(opened, expected)
 
+    def test_prerender_hides_fix_actions_in_tables(self):
+        rendered = ('<div class="tbl"><table class="stack"><tr><td data-label="Fix"><span class="v">'
+                    '<section class="try try-inline" id="fix-x" data-app="copy" data-app-name="claude.ai">'
+                    '<div class="try-head"><div class="try-text"></div><div class="fix-actions">'
+                    '<button type="button" class="fix-approve">Copy prompt</button></div></div></section>'
+                    '</span></td></tr></table></div>')
+        kept = prerender.without_script_parts(rendered)
+        self.assertIn('<div class="fix-actions" hidden><button type="button" class="fix-approve">', kept)
+        self.assertNotIn('<div class="fix-actions">', kept)
+
+    @unittest.skipUnless(prerender.find_browser(), 'needs Chrome, Chromium, Edge or Brave')
+    def test_prerendered_template_keeps_inline_fix_buttons_for_checker(self):
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / 'report.html'
+            report.write_text(Path(check.DEFAULT_TEMPLATE).read_text())
+            run = subprocess.run([sys.executable, str(SCRIPTS / 'prerender.py'), str(report)], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            result = subprocess.run(
+                [sys.executable, str(SCRIPTS / 'check_report.py'), str(report), '--template', str(report),
+                 '--candidates', str(SAMPLE_CANDIDATES)],
+                capture_output=True, text=True,
+            )
+        self.assertNotIn('keep the Open in <app> button', result.stdout)
+
     def test_report_checker_accepts_template_with_utility_controls(self):
         template = Path(check.DEFAULT_TEMPLATE)
         result = subprocess.run(

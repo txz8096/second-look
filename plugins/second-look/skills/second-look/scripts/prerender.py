@@ -28,11 +28,14 @@ LEAD_PLOT = re.compile(r'(<div class="chart lead[^"]*"[^>]*>.*?<div class="chart
 # which the script adds again on open, and Copy buttons it shows, which only work with scripts on
 PROMPT_EDITOR = re.compile(r'<textarea class="prompt-edit"[^>]*>.*?</textarea>|<p class="prompt-note"[^>]*>.*?</p>', re.S)
 SHOWN_COPY = re.compile(r'<button type="button" class="copy">')
+# and the panels' Open in <app> buttons, which the script unhides on open
+SHOWN_ACTIONS = re.compile(r'<div class="fix-actions">')
 
 
 def without_script_parts(html):
     """Rendered HTML keeps only what scripts-off viewers need: the script's editors and buttons come back on open."""
-    return SHOWN_COPY.sub('<button type="button" class="copy" hidden>', PROMPT_EDITOR.sub("", html))
+    html = SHOWN_COPY.sub('<button type="button" class="copy" hidden>', PROMPT_EDITOR.sub("", html))
+    return SHOWN_ACTIONS.sub('<div class="fix-actions" hidden>', html)
 
 
 def find_browser():
