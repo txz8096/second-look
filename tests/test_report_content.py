@@ -145,6 +145,13 @@ class ProblemTests(unittest.TestCase):
         c["overview"]["explore"]["habits"] = "How you use claude.ai."
         self.assertIn("overview.explore.habits: isn't used on a sampled review", self.problems(c))
 
+    def test_evidence_takes_one_or_two_quotes(self):
+        c = sample()
+        c["recommendations"]["cards"][1]["evidence"]["quote"] = ["still not working", "还是不行"]
+        self.assertEqual(report_content.validate(c), [])
+        c["recommendations"]["cards"][1]["evidence"]["quote"] = ["one", "two", "three"]
+        self.assertIn("recommendations.cards[1].evidence.quote: holds 3 quotes", self.problems(c))
+
     def test_first_review_has_no_follow_up(self):
         c = sample()
         c["review"]["first_review"] = True

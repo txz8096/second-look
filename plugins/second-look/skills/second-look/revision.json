@@ -1,4 +1,4 @@
 {
-  "revision": 119,
-  "benefit": "The final report check no longer fails a report over chart text the template draws itself, and it now checks every row of What you could automate next."
+  "revision": 120,
+  "benefit": "A recommendation's evidence can quote two of your messages, so a correction you repeated in two languages or sessions shows both. The report's test previews are now built by the same script that will build real reports. Reviews don't use the script yet."
 }

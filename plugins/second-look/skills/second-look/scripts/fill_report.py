@@ -342,7 +342,8 @@ class Report:
         ev = card["evidence"]
         evidence = self.text(ev["text"], sec)
         if ev.get("quote"):
-            evidence += f'\n    <blockquote>“{esc(ev["quote"])}”</blockquote>'
+            quotes = ev["quote"] if isinstance(ev["quote"], list) else [ev["quote"]]
+            evidence += "".join(f'\n    <blockquote>“{esc(q)}”</blockquote>' for q in quotes)
             if ev.get("quote_note"):
                 evidence += f'\n    <p class="def">{self.text(ev["quote_note"], sec)}</p>'
         ev_fold = (f'<details class="nested ic-evidence"><summary>{CHEV}<span>Evidence</span></summary>\n'

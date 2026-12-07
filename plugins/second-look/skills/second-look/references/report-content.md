@@ -81,7 +81,7 @@ A card:
 | `sure` | `Sure`, `Likely` or `Hunch` |
 | `apps` | Every app its evidence names, such as `["Claude Code", "Codex"]` |
 | `summary` | The two sentences under the title |
-| `evidence` | `{"text", "quote", "quote_note"}`. `quote` is one of their own messages, without quote marks, or left out; `quote_note` says what the quote shows |
+| `evidence` | `{"text", "quote", "quote_note"}`. `quote` is one of their own messages, without quote marks, a list of two when a correction needs both, or left out; `quote_note` says what the quote shows |
 | `rule_comparison` | For a rule shared by two or more apps: `{"apps": [...], "rows": [{"rule", "has": ["yes" \| "no" \| "unknown", ...]}]}`, one value per app. Otherwise `null` |
 | `recommendation` | `{"app", "app_name", "action", "saves", "table", "prompt"}` |
 

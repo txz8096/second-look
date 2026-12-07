@@ -262,7 +262,15 @@ def _recommendations(c, r):
         c.text(card.get("summary"), p + ".summary")
         ev = c.obj(card.get("evidence"), p + ".evidence")
         c.text(ev.get("text"), p + ".evidence.text")
-        c.text(ev.get("quote"), p + ".evidence.quote", required=False, marks=False)
+        quote = ev.get("quote")
+        if isinstance(quote, list):
+            # one or two trimmed quotes of a correction, as SKILL.md allows
+            if not 1 <= len(quote) <= 2:
+                c.add(p + ".evidence.quote", f"holds {len(quote)} quotes; give one, or two as a list")
+            for j, q in enumerate(quote):
+                c.text(q, f"{p}.evidence.quote[{j}]", marks=False)
+        else:
+            c.text(quote, p + ".evidence.quote", required=False, marks=False)
         c.text(ev.get("quote_note"), p + ".evidence.quote_note", required=False)
         if ev.get("quote_note") is not None and ev.get("quote") is None:
             c.add(p + ".evidence.quote_note", "explains a quote, so it needs evidence.quote")
