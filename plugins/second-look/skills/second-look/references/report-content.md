@@ -85,7 +85,7 @@ A card:
 | `rule_comparison` | For a rule shared by two or more apps: `{"apps": [...], "rows": [{"rule", "has": ["yes" \| "no" \| "unknown", ...]}]}`, one value per app. Otherwise `null` |
 | `recommendation` | `{"app", "app_name", "action", "saves", "table", "prompt"}` |
 
-In `recommendation`: `app` is `codex`, `claude-desktop` or `copy`, and `app_name` is needed only for `copy` (`claude.ai`, `AI chat`). `action` is the one sentence saying what the app will set up. `saves` is `{"text", "how"}`, with `how` the estimate's working, or `null` for a saving given in words. `table`, rarely needed, is `{"head": [...], "rows": [[...], ...]}` shown above the prompt, or left out.
+In `recommendation`: `app` is `codex`, `claude-desktop` or `copy`, and `app_name` is needed only for `copy` (`claude.ai`, `AI chat`). `action` is the one sentence saying what the app will set up. `saves` is `{"text", "how"}`, with `how` the estimate's working, or `null` for a saving given in words. On the project retro card, `p-retro`, `saves` itself is `null`: that card shows no saving and always comes last (SKILL.md, "Project retro"). `table`, rarely needed, is `{"head": [...], "rows": [[...], ...]}` shown above the prompt, or left out.
 
 ### skills
 

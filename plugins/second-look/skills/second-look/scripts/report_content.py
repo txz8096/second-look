@@ -33,6 +33,7 @@ HABITS = ("briefed", "corrections", "restarts", "rules-retyped", "long-session",
 # places in every report a link may point to; card ids are added per report
 ANCHORS = {"overview", "part-1", "part-2", "part-3", "settings", "fix-first", "review-schedule",
            "scope-details", "trends", "limits", "automate-next"}
+RETRO_CARD = "p-retro"   # the project retro card: always last, and it shows no saving
 CARD_ID = re.compile(r"^p-[a-z0-9]+(?:-[a-z0-9]+)*$")
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>")
@@ -300,9 +301,16 @@ def _recommendations(c, r):
         if app == "copy":
             c.text(rec.get("app_name"), rp + ".app_name", marks=False)
         c.text(rec.get("action"), rp + ".action")
-        saves = c.obj(rec.get("saves"), rp + ".saves")
-        c.text(saves.get("text"), rp + ".saves.text")
-        c.text(saves.get("how"), rp + ".saves.how", required=False)
+        if cid == RETRO_CARD:
+            # a retro's saving can't be counted beforehand, so the card gives none (SKILL.md, "Project retro")
+            if i != len(cards) - 1:
+                c.add(p + ".id", f"{RETRO_CARD} is the project retro card, which always comes last")
+            if rec.get("saves") is not None:
+                c.add(rp + ".saves", f"should be null on {RETRO_CARD}; the retro card shows no saving")
+        else:
+            saves = c.obj(rec.get("saves"), rp + ".saves")
+            c.text(saves.get("text"), rp + ".saves.text")
+            c.text(saves.get("how"), rp + ".saves.how", required=False)
         table = rec.get("table")
         if table is not None:
             table = c.obj(table, rp + ".table")

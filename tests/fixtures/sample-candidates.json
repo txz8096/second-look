@@ -148,6 +148,19 @@
       "card": "p-retry",
       "already_done": null,
       "existing_rule": null
+    },
+    {
+      "id": "c7",
+      "area": "retro",
+      "pattern": "One project passed the retro threshold with the most corrections and restarts per session.",
+      "evidence": [
+        "retro.pick"
+      ],
+      "decision": "kept",
+      "reason": "Supports the matching sample report card.",
+      "card": "p-retro",
+      "already_done": null,
+      "existing_rule": null
     }
   ]
 }

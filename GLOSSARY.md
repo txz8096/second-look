@@ -141,6 +141,10 @@ _Avoid_: Duplicate, restart
 A measurable result that 3 or more sessions across at least 2 weeks worked toward in one project, with different requests each time. A review proposes a retry only after a newer model comes out in an app the person used for it.
 _Avoid_: Retry, repeat request
 
+**Project retro**:
+A look back at one whole project that the person runs with the AI, in the app where the project lived: the AI shows evidence from the project's history, asks one question at a time, and ends with changes the person approves. A review suggests one only for a project with at least 10 sessions over 14 days or more in the last 90 days.
+_Avoid_: Postmortem, deep dive, rework (say redone work)
+
 **Unattended run**:
 A session that a scheduled task, a loop or a headless run (`claude -p`, `codex exec`) started, with nobody typing the first message.
 _Avoid_: Background session, bot run

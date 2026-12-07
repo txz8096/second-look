@@ -548,6 +548,7 @@ def style_of(html):
 
 
 AREAS = ("briefing", "verification", "context", "corrections", "repeat_work", "usage", "delegation")
+RETRO_AREA = "retro"   # the project retro card's candidate; not an evidence area, so the record's areas don't list it
 # metric blocks that carry their own rate: how many sessions already do the thing, out of those where it applies
 RATE_BLOCKS = {
     "agent_checks": "sessions with edits where the agent ran a check",
@@ -772,7 +773,7 @@ def candidate_problems(html, path, evidence_paths=()):
         for field in fields:
             if field not in candidate:
                 problems.append(f"candidate {i} is missing {field}")
-        if candidate.get("area") not in AREAS:
+        if candidate.get("area") not in AREAS + (RETRO_AREA,):
             problems.append(f"candidate {i} has an unknown area")
         if candidate.get("decision") not in ("kept", "dropped"):
             problems.append(f"candidate {i} has an invalid decision")
@@ -1276,7 +1277,11 @@ def main():
         panel = match[0]
         pid = (re.search(r'id="([^"]+)"', panel) or [None, "a recommendation panel"])[1]
         savings = re.findall(r'<p class="try-saves">(.*?)</p>', panel, re.S)
-        if 'try-inline' not in classes and len(savings) != 1:
+        if re.fullmatch(r"try-retro(?:-\d+)?", pid):
+            # the project retro card gives no saving (SKILL.md, "Project retro")
+            if savings:
+                problems.append(f'{pid}: the project retro card shows no saving; remove its try-saves line')
+        elif 'try-inline' not in classes and len(savings) != 1:
             problems.append(f'{pid}: keep one <p class="try-saves"> line saying what it saves')
         if not re.search(r'data-app="(codex|claude-desktop|copy)"', panel) or 'data-app-name="' not in panel:
             problems.append(f'{pid}: set data-app (codex, claude-desktop or copy) and data-app-name on the recommendation panel')
@@ -1311,6 +1316,9 @@ def main():
         problems.append(f"{wordless} of {panels} savings lines give no estimate; start from each card's own count (how often it came up, what each time cost) "
                         "and keep a words-only line for a saving nobody counted")
     cards = re.findall(r'<article\b[^>]*class="icard[^"]*"[^>]*>\s*<div class="ic-head">(?:<span class="rank">(\d+)</span>)?', html)
+    card_ids = re.findall(r'<article id="([^"]+)" class="icard\b', html)
+    if "p-retro" in card_ids and card_ids[-1] != "p-retro":
+        problems.append("p-retro: the project retro card always comes last among the cards")
     if cards != [str(i + 1) for i in range(len(cards))]:
         problems.append('number the pattern cards 1, 2, 3 in order: <span class="rank">1</span> first in each .ic-head')
     for t in REQUIRED_TEXT:

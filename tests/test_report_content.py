@@ -67,6 +67,21 @@ class ProblemTests(unittest.TestCase):
     def problems(self, content, candidates=None):
         return "\n".join(report_content.validate(content, candidates))
 
+    def test_retro_card_comes_last_and_shows_no_saving(self):
+        c = sample()
+        cards = c["recommendations"]["cards"]
+        self.assertEqual(cards[-1]["id"], "p-retro")
+        cards.insert(0, cards.pop())
+        cards[0]["recommendation"]["saves"] = {"text": "Saves about an hour", "how": None}
+        out = self.problems(c)
+        self.assertIn("recommendations.cards[0].id: p-retro is the project retro card, which always comes last", out)
+        self.assertIn("recommendations.cards[0].recommendation.saves: should be null on p-retro", out)
+
+    def test_other_cards_still_need_a_saving(self):
+        c = sample()
+        c["recommendations"]["cards"][0]["recommendation"]["saves"] = None
+        self.assertIn("recommendations.cards[0].recommendation.saves: should be an object", self.problems(c))
+
     def test_html_in_reader_text_fails(self):
         c = sample()
         c["recommendations"]["cards"][0]["summary"] = "Your rules are <strong>missing</strong> in Codex."

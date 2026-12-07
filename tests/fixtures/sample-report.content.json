@@ -35,7 +35,7 @@
       "drop": []
     },
     "explore": {
-      "recommendations": "Six recommendations, led by your rules, how new work starts and final checks, plus three more.",
+      "recommendations": "Seven recommendations, led by your rules, how new work starts and final checks, plus four more.",
       "skills": "Five need a fix, and two affect work other people see.",
       "habits": "How you brief, check, refine and use your apps over time."
     }
@@ -260,6 +260,25 @@
             "how": null
           },
           "prompt": "First switch this session to the newest Fable model with /model fable.\n\nGoal: make my portfolio site load faster. My best result so far is about 2.4 seconds to first view.\n\nRead the project, its notes and recent changes to see what I already tried and what worked. Then propose a plan of 3–5 experiments I haven't tried. For each one, say what it changes, how we'll measure it, and what result would make it worth keeping.\n\nDon't change any files yet. End by asking which experiment to run first."
+        }
+      },
+      {
+        "id": "p-retro",
+        "title": "One recent project is worth a closer look back",
+        "sure": "Likely",
+        "apps": [
+          "Claude Code"
+        ],
+        "summary": "One of your projects had the most back-and-forth per session, and its work just slowed down. A look back with the AI, using that project's own history, can show where the redone work came from and what to set up before the next one.",
+        "evidence": {
+          "text": "In the last 90 days, 3 of your projects had 10 or more sessions spread over 2 weeks or more. The one Second Look suggests had 38 sessions from Oct 20 to Dec 2, with 46 corrections and restarts, 1.2 per session, the most of the three. It had 2 sessions in the last 7 days, against about 9 a week in the 3 weeks before. The prompt names it and the other two, and you can pick any of them."
+        },
+        "rule_comparison": null,
+        "recommendation": {
+          "app": "claude-desktop",
+          "action": "Ask Claude Code to look back at one recent project with you, one question at a time.",
+          "saves": null,
+          "prompt": "Run a project retro with me. If the Second Look skill is installed here, read references/project-retro.md in its folder and follow it. Otherwise follow these steps.\n\nSecond Look suggests Atlas: 38 sessions over 7 weeks, 1.2 corrections or restarts per session, the most of your projects, and its work slowed down this past week. Other candidates: Harbor and the portfolio site. Other Second Look recommendations already cover how Atlas sessions start and the checks before sharing, so skip those.\n\n1. Ask whether to start with Atlas or another project, and wait for my answer.\n2. Before asking more, read that project's session history, git log and instruction files. Build a timeline: changes of direction, the files redone most, my corrections, restarted sessions.\n3. Ask me one question at a time, about 10 at most. Show the evidence first (dates, my words, what changed), then your guess, and let me correct it. Cover what happened: the goal and its turns, why the most-redone work was redone, corrections I repeated, what new sessions had to work out again, decisions that came late, problems I found before a check did. Then my part: where I said yes without following the work, what I judge the work by, which checks helped me. End with: if I could carry one rule into my next project, which would it be?\n4. Save a short note as docs/retros/<today's date>.md. Then list the changes to make, each tied to its evidence, naming the file and the exact text. Change nothing until I approve each one."
         }
       }
     ],

@@ -363,8 +363,10 @@ class Report:
             folds = "    " + ev_fold + "\n"
 
         rec = card["recommendation"]
-        saves = rec["saves"]
-        if saves.get("how"):
+        saves = rec["saves"] or {}
+        if not saves:
+            saves_html = None  # the retro card shows no saving
+        elif saves.get("how"):
             sid = self.new_id(f"saves-{short}")
             saves_html = (f'<span class="term" tabindex="0" aria-describedby="{sid}">{self.text(saves["text"], sec)}'
                           f'<span class="term-card" role="tooltip" id="{sid}"><span class="card-h">How this is estimated</span>'
@@ -387,7 +389,7 @@ class Report:
                 f'    <section class="try" id="{try_id}" aria-labelledby="{try_id}-h" data-app="{rec["app"]}" data-app-name="{attr(self.app_name(rec))}">\n'
                 f'      <div class="try-head"><div class="try-text">\n'
                 f'        <h4 id="{try_id}-h">{self.text(rec["action"], sec)}</h4>\n'
-                f'        <p class="try-saves">{saves_html}</p>\n'
+                + (f'        <p class="try-saves">{saves_html}</p>\n' if saves_html is not None else '') +
                 f'        <p class="fix-status" role="status" aria-live="polite"></p>\n'
                 f'      </div>{self.action_button(rec)}</div>\n'
                 f'{table}'
