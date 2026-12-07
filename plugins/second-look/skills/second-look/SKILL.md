@@ -683,15 +683,18 @@ find this: the evidence is what they said when they corrected the AI. Look for f
 | Project rule | In one project, the AI gets the same project fact wrong: a word that means something specific there ("links" means the contents menu), numbering that drifts, files that belong in another folder, a word speech-to-text keeps mishearing | A rule in that project's own instruction file (`CLAUDE.md`, `AGENTS.md` or the app's equivalent in the project folder). When a script can check it (menu numbers, broken links), a hook that runs the check after each edit | "In this deck, 'links' means the contents menu unless I say external." |
 | Voice and judgment | They rewrite the voice or the message, put their own phrases back, ask for plainer wording, or send a number or estimate back for another round | A rule that makes the AI state what it will do before drafting: the one point each piece should make, the phrases to keep as written, an assumptions table before any estimate. When it's a whole workflow, a skill that loads those rules first | "Before drafting slide copy, state the point of each slide in one line and wait for my OK. Keep my phrases as written." |
 | Misread short requests | A short request read the wrong way: which file, which place, one time or recurring | A rule that the AI restates the target in one line (what it will change, where, and what stays as is) before it edits files or schedules anything | "Before you change anything, tell me in one line which file you'll edit and what stays untouched." |
-| The same bug fixed again | They report a bug, the AI patches what they saw, and they come back with "still not working", "还是不行", "又坏了" or "没有显示" while the same problem shows up in another form | A rule that the AI finds the cause and proves the fix before it says it's done. When a script can check it, a hook that runs the check after each edit | "When fixing a bug, first state the root cause and check every place that calls the broken code. Then write a failing test that reproduces it; the fix is done only when that test passes. If the test can't pass without changing what it checks, stop and tell me why." |
+| The same bug fixed again | They report a bug, the AI patches what they saw, and they come back with "still not working", "还是不行", "又坏了" or "没有显示" while the same symptom comes back after another step or on another screen | A rule that the AI finds the cause and proves the fix before it says it's done. When a script can check it, a hook that runs the check after each edit | "When fixing a bug, first state the root cause and check every place that calls the broken code. Then write a failing test that reproduces it; the fix is done only when that test passes. If the test can't pass without changing what it checks, stop and tell me why." |
 
 1. Read every sample in `corrections.by_project`, flagged or not. Flagged ones use wording that
    usually means a correction. The unflagged ones come from the longest back-and-forths, where quiet
    corrections ("shorter", "use my phrase") hide. On claude.ai, use the corrections you kept per chat.
 2. Group them by project and by what was corrected, in any wording or language. Open at least two
    sessions per group and confirm the AI's output was what got corrected. A new idea or a change of
-   mind isn't a correction. Drop one-off taste calls. For a bug fixed again, go by their wording
-   only: the review doesn't read diffs, so never say whether a fix was local or went to the root.
+   mind isn't a correction. Drop one-off taste calls. For a bug fixed again, one group is one
+   symptom: a saved draft that disappears after reload, then again after sign-out, is one bug; a
+   crash on save and a wrong button label in the same screen are two, even when both came back
+   as "still not working". Count each bug on its own against step 4. Go by their wording only:
+   the review doesn't read diffs, so never say whether a fix was local or went to the root.
 3. Read their instruction files: the verified `context_file` and, for a project rule, the project's
    own file if it has one. When a rule already covers the correction and it kept coming back after
    that rule was written, recommend sharpening that rule or turning it into a check. Don't add a
