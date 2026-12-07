@@ -32,6 +32,7 @@ def claude_ai(content):
     content["review"]["platform"] = "claude_ai"
     content["overview"]["state"] = "sampled"
     content["overview"]["includes"] = {"line": "24 sessions from claude.ai · Mar 31–Dec 3", "rows": [{"kind": "Writing", "sessions": 9}], "note": None}
+    del content["overview"]["explore"]["habits"]
     content["habits"].update(automate=[], limit_recs={}, scope=[{"id": "claude_ai", "state": "sampled", "sessions": 24, "from": "2026-03-31", "to": "2026-12-03"}])
     content["settings"] = {"schedule": None}
     content["notes_for_next_review"] = "# Second Look profile\ncadence: not set"
@@ -135,6 +136,14 @@ class ProblemTests(unittest.TestCase):
         c = sample()
         c["overview"]["state"] = "sampled"
         self.assertIn('"sampled" is only for a claude.ai review', self.problems(c))
+
+    def test_sampled_review_names_two_explore_rows(self):
+        c = claude_ai(sample())
+        del c["overview"]["explore"]["skills"]
+        self.assertIn("overview.explore.skills: needs text", self.problems(c))
+        c = claude_ai(sample())
+        c["overview"]["explore"]["habits"] = "How you use claude.ai."
+        self.assertIn("overview.explore.habits: isn't used on a sampled review", self.problems(c))
 
     def test_first_review_has_no_follow_up(self):
         c = sample()

@@ -198,10 +198,15 @@ def _overview(c, o, platform, first, findings_state):
                 for field in ("name", "result", "detail"):
                     c.text(item.get(field), f"{p}.{field}")
 
-    if state == "full":
+    if state in ("full", "sampled"):
+        # a sampled review keeps the Recommendations and Skills rows; its Habits row is the template's fixed copy
         explore = c.obj(o.get("explore"), "overview.explore")
-        for field in ("recommendations", "skills", "habits"):
+        for field in ("recommendations", "skills") + (("habits",) if state == "full" else ()):
             c.text(explore.get(field), f"overview.explore.{field}")
+        if state == "sampled" and "habits" in explore:
+            c.add("overview.explore.habits", "isn't used on a sampled review; the template's own row explains how to add the full history")
+    elif "explore" in o and o["explore"] is not None:
+        c.add("overview.explore", 'is hidden in the "sparse" state; leave it out')
     if state in ("sparse", "sampled"):
         inc = c.obj(o.get("includes"), "overview.includes")
         c.text(inc.get("line"), "overview.includes.line")

@@ -1,4 +1,4 @@
 {
-  "revision": 117,
-  "benefit": "Adds the format a review will use to write its report as data, with a checker that names the exact field to fix. Reviews don't use it yet; once the report builder ships, every app builds the same report from the same findings."
+  "revision": 118,
+  "benefit": "Adds the script that builds a report from the review's content file, so the markup always comes from the template and the same findings give the same report in every app. Reviews don't call it yet."
 }
