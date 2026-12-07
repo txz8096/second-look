@@ -698,7 +698,7 @@ find this: the evidence is what they said when they corrected the AI. Look for f
 3. Read their instruction files: the verified `context_file` and, for a project rule, the project's
    own file if it has one. When a rule already covers the correction and it kept coming back after
    that rule was written, recommend sharpening that rule or turning it into a check. Don't add a
-   second rule. Say which rule.
+   second rule. Say which rule (see "Check the rules they already have").
 4. Keep a group when it came back 3 or more times across at least 2 sessions in the review window.
    Record every group as a `corrections` candidate, kept or dropped with a reason.
 5. Put a project rule in that project's file, and a rule that holds across projects in their
@@ -884,7 +884,8 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
   "candidates": [
     {"id": "c1", "area": "<one of the seven areas>", "pattern": "<one line>", "evidence": ["<evidence id>", ...],
      "decision": "kept | dropped", "reason": "<one line>", "card": "<id of the article.icard in the report, only when kept>",
-     "already_done": [<sessions that already do what the recommendation asks>, <sessions where it applies>]}
+     "already_done": [<sessions that already do what the recommendation asks>, <sessions where it applies>],
+     "existing_rule": {"file": "<the instruction file that already holds it, such as ~/.claude/CLAUDE.md>", "rule": "<that line, trimmed>"}}
   ]
 }
 ```
@@ -915,6 +916,11 @@ Every kept candidate carries `already_done`. Fill it when the evidence has that 
 sessions with edits ran a check gives `[82, 93]`, and a card that rests on `agent_checks` always
 has it (`agent_checked` of `sessions_with_edits`). Use `null` only when it has none, such as a
 share of usage or a count of repeated corrections.
+
+Every kept candidate also carries `existing_rule` (see "Check the rules they already have").
+Use `null` when the card saves no rule, or when you read their instruction files and none holds
+it. When it names a file, the design check fails a card whose evidence doesn't name that file or
+whose headline asks to add, set up or save a rule.
 
 One HTML file with report pages (Overview, Recommendations, Skills, Habits & usage) and a Settings page, built from `report-template.html`. Its `<title>` stays "Second Look": never add dates or other detail to the tab title, because a stale or copied date misleads.
 Lead with the answer, then the evidence.
@@ -1226,6 +1232,18 @@ points to the shared card; a dropped one gives its reason.
   that overlap. When the report also says that what loads at the start is too large or that
   long sessions take most of their usage, a card that adds a rule says in its evidence why the
   line is worth it (how often the problem comes up, what it costs each time).
+- **Check the rules they already have.** Before writing a card whose recommendation saves a
+  rule, read every instruction file the collector lists in `context_files` (their paths are under
+  the home folder) and, for a project rule, that project's own file. Look for a line that asks
+  for the same behavior in any wording or language. When one does, the rule isn't the missing
+  piece: the problem kept coming back with the rule in place. Keep the card only in another
+  form. Its evidence names the file and quotes the line, trimmed ("Your CLAUDE.md already says
+  to offer a new session when one grows long, and long sessions still took 83% of usage"). Its
+  recommendation is a form that doesn't depend on the AI remembering the line: sharpen that
+  line so it names when it applies, a hook, a setting, or a habit the user keeps. Its headline
+  and prompt never ask to add or save the rule again. When no other form fits, drop the
+  candidate and give the file in its reason. Record what you found in the candidate's
+  `existing_rule`.
 - **Only cards that hold up.** The number of cards comes from the evidence alone. The sample
   report's count is no guide: a review can end with one card or with ten, and a weak card takes
   attention from the strong ones. Drop a card when its own evidence

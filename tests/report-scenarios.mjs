@@ -192,6 +192,28 @@ Check for an equivalent rule first and keep my other instructions. Show me the e
   return html;
 }
 
+// The user's AGENTS.md already asks for a new session when one grows long, and long sessions still take most of
+// their usage. The card says so and sharpens that line; it never asks to add the rule again (MEL-156).
+function existingRule() {
+  let html = replace(source, 'an Atlas sync bug and a pricing page.</div>',
+    'an Atlas sync bug and a pricing page. Your AGENTS.md already asks for a new session when one grows long ' +
+    '(“Propose a new session when the session has grown long”), and these sessions ran on past it, so the line ' +
+    'alone hasn’t changed this.</div>');
+  html = replace(html, 'Ask Codex to set up a rule that offers a handoff and a fresh session when you switch projects.',
+    'Ask Codex to sharpen the new-session line in your AGENTS.md so it names the moment: a switch to another project.');
+  html = replace(html, /<pre>Add this rule to my saved rules in Codex and Claude Code:[\s\S]*?<\/pre>/,
+    `<pre>In ~/.codex/AGENTS.md, and ~/.claude/CLAUDE.md if it has the same line, find the line that asks you to propose a new session when one grows long. Replace it with:
+
+When I finish a piece of work or move to a different project in the same session, stop before starting the new work. Write a five-line handoff: goal, current state, relevant files, decisions, next step, including unfinished checks. Then suggest I open a new session and paste it. Continue here only if I say so.
+
+Keep my other instructions. Show me the old and new line in each file and wait for my yes. After saving, read both back.</pre>`);
+  const card = html.match(/<article id="p-long"[\s\S]*?<\/article>/)[0];
+  assert.ok(card.includes('Your AGENTS.md already asks'), 'the evidence names the file that holds the rule');
+  assert.ok(!/\b(add|set up|save)\b[^.]*\brules?\b/i.test(card.match(/<h4[^>]*>([\s\S]*?)<\/h4>/)[1]),
+    'the headline asks for no new rule');
+  return html;
+}
+
 const scenarios = {
   full: source,
   'few-sessions': fewSessions(),
@@ -202,6 +224,7 @@ const scenarios = {
   'retention-unknown': retentionUnknown(),
   'claude-ai-sampled': claudeAiSampled(),
   'repeated-bug': repeatedBug(),
+  'existing-rule': existingRule(),
   'no-findings': replace(withoutRecommendations(source, 'none'), /<p class="summary">[^\n]*<\/p>/,
     '<p class="summary">You gave the AI more to go on up front over the past year and needed fewer corrections. This review found no clear next step to recommend.</p>'),
 };

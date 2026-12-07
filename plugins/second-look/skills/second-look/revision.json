@@ -1,4 +1,4 @@
 {
-  "revision": 115,
-  "benefit": "A \"same bug fixed again\" card counts one bug at a time, so two different bugs in the same screen no longer add up to a card neither one earned."
+  "revision": 116,
+  "benefit": "Before recommending a rule, the review reads your instruction files. If you already have that rule, the card says so and suggests another way to make it stick, instead of asking you to add it again."
 }

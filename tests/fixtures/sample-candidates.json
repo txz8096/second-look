@@ -75,7 +75,8 @@
       "decision": "kept",
       "reason": "Supports the matching sample report card.",
       "card": "p-rules",
-      "already_done": null
+      "already_done": null,
+      "existing_rule": null
     },
     {
       "id": "c2",
@@ -88,7 +89,8 @@
       "decision": "kept",
       "reason": "Supports the matching sample report card.",
       "card": "p-brief",
-      "already_done": null
+      "already_done": null,
+      "existing_rule": null
     },
     {
       "id": "c3",
@@ -103,7 +105,8 @@
       "already_done": [
         21,
         93
-      ]
+      ],
+      "existing_rule": null
     },
     {
       "id": "c4",
@@ -115,7 +118,8 @@
       "decision": "kept",
       "reason": "Supports the matching sample report card.",
       "card": "p-long",
-      "already_done": null
+      "already_done": null,
+      "existing_rule": null
     },
     {
       "id": "c5",
@@ -127,7 +131,8 @@
       "decision": "kept",
       "reason": "Supports the matching sample report card.",
       "card": "p-model",
-      "already_done": null
+      "already_done": null,
+      "existing_rule": null
     },
     {
       "id": "c6",
@@ -141,7 +146,8 @@
       "decision": "kept",
       "reason": "Supports the matching sample report card.",
       "card": "p-retry",
-      "already_done": null
+      "already_done": null,
+      "existing_rule": null
     }
   ]
 }
