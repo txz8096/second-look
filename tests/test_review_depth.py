@@ -287,6 +287,31 @@ class CandidateGateTests(unittest.TestCase):
         candidate.update(decision="dropped", already_done=[82, 93])
         self.assertNotIn("Drop it", " ".join(self.problems()))
 
+    def test_a_rule_the_instruction_file_already_holds_is_not_recommended_again(self):
+        # The Dec 5 Grok Build report asked for a fresh-session rule that ~/.claude/CLAUDE.md already held.
+        candidate = self.record["candidates"][3]
+        self.assertEqual(candidate["card"], "p-long")
+        del candidate["existing_rule"]
+        self.assertIn("candidate 4 is missing existing_rule", self.problems())
+        candidate["existing_rule"] = {"file": "~/.codex/AGENTS.md",
+                                      "rule": "Propose a new session when the session has grown long."}
+        problems = self.problems()
+        self.assertIn("p-long: ~/.codex/AGENTS.md already holds this rule (existing_rule), so the card's evidence "
+                      "names AGENTS.md and says the problem kept coming back with the rule in place", problems)
+        self.assertTrue(any(p.startswith('p-long: "Ask Codex to set up a rule') for p in problems), problems)
+        self.html = self.html.replace(
+            "an Atlas sync bug and a pricing page.</div>",
+            "an Atlas sync bug and a pricing page. Your AGENTS.md already asks for a new session when one grows "
+            "long, and these sessions ran on past it.</div>").replace(
+            "Ask Codex to set up a rule that offers a handoff and a fresh session when you switch projects.",
+            "Ask Codex to sharpen the new-session line in your AGENTS.md so it names the moment: a switch to another project.")
+        self.assertEqual(self.problems(), [])
+        for existing in ({"file": "~/.codex/AGENTS.md"}, "AGENTS.md", {"file": "", "rule": "x"}):
+            with self.subTest(existing=existing):
+                candidate["existing_rule"] = existing
+                self.assertIn("kept candidate 4 needs existing_rule as {\"file\": <instruction file>, "
+                              "\"rule\": <the line it holds>}, or null", self.problems())
+
     def test_more_to_act_on_is_only_for_one_or_two_cards(self):
         shown = self.html.replace('briefs-more" aria-labelledby="briefs-more-h" hidden>',
                                   'briefs-more" aria-labelledby="briefs-more-h">')

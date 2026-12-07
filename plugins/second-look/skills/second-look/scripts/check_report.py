@@ -669,6 +669,33 @@ def evidence_problems(record, paths):
     return problems + signal_problems(record, paths)
 
 
+ASKS_FOR_RULE = re.compile(r"\b(?:add|set up|save|write)\b[^.]*\brules?\b", re.I)
+
+
+def existing_rule_problems(html, i, card, existing):
+    """A rule the user's instruction file already holds is never recommended again: the card says where it is
+    and recommends another form (see "Check the rules they already have" in SKILL.md)."""
+    if existing is None:
+        return []
+    if not (isinstance(existing, dict) and nonblank(existing.get("file")) and nonblank(existing.get("rule"))):
+        return [f"kept candidate {i} needs existing_rule as {{\"file\": <instruction file>, \"rule\": <the line it holds>}}, or null"]
+    article = re.search(rf'<article\b[^>]*\bid="{re.escape(card)}"[\s\S]*?</article>', html)
+    if not article:
+        return []
+    article = article.group(0)
+    problems = []
+    name = existing["file"].rstrip("/").rsplit("/", 1)[-1]
+    evidence = re.search(r'<div class="ic-ev">([\s\S]*?)</div>', article)
+    if not evidence or name.lower() not in plain(evidence.group(1)).lower():
+        problems.append(f"{card}: {existing['file']} already holds this rule (existing_rule), so the card's evidence "
+                        f"names {name} and says the problem kept coming back with the rule in place")
+    headline = re.search(r'<h4\b[^>]*>([\s\S]*?)</h4>', article)
+    if headline and ASKS_FOR_RULE.search(plain(headline.group(1))):
+        problems.append(f'{card}: "{plain(headline.group(1))}" asks for a rule {existing["file"]} already holds. '
+                        "Recommend another form (sharpen that line, a hook, a setting or a habit), or drop the card")
+    return problems
+
+
 def merged_card_problems(kept):
     """Two kept candidates share a card only when they rest on some of the same evidence."""
     problems = []
@@ -738,7 +765,7 @@ def candidate_problems(html, path, evidence_paths=()):
             continue
         fields = ["id", "area", "pattern", "evidence", "decision", "reason"]
         if candidate.get("decision") == "kept":
-            fields += ["card", "already_done"]
+            fields += ["card", "already_done", "existing_rule"]
         for field in fields:
             if field not in candidate:
                 problems.append(f"candidate {i} is missing {field}")
@@ -778,6 +805,8 @@ def candidate_problems(html, path, evidence_paths=()):
                 elif done[0] * 2 > done[1]:
                     problems.append(f"kept candidate {i}: {done[0]} of {done[1]} sessions already do this, "
                                     "so its evidence argues against a card. Drop it")
+            if nonblank(card) and card in cards:
+                problems += existing_rule_problems(html, i, card, candidate.get("existing_rule"))
             if valid_evidence and len(evidence) < 2 and not (evidence and ":" not in evidence[0]):
                 problems.append(f"kept candidate {i} needs at least two evidence IDs or one metric block")
     if len(cards) >= 3 and re.search(r'<section class="explore briefs-more"(?![^>]*\shidden\b)', html):
