@@ -63,7 +63,7 @@ CORRECTION_ZH = (
     r"又(错|坏|报错|出错|是这样)|报错了|出错了|还(要|得)(再)?改(?!\w)|"
     r"(这|那)[^，,。.？?！!\n]{0,15}(?<!好)不好(?!意思|说)(?![吗嘛呢么])|难看|好丑|太丑|不好看|"
     r"我(刚才|之前|已经|明明)说(过|了)")
-# English pushback that doesn't need to lead: it still doesn't work, shows nothing, errors, looks wrong or ugly.
+# English pushback that doesn't need to lead: it still doesn't work, shows nothing, errors, looks wrong, ugly or buggy.
 # The lookbehinds skip conditions and questions: "if it doesn't work", "what looks wrong".
 CORRECTION_EN = (
     r"\b(not|isn'?t|aren'?t|stopped) working\b|"
@@ -75,6 +75,7 @@ CORRECTION_EN = (
     r"(?<!what )(?<!what's )\b(is|are|was|looks|seems|still|all) wrong\b|"
     r"\bugly\b|\blooks? (bad|terrible|awful|off|weird|broken)\b|\bdoesn'?t look (right|good)\b|"
     r"\b(is|are|it'?s|still|now|seems) broken\b|\byou broke\b|"
+    r"(?<!if )(?<!if it )\b(it'?s|it is|this is|that'?s|is|are|still|looks|seems|now|kinda|kind of) buggy\b|"
     r"\b(still )?(not|isn'?t|wasn'?t|didn'?t get|hasn'?t been|haven'?t been) fixed\b|\bcan still see\b")
 CORRECTION = re.compile(
     r"^\s*(no[,. ]|nope|actually|that'?s not|not what i|wrong|i said|i meant|instead[,]|"

@@ -59,6 +59,8 @@ ENGLISH_MIDWAY = [
     "Nothing changed after the reload",
     "the build is broken now",
     "It's still not fixed",
+    "in mobile it's buggy… when I expand a section, the side panel opens",
+    "The menu is still buggy on Safari",
 ]
 # English follow-ups that only contain the words
 ENGLISH_NEUTRAL = [
@@ -72,6 +74,9 @@ ENGLISH_NEUTRAL = [
     "all of the things are working like I can see",
     "I'm still working on the feedback",
     "make sure this is showing consistent dates",
+    "If it's buggy, roll it back",
+    "if it is buggy on Safari, skip that browser",
+    "Rewrite the buggy helper as a pure function",
 ]
 
 
