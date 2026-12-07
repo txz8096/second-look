@@ -67,17 +67,15 @@ export function buildScores(calls, {roots = [], skillScripts = new Set()} = {}) 
 }
 
 // A part's structure without its words: block elements with their first class, in order, repeats folded.
-// A table head also counts its columns, so two tables differ when a reader would see a different grid.
 const BLOCK = new Set(['article', 'section', 'div', 'p', 'h3', 'h4', 'details', 'summary', 'blockquote', 'pre', 'table',
   'thead', 'tbody', 'ul', 'ol', 'button']);
 export function shape(fragment) {
   const out = [];
-  for (const m of fragment.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g)) {
-    const [, close, tag, attrs] = m, t = tag.toLowerCase();
+  for (const [, close, tag, attrs] of fragment.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g)) {
+    const t = tag.toLowerCase();
     if (close || !BLOCK.has(t)) continue;
     const cls = attrs.match(/\bclass="\s*([^"\s]+)/)?.[1];
-    let token = cls ? `${t}.${cls}` : t;
-    if (t === 'thead') token += `[${(fragment.slice(m.index).split('</thead>')[0].match(/<th\b/g) || []).length}]`;
+    const token = cls ? `${t}.${cls}` : t;
     if (out.at(-1) !== token) out.push(token);
   }
   return out.join(' ');
@@ -93,10 +91,12 @@ export function skeleton(html) {
   return {cards: parts(cards), tables: parts(tables)};
 }
 
-// Cards and tables whose structure the sample report doesn't have: parts a model built its own way.
+// Cards and tables that use an element or class found in no card or table of the sample report: parts a model
+// wrote its own markup for. fill_report.py only reuses the template's parts, though it may combine them in ways the
+// sample doesn't (a quote and a comparison table in one card), so whole shapes are shown, not counted.
 export function offSample(run, sample) {
-  const known = new Set([...sample.cards, ...sample.tables].map(p => p.id));
-  return [...run.cards, ...run.tables].filter(p => !known.has(p.id)).length;
+  const known = new Set([...sample.cards, ...sample.tables].flatMap(p => p.shape.split(' ')));
+  return [...run.cards, ...run.tables].filter(p => p.shape.split(' ').some(t => !known.has(t))).length;
 }
 
 // Fill a content file the way a review does, with the last steps (menu, prerender, design check), next to copies

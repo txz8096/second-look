@@ -52,13 +52,15 @@ assert.equal(toolCalls('cursor', []), null, 'an app whose log isn\'t read gives 
 const card = (title, rows) => `<article id="p-${title}" class="icard"><div class="ic-head"><h3>${title}</h3></div>
   <p class="ic-summary">Words</p><div class="tbl"><table><thead><tr><th>A</th><th>B</th></tr></thead><tbody>${'<tr><td>1</td><td>2</td></tr>'.repeat(rows)}</tbody></table></div></article>`;
 assert.equal(shape(card('one', 1)), shape(card('two', 5)));
-assert.equal(shape(card('one', 1)), 'article.icard div.ic-head h3 p.ic-summary div.tbl table thead[2] tbody');
-assert.notEqual(shape(card('one', 1)), shape(card('one', 1).replace('<th>B</th>', '<th>B</th><th>C</th>')), 'a new column is a new grid');
+assert.equal(shape(card('one', 1)), 'article.icard div.ic-head h3 p.ic-summary div.tbl table thead tbody');
 const sampleParts = skeleton(`<main>${card('a', 1)}<table class="stack"><thead><tr><th>x</th></tr></thead><tbody></tbody></table></main>`);
 assert.equal(sampleParts.cards.length, 1);
 assert.equal(sampleParts.tables.length, 1, 'a table inside a card belongs to the card');
 assert.equal(offSample(skeleton(card('b', 3)), sampleParts), 0);
-assert.equal(offSample(skeleton(card('b', 3).replace('<p class="ic-summary">Words</p>', '<p>Words</p>')), sampleParts), 1);
+assert.equal(offSample(skeleton(card('b', 3).replace('<p class="ic-summary">Words</p>', '<p>Words</p>')), sampleParts), 1,
+  'a paragraph with no class is markup the sample never uses');
+assert.equal(offSample(skeleton(card('b', 3).replace('<div class="tbl">', '<p class="ic-summary">More</p><div class="tbl">')), sampleParts), 0,
+  'the sample\'s own parts in another order or number are no new markup');
 
 // contentFile and rebuilds, on the sample report filled the way a review saves it.
 const home = path.join(work, 'home'), reports = path.join(home, '.second-look/reports');

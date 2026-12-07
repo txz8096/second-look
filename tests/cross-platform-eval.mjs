@@ -12,7 +12,7 @@
 //
 // How each run built its report is scored too (tests/eval-scores.mjs): whether it saved a content file that
 // fill_report.py rebuilds into the same report, how often it opened report-template.html, whether it wrote its own
-// script to compose the report, and how many cards and tables are built unlike any in the sample report.
+// script to compose the report, and how many cards and tables use markup the sample report never uses.
 //
 // Every run uses subscription quota. Each run gets its own copy of the skill and of the synthetic home
 // folder from tests/eval_fixture.py, in a temp folder outside the repo (SECOND_LOOK_EVAL_DIR or --out to
@@ -280,7 +280,7 @@ const METRICS = [
   ['rebuilds', 'The content file rebuilds the saved report exactly', 'bool'],
   ['templateReads', 'Tool calls that name report-template.html (0 is the goal)', 'number'],
   ['ownComposeScript', 'Wrote its own script that reads the template or writes the report (no is the goal)', 'bool'],
-  ['offSample', 'Cards and tables built unlike any in the sample report (0 is the goal)', 'number'],
+  ['offSample', 'Cards and tables with markup the sample report never uses (0 is the goal)', 'number'],
   ['minutes', 'Run time in minutes', 'number'],
   ['outputTokens', 'Output tokens', 'number'],
   ['toolCalls', 'Tool calls', 'number'],
