@@ -1,4 +1,4 @@
 {
-  "revision": 111,
-  "benefit": "When you keep reporting the same bug after each fix (\"still not working\", \"还是不行\"), the review now spots it and suggests a rule that makes the AI find the root cause and prove the fix with a failing test before calling it done."
+  "revision": 112,
+  "benefit": "Saying something is buggy, such as \"in mobile it's buggy\", now counts as a correction, so a bug you keep reporting is less likely to slip past the review."
 }
