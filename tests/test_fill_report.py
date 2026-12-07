@@ -334,6 +334,13 @@ class Text(unittest.TestCase):
         c["recommendations"]["cards"][0]["recommendation"]["prompt"] = "Keep <b>this</b> & {{that}} `as is`."
         self.assertIn("<pre>Keep &lt;b&gt;this&lt;/b&gt; &amp; {{that}} `as is`.</pre>", build(c))
 
+    def test_two_quotes(self):
+        c = sample()
+        ev = c["recommendations"]["cards"][1]["evidence"]
+        ev["quote"], ev["quote_note"] = ["still not working", "还是不行"], None
+        out = region(build(c), '<article id="p-brief"', "</article>")
+        self.assertIn("<blockquote>“still not working”</blockquote>\n    <blockquote>“还是不行”</blockquote></div>", out)
+
     def test_inline_minutes(self):
         out = build(sample())
         self.assertIn("to replace the old pricing table (5&nbsp;min).</p>", out)
