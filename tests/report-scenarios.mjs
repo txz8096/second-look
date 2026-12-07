@@ -146,6 +146,52 @@ function retentionUnknown() {
   return replace(html, cubeSlot, `const CUBE = ${JSON.stringify(rows)};`);
 }
 
+// "The same bug fixed again" from SKILL.md's "What they keep correcting": a bug reported again after each fix,
+// 5 corrections across 2 sessions. Those sessions also opened on a short request, which the briefing card would
+// cite, so the two are merged: one card holds the root-cause rule and the briefing card is gone.
+const ROOT_CAUSE_RULE = 'When fixing a bug, first state the root cause and check every place that calls the broken code. ' +
+  'Then write a failing test that reproduces it; the fix is done only when that test passes. ' +
+  'If the test can’t pass without changing what it checks, stop and tell me why.';
+
+function repeatedBug() {
+  const card = `  <article id="p-bug" class="icard">
+    <div class="ic-head"><span class="rank">2</span><h3>The same Atlas bug comes back after each fix</h3>
+      <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code</p></div>
+    <p class="ic-summary">You report a bug, the AI fixes what you saw, and the same problem shows up again in another form. The reminders list stayed empty through several fixes across two sessions. Both sessions also opened on a short request, so this card covers that too.</p>
+    <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
+      <div class="body"><div class="ic-ev">5 corrections across 2 sessions on Nov 18–19, all about the same reminders bug.
+    <blockquote>“still not working, the reminders list is empty again”</blockquote>
+    <blockquote>“还是不行，提醒还是没有显示”</blockquote></div></div>
+    </details>
+    <section class="try" id="try-bug" aria-labelledby="try-bug-h" data-app="claude-desktop" data-app-name="Claude Code">
+      <div class="try-head"><div class="try-text">
+        <h4 id="try-bug-h">Ask Claude Code to add a rule that finds the cause and proves a fix before calling it done.</h4>
+        <p class="try-saves"><span class="term" tabindex="0" aria-describedby="saves-bug">Fewer rounds of “still not working” on bug fixes<span class="term-card" role="tooltip" id="saves-bug"><span class="card-h">How this is estimated</span><span class="saves-how">These bugs took 5 follow-up messages to report again. Time saved isn’t measured.</span></span></span></p>
+        <p class="fix-status" role="status" aria-live="polite"></p>
+      </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
+      <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
+        <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
+<pre>Add this rule to CLAUDE.md in my atlas project:
+
+${ROOT_CAUSE_RULE}
+
+Check for an equivalent rule first and keep my other instructions. Show me the edit and wait for my yes. Then read back the saved rule.</pre></div></div></details>
+    </section>
+  </article>
+
+`;
+  let html = replace(source, /  <article id="p-brief"[\s\S]*?(?=  <article id="p-trust")/, card);
+  html = replace(html, 'led by your rules, how new work starts and final checks',
+    'led by your rules, a bug that keeps coming back and final checks');
+  assert.equal(html.split(ROOT_CAUSE_RULE).length - 1, 1, 'the root-cause rule appears once');
+  assert.equal((html.match(/<article id="p-bug"/g) || []).length, 1, 'one repeated-bug card');
+  assert.ok(!html.includes('id="p-brief"'), 'the briefing card is merged into the repeated-bug card');
+  assert.match(html, /<section class="try" id="try-bug"[^>]*data-app="claude-desktop"/, 'the card opens in Claude Code');
+  assert.equal((html.match(/<article id="p-/g) || []).length, (source.match(/<article id="p-/g) || []).length,
+    'merging keeps the card count');
+  return html;
+}
+
 const scenarios = {
   full: source,
   'few-sessions': fewSessions(),
@@ -155,6 +201,7 @@ const scenarios = {
   'late-sources': lateSources(),
   'retention-unknown': retentionUnknown(),
   'claude-ai-sampled': claudeAiSampled(),
+  'repeated-bug': repeatedBug(),
   'no-findings': replace(withoutRecommendations(source, 'none'), /<p class="summary">[^\n]*<\/p>/,
     '<p class="summary">You gave the AI more to go on up front over the past year and needed fewer corrections. This review found no clear next step to recommend.</p>'),
 };
