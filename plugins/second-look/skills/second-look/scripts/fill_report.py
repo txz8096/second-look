@@ -294,7 +294,7 @@ class Report:
                 continue
             rows = "".join(
                 f'\n      <details class="last-fix"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
-                f'stroke-width="2"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="fix-name">{self.text(i["name"], "last")}</span>'
+                f'stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="fix-name">{self.text(i["name"], "last")}</span>'
                 f'<span class="fix-result">{self.text(i["result"], "last")}</span></span></summary>\n'
                 f'        <p>{self.text(i["detail"], "last")}</p></details>' for i in items)
             groups.append(f'    <div class="last-group">\n      <h4>{heading}</h4>{rows}\n    </div>\n')
