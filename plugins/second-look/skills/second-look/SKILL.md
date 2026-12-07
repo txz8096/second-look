@@ -910,6 +910,9 @@ aren't available, and step 4 writes the note and each approved change in the cha
 **After delivery.** Once the report is saved, run
 `python3 scripts/retro.py --collector <the same file> --state-dir ~/.second-look --mark <pick.project>`
 so the project waits for new sessions, and write the `Retro:` line in the log. Scheduled runs do this too.
+The retro card isn't tracked like the other recommendations: each retro is a fresh look back at whatever the
+project has become, so it has no box in `Recommendations:`, no `Bets:` line, and the next review doesn't follow
+it up. The `Retro:` line is its only record.
 
 ## 4. The report
 
@@ -1174,7 +1177,7 @@ ship and skill unwrapped. See "Habit terms" in the design system.
 that names what most of the recommendations come down to, in the reader's terms ("Most of these
 come down to what the AI knows when a session starts"), by the same rules as the Overview summary, including what's at
 stake: no card titles, counts or next steps, since the cards carry those. It repeats no sentence of the Overview summary. "Following up on your last review" (`overview.follow_up`) sits on the Overview, only when an
-earlier review logged recommendations (`null` on a first review): one group per decision, `keep` ("Keep doing these"), `revise` ("Try more") or `drop` ("You can stop these"). Leave out a group with no recommendations. Each recommendation has its `name`, one short `result` with the number when there is one ("You used it more: 11% to 18%", "Too soon to tell, 2 weeks in", "Not tried yet. Now only for long prototypes"), and in `detail` what changed, with its window. Name what a percentage measures and which apps it covers in the result or its detail. The verdict cites the outcome the recommendation was meant to move, as well as whether they used it. Add a second only when something else more likely explains it, or the recommendation is younger than the window. Then one card per briefing, context, memory, correction or repeat-work pattern,
+earlier review logged recommendations (`null` on a first review): one group per decision, `keep` ("Keep doing these"), `revise` ("Try more") or `drop` ("You can stop these"). Leave out a group with no recommendations, and leave out the project retro card, which isn't followed up (see "Project retro"). Each recommendation has its `name`, one short `result` with the number when there is one ("You used it more: 11% to 18%", "Too soon to tell, 2 weeks in", "Not tried yet. Now only for long prototypes"), and in `detail` what changed, with its window. Name what a percentage measures and which apps it covers in the result or its detail. The verdict cites the outcome the recommendation was meant to move, as well as whether they used it. Add a second only when something else more likely explains it, or the recommendation is younger than the window. Then one card per briefing, context, memory, correction or repeat-work pattern,
 biggest first (time and usage saved), in `recommendations.cards`. The script numbers them, so a card's number is its recommendation's number. The project retro card (`p-retro`) comes after all of them. Each card: a `title` that states the finding; one how-sure chip in `sure` (Sure, Likely, Hunch)
 and in `apps` every app its evidence names; a `summary` of two sentences that explain the behavior and what the title leaves out, adding detail without restating the title. The `evidence` goes in the collapsed "Evidence" fold: its windows, limits and supporting quotes, with a quote of their own in `evidence.quote`. Leave out a separate "Why it matters": the recommendation's savings line already says what fixing it changes. When the same standing rule
 applies to two or more apps the person uses, fill `rule_comparison`, shown as "Which apps have which rules" below the evidence. List only the apps
@@ -1643,7 +1646,7 @@ Not shown: <finding>, <candidate id>: needed <kind of part>   ← only for a fin
 `Sessions:` gives `review.sessions`. A finding in the log that counts something inside sessions
 names the opened ones ("9 of 24 opened"); "read from summaries" is never the basis for one.
 
-The next review reads the open boxes. If a finding shows up in three reviews running, say
+The project retro card gets neither a box nor a bet; its `Retro:` line records it. The next review reads the open boxes. If a finding shows up in three reviews running, say
 so and recommend a structural change (a hook, a skill, a template) in place of more advice. When a
 repeat from the log stops appearing after its recommendation, say so in "Following up on your last review".
 
