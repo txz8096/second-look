@@ -100,7 +100,69 @@ class ProblemTests(unittest.TestCase):
     def test_long_prompt_fails(self):
         c = sample()
         c["skills"]["fix"][0]["fix"]["prompt"] = "x" * 1801
-        self.assertIn("skills.fix[0].fix.prompt: is 1,801 characters", self.problems(c))
+        self.assertIn("skills.fix[0].fix.prompt: the prompt is 1,801 characters", self.problems(c))
+
+    # the word rules check_report.py applies to the filled page, run on the field they come from
+
+    def test_banned_word_names_its_field(self):
+        c = sample()
+        c["recommendations"]["cards"][0]["summary"] += " A robust rule set helps."
+        self.assertIn('recommendations.cards[0].summary: has "robust": a banned word', self.problems(c))
+
+    def test_a_name_in_backticks_or_their_quoted_words_pass(self):
+        c = sample()
+        c["recommendations"]["cards"][0]["summary"] += " Your `robust-chat` skill and “a robust chat” stay as they are."
+        self.assertEqual(self.problems(c), "")
+
+    def test_a_quote_is_their_own_words(self):
+        c = sample()
+        c["recommendations"]["cards"][0]["evidence"]["quote"] = "make this chat robust"
+        self.assertEqual(self.problems(c), "")
+
+    def test_contrast_names_its_field(self):
+        c = sample()
+        c["recommendations"]["headline"]["body"] = "It shows patterns, not trends."
+        self.assertIn('recommendations.headline.body: "It shows patterns, not trends" sets up a contrast', self.problems(c))
+
+    def test_a_rule_name_can_hold_a_contrast(self):
+        c = sample()
+        c["recommendations"]["cards"][0]["rule_comparison"] = {
+            "apps": ["Codex", "Claude Code"], "rows": [{"rule": "Show the diff, not a recap", "has": ["no", "yes"]}]}
+        self.assertEqual(self.problems(c), "")
+
+    def test_prompt_mid_session_names_its_field(self):
+        c = sample()
+        c["recommendations"]["cards"][0]["recommendation"]["prompt"] = "As we discussed, save these rules."
+        self.assertIn('recommendations.cards[0].recommendation.prompt: the prompt reads as if a session is under way ("As we discussed")',
+                      self.problems(c))
+
+    def test_claude_ai_prompt_cant_ask_to_save(self):
+        c = sample()
+        rec = c["recommendations"]["cards"][0]["recommendation"]
+        rec["prompt"] = "Update my skill with these rules."
+        self.assertEqual(self.problems(c), "")
+        rec.update(app="copy", app_name="claude.ai")
+        self.assertIn('recommendations.cards[0].recommendation.prompt: a claude.ai chat can\'t do this ("Update my skill")', self.problems(c))
+
+    def test_hedged_count_names_the_evidence(self):
+        c = sample()
+        c["recommendations"]["cards"][0]["evidence"]["text"] = "You retyped rules in at least 5 sessions in the last 4 weeks."
+        self.assertIn('recommendations.cards[0].evidence.text: "at least 5 sessions" hedges a count', self.problems(c))
+
+    def test_summary_date_missing_from_the_evidence(self):
+        c = sample()
+        c["recommendations"]["cards"][0]["summary"] += " It started on Oct 14."
+        self.assertIn("recommendations.cards[0].summary: the summary gives Oct 14, which the Evidence fold doesn't", self.problems(c))
+
+    def test_evidence_needs_a_count_and_a_time(self):
+        c = sample()
+        c["recommendations"]["cards"][0]["evidence"]["text"] = "You retyped your rules often."
+        self.assertIn("recommendations.cards[0].evidence.text: the Evidence fold needs a count and when it happened", self.problems(c))
+
+    def test_saves_line_that_reads_as_a_task(self):
+        c = sample()
+        c["recommendations"]["cards"][0]["recommendation"]["saves"]["text"] = "Track how often you retype rules"
+        self.assertIn("recommendations.cards[0].recommendation.saves.text: reads as a task", self.problems(c))
 
     def test_unknown_habit_term_fails(self):
         c = sample()
