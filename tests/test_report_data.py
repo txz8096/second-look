@@ -206,6 +206,33 @@ class ReportDataTests(unittest.TestCase):
         self.assertEqual(check.scope_of(html), scope)
         self.assertEqual(check.scope_of('const SCOPE = sampleScope();\n'), {})
 
+    def test_checker_rejects_a_reworded_project_name(self):
+        # wording from the Dec 5 Grok Build report, with its projects as the collector named them
+        names = ['claude-general', 'second-look', 'product excellence', 'portfolio_2026', 'Gloss']
+        dec5 = ('<p>Very long Second Look sessions hold most of your usage.</p>'
+                '<p>The last month of that work sat in Second Look and in general Claude sessions.</p>'
+                '<p>Second Look was 21 of 90, and general Claude work was 25 of 67.</p>')
+        out = ' '.join(check.project_name_problems(dec5, names))
+        self.assertIn('"Second Look sessions"', out)
+        self.assertIn('"general Claude sessions"', out)
+        self.assertIn('"general Claude work"', out)
+        fixed = ('<p>Very long sessions in your second-look project hold most of your usage.</p>'
+                 '<p>The last month of that work sat in the second-look and claude-general projects.</p>'
+                 '<p>Second Look reviews your sessions. Your product excellence work and your Portfolio 2026 sessions.</p>')
+        self.assertEqual(check.project_name_problems(fixed, names)[:1], ['"Portfolio 2026 sessions" rewords the portfolio_2026 project; write its name as Second Look gives it, in plain text, and call it a project'])
+        self.assertEqual(check.project_name_problems(fixed.replace('Portfolio 2026', 'portfolio_2026'), names), [])
+
+    def test_project_names_come_from_the_collectors_projects(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'run.json'
+            path.write_text(json.dumps({'projects': {'project-1': 'claude-general', 'project-2': 'unknown'}}))
+            self.assertEqual(check.project_names([str(path), str(Path(tmp) / 'missing.json')]), ['claude-general'])
+
+    def test_checker_rejects_a_limit_described_by_its_effect(self):
+        out = ' '.join(check.lint_problems('<p>When a session keeps going, the app pauses you before the work is done.</p>'))
+        self.assertIn('found "pauses you"', out)
+        self.assertEqual(check.lint_problems('<p>Your Claude Code 5-hour limit filled 4 times that week.</p>'), [])
+
     def test_checker_rejects_savings_lines_that_mostly_give_no_estimate(self):
         template = Path(check.DEFAULT_TEMPLATE).read_text()
         wordless, changed = re.subn(r'<p class="try-saves"><span class="term".*?</p>', '<p class="try-saves">Means your rules load from one file.</p>', template, flags=re.S)

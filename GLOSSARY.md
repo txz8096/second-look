@@ -17,6 +17,8 @@ in Claude Code, Codex and Grok Build qualify without Git; worktrees use their ma
 Matching names combine across apps unless the user separates them. Stable IDs preserve identity;
 display labels may change. Full paths are not retained. **Unknown** means usable project information
 was unavailable, including unresolved older history; it does not mean the session had no project.
+A report writes a project's name as Second Look records it, in plain text, and calls it a project: "your second-look project".
+_Avoid_: Rewording a project's name into a kind of work ("general Claude work") or another name ("Second Look sessions" for the second-look project)
 
 ## Usage
 
@@ -66,7 +68,7 @@ _Avoid_: Ledger, token ledger
 
 **5-hour limit**:
 How much an app lets a person use in a 5-hour window. Claude Code logs when it refuses a request, so a report says the person hit the limit. Codex logs how full the limit is, so a report says it reached 100%. Each window counts once. The one word for the limit; the 7-day one is the **weekly limit**.
-_Avoid_: Five-hour limit, usage limit, allowance, window, quota, rate limit, session limit, blocked (for Codex)
+_Avoid_: Five-hour limit, usage limit, allowance, window, quota, rate limit, session limit, blocked (for Codex), "the app pauses you" or other wording that hides which limit filled
 
 **Redoing work**:
 Usage on replies the person corrected in their next message.
