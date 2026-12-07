@@ -25,7 +25,13 @@
           "detail": "You used a helper agent in 18% of Claude Code and Codex sessions, up from 11% at your last review. Sessions crowded with file reads and searches stayed about the same."
         }
       ],
-      "revise": [],
+      "revise": [
+        {
+          "name": "Brief before big new tasks",
+          "result": "Not tried yet. Now only for long new tasks",
+          "detail": "It’s only for longer sessions on new work now. It’s recommendation 2 in this review."
+        }
+      ],
       "drop": []
     },
     "explore": {

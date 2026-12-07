@@ -57,7 +57,7 @@ The review window, app, model and effort come from the candidate record. Locally
 | `left_out` | The one sentence naming a project, app or kind of session the user left out, or `null` |
 | `summary` | `{"lead", "body"}` |
 | `follow_up` | `null` on a first review. Otherwise `{"keep": [...], "revise": [...], "drop": [...]}`, each item `{"name", "result", "detail"}`. Leave a group with nothing out, or empty |
-| `explore` | For `full`: `{"recommendations", "skills", "habits"}`, the line under each row of "Explore your report" |
+| `explore` | For `full`: `{"recommendations", "skills", "habits"}`, the line under each row of "Explore your report". For `sampled`: `{"recommendations", "skills"}`, since the Habits row there is fixed |
 | `includes` | For `sparse` and `sampled`: `{"line", "rows": [{"kind", "sessions"}], "note"}`, the "What this review includes" card. `note` may be `null` |
 
 The coverage line under the Overview title isn't a field: the script writes it from the review window, the charts' last week and the skills check.
