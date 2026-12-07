@@ -1,0 +1,492 @@
+{
+  "version": 1,
+  "review": {
+    "date": "2026-11-29",
+    "platform": "local",
+    "first_review": false
+  },
+  "overview": {
+    "state": "full",
+    "left_out": null,
+    "summary": {
+      "lead": "New work is where things go wrong.",
+      "body": "Over the past year, explaining what you want up front has become a habit, and you need fewer corrections because of it. When you start a new project like Atlas, the AI still begins before it has the full picture, and that’s where your restarts cluster. That early work also goes to other people without a final check. Elsewhere, very long sessions take most of your usage."
+    },
+    "follow_up": {
+      "keep": [
+        {
+          "name": "Confirm the plan before editing",
+          "result": "Too soon to tell, 2 weeks in",
+          "detail": "You’re correcting the AI about as often as before, at 1.2 per 10 messages. The recommendation is only 2 weeks old."
+        },
+        {
+          "name": "Send research comparisons to a {{helper|helper agent}}",
+          "result": "You used it more: 11% to 18%",
+          "detail": "You used a helper agent in 18% of Claude Code and Codex sessions, up from 11% at your last review. Sessions crowded with file reads and searches stayed about the same."
+        }
+      ],
+      "revise": [],
+      "drop": []
+    },
+    "explore": {
+      "recommendations": "Six recommendations, led by your rules, how new work starts and final checks, plus three more.",
+      "skills": "Five need a fix, and two affect work other people see.",
+      "habits": "How you brief, check, refine and use your apps over time."
+    }
+  },
+  "recommendations": {
+    "state": "available",
+    "headline": {
+      "lead": "Most of these fix what the AI knows when a session starts.",
+      "body": "Your saved instructions, your first message and the project you just left all shape its first reply. Gaps there cause your restarts and the instructions you keep repeating. The others protect work other people see and your usage."
+    },
+    "none_note": null,
+    "cards": [
+      {
+        "id": "p-rules",
+        "title": "You retype the same rules across your apps",
+        "sure": "Sure",
+        "apps": [
+          "Claude Code",
+          "Codex",
+          "Grok Build",
+          "claude.ai",
+          "ChatGPT"
+        ],
+        "summary": "Your preferences are saved in Claude Code and claude.ai, but Codex, Grok Build and ChatGPT have gaps. You end up adding instructions about output format, documentation and which tools to build with during the session instead of having them available from the start.",
+        "evidence": {
+          "text": "You retyped rules 27 times in the last 4 weeks. “just show the diff, skip the recap” alone came up in 9 sessions. Codex and ChatGPT are missing all 4 of your rules, Grok Build 2."
+        },
+        "rule_comparison": {
+          "apps": [
+            "Claude Code",
+            "Codex",
+            "Grok Build",
+            "claude.ai",
+            "ChatGPT"
+          ],
+          "rows": [
+            {
+              "rule": "Confirm the plan before editing",
+              "has": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "no"
+              ]
+            },
+            {
+              "rule": "Show changes, not whole files",
+              "has": [
+                "yes",
+                "no",
+                "no",
+                "yes",
+                "no"
+              ]
+            },
+            {
+              "rule": "Link official docs for how a tool works",
+              "has": [
+                "yes",
+                "no",
+                "no",
+                "yes",
+                "no"
+              ]
+            },
+            {
+              "rule": "Build tools: React + Tailwind",
+              "has": [
+                "yes",
+                "no",
+                "yes",
+                "yes",
+                "no"
+              ]
+            }
+          ]
+        },
+        "recommendation": {
+          "app": "codex",
+          "action": "Ask Codex to fill gaps in your saved rules across the AI apps you use.",
+          "saves": {
+            "text": "Saves retyping about 7 instructions a week",
+            "how": "This estimate counts instructions you repeated across apps. It also avoids the extra replies they trigger. Total time saved isn’t measured."
+          },
+          "prompt": "Use the rules below as my standing preferences. In Codex and ChatGPT, save all four. In Grok Build, add only the rules on showing changes and linking official docs. Keep equivalent rules in Claude Code and claude.ai. Use each app’s supported settings at the scope where I use these preferences. Preserve my other instructions and flag conflicts before editing.\n\n- Confirm the plan before editing more than one file.\n- Show changes, not whole files. Skip the recap at the end.\n- Link the official docs when you tell me how a tool works.\n- New builds use React + Tailwind.\n\nShow me each rule and where it goes in each app, and wait for my yes before saving anything. Then read back the saved rules and tell me what changed or was already set in each app. If you can’t update an app, tell me where to paste the exact missing text and give it to me to copy. Tell me which apps I should check in a fresh session to confirm the rules work."
+        }
+      },
+      {
+        "id": "p-brief",
+        "title": "New work starts vague, then restarts",
+        "sure": "Likely",
+        "apps": [
+          "Claude Code",
+          "Codex",
+          "Grok Build",
+          "claude.ai"
+        ],
+        "summary": "Your first message names a screen to build but leaves out who will use it, what success looks like or which tools to use. Those decisions arrive over the next few messages, so the assistant starts building before the brief is complete and some work starts over in a new session.",
+        "evidence": {
+          "text": "In the last 4 weeks, 16 of your 25 {{restarts}} were sessions on new work, including 4 Atlas settings-screen sessions on Nov 18–19. In those 4 weeks, 44% of sessions on new work opened with a brief.",
+          "quote": "build the settings screen for atlas, make it look good and hook up reminders",
+          "quote_note": "How 3 of the 4 settings-screen restarts opened. The next 5–8 messages each added a missing piece, like who it was for or the stack."
+        },
+        "rule_comparison": null,
+        "recommendation": {
+          "app": "codex",
+          "action": "Ask Codex to set up a rule that starts substantial new work with an approved brief.",
+          "saves": {
+            "text": "Saves about 30 minutes a week",
+            "how": "About 2 fewer restarts per week × 15 minutes of repeated setup per restart."
+          },
+          "prompt": "Add this rule to my saved rules in Codex, Claude Code, Grok Build and claude.ai, at the scope where I start new work:\n\nBefore starting new work that will take more than a few messages, check my first message for the goal, who uses it, what done looks like, and limits (tools to use, what to leave alone). Ask up to 3 questions about anything missing. If I don’t know an answer, help me decide. Confirm the brief with me before building. Skip this for small changes.\n\nBefore saving, check for an equivalent rule and keep my other instructions. Show me the exact text and where it goes in each app, and wait for my yes. After saving, read it back. For any app you can’t update, give me the text and where to paste it. Tell me which apps to test in a fresh session."
+        }
+      },
+      {
+        "id": "p-trust",
+        "title": "New work often goes out without a last check",
+        "sure": "Likely",
+        "apps": [
+          "Claude Code",
+          "Codex",
+          "claude.ai"
+        ],
+        "summary": "Some Atlas beta work is shared once the screen looks finished, without a critique or test recorded in the session. There is no clear account of which behavior was checked or which assumptions still need review before other people use it.",
+        "evidence": {
+          "text": "3 new versions went into the Atlas beta with no check in the session, Nov 16–24. In the last 4 weeks, checking in sessions on new work fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times. The logs can’t see checks you did yourself in a browser."
+        },
+        "rule_comparison": null,
+        "recommendation": {
+          "app": "codex",
+          "action": "Ask Codex to set up a skill that checks beta work whenever you say “ship it”.",
+          "saves": {
+            "text": "Means fewer fixes after launch, because the check runs on its own in Codex and Claude Code before you share.",
+            "how": null
+          },
+          "prompt": "Set up a skill called ship-checks in Codex and Claude Code. It should run when I say “ship it”, “share this with beta” or ask whether work is ready for others.\n\nWhen it runs:\n- Name the type of work, then run the checks that fit it:\n  - Anything beta users will see: list the 3 most likely ways it breaks for a real user, then check each. Use my pr-review skill if it works.\n  - Facts for decisions or docs: cite sources and spot-check one.\n  - Code changes: run it and say what it assumed.\n  - Routine writing and formatting: no check.\n- End with what passed, what failed and what is still unverified. Don’t say the work is ready while something failed.\n\nBefore saving, check whether I already have a skill or rule that does this. Show me the full skill and where you’ll save it in each app, and wait for my yes. After saving, read back what changed. For any app you can’t update, give me the exact text and where to paste it. Tell me which apps to test in a fresh session."
+        }
+      },
+      {
+        "id": "p-long",
+        "title": "Long sessions drift across projects and eat your usage",
+        "sure": "Likely",
+        "apps": [
+          "Claude Code",
+          "Codex"
+        ],
+        "summary": "Work on one project continues in the same session when you move to another. The next task carries the earlier messages and files with it, increasing the context the assistant has to process and leaving unrelated project details in the session.",
+        "evidence": {
+          "text": "In the last 4 weeks, very long sessions (past about a novel’s worth of text) accounted for about 61% of your Claude Code and Codex usage. A message in them took about two and a half times the usage of your typical one. 2 ran past 60 messages across the onboarding flow, an Atlas sync bug and a pricing page."
+        },
+        "rule_comparison": null,
+        "recommendation": {
+          "app": "codex",
+          "action": "Ask Codex to set up a rule that offers a handoff and a fresh session when you switch projects.",
+          "saves": {
+            "text": "Saves about a tenth of your Claude Code and Codex usage",
+            "how": "Very long sessions took about 61% of your Claude Code and Codex usage. Starting fresh could cut about one sixth of that."
+          },
+          "prompt": "Add this rule to my saved rules in Codex and Claude Code:\n\nWhen I finish a piece of work or move to a different project in the same session, stop before starting the new work. Write a five-line handoff: goal, current state, relevant files, decisions, next step, including unfinished checks. Then suggest I open a new session and paste it. Continue here only if I say so.\n\nBefore saving, check for an equivalent rule and keep my other instructions. Show me the exact text and where it goes in each app, and wait for my yes. After saving, read it back. For any app you can’t update, give me the text and where to paste it. Tell me which apps to test in a fresh session."
+        }
+      },
+      {
+        "id": "p-model",
+        "title": "Your strongest model does your simplest work",
+        "sure": "Likely",
+        "apps": [
+          "Claude Code"
+        ],
+        "summary": "Quick questions and small edits use Opus by default alongside harder coding tasks. The model choice stays the same even for short sessions that change no code, so these smaller requests count against the same 5-hour limit as more demanding work.",
+        "evidence": {
+          "text": "In the last 4 weeks, 19 of your 62 Claude Code sessions were short and changed no code. They took about 14% of your Claude Code usage in that time, all on Opus."
+        },
+        "rule_comparison": null,
+        "recommendation": {
+          "app": "claude-desktop",
+          "action": "Ask Claude Code to change your model settings so simple work runs on a cheaper model.",
+          "saves": {
+            "text": "Saves about a tenth of your Claude Code usage",
+            "how": "Short sessions took about 14% of your Claude Code usage in the last 4 weeks. The estimate assumes moving them to a cheaper model."
+          },
+          "table": {
+            "head": [
+              "Use",
+              "For"
+            ],
+            "rows": [
+              [
+                "Cheapest (on Claude, Haiku)",
+                "File reads and searches, summaries, renames, formatting, quick questions"
+              ],
+              [
+                "Middle (on Claude, Sonnet)",
+                "Everyday building, edits and first drafts"
+              ],
+              [
+                "Strongest (on Claude, Opus)",
+                "Hard bugs, big design decisions, work others rely on"
+              ]
+            ]
+          },
+          "prompt": "Help me set up Claude Code so simple work runs on a cheaper model without me choosing each time.\n\nFirst read ~/.claude/settings.json and my helper agent files, and tell me what's already set. Then propose only what's missing:\n- Default model for new sessions: Sonnet. I'll switch up with /model opus for hard bugs and big design decisions. If I usually plan first, offer opusplan instead.\n- Helper agents that only read or search: model: haiku in their files.\n- Effort: leave it at the default, since it already adjusts to each step.\n\nShow me each change and the file it goes in, and wait for my yes before changing anything. Then read back what changed. If I correct a cheaper model twice, I'll move up a level."
+        }
+      },
+      {
+        "id": "p-retry",
+        "title": "A new model could push your page speed further",
+        "sure": "Likely",
+        "apps": [
+          "Claude Code"
+        ],
+        "summary": "You worked on load time for the portfolio site in 6 sessions, each with a different request. A new Fable model came out after your last attempt, so the same goal may go further with a fresh plan.",
+        "evidence": {
+          "text": "In the last 4 weeks, 6 Claude Code sessions asked to make the portfolio site load faster, the latest on Nov 25. The best result a session stated was 2.4 seconds to first view. The new Fable model came out on Oct 22, per Anthropic’s release notes."
+        },
+        "rule_comparison": null,
+        "recommendation": {
+          "app": "claude-desktop",
+          "action": "Ask Claude Code, on the new Fable model, to plan your next round of page-speed experiments.",
+          "saves": {
+            "text": "A fresh try at work you’ve spent 6 sessions on. The gain isn’t known until you run an experiment.",
+            "how": null
+          },
+          "prompt": "First switch this session to the newest Fable model with /model fable.\n\nGoal: make my portfolio site load faster. My best result so far is about 2.4 seconds to first view.\n\nRead the project, its notes and recent changes to see what I already tried and what worked. Then propose a plan of 3–5 experiments I haven't tried. For each one, say what it changes, how we'll measure it, and what result would make it worth keeping.\n\nDon't change any files yet. End by asking which experiment to run first."
+        }
+      }
+    ],
+    "more_to_act_on": []
+  },
+  "skills": {
+    "state": "available",
+    "state_note": null,
+    "headline": {
+      "lead": "Five skills give wrong information today, and two of them reach other people.",
+      "body": "Most copied a fact, like a price or a team size, that has since changed. Every session that uses them starts from the old version. Two more are install problems. The table starts with the ones other people see."
+    },
+    "scan_line": "Second Look couldn’t open your Grok Build skills folder, so skills there weren’t checked.",
+    "fix": [
+      {
+        "name": "release-notes",
+        "skills": [
+          "release-notes"
+        ],
+        "issue": "still lists last quarter’s pricing tiers",
+        "why": "Its output goes into every changelog.",
+        "fix": {
+          "app": "copy",
+          "app_name": "claude.ai",
+          "minutes": 5,
+          "line": "Paste this into Edit with Claude on your release-notes skill (Customize → Skills) to replace the old pricing table.",
+          "prompt": "Update my release-notes skill. Write the full corrected SKILL.md with the pricing table deleted and this line in its place: \"Read prices from docs/pricing.md. Never keep a copy here.\"\nThen tell me in plain words what changed. Don’t try to save it."
+        }
+      },
+      {
+        "name": "pr-review",
+        "skills": [
+          "pr-review"
+        ],
+        "issue": "names a tool that doesn’t exist, so the visual check can get skipped",
+        "why": "Recommendation 3, checking beta work before it ships, works better with it.",
+        "fix": {
+          "app": "claude-desktop",
+          "minutes": 5,
+          "line": "Ask Claude Code to correct the tool names in your pr-review skill.",
+          "prompt": "Update my pr-review skill. Its tool table names the wrong agent. Change the two column headings to \"Claude desktop (built-in browser)\" and \"Claude Code, Codex, Grok Build and others\".\nThen tell me in plain words what changed, and wait for my yes before you save it."
+        }
+      },
+      {
+        "name": "beta-feedback-synth",
+        "skills": [
+          "beta-feedback-synth"
+        ],
+        "issue": "says the team has 4 engineers; your notes say 6",
+        "why": null,
+        "fix": {
+          "app": "copy",
+          "app_name": "claude.ai",
+          "minutes": 1,
+          "line": "Paste this into Edit with Claude on your beta-feedback-synth skill (Customize → Skills) to change the team size from 4 to 6.",
+          "prompt": "Update my beta-feedback-synth skill. Write the full corrected SKILL.md with the team size changed from 4 engineers to 6, and show what changed.\nDon’t try to save it."
+        }
+      },
+      {
+        "name": "api-docs",
+        "skills": [
+          "api-docs"
+        ],
+        "issue": "is installed twice, and the claude.ai copy is older",
+        "why": "Two versions give different advice.",
+        "fix": {
+          "app": "copy",
+          "app_name": "claude.ai",
+          "line": "Delete the older copy of your api-docs skill in Customize → Skills.",
+          "prompt": "My api-docs skill is installed twice, and the claude.ai copy is older. Compare these files by hand: I’ll paste both copies. Tell me which one is older. I’ll delete it myself in Customize → Skills."
+        }
+      },
+      {
+        "name": "mermaid-diagrams",
+        "skills": [
+          "mermaid-diagrams"
+        ],
+        "issue": "is missing its main file, so it never loads",
+        "why": null,
+        "fix": {
+          "app": "claude-desktop",
+          "line": "Ask Claude Code to reinstall your mermaid-diagrams skill.",
+          "prompt": "Reinstall my mermaid-diagrams skill. It’s missing its main file, so it never loads.\nTell me where you’ll install it from, and wait for my yes before you change anything. Then check that it loads."
+        }
+      }
+    ],
+    "look": [
+      {
+        "skills": [
+          "beta-feedback-synth",
+          "ui-review",
+          "metrics-check"
+        ],
+        "issue": "Your team details are copied into beta-feedback-synth, ui-review and metrics-check",
+        "why": "The copies already disagree",
+        "sure": "Sure",
+        "next": {
+          "app": "copy",
+          "app_name": "claude.ai",
+          "line": "Paste this into Edit with Claude on each of the three skills (Customize → Skills) to move your team details into one shared file.",
+          "prompt": "My team details are copied into my beta-feedback-synth, ui-review and metrics-check skills, and the copies disagree. Write one shared file with the details and the full corrected SKILL.md for each skill, so each reads that file. Show what changed in each.\nDon’t try to save anything."
+        }
+      },
+      {
+        "skills": [
+          "commit-message",
+          "pdf-tools"
+        ],
+        "issue": "commit-message and pdf-tools are behind their source.",
+        "why": "You may be missing fixes",
+        "sure": "Sure",
+        "next": {
+          "app": "claude-desktop",
+          "line": "Ask Claude Code what changed in commit-message and pdf-tools since you installed them.",
+          "prompt": "Show me what changed in my commit-message and pdf-tools skills since I installed them.\nWait for my yes before you update either one."
+        }
+      },
+      {
+        "skills": [],
+        "issue": "Some skills are only in Claude Code. Second Look couldn’t read your Grok Build skills folder.",
+        "why": "One shared copy is easier to update",
+        "sure": "Likely",
+        "next": {
+          "app": "claude-desktop",
+          "line": "Ask Claude Code to find skills you can share with Codex and check your Grok Build skills folder.",
+          "prompt": "Check which of my Claude Code skills Codex can already load. For compatible skills I use in both apps, show me how to link both apps to a single copy. Check whether my Grok Build skills folder is readable.\nTell me what you found and wait for my yes before changing anything."
+        }
+      },
+      {
+        "skills": [
+          "ui-review"
+        ],
+        "issue": "ui-review doesn’t know about Claude Design, and loads all three platform guides every time",
+        "why": "It misses a current app and loads more than it needs",
+        "sure": "Likely",
+        "next": {
+          "app": "copy",
+          "app_name": "claude.ai",
+          "line": "Paste this into Edit with Claude on your ui-review skill (Customize → Skills) to add Claude Design and load one platform guide at a time.",
+          "prompt": "Update my ui-review skill. Write the full corrected SKILL.md that adds Claude Design to the apps it knows and loads one platform guide at a time instead of all three.\nThen tell me in plain words what changed. Don’t try to save it."
+        }
+      },
+      {
+        "skills": [],
+        "issue": "No skill has a test",
+        "why": "A model update could change how a skill behaves without you noticing",
+        "sure": "Hunch",
+        "next": {
+          "app": "copy",
+          "app_name": "claude.ai",
+          "line": "Ask claude.ai to write 3 test prompts each for your release-notes and ui-review skills.",
+          "prompt": "Write 3 test prompts for my release-notes skill and 3 for my ui-review skill, each with what a good answer should include. Show them to me here. Don’t try to save them."
+        }
+      }
+    ]
+  },
+  "habits": {
+    "notes": {
+      "clear": {
+        "lead": "You’re starting over more often, mostly on new work.",
+        "body": "You’re also repeating the same instructions more. New projects like Atlas are where explaining up front hasn’t caught on yet. Restarts cost the most there, because the AI has already built a first version by the time the missing details arrive."
+      },
+      "check": {
+        "lead": "You’re checking less, and it shows up in work other people see.",
+        "body": "More untested changes are going out, and the AI is testing its own changes less often. Checks drop off once new work looks finished, mostly in the Atlas beta. That work goes to other people, so anything left unchecked reaches them first."
+      },
+      "usage": {
+        "lead": "Very long sessions now take most of your measured usage.",
+        "body": "Two of your longest sessions carried on into a second project and brought the first one’s context along. Every message after the switch re-reads work that no longer matters, which adds to that usage."
+      }
+    },
+    "milestones": [
+      {
+        "week": "2026-04-13",
+        "label": "First skill"
+      },
+      {
+        "week": "2026-08-17",
+        "label": "Saved global rules"
+      },
+      {
+        "week": "2026-11-02",
+        "label": "Atlas redesign starts"
+      }
+    ],
+    "automate": [
+      {
+        "ask": "Check the job tracker and summarize what changed",
+        "count": "6 times in 4 weeks",
+        "recommendation": {
+          "app": "claude-desktop",
+          "line": "Ask Claude Code to check the job tracker every Monday as a scheduled task.",
+          "prompt": "Every Monday, check the job tracker and summarize what changed. Set that up as a scheduled task.\nShow me the task and its schedule, and wait for my yes before you save it."
+        }
+      },
+      {
+        "ask": "Rewrite this in my voice, no em dashes",
+        "count": "5 times in 4 weeks",
+        "recommendation": {
+          "app": "copy",
+          "app_name": "AI chat",
+          "line": "Ask your AI to save “rewrite this in my voice, no em dashes” as a skill.",
+          "prompt": "Save ‘rewrite this in my voice, no em dashes’ as a skill.\nShow me the skill, and wait for my yes before you save it."
+        }
+      },
+      {
+        "ask": "Run the report checker and fix what it flags",
+        "count": "4 times in 4 weeks",
+        "recommendation": {
+          "app": "claude-desktop",
+          "line": "Ask Claude Code to run the report checker after every edit.",
+          "prompt": "After every edit, run the report checker and fix what it flags. Set that up to run on its own.\nShow me the setup and where it goes, and wait for my yes before you save it."
+        }
+      }
+    ],
+    "limit_recs": {
+      "claude_code": [
+        [
+          "p-long",
+          "long sessions"
+        ],
+        [
+          "p-model",
+          "model choice"
+        ]
+      ],
+      "codex": [
+        [
+          "p-long",
+          "long sessions"
+        ]
+      ]
+    }
+  },
+  "settings": {}
+}
