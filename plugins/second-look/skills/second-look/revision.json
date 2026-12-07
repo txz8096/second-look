@@ -1,4 +1,4 @@
 {
-  "revision": 114,
-  "benefit": "Reports keep your project names as you named them, say plainly when a 5-hour limit filled, and pick examples a recommendation actually covers, so a card is harder to misread."
+  "revision": 115,
+  "benefit": "A \"same bug fixed again\" card counts one bug at a time, so two different bugs in the same screen no longer add up to a card neither one earned."
 }
