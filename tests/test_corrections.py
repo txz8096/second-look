@@ -42,7 +42,7 @@ NEUTRAL = [
     "翻译成中文",
     "先不删",
 ]
-ENGLISH_PUSHBACK = ["No, that's not what I meant.", "Actually, use the other file", "you missed the footer"]
+ENGLISH_PUSHBACK = ["No, that's not what I meant.", "That’s not what I meant, use the April numbers", "Actually, use the other file", "you missed the footer"]
 # English pushback that doesn't lead the message, the way it comes out when dictated
 ENGLISH_MIDWAY = [
     "Why is this navigation thing in the bottom right side? The hovering navigation is not working",
@@ -59,6 +59,10 @@ ENGLISH_MIDWAY = [
     "Nothing changed after the reload",
     "the build is broken now",
     "It's still not fixed",
+    "in mobile it’s buggy… when I expand a section, the side panel opens",
+    "The hover menu isn’t working on Safari",
+    "the chart doesn’t show up after the reload",
+    "The menu is still buggy on Safari",
 ]
 # English follow-ups that only contain the words
 ENGLISH_NEUTRAL = [
@@ -72,6 +76,11 @@ ENGLISH_NEUTRAL = [
     "all of the things are working like I can see",
     "I'm still working on the feedback",
     "make sure this is showing consistent dates",
+    "If it's buggy, roll it back",
+    "If it’s buggy, roll it back",
+    "If it doesn’t work, try the other port",
+    "if it is buggy on Safari, skip that browser",
+    "Rewrite the buggy helper as a pure function",
 ]
 
 

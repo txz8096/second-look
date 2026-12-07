@@ -51,6 +51,12 @@ def project_name(cwd):
             return ""
         folder = parent
 
+
+def either_apostrophe(pattern):
+    """Typed and dictated text on macOS often has a curly apostrophe (it’s, doesn’t): match both."""
+    return pattern.replace("'", "['’]")
+
+
 # Pushback on what the AI produced. English leads the message; Chinese is matched anywhere, since dictated
 # Chinese opens on fillers (嗯, 呃) and the pushback often comes mid-message. The lookbehinds skip questions
 # and phrases that only contain the words: 对不对, 有没有, 好不好, 是不是这样, 没错, 不好意思, 如果不行.
@@ -63,7 +69,7 @@ CORRECTION_ZH = (
     r"又(错|坏|报错|出错|是这样)|报错了|出错了|还(要|得)(再)?改(?!\w)|"
     r"(这|那)[^，,。.？?！!\n]{0,15}(?<!好)不好(?!意思|说)(?![吗嘛呢么])|难看|好丑|太丑|不好看|"
     r"我(刚才|之前|已经|明明)说(过|了)")
-# English pushback that doesn't need to lead: it still doesn't work, shows nothing, errors, looks wrong or ugly.
+# English pushback that doesn't need to lead: it still doesn't work, shows nothing, errors, looks wrong, ugly or buggy.
 # The lookbehinds skip conditions and questions: "if it doesn't work", "what looks wrong".
 CORRECTION_EN = (
     r"\b(not|isn'?t|aren'?t|stopped) working\b|"
@@ -75,10 +81,11 @@ CORRECTION_EN = (
     r"(?<!what )(?<!what's )\b(is|are|was|looks|seems|still|all) wrong\b|"
     r"\bugly\b|\blooks? (bad|terrible|awful|off|weird|broken)\b|\bdoesn'?t look (right|good)\b|"
     r"\b(is|are|it'?s|still|now|seems) broken\b|\byou broke\b|"
+    r"(?<!if )(?<!if it )\b(it'?s|it is|this is|that'?s|is|are|still|looks|seems|now|kinda|kind of) buggy\b|"
     r"\b(still )?(not|isn'?t|wasn'?t|didn'?t get|hasn'?t been|haven'?t been) fixed\b|\bcan still see\b")
-CORRECTION = re.compile(
+CORRECTION = re.compile(either_apostrophe(
     r"^\s*(no[,. ]|nope|actually|that'?s not|not what i|wrong|i said|i meant|instead[,]|"
-    r"don'?t |stop |again[,.]|still (not|wrong|broken)|you (missed|forgot|ignored))|" + CORRECTION_EN + "|" + CORRECTION_ZH,
+    r"don'?t |stop |again[,.]|still (not|wrong|broken)|you (missed|forgot|ignored))|" + CORRECTION_EN + "|" + CORRECTION_ZH),
     re.I)
 SECRET = re.compile(r"(sk-[A-Za-z0-9_-]{10,}|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}|"
                     r"(?i:api[_-]?key|token|password)\s*[:=]\s*\S+)")
@@ -109,13 +116,13 @@ REFINE = re.compile(r"^\s*(now|also|next|then|great|good|ok(ay)?|nice|perfect|ca
                     r"change|tweak|shorten|expand|update|let'?s)\b", re.I)
 # Pushback on what the AI made, beyond "no, I meant": the voice or message is off, the user's own words got
 # replaced, or a number or estimate needs redoing. Matched anywhere in the message, since it rarely leads.
-PUSHBACK = re.compile(
+PUSHBACK = re.compile(either_apostrophe(
     r"(\bi mean\b|i was asking|that'?s (wrong|not right)|you misunderstood|wrong (slide|file|page|place|one|folder)|"
     r"too (polished|formal|written|wordy|salesy|generic|fancy|corporate|marketing)|sounds? (like (ai|chatgpt|marketing)|"
     r"too (polished|formal))|(doesn'?t|does not) sound like me|(use|keep) my (own )?(words|wording|phrasing|phrase)|"
     r"in my (own )?words|plainer|more plain(ly)?|not the (point|message)|not what i (meant|wanted|asked)|"
     r"(estimate|number|range|math|calculation)s?\b.{0,40}\b(wrong|off|too (wide|high|low|narrow)|doesn'?t add up)|"
-    r"(?<!对)不对|不是这个意思|不是我要的|我是说|我说的是|搞错|理解错|太书面|太正式|太官方|用我的原话|我的原话|我的意思是|语气不对|算错)", re.I)
+    r"(?<!对)不对|不是这个意思|不是我要的|我是说|我说的是|搞错|理解错|太书面|太正式|太官方|用我的原话|我的原话|我的意思是|语气不对|算错)"), re.I)
 STYLE = re.compile(r"(no filler|skip (the )?(filler|preamble|intro)|use (a )?tables?|bullet points?|"
                    r"be (more )?concise|short sentences|plain (language|english)|"
                    r"don'?t use (jargon|emojis?|bullets)|ask (me )?clarifying questions|cite (your )?sources)", re.I)
