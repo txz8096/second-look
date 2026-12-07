@@ -10,7 +10,7 @@ Check it with:
 python3 scripts/report_content.py <content.json> --candidates <candidates.json>
 ```
 
-It prints each problem with the field it's in (`recommendations.cards[1].recommendation.prompt: 1,912 characters…`). Fix the field and run it again until it prints "Content check passed."
+It checks each field's shape and its wording, with the same rules the design check applies to the finished page, and prints each problem with the field it's in (`recommendations.cards[1].summary: has "robust": a banned word…`). Fix the field and run it again until it prints "Content check passed."
 
 `SKILL.md` decides what to write. This file says only where it goes.
 

@@ -1,4 +1,4 @@
 {
-  "revision": 121,
-  "benefit": "Every app builds your report the same way: the review writes the report's text, and one script places it in the design and checks it. Reviews no longer write their own code to build the report, so reports from different apps share one structure."
+  "revision": 122,
+  "benefit": "When a report's wording breaks a rule, the review now learns which field of its content file holds it, before the report is built, so it fixes the right sentence on the first try."
 }
