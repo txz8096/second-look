@@ -1,4 +1,4 @@
 {
-  "revision": 113,
-  "benefit": "A report with inline Skills fixes now passes the design check after its charts are drawn in, so it can be published with charts that show even when scripts are off."
+  "revision": 114,
+  "benefit": "Reports keep your project names as you named them, say plainly when a 5-hour limit filled, and pick examples a recommendation actually covers, so a card is harder to misread."
 }
