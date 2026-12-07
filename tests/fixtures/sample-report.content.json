@@ -160,7 +160,7 @@
           "Codex",
           "claude.ai"
         ],
-        "summary": "Some Atlas beta work is shared once the screen looks finished, without a critique or test recorded in the session. There is no clear account of which behavior was checked or which assumptions still need review before other people use it.",
+        "summary": "Some Atlas beta work is shared once the screen looks finished, without a critique or test recorded in the session. The session doesn’t say which behavior was checked or which assumptions still need review before other people use it.",
         "evidence": {
           "text": "3 new versions went into the Atlas beta with no check in the session, Nov 16–24. In the last 4 weeks, checking in sessions on new work fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times. The logs can’t see checks you did yourself in a browser."
         },
@@ -183,7 +183,7 @@
           "Claude Code",
           "Codex"
         ],
-        "summary": "Work on one project continues in the same session when you move to another. The next task carries the earlier messages and files with it, increasing the context the assistant has to process and leaving unrelated project details in the session.",
+        "summary": "Work on one project continues in the same session when you move to another. The next task carries the earlier messages and files with it, so the assistant has more context to process and keeps details from the other project in view.",
         "evidence": {
           "text": "In the last 4 weeks, very long sessions (past about a novel’s worth of text) accounted for about 61% of your Claude Code and Codex usage. A message in them took about two and a half times the usage of your typical one. 2 ran past 60 messages across the onboarding flow, an Atlas sync bug and a pricing page."
         },
@@ -205,7 +205,7 @@
         "apps": [
           "Claude Code"
         ],
-        "summary": "Quick questions and small edits use Opus by default alongside harder coding tasks. The model choice stays the same even for short sessions that change no code, so these smaller requests count against the same 5-hour limit as more demanding work.",
+        "summary": "Quick questions and small edits run on Opus by default, the same model as your hardest coding work. Short sessions that change no code count against the same 5-hour limit as everything else.",
         "evidence": {
           "text": "In the last 4 weeks, 19 of your 62 Claude Code sessions were short and changed no code. They took about 14% of your Claude Code usage in that time, all on Opus."
         },
