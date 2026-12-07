@@ -1,4 +1,4 @@
 {
-  "revision": 116,
-  "benefit": "Before recommending a rule, the review reads your instruction files. If you already have that rule, the card says so and suggests another way to make it stick, instead of asking you to add it again."
+  "revision": 117,
+  "benefit": "Adds the format a review will use to write its report as data, with a checker that names the exact field to fix. Reviews don't use it yet; once the report builder ships, every app builds the same report from the same findings."
 }
