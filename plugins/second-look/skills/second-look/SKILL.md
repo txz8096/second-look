@@ -894,7 +894,7 @@ It doesn't count toward the three cards a short report may reach with Hunch card
 - The app is the first candidate's `main_app`: `claude-desktop` for Claude Code, `codex` for Codex, otherwise `copy` with that app's name.
   On claude.ai, `copy` with `claude.ai`.
 
-**The prompt.** Under 1,800 characters, in this shape. Fill the list from `candidates`, one line each, in their order.
+**The prompt.** Under 1,800 characters, in this shape. Fill the list from `candidates`, one line each, in their order. If it would run over, drop candidates from the end of the list, down to three, then shorten the sentence on what other recommendations cover.
 
 > Run a project retro with me. If the Second Look skill is installed here, read references/project-retro.md in its folder and follow it. Otherwise follow these steps.
 >
@@ -905,8 +905,8 @@ It doesn't count toward the three cards a short report may reach with Hunch card
 > [Other Second Look recommendations already cover [what other cards in this report cover] for [project], so skip those.] [Second Look listed [project] first on [date] at [per_session] corrections or restarts per session; if I pick it, compare then and now, and check whether the changes in docs/retros held.]
 >
 > 1. Ask me which project to look back at, by its number, or whether I want another one, and wait for my answer.
-> 2. Before asking more, read that project's session history, git log and instruction files. Build a timeline: changes of direction, the files redone most, my corrections, restarted sessions.
-> 3. Ask me one question at a time, each asking one thing, about 10 at most, in the language I write in. Show the evidence first (dates, my words, what changed), then your guess, and let me correct it. Cover what happened: the goal and its turns, why the most-redone work was redone, corrections I repeated, what new sessions had to work out again, decisions that came late, problems I found before a check did. Then my part: where I said yes without following the work, what I judge the work by, which checks helped me. End with: if I could carry one rule into my next project, which would it be?
+> 2. Before asking more, read that project's session history (skip sessions about this retro), git log and instruction files. Build a timeline: changes of direction, the files redone most, my corrections, restarted sessions.
+> 3. Ask me one question at a time, each asking one thing, about 10 at most, in the language I write in. Show the evidence first (dates, my words, what changed), then your guess, and let me correct it. Cover what happened: the goal and its turns, why the most-redone work was redone, corrections I repeated, what new sessions had to work out again, decisions that came late, problems I found before a check did. Then my part: where I said yes without following the work, what I judge the work by, which checks helped me. End by asking, with no list of options: if I could carry one rule into my next project, which would it be?
 > 4. Save a short note as docs/retros/<today's date>.md. Then list the changes to make, each tied to its evidence, naming the file and the exact text. Change nothing until I approve each one.
 
 On claude.ai, step 2 reads past chats about the project with chat search and says that files and git

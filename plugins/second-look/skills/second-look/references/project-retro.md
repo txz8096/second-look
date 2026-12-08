@@ -27,19 +27,21 @@ Read before the first question:
 - The project's instruction files (`CLAUDE.md`, `AGENTS.md`), handoff or notes files, and any earlier retro under `docs/retros/`.
 - On claude.ai: past chats about the project with `conversation_search` and `recent_chats`. There are no files or git there, so skip every question that needs them, and say so once at the start.
 
+Leave out the sessions about this retro itself: the ones where the user asked for it, designed it or discussed Second Look's retro card. Quoting their own reflection back to them isn't evidence.
+
 Build a timeline for yourself: milestones, turns in direction, the files or topics redone most, the corrections, sessions that restarted or were abandoned. Session length and cost go in the timeline as facts; don't ask about them.
 
 When the card says the chosen project was listed first before, compare: corrections and restarts per session then and now, and whether the changes from the last retro (in `docs/retros/`) held.
 
 ## 3. The interview
 
-Ask one question at a time and wait for the answer. A question asks one thing: don't join two with "and" or add a second question after it. If the answer covers only part of a topic, or the user is still adding to it, let them finish before the next question. Each question shows its evidence first (dates, a short quote of their message, a diff summary, a count), then your own guess, and the user corrects you. Skip a topic you found no evidence for. Skip the findings the card lists as already covered by other cards. Ask about 10 questions at most; if the user wants to stop, go to section 4 with what you have.
+Ask one question at a time and wait for the answer. A question asks one thing: don't join two with "and" or add a second question after it. If the answer covers only part of a topic, or the user is still adding to it, let them finish before the next question. Each question shows its evidence first (dates, a short quote of their message, a diff summary, a count), then your own guess, and the user corrects you. Prefer evidence from the last few weeks. People don't remember what they thought a month ago: for an older moment, ask what would have helped, not what they were thinking then. Skip a topic you found no evidence for. Skip the findings the card lists as already covered by other cards. Ask about 10 questions at most; if the user wants to stop, go to section 4 with what you have.
 
 ### What happened
 
 | Topic | Ask, with evidence |
 |---|---|
-| Goal and turns | Show the timeline. What was the goal? Which turns did they choose, and which were forced? |
+| Goal and turns | First ask what the goal was, before any guess about it: a guess from the log can mistake the original goal for a turn. Then, as its own question, show the timeline and ask which turns they chose and which were forced |
 | Work redone (the 3 biggest spots) | "`X` changed 11 times in 3 weeks; here's what changed each time." Was it an unclear ask, the AI misreading, them changing their mind, missing context, or checking too late? Always ask the cause: the log can't tell a change of mind from a misreading, and each needs a different fix |
 | Repeated corrections | Which corrections hold for the whole project, and which were one-offs? |
 | Context | What did each new session have to rediscover? What should be written down? Where would someone taking the project over get stuck first? |
@@ -62,13 +64,13 @@ Ask the first always, when the evidence exists. Pick one or two of the others th
 
 | Question | Evidence to find |
 |---|---|
-| "After you said yes here, the same spot was redone within a few sessions. Looking back, did you follow it then?" | A yes or ok followed soon by redoing the same file or topic |
+| "After you said yes here, the same spot was redone within a few sessions. What would have let you catch it before saying yes?" | A yes or ok followed soon by redoing the same file or topic, from recent weeks when there is one |
 | "These directions came from the AI and stuck because you didn't object. Which did you actually want differently?" | AI proposals answered only with agreement |
 | "Here are the first messages of your smoothest and roughest sessions, side by side. What's different?" | Corrections and restarts per session, and each session's first message |
 | "You did this N times; here are the requests. Does it have to be you?" | Requests that came back in the same words |
 | "You let these pass and they broke; you had these checked again and they were fine." | Approvals followed by redone work, and repeated re-check requests that changed nothing |
 
-Close with this question every time: **"If you could carry only one rule into your next project, which would it be?"**
+Close with this question every time: **"If you could carry only one rule into your next project, which would it be?"** Ask it on its own. Don't list the rules you heard along with it: a list turns it into "all of them". Offer them only if the user is stuck.
 
 ## 4. What it ends with
 
