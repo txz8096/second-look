@@ -1,4 +1,4 @@
 {
-  "revision": 124,
-  "benefit": "On a long history, quiet corrections like \"use my phrase\" no longer get crowded out by \"Thanks, commit it\" replies, so their recommendations still appear; and the card about quick questions on your strongest model now uses a share the script computes, instead of guessing which model is strongest."
+  "revision": 125,
+  "benefit": "The report's Overview and Recommendations read more plainly: each \"Explore your report\" row ends in an arrow without repeating its title, a few stiff sentences are rewritten, and screen readers no longer announce the follow-up rows' arrows."
 }

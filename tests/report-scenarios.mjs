@@ -67,7 +67,7 @@ function fewSessions() {
     state: 'sparse',
     summary: {lead: 'These sessions show how you used Codex for coding and research.', body: 'It’s too early to describe a recurring habit.'},
     includes: {line: '3 sessions from Codex · Nov 16–29', rows: [{kind: 'Coding', sessions: 2}, {kind: 'Research', sessions: 1}],
-      note: 'Briefed starts isn’t calculated: 3 qualifying sessions are included, and it needs at least 5. Other measures use their own rules.'},
+      note: 'Briefed starts needs at least 5 qualifying sessions, and this review has 3. Other measures use their own rules.'},
   });
   delete content.overview.explore;
   content.habits.milestones = [];
