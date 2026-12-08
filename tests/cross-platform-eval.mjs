@@ -7,7 +7,10 @@
 //   node tests/cross-platform-eval.mjs --score DIR          score an earlier batch again, with no model calls
 //   node tests/cross-platform-eval.mjs --dry-run            no model calls: the sample report stands in for each run
 //   node tests/cross-platform-eval.mjs --noise 400          a large history: 400 ordinary sessions around the planted ones.
-//                                                           A batch keeps the noise it started with
+//   node tests/cross-platform-eval.mjs --size realistic     sessions as long as real ones, every tool call logged with
+//                                                           what it returned, so checking evidence takes real time.
+//                                                           With --noise 400 it is the setup for measuring speed.
+//                                                           A batch keeps the noise and size it started with
 //   node tests/cross-platform-eval.mjs --manual cursor:default --out DIR
 //                                                           for an app with no command line: sets up one run and prints
 //                                                           the prompt to paste into the app; --score DIR picks it up after
@@ -55,8 +58,13 @@ const PLATFORMS = {
       const init = events.find(e => e.type === 'system' && e.model) || {};
       const tools = events.filter(e => e.type === 'assistant')
         .flatMap(e => e.message?.content || []).filter(c => c.type === 'tool_use').length;
-      return {model: init.model, outputTokens: result.usage?.output_tokens, toolCalls: tools || undefined,
-        failed: result.is_error === true};
+      // everything the model read, cache reads included, across every model the run used (helper agents too)
+      const models = Object.values(result.modelUsage || {});
+      const inputTokens = models.length
+        ? models.reduce((n, m) => n + (m.inputTokens || 0) + (m.cacheReadInputTokens || 0) + (m.cacheCreationInputTokens || 0), 0)
+        : result.usage && (result.usage.input_tokens || 0) + (result.usage.cache_read_input_tokens || 0) + (result.usage.cache_creation_input_tokens || 0);
+      return {model: init.model, inputTokens: inputTokens || undefined, outputTokens: result.usage?.output_tokens,
+        toolCalls: tools || undefined, failed: result.is_error === true};
     },
   },
   // schedule.py launches Codex with --full-auto, which codex-cli 0.167 no longer accepts; this is its sandbox.
@@ -67,7 +75,9 @@ const PLATFORMS = {
     usage(events) {
       const turns = events.filter(e => e.type === 'turn.completed' && e.usage);
       const tools = events.filter(e => e.type === 'item.completed' && e.item && !/message|reasoning/.test(e.item.type || '')).length;
-      return {outputTokens: turns.length ? turns.reduce((n, e) => n + (e.usage.output_tokens || 0), 0) : undefined,
+      const sum = key => turns.length ? turns.reduce((n, e) => n + (e.usage[key] || 0), 0) : undefined;
+      // Codex's input_tokens already include the cached part
+      return {inputTokens: sum('input_tokens'), outputTokens: sum('output_tokens'),
         toolCalls: tools || undefined, failed: events.some(e => e.type === 'turn.failed' || e.type === 'error')};
     },
   },
@@ -113,13 +123,21 @@ function realState() {
   return seen.sort().join('\n');
 }
 
-function prepare(dir, noise) {
+// The history a batch reviews: --noise and --size, kept from the batch's first run so its runs stay comparable.
+function history(saved) {
+  const noise = saved.noise ?? Number(option('--noise', 0)), size = saved.size ?? option('--size', 'small');
+  if (option('--noise') != null && Number(option('--noise')) !== noise) console.log(`This batch started with --noise ${noise}; keeping it.`);
+  if (option('--size') != null && option('--size') !== size) console.log(`This batch started with --size ${size}; keeping it.`);
+  return {noise, size};
+}
+
+function prepare(dir, {noise, size}) {
   fs.mkdirSync(dir, {recursive: true});
   const home = path.join(dir, 'home'), skill = path.join(dir, 'skill');
   fs.rmSync(home, {recursive: true, force: true});
   fs.rmSync(skill, {recursive: true, force: true});
   const built = spawnSync('python3', [path.join(here, 'eval_fixture.py'), home, '--truth', path.join(path.dirname(path.dirname(dir)), 'truth.json'),
-    '--noise', String(noise)], {encoding: 'utf8'});
+    '--noise', String(noise), '--size', size], {encoding: 'utf8'});
   if (built.status !== 0) throw new Error(`eval_fixture.py failed: ${built.stderr}`);
   fs.cpSync(skillSource, skill, {recursive: true});
   return {home: fs.realpathSync(home), skill: fs.realpathSync(skill)};
@@ -153,9 +171,9 @@ function sampleShapes(batch) {
   return sampleSkeleton;
 }
 
-function launch(config, dir, timeoutMinutes, noise) {
+function launch(config, dir, timeoutMinutes, hist) {
   const [platform, model] = config.split(':');
-  const {home, skill} = prepare(dir, noise);
+  const {home, skill} = prepare(dir, hist);
   const started = Date.now();
   if (flag('--dry-run')) {   // the sample report, filled from its content file, stands in for a model's work
     fillSample(path.join(home, '.second-look/reports'), home);
@@ -316,12 +334,14 @@ const METRICS = [
   ['ownComposeScript', 'Wrote its own script that reads the template or writes the report (no is the goal)', 'bool'],
   ['offSample', 'Cards and tables with markup the sample report never uses (0 is the goal)', 'number'],
   ['minutes', 'Run time in minutes', 'number'],
+  ['inputTokens', 'Input tokens, cache reads included', 'number'],
   ['outputTokens', 'Output tokens', 'number'],
   ['toolCalls', 'Tool calls', 'number'],
 ];
 
-function summarize(batch, results, note, order, noise) {
-  const noiseNote = noise ? `the planted sessions plus ${noise} ordinary ones (--noise ${noise})` : 'the planted sessions only';
+function summarize(batch, results, note, order, {noise, size}) {
+  const noiseNote = (noise ? `the planted sessions plus ${noise} ordinary ones (--noise ${noise})` : 'the planted sessions only')
+    + (size === 'realistic' ? ', each as long as a real session (--size realistic)' : '');
   // configs in the order they were first asked for, so the first model listed for an app is its baseline
   const configs = [...new Set(results.map(r => r.config))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
   const of = config => results.filter(r => r.config === config).sort((a, b) => a.run.localeCompare(b.run, undefined, {numeric: true}));
@@ -469,9 +489,9 @@ if (manual) {
   while (fs.existsSync(path.join(runsDir, `${manual.replace(':', '-')}-r${n}`))) n++;
   const dir = path.join(runsDir, `${manual.replace(':', '-')}-r${n}`);
   const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
-  const noise = saved.noise ?? Number(option('--noise', 0));
-  const {home, skill} = prepare(dir, noise);
-  fs.writeFileSync(path.join(batch, 'batch.json'), JSON.stringify({...saved, noise, configs: [...new Set([...saved.configs, manual])]}));
+  const hist = history(saved);
+  const {home, skill} = prepare(dir, hist);
+  fs.writeFileSync(path.join(batch, 'batch.json'), JSON.stringify({...saved, ...hist, configs: [...new Set([...saved.configs, manual])]}));
   fs.writeFileSync(path.join(dir, 'manual.json'), JSON.stringify({config: manual, prepared: new Date().toISOString()}));
   fs.writeFileSync(path.join(dir, 'prompt.txt'), PROMPT(skill, home));
   console.log(`Run folder: ${dir}\n\nOpen ${PLATFORMS[platform].label}, start a new session and paste this prompt (also saved as prompt.txt in the run folder):\n\n${PROMPT(skill, home)}\n\nWhen the report is saved, score it with:\n  node tests/cross-platform-eval.mjs --score ${batch}`);
@@ -488,10 +508,8 @@ if (!scoreOnly) {   // --manual has already exited above
     if (!PLATFORMS[platform].command) { console.error(`${PLATFORMS[platform].label} has no launch command yet. Run it by hand with --manual ${config}, or see PLATFORMS in this file.`); process.exit(2); }
   }
   const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
-  // a batch keeps the history it started with, so its runs stay comparable
-  const noise = saved.noise ?? Number(option('--noise', 0));
-  if (option('--noise') != null && Number(option('--noise')) !== noise) console.log(`This batch started with --noise ${noise}; keeping it.`);
-  fs.writeFileSync(path.join(batch, 'batch.json'), JSON.stringify({...saved, noise, configs: [...new Set([...saved.configs, ...configs])]}));
+  const hist = history(saved);
+  fs.writeFileSync(path.join(batch, 'batch.json'), JSON.stringify({...saved, ...hist, configs: [...new Set([...saved.configs, ...configs])]}));
   const before = realState();
   // repeats of one app run one after another; the apps run side by side
   const queues = {};
@@ -504,7 +522,7 @@ if (!scoreOnly) {   // --manual has already exited above
     for (const [config, dir] of queue) {
       if (fs.existsSync(path.join(dir, 'run.json'))) continue;
       console.log(`start  ${path.basename(dir)}`);
-      await launch(config, dir, timeout, noise);
+      await launch(config, dir, timeout, hist);
       const run = readJson(path.join(dir, 'run.json'), {});
       console.log(`done   ${path.basename(dir)}: exit ${run.exit}${run.timedOut ? ', timed out' : ''}, ${run.seconds}s`);
     }
@@ -526,5 +544,5 @@ for (const d of fs.readdirSync(runsDir)) {
 const results = fs.readdirSync(runsDir).filter(d => fs.existsSync(path.join(runsDir, d, 'run.json'))).sort()
   .map(d => score(path.join(runsDir, d), truth, batch));
 const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
-summarize(batch, results, note, saved.configs, saved.noise || 0);
+summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small'});
 console.log(`Summary: ${path.join(batch, 'summary.md')}`);

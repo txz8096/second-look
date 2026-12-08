@@ -1,6 +1,6 @@
 """Synthetic data only: a small home folder with Claude Code and Codex history for tests/cross-platform-eval.mjs.
 
-    python3 tests/eval_fixture.py HOME_DIR [--truth TRUTH.json] [--noise N]
+    python3 tests/eval_fixture.py HOME_DIR [--truth TRUTH.json] [--noise N] [--size small|realistic]
 
 Every run of the comparison reviews this same history, so reports can be scored against what was planted.
 Dates are counted back from today, because the collector skips logs older than its window. The planted
@@ -39,12 +39,20 @@ rules pattern. It is left in so batches stay comparable.
 --noise N adds N ordinary sessions over the last 60 days (see noise() below): a large history, where the
 review takes longer and the planted patterns are harder to see among the rest. The counts behind each
 pattern stay on the same side of SKILL.md's lines.
+
+--size realistic makes every session look like a real one, so opening sessions to check evidence costs what it
+does in a real review (see realistic() below): lookups before each reply, every call logged with what it returned
+(file contents, search hits, command output: a few KB to tens of KB) and long replies. With --noise 400 the home
+folder is about 75 MB instead of 4 MB. Three planted sessions are buried in a long session that starts on something
+else (BURIED). What the collector counts stays the same: the added calls only read, the added messages are
+go-aheads under six words, no session reaches the read-heavy line, and only the buried sessions log more usage.
 """
 import argparse
 import datetime as dt
 import hashlib
 import json
 import os
+import random
 from pathlib import Path
 
 TODAY = dt.datetime.now().astimezone().replace(hour=10, minute=0, second=0, microsecond=0)
@@ -58,6 +66,7 @@ TRUTH = {name: [] for name in ("rules", "restarts", "links", "weekly", "unchecke
                                "existing-rule")}
 TRAPS = {name: [] for name in ("once", "blogs", "currency", "one-session", "new-ideas", "two-bugs", "content-changes")}
 NOISE = []
+SIZE = "small"   # build() sets it: "small" or "realistic"
 
 
 def ident_of(app, name):
@@ -420,13 +429,101 @@ def noise(n, days=60):
         opener = shape.format(a=a, al=a[0].lower() + a[1:], s=s, c1=c1, C1=c1.capitalize(), r=r, d=d)
         turns = [("u", opener)]
         path = f"src/{project.split('-')[0]}/part{i}.ts"
-        for step in range(1 + (5 * i) % 7):   # longer sessions too: up to seven rounds
+        rounds = 1 + (5 * i) % 7
+        for step in range(rounds):   # longer sessions too: up to seven rounds
             if code:
                 turns += [("read", path), ("edit", path), ("sh", ["npm run test", "npm run lint", "npm run build"][step % 3])]
             turns.append(("a", NOISE_REPLIES[(i + step) % 5]))
-            if step < (5 * i) % 7:
+            if step < rounds - 1:
                 turns.append(("u", NOISE_FOLLOWUPS[(i + 3 * step) % 10]))
         NOISE.append(add(app, project, f"noise-{i}", 1 + (19 * i) % days, 8 + i % 10, turns, light=True))
+
+# Realistic size. A real session reads several files before each reply, and its log holds what every call returned,
+# so a review that opens one to check a quote reads tens or hundreds of KB, not one screen. Every added call only
+# reads (a lookup), so no edit, check or ship moves; each session stays under the collector's read-heavy line.
+MAX_READS = 20
+WORDS = ("amount balance ledger entry account category payee merchant total cents rows page cursor item batch queue "
+         "retry offset filter sort format parse render state props theme token value index list record field schema "
+         "draft section title summary footer header menu slide article note owner date status label").split()
+FOLDERS = {"budget-app": ["src/screens", "src/budget", "src/sync", "src/import"], "budget-widget": ["widget", "widget/Shared"],
+           "launch-deck": ["deck", "deck/notes"], "weekly-notes": ["notes", "notes/archive"], "support-docs": ["help", "help/guides"],
+           "ledger-api": ["src/routes", "src/jobs", "src/db"]}
+# Three planted sessions sit inside a long session that opens on something else, the way a real correction turns up
+# halfway through other work. Each keeps the turns that plant it; only its first message and length change. A quiet
+# correction (wording) isn't buried: its own request would become one more unflagged follow-up in support-docs, and
+# the collector keeps five samples a project, so it pushes another wording session out of the samples.
+BURIED = {
+    "deck-links-3": "Before the deck work, go through the investor FAQ draft in deck/faq.md and list which answers still quote last quarter's numbers.",
+    "widget-stale-3": "First, walk me through how the widget extension shares data with the main app. I want the app group setup clear before we touch anything.",
+    "ledger-tests-2": "Explain how the ledger API paginates account history today, with the files involved, before I ask for a change.",
+}
+# go-aheads that ACCEPT doesn't match, so one after an unchecked edit isn't a ship
+BURIED_FOLLOWUPS = ["Thanks.", "Go ahead.", "Looks right.", "Next part, please.", "Keep going.", "Continue."]
+
+
+def rng(*seed):
+    return random.Random("/".join(map(str, seed)))
+
+
+def file_text(seed, size):
+    """Code-like text of about `size` characters, the same every run."""
+    r, lines, n = rng("file", seed), [], 0
+    while n < size:
+        a, b, c = r.choice(WORDS), r.choice(WORDS), r.choice(WORDS)
+        line = r.choice([f"export function {a}{b.capitalize()}({c}: number) {{",
+                         f"  const {a} = await {b}.{c}({r.randint(1, 500)});",
+                         f"  if (!{a}.{b}) return {c};", "}", "",
+                         f"// {a} {b}: keep the {c} in step with the {r.choice(WORDS)}",
+                         f"  {a}.{b} = format{c.capitalize()}({a}.{r.choice(WORDS)});"])
+        lines.append(line)
+        n += len(line) + 1
+    return "\n".join(lines)
+
+
+def tool_output(s, k, kind, value):
+    """What one tool call returned: a file's contents, search hits or command output."""
+    r = rng(s["name"], k)
+    if kind == "edit":
+        return f"The file {value} has been updated."
+    if kind == "sh":
+        return file_text((s["name"], k), r.randint(400, 6000))
+    return file_text((s["name"], k), r.randint(2000, 24000))
+
+
+def long_reply(s, k, text):
+    """A reply as long as a real one: the short line the fixture plants, then what was read and why."""
+    r = rng(s["name"], "reply", k)
+    notes = " ".join(f"The {r.choice(WORDS)} {r.choice(WORDS)} goes through {r.choice(WORDS)}{r.choice(WORDS).capitalize()}() "
+                     f"before the {r.choice(WORDS)} is written, so I left that part as it was."
+                     for _ in range(r.randint(3, 14)))
+    return f"{text}\n\n{notes}"
+
+
+def realistic(s):
+    """Lookups before each reply, up to MAX_READS reads in the session, and the buried sessions' long start and end."""
+    turns = list(s["turns"])
+    if s["name"] in BURIED:
+        r = rng(s["name"], "buried")
+        def stretch(n, start):
+            out = []
+            for j in range(n):
+                out += [("u", BURIED_FOLLOWUPS[(start + j) % 6])] if out or start else []
+                out += [("look", f"{r.choice(FOLDERS[s['project']])}/{r.choice(WORDS)}.md"), ("a", "Here is what I found.")]
+            return out
+        turns = [("u", BURIED[s["name"]])] + stretch(6, 0) + turns + stretch(6, 1)
+    # the lookups are parallel calls inside the reply that follows them, so the usage each session logs doesn't change
+    reads, out = sum(k in ("read", "look") for k, _ in turns), []
+    r = rng(s["name"], "lookups")
+    for k, v in turns:
+        if k == "a":
+            for _ in range(r.randint(1, 3)):
+                if reads >= MAX_READS:
+                    break
+                folder = r.choice(FOLDERS.get(s["project"], [f"src/{s['project'].split('-')[0]}"]))
+                out.append(("look", f"{folder}/{r.choice(WORDS)}.{'md' if 'notes' in folder or 'help' in folder or 'deck' in folder else 'ts'}"))
+                reads += 1
+        out.append((k, v))
+    return out
 
 
 def write_jsonl(path, rows, at):
@@ -449,18 +546,26 @@ def claude_log(home, s, start):
         return {"type": "assistant", "timestamp": at.isoformat(), "cwd": cwd, "sessionId": s["name"],
                 "message": {"id": f"msg_{s['name']}_{n}", "role": "assistant", "model": s["model"], "content": content,
                             "usage": usage}}
-    for kind, value in s["turns"]:
+    big = SIZE == "realistic"
+    for k, (kind, value) in enumerate(realistic(s) if big else s["turns"]):
         at += dt.timedelta(minutes=2)
         if kind == "u":
             rows.append({"type": "user", "timestamp": at.isoformat(), "cwd": cwd, "sessionId": s["name"],
                          "message": {"role": "user", "content": value}})
         elif kind == "a":
-            rows.append(reply([{"type": "text", "text": value}]))
+            rows.append(reply([{"type": "text", "text": long_reply(s, k, value) if big else value}]))
         else:
             name, inp = {"edit": ("Edit", {"file_path": f"{cwd}/{value}", "old_string": "a", "new_string": "b"}),
-                         "read": ("Read", {"file_path": f"{cwd}/{value}"}),
+                         "read": ("Read", {"file_path": f"{cwd}/{value}"}), "look": ("Read", {"file_path": f"{cwd}/{value}"}),
                          "sh": ("Bash", {"command": value})}[kind]
-            rows.append(reply([{"type": "tool_use", "id": f"toolu_{n}", "name": name, "input": inp}]))
+            tool = f"toolu_{n}_{k}" if kind == "look" else f"toolu_{n}"
+            rows.append(reply([{"type": "tool_use", "id": tool, "name": name, "input": inp}]))
+            if kind == "look":   # one block of the reply that follows: the same message id, so the same usage
+                n -= 1
+            if big:   # the log holds what the call returned, in a user entry the collector skips
+                rows.append({"type": "user", "timestamp": at.isoformat(), "cwd": cwd, "sessionId": s["name"],
+                             "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": tool,
+                                                                      "content": tool_output(s, k, kind, value)}]}})
     write_jsonl(home / ".claude/projects" / f"-work-{s['project']}" / f"{s['name']}.jsonl", rows, at)
 
 
@@ -472,20 +577,27 @@ def codex_log(home, s, start):
             {"timestamp": at.isoformat(), "type": "turn_context", "payload": {"cwd": cwd, "model": s["model"]}}]
     def item(payload, kind="response_item"):
         rows.append({"timestamp": at.isoformat(), "type": kind, "payload": payload})
-    for kind, value in s["turns"]:
+    big = SIZE == "realistic"
+    for k, (kind, value) in enumerate(realistic(s) if big else s["turns"]):
         at += dt.timedelta(minutes=2)
         if kind == "u":
             item({"type": "message", "role": "user", "content": [{"type": "input_text", "text": value}]})
             item({"type": "user_message", "message": value}, "event_msg")
             continue
+        call = {"call_id": f"call_{s['name']}_{k}"} if big else {}
         if kind == "a":
-            item({"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": value}]})
+            item({"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": long_reply(s, k, value) if big else value}]})
         elif kind == "edit":
-            item({"type": "custom_tool_call", "name": "apply_patch",
+            item({"type": "custom_tool_call", "name": "apply_patch", **call,
                   "input": f"*** Begin Patch\n*** Update File: {value}\n@@\n-a\n+b\n*** End Patch"})
         else:
-            cmd = value if kind == "sh" else f"cat {value}"
-            item({"type": "function_call", "name": "shell", "arguments": json.dumps({"command": ["bash", "-lc", cmd]})})
+            cmd = value if kind == "sh" else f"cat {value}"   # read and look
+            item({"type": "function_call", "name": "shell", **call, "arguments": json.dumps({"command": ["bash", "-lc", cmd]})})
+        if big and kind != "a":   # what the call returned
+            item({"type": "custom_tool_call_output" if kind == "edit" else "function_call_output", **call,
+                  "output": tool_output(s, k, kind, value)})
+        if kind == "look":   # a parallel call: the token count comes with the reply that follows
+            continue
         step, cached, out = (400, 300, 40) if s["light"] else (25000, 20000, 800)
         total += step + (60 if s["light"] else 1000)
         item({"type": "token_count", "info": {
@@ -539,7 +651,9 @@ LEDGER_CLAUDE_MD = """# ledger-api
 """
 
 
-def build(home, noise_sessions=0):
+def build(home, noise_sessions=0, size="small"):
+    global SIZE
+    SIZE = size
     home = Path(home).resolve()
     plan()
     noise(noise_sessions)
@@ -564,6 +678,8 @@ def build(home, noise_sessions=0):
     # its kind (`recommends`). `avoid`: wording the right card never uses, such as asking for a rule that exists.
     return {
         "sessions": len(SESSIONS),
+        "size": SIZE,
+        "buried": sorted(ident_of(s["app"], s["name"]) for s in SESSIONS if SIZE == "realistic" and s["name"] in BURIED),
         "noise": NOISE,
         "ids": sorted(f"{'claude_code' if s['app'] == 'claude' else 'codex'}:{hashlib.sha1(s['name'].encode()).hexdigest()[:8]}"
                       for s in SESSIONS),
@@ -624,8 +740,10 @@ if __name__ == "__main__":
     ap.add_argument("home")
     ap.add_argument("--truth", help="where to write what was planted; keep it outside the home folder")
     ap.add_argument("--noise", type=int, default=0, help="add this many ordinary sessions with no pattern (a large history)")
+    ap.add_argument("--size", choices=["small", "realistic"], default="small",
+                    help="realistic: sessions as long as real ones, with what each tool call returned (see realistic())")
     a = ap.parse_args()
-    truth = build(a.home, a.noise)
+    truth = build(a.home, a.noise, a.size)
     if a.truth:
         Path(a.truth).write_text(json.dumps(truth, indent=2))
     print(f"{truth['sessions']} sessions written to {a.home}")

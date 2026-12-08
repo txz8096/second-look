@@ -10,9 +10,9 @@ HERE = Path(__file__).resolve().parent
 COLLECT = HERE.parent / "plugins/second-look/skills/second-look/scripts/collect.py"
 
 
-def build_and_collect(tmp, noise=0):
+def build_and_collect(tmp, noise=0, size="small"):
     subprocess.run([sys.executable, str(HERE / "eval_fixture.py"), f"{tmp}/home", "--truth", f"{tmp}/truth.json",
-                    "--noise", str(noise)], check=True, capture_output=True)
+                    "--noise", str(noise), "--size", size], check=True, capture_output=True)
     subprocess.run([sys.executable, str(COLLECT), "--days", "365", "--home", f"{tmp}/home", "--out", f"{tmp}/out.json"],
                    check=True, capture_output=True)
     return json.loads(Path(f"{tmp}/truth.json").read_text()), json.loads(Path(f"{tmp}/out.json").read_text())
@@ -96,6 +96,48 @@ class NoiseTests(unittest.TestCase):
         for name in ("wording", "existing-rule", "links", "same-bug"):
             sessions = self.noisy_truth["planted"][name]["sessions"]
             self.assertEqual(sum(i in ids for i in sessions), len(sessions), name)
+
+
+class RealisticSizeTests(NoiseTests):
+    """--size realistic with --noise 400, the eval's speed setup: every NoiseTests guarantee holds on it too, and
+    the sessions are as long as real ones, so checking evidence costs what it does in a real review."""
+
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as plain, tempfile.TemporaryDirectory() as noisy:
+            cls.truth, cls.plain = build_and_collect(plain)
+            cls.noisy_truth, cls.noisy = build_and_collect(noisy, 400, "realistic")
+            home = Path(noisy) / "home"
+            cls.files = {f.stem: f for f in home.rglob("*.jsonl")}
+            cls.bytes = sum(f.stat().st_size for f in cls.files.values())
+            cls.session_bytes = cls.files["ledger-tests-1"].stat().st_size
+            cls.claude = [json.loads(line) for line in cls.files["ledger-tests-1"].read_text().splitlines()]
+            cls.codex = [json.loads(line) for line in cls.files["ledger-tests-2"].read_text().splitlines()]
+
+    def test_the_history_is_large(self):
+        self.assertEqual(self.noisy_truth["size"], "realistic")
+        self.assertGreater(self.bytes / len(self.files), 100_000)   # about 4 KB a session at the small size
+        self.assertGreater(self.session_bytes, 30_000)   # a short planted session, three replies
+
+    def test_every_call_logs_what_it_returned(self):
+        calls = [c["id"] for e in self.claude if e["type"] == "assistant" for c in e["message"]["content"] if c["type"] == "tool_use"]
+        results = [c["tool_use_id"] for e in self.claude if e["type"] == "user" and isinstance(e["message"]["content"], list)
+                   for c in e["message"]["content"]]
+        self.assertEqual(results, calls)
+        self.assertGreater(len(calls), 4)
+        outputs = [e["payload"]["call_id"] for e in self.codex if e["payload"].get("type", "").endswith("_output")]
+        self.assertEqual(outputs, [e["payload"]["call_id"] for e in self.codex if e["payload"].get("type") in ("function_call", "custom_tool_call")])
+
+    def test_buried_sessions_open_on_something_else(self):
+        self.assertEqual(len(self.noisy_truth["buried"]), 3)
+        first = next(e["payload"]["message"] for e in self.codex if e["payload"].get("type") == "user_message")
+        self.assertTrue(first.startswith("Explain how the ledger API paginates"))
+        flagged = {s["id"] for p in self.noisy["corrections"]["by_project"] for s in p["samples"] if s["flagged"]}
+        self.assertLessEqual(set(self.noisy_truth["buried"]), flagged)
+
+    def test_no_session_is_read_heavy(self):
+        # a read-heavy session would invite a helper-agent card the small history never has
+        self.assertEqual(self.noisy["delegation"]["read_heavy_sessions"], 0)
 
 
 class NewPatternTests(unittest.TestCase):
