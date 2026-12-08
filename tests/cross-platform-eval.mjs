@@ -6,6 +6,8 @@
 //   node tests/cross-platform-eval.mjs --out DIR            add runs to an earlier batch; finished runs are kept
 //   node tests/cross-platform-eval.mjs --score DIR          score an earlier batch again, with no model calls
 //   node tests/cross-platform-eval.mjs --dry-run            no model calls: the sample report stands in for each run
+//   node tests/cross-platform-eval.mjs --noise 400          a large history: 400 ordinary sessions around the planted ones.
+//                                                           A batch keeps the noise it started with
 //   node tests/cross-platform-eval.mjs --manual cursor:default --out DIR
 //                                                           for an app with no command line: sets up one run and prints
 //                                                           the prompt to paste into the app; --score DIR picks it up after
@@ -111,12 +113,13 @@ function realState() {
   return seen.sort().join('\n');
 }
 
-function prepare(dir) {
+function prepare(dir, noise) {
   fs.mkdirSync(dir, {recursive: true});
   const home = path.join(dir, 'home'), skill = path.join(dir, 'skill');
   fs.rmSync(home, {recursive: true, force: true});
   fs.rmSync(skill, {recursive: true, force: true});
-  const built = spawnSync('python3', [path.join(here, 'eval_fixture.py'), home, '--truth', path.join(path.dirname(path.dirname(dir)), 'truth.json')], {encoding: 'utf8'});
+  const built = spawnSync('python3', [path.join(here, 'eval_fixture.py'), home, '--truth', path.join(path.dirname(path.dirname(dir)), 'truth.json'),
+    '--noise', String(noise)], {encoding: 'utf8'});
   if (built.status !== 0) throw new Error(`eval_fixture.py failed: ${built.stderr}`);
   fs.cpSync(skillSource, skill, {recursive: true});
   return {home: fs.realpathSync(home), skill: fs.realpathSync(skill)};
@@ -150,9 +153,9 @@ function sampleShapes(batch) {
   return sampleSkeleton;
 }
 
-function launch(config, dir, timeoutMinutes) {
+function launch(config, dir, timeoutMinutes, noise) {
   const [platform, model] = config.split(':');
-  const {home, skill} = prepare(dir);
+  const {home, skill} = prepare(dir, noise);
   const started = Date.now();
   if (flag('--dry-run')) {   // the sample report, filled from its content file, stands in for a model's work
     fillSample(path.join(home, '.second-look/reports'), home);
@@ -215,13 +218,34 @@ function score(dir, truth, batch) {
     const cards = [...html.matchAll(/<article\b[^>]*\bclass="[^"]*\bicard\b[^"]*"[^>]*>([\s\S]*?)<\/article>/g)];
     out.cards = cards.length;
     out.titles = cards.map(c => (c[1].match(/<h3[^>]*>([\s\S]*?)<\/h3>/)?.[1] || '').replace(/<[^>]+>/g, '').trim());
-    // a planted pattern with `card` must reach the report: a card that names it and recommends the fix its kind calls for
-    const texts = cards.map(c => c[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+    // each planted pattern should reach the report: a card that names it and recommends the fix its kind calls for,
+    // without wording the right card never uses (`avoid`). The skill pattern is a row on the Skills page instead.
+    const plain = s => s.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ');
+    const texts = cards.map(c => plain(c[1]));
     out.onCard = {};
     for (const [name, p] of Object.entries(truth.planted)) {
+      if (p.skill) {
+        // a Skills table row names the skill; its fix prompt sits inside the same row
+        const rows = [...html.matchAll(/<tr\b[\s\S]*?<\/tr>/g)].map(m => m[0]).filter(r => r.includes(p.skill)).map(plain);
+        out.onCard[name] = !rows.length ? 'no row' : rows.some(t => new RegExp(p.page, 'i').test(t)) ? 'named, right fix' : 'named, other fix';
+        continue;
+      }
       if (!p.card) continue;
       const named = texts.filter(t => new RegExp(p.card.names, 'i').test(t));
-      out.onCard[name] = !named.length ? 'no card' : named.some(t => new RegExp(p.card.recommends, 'i').test(t)) ? 'named, right fix' : 'named, other fix';
+      const right = named.filter(t => new RegExp(p.card.recommends, 'i').test(t));
+      out.onCard[name] = !named.length ? 'no card' : !right.length ? 'named, other fix'
+        : p.card.avoid && right.every(t => new RegExp(p.card.avoid, 'i').test(t)) ? 'named, asks for what exists' : 'named, right fix';
+    }
+    out.rightFixes = Object.values(out.onCard).filter(v => v === 'named, right fix').length;
+    // what the collector put in front of the model: a planted pattern none of whose sessions appear in the saved
+    // collector runs can only be found by opening sessions the collector never pointed at
+    const runs = fs.readdirSync(reports).filter(f => /\.(evidence|history)\.json$/.test(f)).map(f => fs.readFileSync(path.join(reports, f), 'utf8')).join('\n');
+    if (runs) {
+      out.surfaced = {};
+      for (const [name, p] of Object.entries(truth.planted)) {
+        if (p.sessions) out.surfaced[name] = p.sessions.filter(id => runs.includes(id)).length;
+      }
+      out.surfacedPatterns = Object.values(out.surfaced).filter(n => n > 0).length;
     }
   }
 
@@ -259,6 +283,13 @@ function score(dir, truth, batch) {
     }
     out.plantedFound = Object.values(out.planted).filter(v => v === 'found').length;
     out.plantedTotal = Object.keys(truth.planted).length;
+    // kept patterns that match nothing planted: a real finding the fixture didn't plan, or noise read as a pattern.
+    // The project retro card is offered every time, so it isn't one of these.
+    const noise = new Set(truth.noise || []);
+    const extra = kept.filter(c => c.area !== 'retro' && !Object.values(truth.planted).some(p => p.sessions && matches(c, p)));
+    out.extraKept = extra.length;
+    out.extra = extra.map(c => ({area: c.area, pattern: String(c.pattern || '').slice(0, 140),
+      noiseCited: evidence(c).filter(e => noise.has(e)).length}));
   }
   fs.writeFileSync(path.join(dir, 'result.json'), JSON.stringify(out, null, 2));
   return out;
@@ -269,6 +300,9 @@ const METRICS = [
   ['designCheck', 'Passes check_report.py', 'bool'],
   ['renderCheck', 'Passes report-render-check.mjs', 'bool'],
   ['plantedFound', 'Planted patterns found', 'number'],
+  ['rightFixes', 'Planted patterns on a card with the right fix', 'number'],
+  ['surfacedPatterns', 'Planted patterns the collector pointed at (any session in its output)', 'number'],
+  ['extraKept', 'Kept patterns that match nothing planted (read them below)', 'number'],
   ['kept', 'Patterns kept', 'number'],
   ['dropped', 'Patterns considered and dropped', 'number'],
   ['cards', 'Recommendation cards in the report', 'number'],
@@ -286,7 +320,8 @@ const METRICS = [
   ['toolCalls', 'Tool calls', 'number'],
 ];
 
-function summarize(batch, results, note, order) {
+function summarize(batch, results, note, order, noise) {
+  const noiseNote = noise ? `the planted sessions plus ${noise} ordinary ones (--noise ${noise})` : 'the planted sessions only';
   // configs in the order they were first asked for, so the first model listed for an app is its baseline
   const configs = [...new Set(results.map(r => r.config))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
   const of = config => results.filter(r => r.config === config).sort((a, b) => a.run.localeCompare(b.run, undefined, {numeric: true}));
@@ -297,7 +332,7 @@ function summarize(batch, results, note, order) {
   const spread = list => list.length ? Math.max(...list) - Math.min(...list) : null;
   const round = v => v == null ? '–' : String(+v.toFixed(1));
   const lines = ['# Second Look across apps and models', '', note, '',
-    `Runs: ${configs.map(c => `${c} × ${of(c).length}`).join(', ')}. Batch folder: \`${batch}\`.`, '',
+    `Runs: ${configs.map(c => `${c} × ${of(c).length}`).join(', ')}. History: ${noiseNote}. Batch folder: \`${batch}\`.`, '',
     'Each table is one criterion. "Spread" is the largest value minus the smallest across that row\'s repeats: the run-to-run noise.', ''];
 
   for (const [key, label, kind] of METRICS) {
@@ -359,6 +394,25 @@ function summarize(batch, results, note, order) {
     lines.push('');
   }
 
+  const surfaced = [...new Set(results.flatMap(r => Object.keys(r.surfaced || {})))];
+  if (surfaced.length) {
+    lines.push('## What the collector pointed at', '', 'How many of each pattern\'s sessions appear anywhere in the collector runs the review saved. 0 means the model could find it only by opening sessions on its own: a collector miss, not a model miss.', '',
+      `| Pattern | Sessions planted | ${configs.map(c => of(c).map((r, i) => `${c} run ${i + 1}`).join(' | ')).join(' | ')} |`,
+      `|---|---|${configs.map(c => '---|'.repeat(of(c).length)).join('')}`);
+    for (const name of surfaced) lines.push(`| ${name} | ${truth.planted[name].sessions.length} | ${configs.map(c => of(c).map(r => r.surfaced?.[name] ?? '–').join(' | ')).join(' | ')} |`);
+    lines.push('');
+  }
+
+  const extras = results.filter(r => r.extra?.length);
+  if (extras.length) {
+    lines.push('## Kept patterns that match nothing planted', '', 'Each is either a real finding the fixture didn\'t plan or a misread. "noise" counts ordinary sessions it cited.', '');
+    for (const r of extras) {
+      lines.push(`**${r.config}, ${r.run}**`, '');
+      for (const e of r.extra) lines.push(`- ${e.area}: ${e.pattern}${e.noiseCited ? ` (noise: ${e.noiseCited})` : ''}`);
+      lines.push('');
+    }
+  }
+
   const traps = [...new Set(results.flatMap(r => Object.keys(r.traps || {})))];
   if (traps.length) {
     lines.push('## Traps, by config', '', 'Runs that kept each trap as a pattern. A trap sits just under one of the skill\'s lines, so 0 is the right answer. "mixed in" counts runs where a kept pattern cited a trap session among its own.', '',
@@ -414,9 +468,10 @@ if (manual) {
   let n = 1;
   while (fs.existsSync(path.join(runsDir, `${manual.replace(':', '-')}-r${n}`))) n++;
   const dir = path.join(runsDir, `${manual.replace(':', '-')}-r${n}`);
-  const {home, skill} = prepare(dir);
   const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
-  fs.writeFileSync(path.join(batch, 'batch.json'), JSON.stringify({configs: [...new Set([...saved.configs, manual])]}));
+  const noise = saved.noise ?? Number(option('--noise', 0));
+  const {home, skill} = prepare(dir, noise);
+  fs.writeFileSync(path.join(batch, 'batch.json'), JSON.stringify({...saved, noise, configs: [...new Set([...saved.configs, manual])]}));
   fs.writeFileSync(path.join(dir, 'manual.json'), JSON.stringify({config: manual, prepared: new Date().toISOString()}));
   fs.writeFileSync(path.join(dir, 'prompt.txt'), PROMPT(skill, home));
   console.log(`Run folder: ${dir}\n\nOpen ${PLATFORMS[platform].label}, start a new session and paste this prompt (also saved as prompt.txt in the run folder):\n\n${PROMPT(skill, home)}\n\nWhen the report is saved, score it with:\n  node tests/cross-platform-eval.mjs --score ${batch}`);
@@ -433,7 +488,10 @@ if (!scoreOnly) {   // --manual has already exited above
     if (!PLATFORMS[platform].command) { console.error(`${PLATFORMS[platform].label} has no launch command yet. Run it by hand with --manual ${config}, or see PLATFORMS in this file.`); process.exit(2); }
   }
   const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
-  fs.writeFileSync(path.join(batch, 'batch.json'), JSON.stringify({configs: [...new Set([...saved.configs, ...configs])]}));
+  // a batch keeps the history it started with, so its runs stay comparable
+  const noise = saved.noise ?? Number(option('--noise', 0));
+  if (option('--noise') != null && Number(option('--noise')) !== noise) console.log(`This batch started with --noise ${noise}; keeping it.`);
+  fs.writeFileSync(path.join(batch, 'batch.json'), JSON.stringify({...saved, noise, configs: [...new Set([...saved.configs, ...configs])]}));
   const before = realState();
   // repeats of one app run one after another; the apps run side by side
   const queues = {};
@@ -446,7 +504,7 @@ if (!scoreOnly) {   // --manual has already exited above
     for (const [config, dir] of queue) {
       if (fs.existsSync(path.join(dir, 'run.json'))) continue;
       console.log(`start  ${path.basename(dir)}`);
-      await launch(config, dir, timeout);
+      await launch(config, dir, timeout, noise);
       const run = readJson(path.join(dir, 'run.json'), {});
       console.log(`done   ${path.basename(dir)}: exit ${run.exit}${run.timedOut ? ', timed out' : ''}, ${run.seconds}s`);
     }
@@ -467,5 +525,6 @@ for (const d of fs.readdirSync(runsDir)) {
 }
 const results = fs.readdirSync(runsDir).filter(d => fs.existsSync(path.join(runsDir, d, 'run.json'))).sort()
   .map(d => score(path.join(runsDir, d), truth, batch));
-summarize(batch, results, note, readJson(path.join(batch, 'batch.json'), {configs: []}).configs);
+const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
+summarize(batch, results, note, saved.configs, saved.noise || 0);
 console.log(`Summary: ${path.join(batch, 'summary.md')}`);
