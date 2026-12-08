@@ -1,16 +1,20 @@
 # Project retro
 
-How to run the retro a Second Look card suggests. The card's prompt names the suggested project, why it was picked, two other candidates and the findings other cards already cover. This file is the method. You run it in a new session with the user, in the app where most of the project's sessions are.
+How to run the retro a Second Look card suggests. The card's prompt lists up to five recent projects, most recent first, with their sessions and dates, and the findings other cards already cover. This file is the method. You run it in a new session with the user, in the app where most of the project's sessions are.
 
 The goal: the user understands how this project's work could have gone with fewer back-and-forths, and leaves with a few changes they approved. You find the evidence; they explain it. Never ask them to remember something you could look up.
 
 ## 1. Which project
 
-Open with the suggested project and its reason, in one short message, then ask:
+Open with the card's list, numbered and in its order, in one short message, then ask:
 
-> Based on Second Look's records, I suggest starting with **<project>**: <reason>. Start here, or is there another project you'd rather look back at? Other candidates: <B>, <C>.
+> Based on Second Look's records, these are your recent projects, most recent first:
+> 1. **<project>**: last session <date>, <sessions> sessions
+> 2. …
+>
+> Which one would you like to look back at? Reply with its number, or name another project.
 
-Wait for the answer. If they name another project, use it and find its evidence yourself. If most of that project's work happened in another app, say which app holds the fuller history and continue with what you can read here.
+Don't recommend one of them or say one had the most of anything. Wait for the answer. If they name another project, use it and find its evidence yourself. If most of that project's work happened in another app, say which app holds the fuller history and continue with what you can read here.
 
 ## 2. Prepare, without asking
 
@@ -23,7 +27,7 @@ Read before the first question:
 
 Build a timeline for yourself: milestones, turns in direction, the files or topics redone most, the corrections, sessions that restarted or were abandoned. Session length and cost go in the timeline as facts; don't ask about them.
 
-When the card says the project was suggested before, compare: corrections and restarts per session then and now, and whether the changes from the last retro (in `docs/retros/`) held.
+When the card says the chosen project was listed first before, compare: corrections and restarts per session then and now, and whether the changes from the last retro (in `docs/retros/`) held.
 
 ## 3. The interview
 

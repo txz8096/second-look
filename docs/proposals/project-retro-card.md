@@ -12,7 +12,7 @@ The existing per-project cards (Project rule, Repeat work, Goals worth retrying 
 
 - Second Look's scripts pick the project, so two apps given the same evidence pick the same one ("Same evidence, same numbers").
 - Threshold: about 10 sessions over at least 2 weeks. Both numbers are estimates, not measured; revisit after the first runs.
-- Ranking among projects that pass: corrections plus restarts per session, highest first. A project whose activity dropped in the last week (a phase just ended) goes first.
+- Ranking among projects that pass: the most recent session first, up to five. The user picks one by number or names another. (Changed after the 2026-12-07 test: ranking by corrections produced claims like "the most of your projects" and "slowed down this past week" that didn't hold, and users remember recent projects best.)
 - The card appears only when at least one project passes the threshold and is not cooling down. No qualifying project, no card.
 - Cooldown: after a project has been the default, it becomes the default again only after about 10 new sessions. If the user already ran a retro (a file under `docs/retros/` in the project), the next prompt compares then and now: did friction drop, did the last changes work.
 - This rule only decides whether the same project comes back. It never changes how many other recommendations appear.

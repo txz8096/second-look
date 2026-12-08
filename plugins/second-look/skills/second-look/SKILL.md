@@ -872,34 +872,39 @@ retro's method is in `references/project-retro.md`; the card's prompt carries th
 
 **Which project.** Locally, after the all-history run in "2. Habit evidence", run
 `python3 scripts/retro.py --collector ~/.second-look/reports/<report name>.history.json --state-dir ~/.second-look`.
-It prints `pick`, up to two `others` and the projects `cooling` down. Every app uses this script, so never pick the project yourself.
+It prints up to five `candidates`, most recent first, and the projects `cooling` down. Every app uses this script, so never rank the projects yourself.
 The rule, which the output also states: at least 10 sessions over 14 days or more in the last 90 days, one of them in the
-last 30; ranked by corrections plus restarts per session; a project whose last 7 days ran at under half its pace of the 3 weeks
-before goes first; a project suggested before waits for 10 new sessions. Scheduled and headless sessions don't count.
+last 30; ranked by the date of the last session, the most recent first (more sessions first on the same day); the project
+listed first waits for 10 new sessions before it can be listed again. Scheduled and headless sessions don't count. The user
+picks the project in the retro; the card never says one is the most of anything.
 
 On claude.ai there is no script. Apply the same rule to the chats the past-chat tools list, grouped by
-project the way the review already groups them, and rank by corrections and restarts in the chats you opened.
+project the way the review already groups them, and rank by the date of the last chat, the most recent first.
 The evidence says the counts come from the chats opened. The cooldown comes from the `Retro:` line in the
 previous review's notes.
 
-**The card.** Give it a card only when `pick` isn't null. Its id is `p-retro` and it always comes last. Its
-candidate has area `retro`, evidence `["retro.pick"]`, `already_done` and `existing_rule` both `null`.
+**The card.** Give it a card only when `candidates` isn't empty. Its id is `p-retro` and it always comes last. Its
+candidate has area `retro`, evidence `["retro.candidates"]`, `already_done` and `existing_rule` both `null`.
 It doesn't count toward the three cards a short report may reach with Hunch cards (see "Caps").
 
-- The title, summary and action invite a look back at one recent project and don't name it. The prompt names it.
-- The evidence gives the counts and windows from `pick`: the projects that passed, its sessions and dates, its
-  corrections and restarts per session, and the slowdown when `wound_down` is true.
+- The title, summary and action invite a look back at one recent project and don't name it. The prompt lists them.
+- The evidence gives the counts and windows from `candidates`: how many projects passed, and the most recent one's
+  sessions and dates. It doesn't rank or compare them by corrections.
 - It shows no saving: in the content file, `recommendation.saves` is `null`. What a retro changes isn't known until it's done.
-- The app is `pick.main_app`: `claude-desktop` for Claude Code, `codex` for Codex, otherwise `copy` with that app's name.
+- The app is the first candidate's `main_app`: `claude-desktop` for Claude Code, `codex` for Codex, otherwise `copy` with that app's name.
   On claude.ai, `copy` with `claude.ai`.
 
-**The prompt.** Under 1,800 characters, in this shape. Fill the brackets from `pick` and `others`.
+**The prompt.** Under 1,800 characters, in this shape. Fill the list from `candidates`, one line each, in their order.
 
 > Run a project retro with me. If the Second Look skill is installed here, read references/project-retro.md in its folder and follow it. Otherwise follow these steps.
 >
-> Second Look suggests [project]: [sessions] sessions over [weeks] weeks, [per_session] corrections or restarts per session, the most of your projects[, and its work slowed down this past week]. Other candidates: [others]. [Other Second Look recommendations already cover [what other cards in this report cover for this project], so skip those.] [Second Look suggested it on [date] at [per_session] per session; compare then and now, and check whether the changes in docs/retros held.]
+> Second Look found these projects to look back at, most recent first:
+> 1. [project]: last session [date], [sessions] sessions over [weeks] weeks
+> [2.–5. the same for each other candidate]
 >
-> 1. Ask whether to start with [project] or another project, and wait for my answer.
+> [Other Second Look recommendations already cover [what other cards in this report cover] for [project], so skip those.] [Second Look listed [project] first on [date] at [per_session] corrections or restarts per session; if I pick it, compare then and now, and check whether the changes in docs/retros held.]
+>
+> 1. Ask me which project to look back at, by its number, or whether I want another one, and wait for my answer.
 > 2. Before asking more, read that project's session history, git log and instruction files. Build a timeline: changes of direction, the files redone most, my corrections, restarted sessions.
 > 3. Ask me one question at a time, about 10 at most. Show the evidence first (dates, my words, what changed), then your guess, and let me correct it. Cover what happened: the goal and its turns, why the most-redone work was redone, corrections I repeated, what new sessions had to work out again, decisions that came late, problems I found before a check did. Then my part: where I said yes without following the work, what I judge the work by, which checks helped me. End with: if I could carry one rule into my next project, which would it be?
 > 4. Save a short note as docs/retros/<today's date>.md. Then list the changes to make, each tied to its evidence, naming the file and the exact text. Change nothing until I approve each one.
@@ -908,7 +913,7 @@ On claude.ai, step 2 reads past chats about the project with chat search and say
 aren't available, and step 4 writes the note and each approved change in the chat as text to paste.
 
 **After delivery.** Once the report is saved, run
-`python3 scripts/retro.py --collector <the same file> --state-dir ~/.second-look --mark <pick.project>`
+`python3 scripts/retro.py --collector <the same file> --state-dir ~/.second-look --mark <the first candidate's project>`
 so the project waits for new sessions, and write the `Retro:` line in the log. Scheduled runs do this too.
 The retro card isn't tracked like the other recommendations: each retro is a fresh look back at whatever the
 project has become, so it has no box in `Recommendations:`, no `Bets:` line, and the next review doesn't follow
@@ -1637,7 +1642,7 @@ Report: <link or path>
 Findings: P1 <one-liners> · P2 <count> · P3 <count>
 Recommendations: [ ] <recommendation> · [ ] <recommendation> · [ ] <recommendation>
 Bets: <recommendation>: track <metric>; keep if <rule>; check <date>   (one line per recommendation)
-Retro: suggested <project> (<sessions> sessions, <per_session> corrections and restarts per session) · or "none passed"
+Retro: listed <project>, <project>, … (first: <sessions> sessions, <per_session> corrections and restarts per session) · or "none passed"
 Not shown: <finding>, <candidate id>: needed <kind of part>   ← only for a finding the content file had no place for, one line each
 ```
 

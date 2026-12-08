@@ -152,9 +152,9 @@
     {
       "id": "c7",
       "area": "retro",
-      "pattern": "One project passed the retro threshold with the most corrections and restarts per session.",
+      "pattern": "Three projects passed the retro threshold; the prompt lists them, most recent first.",
       "evidence": [
-        "retro.pick"
+        "retro.candidates"
       ],
       "decision": "kept",
       "reason": "Supports the matching sample report card.",
