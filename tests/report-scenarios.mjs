@@ -233,6 +233,27 @@ function noFindings() {
   return fill('no-findings', {content, candidates});
 }
 
+// Skills are installed and every check ran, but nothing needs a fix or a look. The Skills page stays: it gives the count,
+// says what was checked, and links one card to the sample report's Skills page instead of showing empty tables.
+function skillsAllCurrent() {
+  const content = clone(SAMPLE), candidates = clone(CANDIDATES);
+  Object.assign(content.skills, {
+    headline: {lead: 'All 24 skills you use are up to date.', body: 'Nothing needs a fix this time.'},
+    scan_line: 'Checked Nov 29: the 9 skills you wrote and the 15 you installed, across Claude Code, Codex and Cursor.',
+    fix: [], look: [],
+  });
+  content.overview.explore.skills = 'All 24 skills you use are up to date.';
+  content.recommendations.more_to_act_on = (content.recommendations.more_to_act_on || []).filter(row => row !== 'skills');
+  Object.assign(candidates.skills, {fix: [], look: [], unverified: []});
+  delete candidates.skills.fixed_by_card;
+  const out = fill('skills-all-current', {content, candidates});
+  const part = fs.readFileSync(out, 'utf8').match(/<div class="part page" id="part-3"[\s\S]*?(?=<div class="part page")/)[0];
+  assert.match(part, /<div class="dests skills-clear">/, 'the sample card shows');
+  assert.match(part, /href="https:\/\/txz8096\.github\.io\/second-look\/sample-report\.html#part-3"/, 'the card opens the sample Skills page');
+  assert.ok(!part.includes('id="fix-first"') && !part.includes('>Worth a look</h3>'), 'no empty tables');
+  return out;
+}
+
 // No schedule yet: Settings, and the end of Recommendations and Skills, each offer to set one up.
 function noSchedule() {
   const out = fill('no-schedule', {schedule: {...SCHEDULE, enabled: false, method: null, app: null, next_due: null}});
@@ -255,6 +276,7 @@ const scenarios = {
   'repeated-bug': repeatedBug,
   'existing-rule': existingRule,
   'no-findings': noFindings,
+  'skills-all-current': skillsAllCurrent,
   'no-schedule': noSchedule,
 };
 try {
