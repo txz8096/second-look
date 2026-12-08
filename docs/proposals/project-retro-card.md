@@ -1,6 +1,6 @@
 # Project retro card
 
-Status: built in MEL-166 (branch `claude/project-retro-card`), waiting on Melissa's review. Every decision below was made by Melissa in a grilling session on 2026-12-06. Building it changes the report and what Second Look says in the chat, so it is in the "Needs the author" lane: the card copy and its place in the report get a preview before anything ships.
+Status: built in MEL-166 (branch `claude/project-retro-card`), waiting on the author's review. Every decision below was made by the author in a grilling session on 2026-12-06. Building it changes the report and what Second Look says in the chat, so it is in the "Needs the author" lane: the card copy and its place in the report get a preview before anything ships.
 
 ## The short version
 
@@ -90,9 +90,9 @@ The card appears on claude.ai too. Threshold and ranking use claude.ai chats. Th
 ## 5. Acceptance
 
 - **Fixture tests** for the deterministic parts: project selection, threshold, cooldown, claude.ai mode and the card's last place. Extend the existing eval fixture with one project that just passes the threshold and one still cooling down.
-- **A real run on second-look itself.** Melissa's own reflection on her recent Second Look testing (2026-12-06) is the answer key. The prompt passes if, without being told, it raises at least 3 of these 4 with evidence:
-  1. Moments she didn't know whether or how to step in, and let technical work through without understanding it
-  2. Checks the AI offered (smoke tests) that didn't help her, while another app (Codex, Grok Build) gave clearer cases
+- **A real run on second-look itself.** The author's own reflection on their recent Second Look testing (2026-12-06) is the answer key. The prompt passes if, without being told, it raises at least 3 of these 4 with evidence:
+  1. Moments when it wasn't clear whether or how to step in, and technical work went through without a clear view of it
+  2. Checks the AI offered (smoke tests) that didn't help the author, while another app (Codex, Grok Build) gave clearer cases
   3. Consistency of the report across platforms, and data definitions loose enough to cause misreadings
   4. Whether the recommendation count stays stable across languages, and whether a first report is useful enough to keep people coming back
 
