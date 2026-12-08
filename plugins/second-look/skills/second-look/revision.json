@@ -1,4 +1,4 @@
 {
-  "revision": 125,
-  "benefit": "The report's Overview and Recommendations read more plainly: each \"Explore your report\" row ends in an arrow without repeating its title, a few stiff sentences are rewritten, and screen readers no longer announce the follow-up rows' arrows."
+  "revision": 126,
+  "benefit": "When recurring reviews are off, the Recommendations and Skills pages now end with a short section to set one up, so your next review can show what the changes you tried did and catch skills as they fall behind."
 }

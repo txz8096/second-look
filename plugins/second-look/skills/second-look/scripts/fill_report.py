@@ -131,6 +131,13 @@ class Report:
     def drop(self, pattern, label=None):
         self.sub(pattern, "", label=label)
 
+    def sub_each(self, pattern, repl, count, flags=re.S, label=None):
+        """Replace every match of pattern, which must match exactly count times."""
+        found = len(re.findall(pattern, self.html, flags))
+        if found != count:
+            raise FillError(f"the template has {found} matches for {label or pattern}; expected {count}")
+        self.html = re.sub(pattern, lambda m: repl if isinstance(repl, str) else repl(m), self.html, flags=flags)
+
     def new_id(self, base):
         base = re.sub(r"[^a-z0-9-]+", "-", base.lower()).strip("-") or "x"
         out, n = base, 2
@@ -491,27 +498,35 @@ class Report:
                           label="review schedule")
             elif sched["state"] == "off":
                 sched = {"state": "off", "runners": [sched["runner"]] if sched.get("runner") else []}
+        # The Review schedule in Settings, and the same suggestion at the end of Recommendations and Skills.
+        # The suggestion appears in all three places only while reviews are off.
+        ends = 2
         if sched and sched["state"] == "on":
             manage = f'\n    <p class="def">{self.text(sched["how_to_manage"], "settings")}</p>' if sched.get("how_to_manage") else ""
             self.sub(r'    <p id="sample-schedule-summary" aria-live="polite">.*?</p>\n    <div class="schedule-fields">.*?</div>\n',
                      f'    <p id="schedule-summary">{self.text(sched["summary"], "settings")}</p>{manage}\n', label="schedule summary")
             self.drop(r'    <!-- No schedule: [^\n]*-->\n    <div class="schedule-off" hidden>.*?\n    </div>\n(?=  </section>)', label="schedule off block")
-        elif sched:
+        if not sched or sched["state"] == "on":
+            self.sub_each(r'  <!-- No schedule: [^\n]*-->\n  <section class="schedule-end".*?\n  </section>\n', "", ends, label="page-end schedule suggestions")
+        else:
             self.drop(r'    <p id="sample-schedule-summary" aria-live="polite">.*?</p>\n    <div class="schedule-fields">.*?</div>\n', label="schedule controls")
             self.sub(r'    <!-- No schedule: [^\n]*-->\n    <div class="schedule-off" hidden>', '    <div class="schedule-off">', label="schedule off block")
+            self.sub_each(r'  <!-- No schedule: [^\n]*-->\n  (<section class="schedule-end"[^>\n]*) hidden>', lambda m: "  " + m[1] + ">", ends,
+                          label="page-end schedule suggestions")
             runners = sched["runners"]
             if not runners:
-                self.sub(r'      <section class="try try-schedule".*?\n      </section>\n',
-                         '      <p>Ask your assistant to set up a recurring Second Look review.</p>\n', label="schedule suggestion")
+                self.sub_each(r'( *)<section class="try try-schedule".*?\n\1</section>\n',
+                              lambda m: m[1] + "<p>Ask your assistant to set up a recurring Second Look review.</p>\n", 1 + ends, label="schedule suggestion")
             else:
                 first = runners[0]
                 name = APP_NAMES[first]
-                self.sub(r'(id="try-schedule" aria-labelledby="try-schedule-h" )data-app="codex" data-app-name="Codex">',
-                         lambda m: m[1] + f'data-app="{first}" data-app-name="{name}">', flags=0, label="schedule app")
-                opts = "\n".join(f'              <option value="{r}"{" selected" if r == first else ""}>{APP_NAMES[r]}</option>' for r in runners)
-                self.sub(r'(<select class="schedule-runner">\n).*?(\n            </select>)', lambda m: m[1] + opts + m[2], label="schedule runners")
-                self.sub(r'(<div class="schedule-act">\n          <div class="fix-actions" hidden><button type="button" class="fix-approve">)Open in Codex',
-                         lambda m: m[1] + f"Open in {name}", label="schedule button")
+                self.sub_each(r'(<section class="try try-schedule"[^>\n]*? )data-app="codex" data-app-name="Codex">',
+                              lambda m: m[1] + f'data-app="{first}" data-app-name="{name}">', 1 + ends, flags=0, label="schedule app")
+                self.sub_each(r'(<select class="schedule-runner">\n)(( *)<option .*?)(\n *</select>)',
+                              lambda m: m[1] + "\n".join(f'{m[3]}<option value="{r}"{" selected" if r == first else ""}>{APP_NAMES[r]}</option>' for r in runners) + m[4],
+                              1 + ends, label="schedule runners")
+                self.sub_each(r'(<div class="schedule-act">\n *<div class="fix-actions" hidden><button type="button" class="fix-approve">)Open in Codex',
+                              lambda m: m[1] + f"Open in {name}", 1 + ends, label="schedule button")
                 self.html = self.html.replace('<span class="schedule-app">Codex</span>', f'<span class="schedule-app">{name}</span>')
 
         if not self.local:
