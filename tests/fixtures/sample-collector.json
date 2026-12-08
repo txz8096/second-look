@@ -42,6 +42,8 @@
     "sessions_with_edits": 93,
     "agent_checked": 21,
     "unchecked_ships": 10,
+    "sessions_shipped": 16,
+    "shipped_checked": 6,
     "unchecked_samples": [
       {
         "id": "claude_code:00000001",
