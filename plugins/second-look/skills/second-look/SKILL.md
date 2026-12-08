@@ -1124,7 +1124,8 @@ removed on purpose.
 **Settings.** Locally, leave `settings` as `{}`: the script writes the Review schedule from
 `schedule.json`, with cadence, runner and next due date, or, when no schedule is set, a note that
 recurring reviews are off and a suggestion to set one up in Codex or Claude Code, whichever this
-review read, selecting the one the reader used most. It also draws the coverage timeline under
+review read, selecting the one the reader used most. The same suggestion closes Recommendations and Skills while
+reviews are off, and those pages leave it out otherwise. It also draws the coverage timeline under
 Report sources. On claude.ai, fill `settings.schedule`: `null` when the schedule is unknown, which
 leaves the Review schedule section out; `on` with a summary of cadence, runner and next due date
 when known ("Next reminder" for reminders) and directions to manage it in its owning app; or `off`.

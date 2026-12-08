@@ -118,7 +118,7 @@ An inline recommendation is `{"app", "app_name", "line", "minutes", "prompt"}`: 
 
 ### settings
 
-Locally, leave `settings` as `{}`: the script reads the schedule. On claude.ai, `schedule` is `null` when the schedule is unknown, `{"state": "on", "summary", "how_to_manage"}`, or `{"state": "off", "runner": "codex" | "claude-desktop" | null}`.
+Locally, leave `settings` as `{}`: the script reads the schedule. On claude.ai, `schedule` is `null` when the schedule is unknown, `{"state": "on", "summary", "how_to_manage"}`, or `{"state": "off", "runner": "codex" | "claude-desktop" | null}`. With `off`, the suggestion also closes Recommendations and Skills.
 
 ### notes_for_next_review
 

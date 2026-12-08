@@ -254,6 +254,16 @@ function skillsAllCurrent() {
   return out;
 }
 
+// No schedule yet: Settings, and the end of Recommendations and Skills, each offer to set one up.
+function noSchedule() {
+  const out = fill('no-schedule', {schedule: {...SCHEDULE, enabled: false, method: null, app: null, next_due: null}});
+  const html = fs.readFileSync(out, 'utf8');
+  assert.equal((html.match(/<section class="schedule-end" [^>]*>/g) || []).length, 2, 'Recommendations and Skills each end with the suggestion');
+  assert.ok(!/<section class="schedule-end" [^>]*hidden>/.test(html), 'the page-end suggestions show');
+  assert.equal((html.match(/<section class="try try-schedule"/g) || []).length, 3, 'one suggestion in Settings and one at each page end');
+  return out;
+}
+
 const scenarios = {
   full: () => fill('full'),
   'few-sessions': fewSessions,
@@ -267,6 +277,7 @@ const scenarios = {
   'existing-rule': existingRule,
   'no-findings': noFindings,
   'skills-all-current': skillsAllCurrent,
+  'no-schedule': noSchedule,
 };
 try {
   for (const build of Object.values(scenarios)) console.log(pathToFileURL(build()).href);

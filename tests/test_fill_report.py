@@ -284,6 +284,21 @@ class States(unittest.TestCase):
         self.assertIn("Open in Claude Code", out)
         self.assertNotIn('<span class="schedule-app">Codex</span>', out)
 
+    def test_schedule_off_ends_recommendations_and_skills_with_the_suggestion(self):
+        out = build(sample(), schedule=SCHEDULE_OFF)
+        for page, title in (("part-2", "See what these changed"), ("part-3", "Catch skills as they fall behind")):
+            end = region(out, f'<section class="schedule-end" aria-labelledby="{page}-schedule-h"', '<!-- ')
+            self.assertNotIn("hidden>", end.split("\n")[0])
+            self.assertIn(f'<h3 id="{page}-schedule-h">{title}</h3>', end)
+            self.assertIn('data-app="claude-desktop" data-app-name="Claude Code"', end)
+            self.assertIn('<option value="claude-desktop" selected>Claude Code</option>\n            <option value="codex">Codex</option>', end)
+            self.assertIn("Open in Claude Code", end)
+            self.assertIn('<a href="#review-schedule">Settings</a>', end)
+
+    def test_schedule_on_or_unknown_leaves_the_page_ends_out(self):
+        for out in (build(sample()), build(claude_ai(sample()), history=None, schedule=None, window=None)):
+            self.assertNotIn("schedule-end", out.split("</style>", 1)[1])
+
     def test_schedule_off_with_neither_runner(self):
         window = copy.deepcopy(WINDOW)
         window["session_ids"] = {"cursor": "00000009"}
@@ -292,6 +307,7 @@ class States(unittest.TestCase):
         out = build(sample(), schedule=SCHEDULE_OFF, window=window, candidates=cands)
         self.assertIn("<p>Ask your assistant to set up a recurring Second Look review.</p>", out)
         self.assertNotIn("try-schedule", region(out, '<section class="icard" id="review-schedule"', '<section class="icard" id="scope-details"'))
+        self.assertEqual(out.count("<p>Ask your assistant to set up a recurring Second Look review.</p>"), 3)
 
     def test_reminders(self):
         s = dict(SCHEDULE_ON, method="notify", app=None)
