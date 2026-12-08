@@ -1,4 +1,4 @@
 {
-  "revision": 126,
-  "benefit": "When every skill check comes back clean, the Skills page says how many skills were checked and where, and links to the sample report so you can see what a skill fix looks like."
+  "revision": 127,
+  "benefit": "If you often commit or push code without a test first, the review now says so even when most of your other sessions run tests: it compares your ships with each other, not with every session that edited code."
 }

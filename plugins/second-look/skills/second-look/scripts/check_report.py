@@ -600,7 +600,7 @@ AREAS = ("briefing", "verification", "context", "corrections", "repeat_work", "u
 RETRO_AREA = "retro"   # the project retro card's candidate; not an evidence area, so the record's areas don't list it
 # metric blocks that carry their own rate: how many sessions already do the thing, out of those where it applies
 RATE_BLOCKS = {
-    "agent_checks": "sessions with edits where the agent ran a check",
+    "agent_checks": "sessions with edits where the agent ran a check, or for an unchecked-ship card, sessions that shipped and checked first",
     "last_4_weeks.briefed": "new-work sessions that started with a brief",
     "last_4_weeks.checked": "build sessions where you asked for a check",
 }

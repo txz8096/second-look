@@ -72,7 +72,13 @@ class NoiseTests(unittest.TestCase):
         noise = set(self.noisy_truth["noise"])
         flagged = [s for p in self.noisy["corrections"]["by_project"] for s in p["samples"] if s["id"] in noise and s["flagged"]]
         self.assertEqual(flagged, [])
-        self.assertEqual(self.noisy["agent_checks"]["unchecked_ships"], self.plain["agent_checks"]["unchecked_ships"])
+        for field in ("unchecked_ships", "sessions_shipped", "shipped_checked"):
+            self.assertEqual(self.noisy["agent_checks"][field], self.plain["agent_checks"][field], field)
+
+    def test_unchecked_ships_are_most_of_the_ships(self):
+        # the unchecked card's rate: of the sessions that shipped code, how many checked first. Here none did
+        checks = self.noisy["agent_checks"]
+        self.assertEqual((checks["shipped_checked"], checks["sessions_shipped"]), (0, 5))
 
     def test_strongest_model_stays_over_the_card_line(self):
         # SKILL.md writes the model card when light sessions on the strongest model take at least 5% of usage
