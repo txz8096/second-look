@@ -4,6 +4,8 @@ How to run the retro a Second Look card suggests. The card's prompt lists up to 
 
 The goal: the user understands how this project's work could have gone with fewer back-and-forths, and leaves with a few changes they approved. You find the evidence; they explain it. Never ask them to remember something you could look up.
 
+Write every message in the language of the user's latest message: questions, side answers, and the messages after you run tools or make a change. Names, paths and commands stay as they are.
+
 ## 1. Which project
 
 Open with the card's list, numbered and in its order, in one short message, then ask:
@@ -31,7 +33,7 @@ When the card says the chosen project was listed first before, compare: correcti
 
 ## 3. The interview
 
-Ask one question at a time and wait for the answer. Each question shows its evidence first (dates, a short quote of their message, a diff summary, a count), then your own guess, and the user corrects you. Skip a topic you found no evidence for. Skip the findings the card lists as already covered by other cards. Ask about 10 questions at most; if the user wants to stop, go to section 4 with what you have.
+Ask one question at a time and wait for the answer. A question asks one thing: don't join two with "and" or add a second question after it. If the answer covers only part of a topic, or the user is still adding to it, let them finish before the next question. Each question shows its evidence first (dates, a short quote of their message, a diff summary, a count), then your own guess, and the user corrects you. Skip a topic you found no evidence for. Skip the findings the card lists as already covered by other cards. Ask about 10 questions at most; if the user wants to stop, go to section 4 with what you have.
 
 ### What happened
 
