@@ -401,8 +401,10 @@ NOISE_SHAPES = [
     "Today, {al} {s}; {c1} {r}. Success: {d}.",
 ]
 NOISE_JOINS = ["because", "since", "as"]
-NOISE_FOLLOWUPS = ["Thanks.", "Go ahead.", "Looks right.", "Next part, please.", "Commit it.", "Great, keep going.",
-                   "Fine by me.", "Ship that.", "Perfect.", "Continue."]
+# none of them ships: noise that commits after every check would make the user a careful shipper and
+# move the unchecked pattern under its line
+NOISE_FOLLOWUPS = ["Thanks.", "Go ahead.", "Looks right.", "Next part, please.", "Keep going.", "Great, keep going.",
+                   "Fine by me.", "Nice, continue.", "Perfect.", "Continue."]
 NOISE_REPLIES = ["Done; the details are below.", "Changed it. Summary below.", "Here's the update.",
                  "Finished, with notes on what I left.", "Updated. The diff is small."]
 

@@ -581,7 +581,8 @@ and still works on current models.
      filled up (`limit_hits`, by app and kind), and `starting_context` (what loads before the first message, unused skills and plugins,
      copied instruction files, and the gain from trimming them).
    - `agent_checks`: sessions where the agent edited code, how many ran a test, build, lint,
-     browser check or verifying subagent after the last edit, and `unchecked_ships` (a commit,
+     browser check or verifying subagent after the last edit, the sessions that shipped code
+     (`sessions_shipped`) and how many of them checked before every ship (`shipped_checked`), and `unchecked_ships` (a commit,
      push, deploy or "ship it" while code edits were still unchecked) with samples. Prose and
      settings files don't count as code. Open two samples and confirm them in the log before
      citing the number.
@@ -979,7 +980,10 @@ Log's `Skills:` line come from these lists.
 
 Every kept candidate carries `already_done`. Fill it when the evidence has that rate: 82 of 93
 sessions with edits ran a check gives `[82, 93]`, and a card that rests on `agent_checks` always
-has it (`agent_checked` of `sessions_with_edits`). Use `null` only when it has none, such as a
+has it. A card about shipping unchecked work uses the ships: `shipped_checked` of
+`sessions_shipped`, since the question is whether they check before they ship, and sessions that
+never shipped can't answer it. Any other card on `agent_checks` uses `agent_checked` of
+`sessions_with_edits`. Use `null` only when it has none, such as a
 share of usage or a count of repeated corrections.
 
 Every kept candidate also carries `existing_rule` (see "Check the rules they already have").

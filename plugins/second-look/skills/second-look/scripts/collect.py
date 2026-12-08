@@ -159,6 +159,8 @@ READ_HEAVY = 25       # reads in one main session before it counts as read-heavy
 PROSE = re.compile(r"\.(md|mdx|txt|rst)$|/\.(claude|codex|cursor|gemini|agents)/", re.I)
 ACCEPT = re.compile(r"^\s*(lgtm|ship it|looks good|perfect|((ok(ay)?|yes|great|good|perfect)[,.! ]+)?"
                     r"(commit|push|merge|deploy|publish|ship)( it| this| that)?)\b", re.I)
+# Of the go-aheads ACCEPT matches, the ones that ship: "looks good" or "perfect" alone moves on, but it isn't a commit
+SHIP_WORD = re.compile(r"\b(commit|push|merge|deploy|publish|ship)\b", re.I)
 CATEGORIES = [  # order breaks ties
     ("coding", re.compile(r"prototype|\bbuild|implement|component|\bcss\b|react|tailwind|\bbug|error|"
                           r"\bfix\b|refactor|deploy|\bapi\b|\bmcp\b|script|\bcode\b|function|\btests?\b", re.I)),
@@ -1532,10 +1534,11 @@ def content_words(text):
 
 
 def agent_checks(steps):
-    """Walk one session's log: did a check run after the last edit, and was anything shipped
-    (a commit, push or deploy, or "ship it" from the user) while edits were still unchecked?"""
+    """Walk one session's log: did a check run after the last edit, did it ship code (a commit, push or deploy
+    the agent ran, or the user asking for one after an edit), and was anything shipped or accepted while edits
+    were still unchecked?"""
     last_edit = last_check = -1
-    pending, ships, samples = [], 0, []
+    pending, ships, samples, shipped = [], 0, [], False
     for i, (kind, detail) in enumerate(steps):
         if kind == "edit":
             last_edit = i
@@ -1543,15 +1546,18 @@ def agent_checks(steps):
         elif kind == "check":
             last_check = i
             pending = []
-        elif pending and (kind == "ship" or (kind == "prompt" and len(detail) < 80 and ACCEPT.match(detail))):
-            ships += 1
-            samples.append({"shipped": clean(detail, 80) if kind == "prompt" else f"agent ran: {detail}",
-                            "unchecked_edits": sorted(set(pending))[:5]})
-            pending = []
+        elif kind == "ship" or (kind == "prompt" and len(detail) < 80 and ACCEPT.match(detail)):
+            if last_edit >= 0 and (kind == "ship" or SHIP_WORD.search(detail)):
+                shipped = True
+            if pending:
+                ships += 1
+                samples.append({"shipped": clean(detail, 80) if kind == "prompt" else f"agent ran: {detail}",
+                                "unchecked_edits": sorted(set(pending))[:5]})
+                pending = []
     delegated = collections.Counter(d for k, d in steps if k == "delegate")
     reads = sum(k == "read" for k, _ in steps)
     return {"edited": last_edit >= 0, "agent_checked": last_edit >= 0 and last_check > last_edit,
-            "unchecked_ships": ships, "unchecked_samples": samples,
+            "unchecked_ships": ships, "unchecked_samples": samples, "shipped": shipped,
             "delegations": dict(delegated), "reads": reads,
             "read_heavy": reads >= READ_HEAVY}
 
@@ -1740,6 +1746,9 @@ def checks_summary(sessions, n=6):
     return {"sessions_with_edits": len(edited),
             "agent_checked": sum(r["agent_checked"] for r in edited),
             "unchecked_ships": sum(r["unchecked_ships"] for r in rows),
+            # the rate for an unchecked-ship card: of the sessions that shipped code, how many checked before every ship
+            "sessions_shipped": sum(r["shipped"] for r in edited),
+            "shipped_checked": sum(r["shipped"] and not r["unchecked_ships"] for r in edited),
             "unchecked_samples": samples[:n],
             "note": "Counts checks the agent ran (tests, builds, lint, browser, a verifying subagent). "
                     "Checks you did yourself outside the session don't show up."}
