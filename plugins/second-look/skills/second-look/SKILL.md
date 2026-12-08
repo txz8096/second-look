@@ -589,8 +589,10 @@ and still works on current models.
      build, sorted by keywords in each request, so treat the types as estimates) and "Sessions crowded with lookups" (`read_heavy`: 25+ reads and searches in the main
      session, whether or not a subagent also ran) with their share of usage, and what a helper
      agent would save in them (`lookup_carry_share`, see "Delegation" under "Choose the cards before you write them").
-   - `usage.models`: which model each session mostly ran on, each model's share of usage, and
-     the light sessions on it (short, no code edits) with samples. See "Saving time and usage".
+   - `usage.models`: which model each session mostly ran on, its `level` where the name shows it
+     (Claude's Opus, Sonnet, Haiku), each model's share of usage, and the light sessions on it (short,
+     no code edits) with samples. `usage.strongest_light` adds up the light sessions on the strongest
+     level used. See "Saving time and usage".
    - `automation`: see "3. Repeat work".
 
    **A local app comes back unreadable.** If a local source in `scope.sources` has
@@ -776,7 +778,10 @@ first if the part's headline says so.
 
 **Match the model to the job.** Open two `usage.models` light samples and confirm they were simple
 before citing them. Write a card when light sessions on their strongest model take at least 5% of
-usage. The saving is `light_share` × the price gap. Look up the provider's current prices for that
+usage: `usage.strongest_light` gives that share and `over_line` says whether it reaches 5%. Read the
+strongest model from `level`, never from the order of the list. Models in `unranked` have no known
+level: make no claim about them, and call the ranked one "the strongest model Second Look can rank"
+when `unranked` isn't empty. When no model has a level, no share is known, so give no card for it. The saving is `light_share` × the price gap. Look up the provider's current prices for that
 gap; if you can't, say "a cheaper model" and give no number. On a plan, usage is a limit, so say it
 leaves more room in their limit. Use the models they have today, at these levels, naming each as
 "Cheapest (on Claude, Haiku)". Keep the `unlabeled` class on that table so phones don't repeat a label:

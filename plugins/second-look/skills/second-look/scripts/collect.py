@@ -123,6 +123,22 @@ PUSHBACK = re.compile(either_apostrophe(
     r"in my (own )?words|plainer|more plain(ly)?|not the (point|message)|not what i (meant|wanted|asked)|"
     r"(estimate|number|range|math|calculation)s?\b.{0,40}\b(wrong|off|too (wide|high|low|narrow)|doesn'?t add up)|"
     r"(?<!对)不对|不是这个意思|不是我要的|我是说|我说的是|搞错|理解错|太书面|太正式|太官方|用我的原话|我的原话|我的意思是|语气不对|算错)"), re.I)
+# A follow-up made only of go-ahead words ("Thanks.", "Looks right, commit it.") can't be a correction. In a long
+# history the longest back-and-forths are full of them, and they pushed quiet corrections out of the samples.
+GO_AHEAD_WORDS = set("thanks thank you great perfect ok okay good fine nice cool sure yes yep yeah looks look right "
+                     "correct go ahead continue next part please keep going commit ship push merge it that this "
+                     "sounds lgtm by me done works all set approved".split())
+GO_AHEAD_CJK = {"好", "好的", "继续", "谢谢", "可以", "没问题", "行", "对", "嗯", "好的谢谢", "提交吧", "继续吧"}
+
+
+def is_go_ahead(text):
+    cjk = re.sub(r"[\sA-Za-z0-9\W_]+", "", text)
+    if cjk:
+        return cjk in GO_AHEAD_CJK and not re.search(r"[A-Za-z]", text)
+    words = re.findall(r"[a-z']+", text.lower())
+    return bool(words) and all(w in GO_AHEAD_WORDS for w in words)
+
+
 STYLE = re.compile(r"(no filler|skip (the )?(filler|preamble|intro)|use (a )?tables?|bullet points?|"
                    r"be (more )?concise|short sentences|plain (language|english)|"
                    r"don'?t use (jargon|emojis?|bullets)|ask (me )?clarifying questions|cite (your )?sources)", re.I)
@@ -1267,6 +1283,33 @@ def evidence_id(row):
     return f"{row['source']}:{hashlib.sha1(row['session'].encode()).hexdigest()[:8]}"
 
 
+# A model's level, where its name says it. Only Claude's names do; other models get no level, and the review
+# makes no claim about which of them is strongest.
+MODEL_LEVELS = ((re.compile(r"opus", re.I), "strongest"), (re.compile(r"sonnet", re.I), "middle"),
+                (re.compile(r"haiku", re.I), "cheapest"))
+MODEL_CARD_LINE = 0.05   # SKILL.md: a model card when light sessions on the strongest model take 5%+ of usage
+
+
+def model_level(name):
+    return next((level for pattern, level in MODEL_LEVELS if pattern.search(name or "")), None)
+
+
+def strongest_light(models):
+    """The model card's number: light sessions on the strongest model used, as a share of usage. Only from models
+    with a known level, so it's None when none of them has one."""
+    ranked = [m for m in models if m["level"]]
+    if not ranked:
+        return None
+    top = min(("strongest", "middle", "cheapest").index(m["level"]) for m in ranked)
+    picked = [m for m in ranked if ("strongest", "middle", "cheapest").index(m["level"]) == top]
+    share = round(sum(m["light_share"] for m in picked), 3)
+    return {"models": [m["model"] for m in picked], "level": picked[0]["level"],
+            "light_sessions": sum(m["light_sessions"] for m in picked), "light_share": share,
+            "line": MODEL_CARD_LINE, "over_line": picked[0]["level"] != "cheapest" and share >= MODEL_CARD_LINE,
+            # models whose name gives no level (a new family, another provider): one of them may be stronger
+            "unranked": [m["model"] for m in models if not m["level"]]}
+
+
 def model_mix(rows, total):
     """Which model each session mostly ran on, and how much usage went to light work on each. Prices aren't here: they change."""
     usage, sessions, light = collections.Counter(), collections.Counter(), collections.defaultdict(list)
@@ -1277,7 +1320,7 @@ def model_mix(rows, total):
         sessions[r["model"]] += 1
         if not r["edited"] and r["prompts"] <= LIGHT_PROMPTS and not r["long"] and not r["unattended"]:
             light[r["model"]].append(r)
-    return [{"model": m, "sessions": sessions[m], "share": round(u / total, 3),
+    return [{"model": m, "level": model_level(m), "sessions": sessions[m], "share": round(u / total, 3),
              "light_sessions": len(light[m]), "light_share": round(sum(r["usage"] for r in light[m]) / total, 3),
              "light_samples": [{"id": evidence_id(r), "date": r["start"].astimezone().strftime("%b %-d"), "first": clean(r["first"], 120)}
                                for r in sorted(light[m], key=lambda r: -r["usage"])[:5]]}
@@ -1309,7 +1352,8 @@ def usage_summary(sessions, metered, home):
         "reread_share_of_long": round(sum(r["reread"] for r in long_) / long_usage, 3) if long_usage else None,
         "biggest": [{"source": r["source"], "date": r["start"].astimezone().strftime("%b %-d"), "share": round(r["usage"] / total, 3),
                      "prompts": r["prompts"], "peak": r["peak"], "first": clean(r["first"], 120)} for r in biggest],
-        "models": model_mix(rows, total),
+        "models": (models := model_mix(rows, total)),
+        "strongest_light": strongest_light(models),
         "starting_context": start,
     }
 
@@ -1734,14 +1778,16 @@ def corrections_summary(sessions, total=48):
     """Follow-up messages to read for what the user keeps correcting, spread across projects: misread
     requests, project facts the AI got wrong, rewrites of voice or message, numbers redone. Raw material
     for project rules and output-quality cards. `flagged` marks wording that usually means pushback, and
-    those come first; the rest come from the longest back-and-forths. The review reads them and decides."""
+    those come first; the rest come from the longest back-and-forths, go-aheads ("Thanks, commit it.") last.
+    The review reads them and decides."""
     by = collections.defaultdict(list)
     for r in sessions:
         for i, (text, flagged) in enumerate(r["followups"]):
-            by[r["project"] or "unknown"].append((not flagged, -r["prompts"], -r["start"].timestamp(), i, r, text, flagged))
+            by[r["project"] or "unknown"].append((not flagged, not flagged and is_go_ahead(text), -r["prompts"],
+                                                  -r["start"].timestamp(), i, r, text, flagged))
     for items in by.values():
-        items.sort(key=lambda t: t[:4])
-    order = sorted(by, key=lambda k: (-sum(t[6] for t in by[k]), -len(by[k])))
+        items.sort(key=lambda t: t[:5])
+    order = sorted(by, key=lambda k: (-sum(t[7] for t in by[k]), -len(by[k])))
     picked, depth = collections.defaultdict(list), 0
     while sum(map(len, picked.values())) < total and any(depth < len(by[k]) for k in order):
         for k in order:
@@ -1752,15 +1798,16 @@ def corrections_summary(sessions, total=48):
     for k in order:
         if not picked[k]:
             continue
-        flagged = [t for t in by[k] if t[6]]
+        flagged = [t for t in by[k] if t[7]]
         out.append({"project": k, "followups": len(by[k]), "flagged": len(flagged),
-                    "flagged_sessions": len({t[4]["session"] for t in flagged}),
+                    "flagged_sessions": len({t[5]["session"] for t in flagged}),
                     "samples": [{"id": evidence_id(r), "source": r["source"], "date": r["start"].astimezone().date().isoformat(),
                                  "flagged": f, "text": text} for *_, r, text, f in picked[k]]})
     return {"sessions": len(sessions), "followups": sum(map(len, by.values())),
-            "flagged": sum(t[6] for v in by.values() for t in v), "by_project": out,
+            "flagged": sum(t[7] for v in by.values() for t in v), "by_project": out,
             "note": "Follow-up messages, spread across projects. flagged marks wording that usually means a correction, "
-                    "including one about voice, message or numbers; unflagged samples come from the longest back-and-forths. "
+                    "including one about voice, message or numbers; unflagged samples come from the longest back-and-forths, "
+                    "go-aheads such as 'Thanks, commit it.' last. "
                     "Matched by wording, so read each one and open the session before citing it."}
 
 
