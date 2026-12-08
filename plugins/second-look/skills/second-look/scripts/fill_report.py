@@ -439,6 +439,11 @@ class Report:
                      label="worth a look rows")
         else:
             self.drop(r'  <section>\n    <div class="sec-head"><h3>Worth a look</h3>.*?</section>\n\n', label="worth a look")
+        # nothing to fix or watch: one card shows what a fix looks like in the sample report
+        if state == "available" and not fix and not look:
+            self.sub(r'<div class="dests skills-clear" hidden>', '<div class="dests skills-clear">', label="sample fix card")
+        else:
+            self.drop(r'  <div class="dests skills-clear" hidden>.*?</div>\n\n', label="sample fix card")
         if self.c["recommendations"]["state"] != "available":
             self.drop(r'    <a href="#part-2">See repeat work you could save as a skill →</a>\n', label="repeat work link")
 
