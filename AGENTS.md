@@ -55,7 +55,7 @@ Build it, then hand it over with the `review-brief` skill. It merges when the au
 
 **Auto-merge.** Everything else: crashes, wrong command flags, a script that reads or counts wrongly against an unchanged definition, a missing or weak check in `check_report.py`, install and schedule bugs, tests, refactors. The fix session merges its own pull request without waiting for the author when all of these hold:
 
-- The Python tests (`python3 -m unittest discover -s tests -p 'test_*.py'`), every `tests/report-*.mjs` that runs without a local service, `npm run lint` and `npm run build` pass. Name any test you skipped and why
+- The Python tests (`python3 -m unittest discover -s tests -p 'test_*.py'`), every `tests/report-*.mjs` that runs without a local service (`node tests/run-report-checks.mjs` runs them back to back, times each and stops any that runs past 3 minutes), `npm run lint` and `npm run build` pass. Name any test you skipped and why
 - A test fails before the fix and passes after it. If the fix has none, add one
 - The diff changes nothing listed under "Needs the author", and "Keep every surface in step" asks for no copy change on another surface
 - For a calculation, the checks in "Same evidence, same numbers" pass
