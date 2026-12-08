@@ -491,7 +491,7 @@ a.dest:hover { background: var(--surface-2); }
 .dest-text { display: grid; flex: 1; gap: 4px; min-width: 0; }
 .dest-t { font-size: 16px; line-height: 24px; font-weight: 600; }
 .dest-d { font-size: 14px; line-height: 20px; color: var(--muted); }
-.dest-go { display: flex; flex: none; color: var(--accent); }
+.dest-go { display: flex; flex: none; align-items: center; gap: 8px; color: var(--accent); font-size: 14px; line-height: 20px; font-weight: 500; }
 @media print {
   .appbar { display: none; }
   .paged .page:not(.on) { display: grid; }
@@ -792,6 +792,7 @@ body:has(#overview[data-history="sampled"]) .tl-status { text-align: left; }
 .ri-row > span:first-child { color: var(--muted); }
 /* Verified skill absence uses the discovery component; unknown access keeps its own copy. */
 .skills-empty { display: none; }
+.skills-clear { margin-top: 20px; }
 #part-3[data-skills-state="none"] > :not(.part-head):not(.skills-empty), #part-3[data-skills-state="none"] .headline { display: none; }
 #part-3[data-skills-state="none"] .skills-empty { display: grid; gap: 8px; }
 .skills-empty > section { margin-top: 16px; gap: 12px; }
@@ -1076,6 +1077,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   .wrap { padding: 24px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
   .opening h1 { font-size: 28px; }
   a.dest { gap: 16px; }
+  .skills-clear a.dest { flex-direction: column; align-items: flex-start; gap: 12px; }
   .brand-logo { height: 26px; }
   .early { display: none; }
   .summary, .part-head .headline, .grp-sum { font-size: 17px; }
@@ -1586,6 +1588,10 @@ Other Second Look recommendations already cover how sessions start and the check
     <h2>Keep your skills current</h2>
     <p class="headline"><strong>Five skills give wrong information today, and two of them reach other people.</strong> Most copied a fact, like a price or a team size, that has since changed. Every session that uses them starts from the old version. Two more are install problems. The table starts with the ones other people see.</p>
     <p class="part-meta">Second Look couldn’t open your Grok Build skills folder, so skills there weren’t checked.</p>
+  </div>
+
+  <div class="dests skills-clear" hidden>
+    <a class="dest" href="https://txz8096.github.io/second-look/sample-report.html#part-3" target="_blank" rel="noopener noreferrer"><span class="dest-text"><span class="dest-t">See what a skill fix looks like</span><span class="dest-d">When a skill goes stale or breaks, this page shows the problem and a fix to send to your app.</span></span><span class="dest-go">View sample Skills page<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></a>
   </div>
 
   <section id="fix-first">

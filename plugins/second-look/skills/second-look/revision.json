@@ -1,4 +1,4 @@
 {
-  "revision": 125,
-  "benefit": "The report's Overview and Recommendations read more plainly: each \"Explore your report\" row ends in an arrow without repeating its title, a few stiff sentences are rewritten, and screen readers no longer announce the follow-up rows' arrows."
+  "revision": 126,
+  "benefit": "When every skill check comes back clean, the Skills page says how many skills were checked and where, and links to the sample report so you can see what a skill fix looks like."
 }
