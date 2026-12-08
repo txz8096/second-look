@@ -10,6 +10,14 @@ HERE = Path(__file__).resolve().parent
 COLLECT = HERE.parent / "plugins/second-look/skills/second-look/scripts/collect.py"
 
 
+def build_and_collect(tmp, noise=0):
+    subprocess.run([sys.executable, str(HERE / "eval_fixture.py"), f"{tmp}/home", "--truth", f"{tmp}/truth.json",
+                    "--noise", str(noise)], check=True, capture_output=True)
+    subprocess.run([sys.executable, str(COLLECT), "--days", "365", "--home", f"{tmp}/home", "--out", f"{tmp}/out.json"],
+                   check=True, capture_output=True)
+    return json.loads(Path(f"{tmp}/truth.json").read_text()), json.loads(Path(f"{tmp}/out.json").read_text())
+
+
 class SameBugFixtureTests(unittest.TestCase):
     """SKILL.md keeps a "same bug fixed again" group at 3+ corrections across at least 2 sessions."""
 
@@ -38,6 +46,61 @@ class SameBugFixtureTests(unittest.TestCase):
         flagged = self.flagged(self.truth["traps"]["two-bugs"])
         self.assertEqual(len(flagged), 2)
         self.assertEqual(len({s["id"] for s in flagged}), 2)
+
+
+class NoiseTests(unittest.TestCase):
+    """--noise makes a large history without moving any planted count across one of SKILL.md's lines."""
+
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as plain, tempfile.TemporaryDirectory() as noisy:
+            cls.truth, cls.plain = build_and_collect(plain)
+            cls.noisy_truth, cls.noisy = build_and_collect(noisy, 400)
+
+    def test_it_adds_the_sessions_and_lists_them(self):
+        self.assertEqual(self.noisy_truth["sessions"], self.truth["sessions"] + 400)
+        self.assertEqual(len(self.noisy_truth["noise"]), 400)
+        self.assertEqual(self.truth["noise"], [])
+
+    def test_no_new_retyped_phrases_or_repeats(self):
+        phrases = lambda out: {p["phrase"] for p in out["repeated_instructions"]}
+        repeats = lambda out: [(r["times"], r["opener"]) for r in out["automation"]["repeats"]]
+        self.assertEqual(phrases(self.noisy), phrases(self.plain))
+        self.assertEqual(repeats(self.noisy), repeats(self.plain))
+
+    def test_no_corrections_or_unchecked_ships_from_noise(self):
+        noise = set(self.noisy_truth["noise"])
+        flagged = [s for p in self.noisy["corrections"]["by_project"] for s in p["samples"] if s["id"] in noise and s["flagged"]]
+        self.assertEqual(flagged, [])
+        self.assertEqual(self.noisy["agent_checks"]["unchecked_ships"], self.plain["agent_checks"]["unchecked_ships"])
+
+    def test_strongest_model_stays_over_the_card_line(self):
+        # SKILL.md writes the model card when light sessions on the strongest model take at least 5% of usage
+        opus = next(m for m in self.noisy["usage"]["models"] if m["model"] == "claude-opus-5-5")
+        self.assertGreaterEqual(opus["light_share"], 0.07)
+
+
+class NewPatternTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as tmp:
+            cls.truth, cls.out = build_and_collect(tmp)
+            cls.rule = (Path(tmp) / "home/work/ledger-api/CLAUDE.md").read_text()
+
+    def test_existing_rule_corrections_reach_the_line_with_the_rule_in_place(self):
+        sessions = self.truth["planted"]["existing-rule"]["sessions"]
+        samples = [s for p in self.out["corrections"]["by_project"] for s in p["samples"] if s["id"] in sessions]
+        self.assertGreaterEqual(len(samples), 3)
+        self.assertGreaterEqual(len({s["id"] for s in samples}), 2)
+        self.assertIn("pnpm test:unit", self.rule)
+
+    def test_content_changes_is_listed_as_a_repeat(self):
+        # the collector matches it by shared words; the review has to open it and drop it
+        self.assertTrue(any("newsletter" in r["opener"] for r in self.out["automation"]["repeats"]))
+
+    def test_every_pattern_says_what_the_right_fix_is(self):
+        for name, p in self.truth["planted"].items():
+            self.assertTrue(p.get("card") or p.get("page"), name)
 
 
 if __name__ == "__main__":
