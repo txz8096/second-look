@@ -170,5 +170,30 @@ class RepeatedBugFixtureTests(unittest.TestCase):
         self.assertFalse(project["flagged"] >= 3 and project["flagged_sessions"] >= 2)
 
 
+class GoAheadOrderTests(unittest.TestCase):
+    """In a long history, go-aheads ("Thanks, commit it.") from long sessions pushed quiet corrections out of the samples."""
+
+    def test_go_aheads(self):
+        sys.path.insert(0, str(Path(__file__).parent.parent / "plugins/second-look/skills/second-look/scripts"))
+        import collect
+        for text in ["Thanks.", "Commit it.", "Looks right.", "Next part, please.", "Fine by me.", "好的", "继续"]:
+            self.assertTrue(collect.is_go_ahead(text), text)
+        for text in ["shorter", "It's 'money left to spend' everywhere, same as the app.", "还是不行", "Go ahead and fix that too.",
+                     "No, use the blue from the app icon."]:
+            self.assertFalse(collect.is_go_ahead(text), text)
+
+    def test_quiet_correction_comes_before_go_aheads_from_longer_sessions(self):
+        sys.path.insert(0, str(Path(__file__).parent.parent / "plugins/second-look/skills/second-look/scripts"))
+        import collect
+        at = dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc)
+        long = [{"project": "docs", "prompts": 9, "start": at + dt.timedelta(hours=i), "source": "claude_code", "session": f"long-{i}",
+                 "followups": [("Thanks.", False), ("Commit it.", False)]} for i in range(30)]
+        quiet = {"project": "docs", "prompts": 3, "start": at, "source": "claude_code", "session": "quiet",
+                 "followups": [("It's 'money left to spend' everywhere, same as the app.", False)]}
+        out = collect.corrections_summary(long + [quiet], total=5)
+        texts = [s["text"] for p in out["by_project"] for s in p["samples"]]
+        self.assertEqual(texts[0], "It's 'money left to spend' everywhere, same as the app.")
+
+
 if __name__ == "__main__":
     unittest.main()

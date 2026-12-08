@@ -78,6 +78,18 @@ class NoiseTests(unittest.TestCase):
         # SKILL.md writes the model card when light sessions on the strongest model take at least 5% of usage
         opus = next(m for m in self.noisy["usage"]["models"] if m["model"] == "claude-opus-5-5")
         self.assertGreaterEqual(opus["light_share"], 0.07)
+        # the collector names it, so the review doesn't pick the strongest model from the order of the list
+        self.assertEqual(opus["level"], "strongest")
+        self.assertEqual(self.noisy["usage"]["strongest_light"]["models"], ["claude-opus-5-5"])
+        self.assertTrue(self.noisy["usage"]["strongest_light"]["over_line"])
+        self.assertEqual(self.noisy["usage"]["strongest_light"]["unranked"], ["gpt-6.2-sol"])
+
+    def test_quiet_corrections_stay_in_the_samples(self):
+        # the planted correction sessions reach the samples however much ordinary work surrounds them
+        ids = {s["id"] for p in self.noisy["corrections"]["by_project"] for s in p["samples"]}
+        for name in ("wording", "existing-rule", "links", "same-bug"):
+            sessions = self.noisy_truth["planted"][name]["sessions"]
+            self.assertEqual(sum(i in ids for i in sessions), len(sessions), name)
 
 
 class NewPatternTests(unittest.TestCase):

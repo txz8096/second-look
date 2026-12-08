@@ -1,4 +1,4 @@
 {
-  "revision": 123,
-  "benefit": "The report lists your recent projects, most recent first, so you can pick one to look back at with the AI: a retro that shows the evidence, asks you one question at a time, and ends with changes you approve."
+  "revision": 124,
+  "benefit": "On a long history, quiet corrections like \"use my phrase\" no longer get crowded out by \"Thanks, commit it\" replies, so their recommendations still appear; and the card about quick questions on your strongest model now uses a share the script computes, instead of guessing which model is strongest."
 }
