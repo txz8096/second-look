@@ -85,19 +85,27 @@ try {
   await page.locator('#f-range').click();
   await page.locator('#f-presets button').filter({hasText: '4 weeks'}).click();
   assert.equal(await text(page), read);
-  // no filter hides it: every app, kind of work and project, and custom dates down to one day
+  // no filter hides it: every app, kind of work and project, and custom dates down to one day.
+  // The section is drawn once on load and filters only re-render around it, so each value is tried
+  // on its own and then all three narrowed at once. Every combination took over 1,000 re-renders and 6+ minutes.
   await page.locator('#f-reset').click();
   const choose = (id, value) => page.evaluate(([i, v]) => { const el = document.getElementById(i); el.value = v; el.dispatchEvent(new Event('change', {bubbles: true})); }, [id, value]);
   const values = id => page.locator(`#${id} option`).evaluateAll(list => list.map(o => o.value));
-  const apps = await values('f-source'), kinds = await values('f-cat'), projects = await values('f-project');
+  const filters = {'f-source': await values('f-source'), 'f-cat': await values('f-cat'), 'f-project': await values('f-project')};
   for (const range of ['4 weeks', '12 months', ['2026-11-23', '2026-11-29'], ['2026-11-25', '2026-11-25'], ['2025-12-08', '2025-12-08']]) {
     await page.locator('#f-range').click();
     if (typeof range === 'string') await page.locator('#f-presets button').filter({hasText: range}).click();
     else { await page.locator('#f-from').fill(range[0]); await page.locator('#f-to').fill(range[1]); await page.locator('#f-apply').click(); }
-    for (const a of apps) for (const k of kinds) for (const p of projects) {
-      await choose('f-source', a); await choose('f-cat', k); await choose('f-project', p);
-      assert.equal(await page.locator('#limits').isVisible(), true, `limits hidden by ${[range, a, k, p]}`);
+    const shown = async what => {
+      assert.equal(await page.locator('#limits').isVisible(), true, `limits hidden by ${what}`);
+      assert.equal(await text(page), read, `limits changed by ${what}`);
+    };
+    for (const [id, list] of Object.entries(filters)) {
+      for (const value of list) { await choose(id, value); await shown([range, id, value]); }
+      await choose(id, list[0]);
     }
+    for (const [id, list] of Object.entries(filters)) await choose(id, list.at(-1));
+    await shown([range, 'every filter narrowed']);
     await page.locator('#f-reset').click();
   }
   await page.close();
