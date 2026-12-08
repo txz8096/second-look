@@ -121,6 +121,20 @@ class ReportDataTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_report_checker_keeps_the_retro_card_last_and_without_a_saving(self):
+        template = Path(check.DEFAULT_TEMPLATE).read_text()
+        retro = re.search(r'  <article id="p-retro".*?</article>\n\n', template, re.S)[0]
+        moved = template.replace(retro, '').replace('  <article id="p-rules"', retro + '  <article id="p-rules"', 1)
+        saved = template.replace(retro, retro.replace('<p class="fix-status"', '<p class="try-saves">Saves about an hour</p>\n        <p class="fix-status"', 1))
+        for html, problem in ((moved, 'p-retro: the project retro card always comes last'),
+                              (saved, 'the project retro card shows no saving')):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / 'report.html'
+                path.write_text(html)
+                result = subprocess.run([sys.executable, str(SCRIPTS / 'check_report.py'), str(path), '--template', str(path)],
+                                        capture_output=True, text=True)
+                self.assertIn(problem, result.stdout)
+
     def test_report_checker_still_requires_savings_on_recommendations(self):
         template = Path(check.DEFAULT_TEMPLATE).read_text()
         missing_savings = re.sub(r'<p class="try-saves">.*?</p>', '', template, count=1)

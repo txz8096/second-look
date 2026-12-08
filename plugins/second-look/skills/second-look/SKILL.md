@@ -108,6 +108,7 @@ message, so quote only what a finding needs.
 | `history.json` | Weekly habit rows with daily totals, and when each usage limit filled up, kept longer than the apps keep their own logs |
 | `exports/claude/conversations.json`, `exports/chatgpt/conversations.json`, `exports/gemini/MyActivity.json` | Data exports for historical trends |
 | `reports/` | Saved reports and their private candidate records |
+| `retros.json` | Projects a retro card suggested, with the date and the session counts then, so a project waits for new sessions before it's suggested again |
 | `schedule.json` | Recurring review setting: on or off, days between reviews, how they run, date of the last review, date of the last report they opened |
 
 Files that ship with this skill:
@@ -737,7 +738,7 @@ the chat IDs from past-chat search as evidence, prefixed with `claude_ai:`.
 ## Saving time and usage
 
 People use this review to get more back for what they put in, so look for savings on purpose.
-Rank findings and recommendations by what they save, and give every recommendation a saving. A much quicker recommendation may go
+Rank findings and recommendations by what they save, and give every recommendation a saving, except the project retro card (see "Project retro"). A much quicker recommendation may go
 first if the part's headline says so.
 
 - **Time.** Count the repeated work, including time spent typing instructions and waiting for
@@ -862,6 +863,62 @@ this: every review checks for it, so never propose a separate task that watches 
 5. Log each goal with the model it was last tried on, so the next review only brings it back
    for a newer model. With no new model, log the goals and give them no card.
 
+## Project retro
+
+Goal: once in a while, the user looks back at one whole project with the AI and learns where its
+back-and-forth came from. The other cards each fix one pattern; this one points them to a retro
+they run themselves, in the app where the project lived. The card only points the way. The
+retro's method is in `references/project-retro.md`; the card's prompt carries the project's data.
+
+**Which project.** Locally, after the all-history run in "2. Habit evidence", run
+`python3 scripts/retro.py --collector ~/.second-look/reports/<report name>.history.json --state-dir ~/.second-look`.
+It prints up to five `candidates`, most recent first, and the projects `cooling` down. Every app uses this script, so never rank the projects yourself.
+The rule, which the output also states: at least 10 sessions over 14 days or more in the last 90 days, one of them in the
+last 30; ranked by the date of the last session, the most recent first (more sessions first on the same day); the project
+listed first waits for 10 new sessions before it can be listed again. Scheduled and headless sessions don't count. The user
+picks the project in the retro; the card never says one is the most of anything.
+
+On claude.ai there is no script. Apply the same rule to the chats the past-chat tools list, grouped by
+project the way the review already groups them, and rank by the date of the last chat, the most recent first.
+The evidence says the counts come from the chats opened. The cooldown comes from the `Retro:` line in the
+previous review's notes.
+
+**The card.** Give it a card only when `candidates` isn't empty. Its id is `p-retro` and it always comes last. Its
+candidate has area `retro`, evidence `["retro.candidates"]`, `already_done` and `existing_rule` both `null`.
+It doesn't count toward the three cards a short report may reach with Hunch cards (see "Caps").
+
+- The title, summary and action invite a look back at one recent project and don't name it. The prompt lists them.
+- The evidence gives the counts and windows from `candidates`: how many projects passed, and the most recent one's
+  sessions and dates. It doesn't rank or compare them by corrections.
+- It shows no saving: in the content file, `recommendation.saves` is `null`. What a retro changes isn't known until it's done.
+- The app is the first candidate's `main_app`: `claude-desktop` for Claude Code, `codex` for Codex, otherwise `copy` with that app's name.
+  On claude.ai, `copy` with `claude.ai`.
+
+**The prompt.** Under 1,800 characters, in this shape. Fill the list from `candidates`, one line each, in their order. If it would run over, drop candidates from the end of the list, down to three, then shorten the sentence on what other recommendations cover.
+
+> Run a project retro with me. If the Second Look skill is installed here, read references/project-retro.md in its folder and follow it. Otherwise follow these steps.
+>
+> Second Look found these projects to look back at, most recent first:
+> 1. [project]: last session [date], [sessions] sessions over [weeks] weeks
+> [2.–5. the same for each other candidate]
+>
+> [Other Second Look recommendations already cover [what other cards in this report cover] for [project], so skip those.] [Second Look listed [project] first on [date] at [per_session] corrections or restarts per session; if I pick it, compare then and now, and check whether the changes in docs/retros held.]
+>
+> 1. Ask me which project to look back at, by its number, or whether I want another one, and wait for my answer.
+> 2. Before asking more, read that project's session history (skip sessions about this retro), git log and instruction files. Build a timeline: changes of direction, the files redone most, my corrections, restarted sessions.
+> 3. Ask me one question at a time, each asking one thing, about 10 at most, in the language I write in. Show the evidence first (dates, my words, what changed), then your guess, and let me correct it. Cover what happened: the goal and its turns, why the most-redone work was redone, corrections I repeated, what new sessions had to work out again, decisions that came late, problems I found before a check did. Then my part: where I said yes without following the work, what I judge the work by, which checks helped me. End by asking, with no list of options: if I could carry one rule into my next project, which would it be?
+> 4. Save a short note as docs/retros/<today's date>.md. Then list the changes to make, each tied to its evidence, naming the file and the exact text. Change nothing until I approve each one.
+
+On claude.ai, step 2 reads past chats about the project with chat search and says that files and git
+aren't available, and step 4 writes the note and each approved change in the chat as text to paste.
+
+**After delivery.** Once the report is saved, run
+`python3 scripts/retro.py --collector <the same file> --state-dir ~/.second-look --mark <the first candidate's project>`
+so the project waits for new sessions, and write the `Retro:` line in the log. Scheduled runs do this too.
+The retro card isn't tracked like the other recommendations: each retro is a fresh look back at whatever the
+project has become, so it has no box in `Recommendations:`, no `Bets:` line, and the next review doesn't follow
+it up. The `Retro:` line is its only record.
+
 ## 4. The report
 
 After the evidence passes, before writing the report, write the candidate record next to
@@ -885,7 +942,7 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
              "checks": ["inventory", "fact_check", "release_scan", "health_check", "tests"],
              "fixed_by_card": {"<skill name>": "<id of the article.icard that holds its fix>"}},
   "candidates": [
-    {"id": "c1", "area": "<one of the seven areas>", "pattern": "<one line>", "evidence": ["<evidence id>", ...],
+    {"id": "c1", "area": "<one of the seven areas, or retro for the project retro card>", "pattern": "<one line>", "evidence": ["<evidence id>", ...],
      "decision": "kept | dropped", "reason": "<one line>", "card": "<id of the article.icard in the report, only when kept>",
      "already_done": [<sessions that already do what the recommendation asks>, <sessions where it applies>],
      "existing_rule": {"file": "<the instruction file that already holds it, such as ~/.claude/CLAUDE.md>", "rule": "<that line, trimmed>"}}
@@ -1125,8 +1182,8 @@ ship and skill unwrapped. See "Habit terms" in the design system.
 that names what most of the recommendations come down to, in the reader's terms ("Most of these
 come down to what the AI knows when a session starts"), by the same rules as the Overview summary, including what's at
 stake: no card titles, counts or next steps, since the cards carry those. It repeats no sentence of the Overview summary. "Following up on your last review" (`overview.follow_up`) sits on the Overview, only when an
-earlier review logged recommendations (`null` on a first review): one group per decision, `keep` ("Keep doing these"), `revise` ("Try more") or `drop` ("You can stop these"). Leave out a group with no recommendations. Each recommendation has its `name`, one short `result` with the number when there is one ("You used it more: 11% to 18%", "Too soon to tell, 2 weeks in", "Not tried yet. Now only for long prototypes"), and in `detail` what changed, with its window. Name what a percentage measures and which apps it covers in the result or its detail. The verdict cites the outcome the recommendation was meant to move, as well as whether they used it. Add a second only when something else more likely explains it, or the recommendation is younger than the window. Then one card per briefing, context, memory, correction or repeat-work pattern,
-biggest first (time and usage saved), in `recommendations.cards`. The script numbers them, so a card's number is its recommendation's number. Each card: a `title` that states the finding; one how-sure chip in `sure` (Sure, Likely, Hunch)
+earlier review logged recommendations (`null` on a first review): one group per decision, `keep` ("Keep doing these"), `revise` ("Try more") or `drop` ("You can stop these"). Leave out a group with no recommendations, and leave out the project retro card, which isn't followed up (see "Project retro"). Each recommendation has its `name`, one short `result` with the number when there is one ("You used it more: 11% to 18%", "Too soon to tell, 2 weeks in", "Not tried yet. Now only for long prototypes"), and in `detail` what changed, with its window. Name what a percentage measures and which apps it covers in the result or its detail. The verdict cites the outcome the recommendation was meant to move, as well as whether they used it. Add a second only when something else more likely explains it, or the recommendation is younger than the window. Then one card per briefing, context, memory, correction or repeat-work pattern,
+biggest first (time and usage saved), in `recommendations.cards`. The script numbers them, so a card's number is its recommendation's number. The project retro card (`p-retro`) comes after all of them. Each card: a `title` that states the finding; one how-sure chip in `sure` (Sure, Likely, Hunch)
 and in `apps` every app its evidence names; a `summary` of two sentences that explain the behavior and what the title leaves out, adding detail without restating the title. The `evidence` goes in the collapsed "Evidence" fold: its windows, limits and supporting quotes, with a quote of their own in `evidence.quote`. Leave out a separate "Why it matters": the recommendation's savings line already says what fixing it changes. When the same standing rule
 applies to two or more apps the person uses, fill `rule_comparison`, shown as "Which apps have which rules" below the evidence. List only the apps
 the rule applies to. Distinguish rules known to be missing from settings you could not check (`unknown`). Use `null`
@@ -1585,6 +1642,7 @@ Report: <link or path>
 Findings: P1 <one-liners> · P2 <count> · P3 <count>
 Recommendations: [ ] <recommendation> · [ ] <recommendation> · [ ] <recommendation>
 Bets: <recommendation>: track <metric>; keep if <rule>; check <date>   (one line per recommendation)
+Retro: listed <project>, <project>, … (first: <sessions> sessions, <per_session> corrections and restarts per session) · or "none passed"
 Not shown: <finding>, <candidate id>: needed <kind of part>   ← only for a finding the content file had no place for, one line each
 ```
 
@@ -1593,7 +1651,7 @@ Not shown: <finding>, <candidate id>: needed <kind of part>   ← only for a fin
 `Sessions:` gives `review.sessions`. A finding in the log that counts something inside sessions
 names the opened ones ("9 of 24 opened"); "read from summaries" is never the basis for one.
 
-The next review reads the open boxes. If a finding shows up in three reviews running, say
+The project retro card gets neither a box nor a bet; its `Retro:` line records it. The next review reads the open boxes. If a finding shows up in three reviews running, say
 so and recommend a structural change (a hook, a skill, a template) in place of more advice. When a
 repeat from the log stops appearing after its recommendation, say so in "Following up on your last review".
 
