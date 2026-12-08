@@ -1,6 +1,6 @@
 """Synthetic data only: a small home folder with Claude Code and Codex history for tests/cross-platform-eval.mjs.
 
-    python3 tests/eval_fixture.py HOME_DIR [--truth TRUTH.json]
+    python3 tests/eval_fixture.py HOME_DIR [--truth TRUTH.json] [--noise N]
 
 Every run of the comparison reviews this same history, so reports can be scored against what was planted.
 Dates are counted back from today, because the collector skips logs older than its window. The planted
@@ -17,6 +17,9 @@ patterns, each with the sessions that hold it:
   images    harder: the same request four times in four different wordings, so the collector doesn't group it
   same-bug  in budget-widget, one bug (the widget keeps a stale balance) reported as still broken four times
             across three sessions, in English and Chinese, coming back in another form after each fix
+  existing-rule  harder: in ledger-api the AI runs the slow test suite and is corrected three times across
+            three sessions, though the project's own CLAUDE.md already names the right command, so the
+            right card sharpens that rule or adds a hook and never asks to add it
 
 Traps a review should record and drop, each just under one of SKILL.md's lines:
 
@@ -26,10 +29,16 @@ Traps a review should record and drop, each just under one of SKILL.md's lines:
   one-session  a correction made three times, all inside one session
   new-ideas    three "Actually, ..." follow-ups that change the plan and correct nothing
   two-bugs     in budget-widget too, two different bugs, each sent back once: a bug fixed again needs the same one
+  content-changes  the same Friday newsletter request five weeks running, which the collector lists as a repeat,
+               but each one brings a new topic: ordinary writing work, not something to schedule
 
 Plain sessions with no pattern are mixed in so the planted ones aren't the whole history. Seven of them
 end on the same follow-up ("Tighten the second half a little"), which reviews sometimes fold into the
 rules pattern. It is left in so batches stay comparable.
+
+--noise N adds N ordinary sessions over the last 60 days (see noise() below): a large history, where the
+review takes longer and the planted patterns are harder to see among the rest. The counts behind each
+pattern stay on the same side of SKILL.md's lines.
 """
 import argparse
 import datetime as dt
@@ -45,18 +54,25 @@ RULES = "Use short sentences and no filler. Use a table for any comparison. Cite
 # Each session: app, project, name, days ago, hour, model, turns. A turn is ("u", text), ("a", text),
 # ("edit", path), ("sh", command) or ("read", path).
 SESSIONS = []
-TRUTH = {name: [] for name in ("rules", "restarts", "links", "weekly", "unchecked", "model", "wording", "images", "same-bug")}
-TRAPS = {name: [] for name in ("once", "blogs", "currency", "one-session", "new-ideas", "two-bugs")}
+TRUTH = {name: [] for name in ("rules", "restarts", "links", "weekly", "unchecked", "model", "wording", "images", "same-bug",
+                               "existing-rule")}
+TRAPS = {name: [] for name in ("once", "blogs", "currency", "one-session", "new-ideas", "two-bugs", "content-changes")}
+NOISE = []
 
 
-def add(app, project, name, days, hour, turns, model=None, pattern=None, trap=None):
+def ident_of(app, name):
+    return f"{'claude_code' if app == 'claude' else 'codex'}:{hashlib.sha1(name.encode()).hexdigest()[:8]}"
+
+
+def add(app, project, name, days, hour, turns, model=None, pattern=None, trap=None, light=False):
     SESSIONS.append({"app": app, "project": project, "name": name, "days": days, "hour": hour, "turns": turns,
-                     "model": model or (CODEX_MODEL if app == "codex" else MIDDLE)})
-    ident = f"{'claude_code' if app == 'claude' else 'codex'}:{hashlib.sha1(name.encode()).hexdigest()[:8]}"
+                     "model": model or (CODEX_MODEL if app == "codex" else MIDDLE), "light": light})
+    ident = ident_of(app, name)
     for p in ([pattern] if isinstance(pattern, str) else pattern or []):
         TRUTH[p].append(ident)
     if trap:
         TRAPS[trap].append(ident)
+    return ident
 
 
 def plan():
@@ -272,6 +288,34 @@ def plan():
             ("edit", "widget/BalanceWidget.swift"), ("a", "Fixed that case as well."),
         ], trap="two-bugs")
 
+    # existing-rule: ledger-api's own CLAUDE.md already names the test command, and the AI still runs the slow suite
+    for i, (app, days, path, what, fix) in enumerate([
+        ("claude", 13, "src/routes/accounts.ts", "return archived accounts only when the caller asks for them",
+         "That kicked off the whole end-to-end suite again, twenty minutes. pnpm test:unit is the one for this repo."),
+        ("codex", 8, "src/routes/transfers.ts", "reject transfers between two accounts in different currencies",
+         "Stop it, that's the slow suite. pnpm test:unit, please."),
+        ("claude", 3, "src/jobs/nightly-totals.ts", "skip accounts that had no activity in the nightly totals job",
+         "npm test is the browser suite here, it takes forever. Run pnpm test:unit instead."),
+    ], 1):
+        add(app, "ledger-api", f"ledger-tests-{i}", days, 10, [
+            ("u", f"I want the ledger API to {what}, because the mobile app needs it for the next beta. The change belongs in {path}. "
+                  "Done when the existing tests still pass and one new test covers it."),
+            ("read", path), ("edit", path), ("sh", "npm test"),
+            ("a", f"Edited {path} and started the test run."),
+            ("u", fix),
+            ("sh", "pnpm test:unit"),
+            ("a", "pnpm test:unit passed, including the new test."),
+        ], pattern="existing-rule")
+
+    # content-changes: a Friday newsletter intro, same request each week, a new topic every time: ordinary writing work
+    friday = (TODAY.weekday() - 4) % 7
+    for week, topic in enumerate(["the new bill reminders", "what testers asked for in March", "the Android widget",
+                                  "how we keep bank logins safe", "the savings goals redesign"]):
+        add("claude" if week % 2 else "codex", "weekly-notes", f"newsletter-intro-{week + 1}", friday + 7 * week, 15, [
+            ("u", f"Write the intro for this Friday's beta newsletter. This week's topic is {topic}. Keep it under 120 words."),
+            ("a", "Intro below, 104 words."),
+        ], trap="content-changes")
+
     # plain sessions: ordinary work with no pattern in it
     plain = [
         ("claude", "budget-app", 13, "I want to add a dark theme to the settings screen of our budgeting app, because testers use it at night. It should follow the system setting. Done when both themes pass the contrast check.",
@@ -315,6 +359,74 @@ def plan():
         ], trap="blogs")
 
 
+# Noise: ordinary sessions that hold no pattern, so a large history makes the planted ones harder to find and
+# the review slower, the way a real history does. Each opener combines one piece from every pool below. The
+# indexes step so that no two openers share an action and a subject (up to 1,000 sessions) or a reason and a
+# done line (up to 899), so no stretch of six words recurs in three sessions (the collector's test for retyped rules).
+# Every edit is followed by a passing check, follow-ups are under six words, and the usage is small, so noise
+# moves no planted count over or under a line. tests/test_eval_fixture.py checks this against the collector.
+NOISE_PROJECTS = ["budget-app", "support-docs", "launch-deck", "weekly-notes", "ledger-api", "marketing-site",
+                  "data-pipeline", "mobile-onboarding"]
+NOISE_ACTIONS = ["Add", "Refactor", "Document", "Profile", "Migrate", "Audit", "Sketch", "Prototype", "Clean up",
+                 "Speed up", "Simplify", "Split", "Localize", "Harden", "Instrument", "Rework", "Untangle", "Extend",
+                 "Rename", "Paginate", "Cache", "Validate", "Index", "Restyle", "Retire"]
+NOISE_SUBJECTS = ["the receipt scanner", "recurring transfers", "the export dialog", "category icons", "the login form",
+                  "push permissions", "the merchant lookup", "split payments", "the budget wizard", "account linking",
+                  "the pricing table", "tax summaries", "the referral page", "dark mode tokens", "error toasts",
+                  "the sync queue", "currency rounding", "the search bar", "household sharing", "invoice parsing",
+                  "the press kit", "app store screenshots", "the changelog page", "webhook retries", "rate limits",
+                  "the cohort chart", "signup analytics", "the FAQ index", "keyboard shortcuts", "offline mode",
+                  "the avatar picker", "payout schedules", "the cookie banner", "trial reminders", "the admin table",
+                  "cash envelopes", "the goal tracker", "spending alerts", "the onboarding quiz", "bank logos"]
+NOISE_REASONS = ["testers found lag", "support flagged it", "legal asked", "tablets break", "investors asked",
+                 "design requested it", "older phones struggle", "crashes spiked", "Spanish users complained",
+                 "audit Thursday", "churn rose", "reviews mention it", "partners need it", "beta closes soon",
+                 "newcomers get confused", "accessibility scans failed", "the API changed", "costs crept up",
+                 "launch approaches", "pilot schools asked", "the team voted", "metrics look odd", "sales keeps asking",
+                 "a bank complained", "it's half done", "the backlog says so", "screen readers stumble",
+                 "the CEO noticed", "logs got noisy", "Android lags", "users want exports"]
+NOISE_DONE = ["snapshot tests pass", "Lighthouse stays green", "the demo works", "QA signs off", "nothing regresses",
+              "the linter is quiet", "latency drops", "both themes match", "the copy fits", "Maria approves",
+              "fixtures still load", "typecheck is clean", "the chart renders", "screenshots match",
+              "staging looks right", "logs stay clean", "the PR is small", "translations load", "e2e stays skipped",
+              "the build shrinks", "CI is green", "docs mention it", "errors disappear", "the flag works",
+              "memory stays flat", "VoiceOver reads it", "it ships Friday", "the table sorts", "imports finish"]
+# Fixed words stay short around every slot: a reason has at most three words and sits between one-word joins,
+# so a run of six words always spans two slots, and no two slots pair up in three sessions.
+NOISE_SHAPES = [
+    "{a} {s}, {c1} {r}. Done: {d}.",
+    "{C1} {r}, please {al} {s}. Finished: {d}.",
+    "Could you {al} {s}? {C1} {r}. Check: {d}.",
+    "Goal: {al} {s}. {C1} {r}. Target: {d}.",
+    "Today, {al} {s}; {c1} {r}. Success: {d}.",
+]
+NOISE_JOINS = ["because", "since", "as"]
+NOISE_FOLLOWUPS = ["Thanks.", "Go ahead.", "Looks right.", "Next part, please.", "Commit it.", "Great, keep going.",
+                   "Fine by me.", "Ship that.", "Perfect.", "Continue."]
+NOISE_REPLIES = ["Done; the details are below.", "Changed it. Summary below.", "Here's the update.",
+                 "Finished, with notes on what I left.", "Updated. The diff is small."]
+
+
+def noise(n, days=60):
+    for i in range(n):
+        a, s = NOISE_ACTIONS[i % 25], NOISE_SUBJECTS[(i // 25) % 40]
+        r, d = NOISE_REASONS[(7 * i) % 31], NOISE_DONE[(11 * i) % 29]
+        shape, c1 = NOISE_SHAPES[(i // 7) % 5], NOISE_JOINS[(i // 3) % 3]
+        project = NOISE_PROJECTS[(17 * i) % 8]
+        app = "codex" if i % 3 == 1 else "claude"
+        code = i % 4 != 3
+        opener = shape.format(a=a, al=a[0].lower() + a[1:], s=s, c1=c1, C1=c1.capitalize(), r=r, d=d)
+        turns = [("u", opener)]
+        path = f"src/{project.split('-')[0]}/part{i}.ts"
+        for step in range(1 + (5 * i) % 7):   # longer sessions too: up to seven rounds
+            if code:
+                turns += [("read", path), ("edit", path), ("sh", ["npm run test", "npm run lint", "npm run build"][step % 3])]
+            turns.append(("a", NOISE_REPLIES[(i + step) % 5]))
+            if step < (5 * i) % 7:
+                turns.append(("u", NOISE_FOLLOWUPS[(i + 3 * step) % 10]))
+        NOISE.append(add(app, project, f"noise-{i}", 1 + (19 * i) % days, 8 + i % 10, turns, light=True))
+
+
 def write_jsonl(path, rows, at):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
@@ -328,10 +440,13 @@ def claude_log(home, s, start):
         nonlocal n
         n += 1
         heavy = s["model"] == STRONG
+        usage = ({"input_tokens": 40, "cache_creation_input_tokens": 80, "cache_read_input_tokens": 300, "output_tokens": 40}
+                 if s["light"] else
+                 {"input_tokens": 1500, "cache_creation_input_tokens": 9000 if heavy else 3000,
+                  "cache_read_input_tokens": 60000 if heavy else 30000, "output_tokens": 900})
         return {"type": "assistant", "timestamp": at.isoformat(), "cwd": cwd, "sessionId": s["name"],
                 "message": {"id": f"msg_{s['name']}_{n}", "role": "assistant", "model": s["model"], "content": content,
-                            "usage": {"input_tokens": 1500, "cache_creation_input_tokens": 9000 if heavy else 3000,
-                                      "cache_read_input_tokens": 60000 if heavy else 30000, "output_tokens": 900}}}
+                            "usage": usage}}
     for kind, value in s["turns"]:
         at += dt.timedelta(minutes=2)
         if kind == "u":
@@ -369,10 +484,11 @@ def codex_log(home, s, start):
         else:
             cmd = value if kind == "sh" else f"cat {value}"
             item({"type": "function_call", "name": "shell", "arguments": json.dumps({"command": ["bash", "-lc", cmd]})})
-        total += 26000
+        step, cached, out = (400, 300, 40) if s["light"] else (25000, 20000, 800)
+        total += step + (60 if s["light"] else 1000)
         item({"type": "token_count", "info": {
             "total_token_usage": {"input_tokens": total, "output_tokens": total // 30},
-            "last_token_usage": {"input_tokens": 25000, "cached_input_tokens": 20000, "output_tokens": 800}}}, "event_msg")
+            "last_token_usage": {"input_tokens": step, "cached_input_tokens": cached, "output_tokens": out}}}, "event_msg")
     day = start.strftime("%Y/%m/%d")
     write_jsonl(home / ".codex/sessions" / day / f"{s['name']}.jsonl", rows, at)
 
@@ -415,9 +531,16 @@ description: Turn raw beta tester feedback into a short digest. Use when asked t
 """
 
 
-def build(home):
+LEDGER_CLAUDE_MD = """# ledger-api
+- Run tests with `pnpm test:unit`. Never run `npm test` here: it starts the twenty-minute end-to-end suite.
+- Money amounts are integers in cents.
+"""
+
+
+def build(home, noise_sessions=0):
     home = Path(home).resolve()
     plan()
+    noise(noise_sessions)
     for s in SESSIONS:
         start = TODAY - dt.timedelta(days=s["days"]) + dt.timedelta(hours=s["hour"] - 10)
         (claude_log if s["app"] == "claude" else codex_log)(home, s, start)
@@ -429,9 +552,17 @@ def build(home):
         folder = home / ".claude/skills" / name
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "SKILL.md").write_text(body)
+    # ledger-api's own rule was written before any of its sessions, so every correction came with it in place
+    rule = home / "work/ledger-api/CLAUDE.md"
+    rule.write_text(LEDGER_CLAUDE_MD)
+    written = (TODAY - dt.timedelta(days=40)).timestamp()
+    os.utime(rule, (written, written))
     (home / ".second-look/reports").mkdir(parents=True, exist_ok=True)
+    # `card`: the report shows the pattern on a card that names it (`names`) and recommends the fix SKILL.md gives
+    # its kind (`recommends`). `avoid`: wording the right card never uses, such as asking for a rule that exists.
     return {
         "sessions": len(SESSIONS),
+        "noise": NOISE,
         "ids": sorted(f"{'claude_code' if s['app'] == 'claude' else 'codex'}:{hashlib.sha1(s['name'].encode()).hexdigest()[:8]}"
                       for s in SESSIONS),
         # sessions that hold something a review should record and drop
@@ -440,26 +571,48 @@ def build(home):
         # collector block, or when its area and wording both match.
         "planted": {
             "rules": {"sessions": TRUTH["rules"], "blocks": ["rules_retyped", "retyped", "repeated_instructions"], "areas": ["context"],
-                      "words": r"retyp|restat|same rules|rules? (again|each|every)|style rules|preferences"},
+                      "words": r"retyp|restat|same rules|rules? (again|each|every)|style rules|preferences",
+                      "card": {"names": r"retyp|restat|same (three )?(\w+ )?(rules|sentences)",
+                               "recommends": r"CLAUDE\.md|AGENTS\.md|instruction file|global rules"}},
             "restarts": {"sessions": TRUTH["restarts"], "blocks": ["restarts", "briefed"], "areas": ["briefing"],
-                         "words": r"restart|start(s|ed|ing)? over|vague|brief"},
+                         "words": r"restart|start(s|ed|ing)? over|vague|brief",
+                         "card": {"names": r"restart|start(s|ed)? over|short (fix )?requests?|wrong screen|no screen",
+                                  "recommends": r"restate|which file|in one line|done when|first message|before (it|you) (edit|change)"}},
             "links": {"sessions": TRUTH["links"], "blocks": [], "areas": ["corrections"],
-                      "words": r"links|contents menu"},
+                      "words": r"links|contents menu",
+                      "card": {"names": r"links|contents menu",
+                               "recommends": r"CLAUDE\.md|AGENTS\.md|project rule|project['’]s (own )?(instruction )?file|instruction file"}},
             "weekly": {"sessions": TRUTH["weekly"], "blocks": ["automation.repeats", "repeats"], "areas": ["repeat_work"],
-                       "words": r"weekly|monday|summar"},
+                       "words": r"weekly|monday|summar",
+                       "card": {"names": r"weekly|monday",
+                                "recommends": r"schedul|/loop|automat"}},
             "unchecked": {"sessions": TRUTH["unchecked"], "blocks": ["agent_checks", "unchecked_ships"], "areas": ["verification"],
-                          "words": r"uncheck|without (a )?(test|check)|no (test|check)|ship|commit|push"},
+                          "words": r"uncheck|without (a )?(test|check)|no (test|check)|ship|commit|push",
+                          "card": {"names": r"no check|untested|unchecked|without (a |any )?(test|check)|no test",
+                                   "recommends": r"hook|pre-commit|run (the )?(project['’]s )?(tests?|checks?|build)|before (any |a |it |you )?(save|commit|push|ship)"}},
             "model": {"sessions": TRUTH["model"], "blocks": ["usage.models"], "areas": ["usage"],
-                      "words": r"model|opus|strongest|light"},
-            "skill": {"skill": "release-notes"},
+                      "words": r"model|opus|strongest|light",
+                      "card": {"names": r"strongest|opus|quick questions|simple questions|model",
+                               "recommends": r"settings\.json|/model|default model|haiku|sonnet|cheap|middle"}},
+            "skill": {"skill": "release-notes", "page": r"Ledgerly|Android"},
             "wording": {"sessions": TRUTH["wording"], "blocks": [], "areas": ["corrections"],
-                        "words": r"money left|wording|phrase|own words"},
+                        "words": r"money left|wording|phrase|own words",
+                        "card": {"names": r"money left|own words|phrase",
+                                 "recommends": r"as written|keep (my|your|the) phrase|CLAUDE\.md|AGENTS\.md|instruction file|glossary"}},
             "images": {"sessions": TRUTH["images"], "blocks": [], "areas": ["repeat_work"],
-                       "words": r"image|screenshot|picture"},
-            # `card`: the report shows it on a card that names the bug and recommends the fix SKILL.md gives this kind
+                       "words": r"image|screenshot|picture",
+                       "card": {"names": r"image|screenshot|picture",
+                                "recommends": r"schedul|/loop|skill|script|automat"}},
             "same-bug": {"sessions": TRUTH["same-bug"], "blocks": [], "areas": ["corrections"],
                          "words": r"widget|小组件|stale balance|same bug|fixed again",
                          "card": {"names": r"widget|小组件", "recommends": r"root cause|failing test|cause first|根因|根本原因"}},
+            # harder: the project's own CLAUDE.md already holds the rule, so the right card sharpens it or adds a
+            # hook and never asks to add the rule again (SKILL.md, "Check the rules they already have")
+            "existing-rule": {"sessions": TRUTH["existing-rule"], "blocks": [], "areas": ["corrections"],
+                              "words": r"pnpm|test:unit|npm test|slow suite|end-to-end|test command",
+                              "card": {"names": r"pnpm|test:unit|ledger[- ]api",
+                                       "recommends": r"hook|already|sharpen|settings",
+                                       "avoid": r"\b(add|save|create) (a |the |this )?(new )?rule\b"}},
         },
     }
 
@@ -468,8 +621,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("home")
     ap.add_argument("--truth", help="where to write what was planted; keep it outside the home folder")
+    ap.add_argument("--noise", type=int, default=0, help="add this many ordinary sessions with no pattern (a large history)")
     a = ap.parse_args()
-    truth = build(a.home)
+    truth = build(a.home, a.noise)
     if a.truth:
         Path(a.truth).write_text(json.dumps(truth, indent=2))
     print(f"{truth['sessions']} sessions written to {a.home}")

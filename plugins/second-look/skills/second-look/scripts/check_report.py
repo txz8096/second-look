@@ -117,16 +117,28 @@ SESSION_COUNT = re.compile(r"\b(\d[\d,]*) (?:[a-z-]+ ){0,2}sessions?\b", re.I)
 NO_TESTS = re.compile(r"\b(?:no|without|missing) (?:tests?|evals?)\b", re.I)
 
 
+QUOTED = re.compile(r"“[^”]*”|‘[^’]*’|„[^“”]*[“”]|「[^」]*」|\"[^\"\n]*\"")
+CONTRAST_QUOTED = re.compile(r"“[^”]*”|‘[^’]*’|\"[^\"\n]*\"")
+
+
+def lint_words(text):
+    """(word, why) for each word that doesn't belong in plain page text; quoted words are theirs."""
+    text = QUOTED.sub(" ", text)
+    return [(word, why) for pattern, why in LINT
+            for word in sorted({m.group(0) for m in re.finditer(pattern, text, re.I)})]
+
+
 def lint_problems(html):
     text = re.sub(r"<(style|script|svg|pre|blockquote|code|title|q)\b.*?</\1>", " ", html, flags=re.S | re.I)
     text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
     text = htmllib.unescape(re.sub(r"<[^>]+>", " ", text))
-    text = re.sub(r"“[^”]*”|‘[^’]*’|„[^“”]*[“”]|「[^」]*」|\"[^\"\n]*\"", " ", text)
-    problems = []
-    for pattern, why in LINT:
-        for word in sorted({m.group(0) for m in re.finditer(pattern, text, re.I)}):
-            problems.append(f'found "{word}" in the page text: {why}. If it is a name or their own words, keep it: put a name in <code> and their words in curly quotes')
-    return problems
+    return [f'found "{word}" in the page text: {why}. If it is a name or their own words, keep it: put a name in <code> and their words in curly quotes'
+            for word, why in lint_words(text)]
+
+
+def contrast_phrases(text):
+    """Each ", not" contrast in plain page text; quoted words are theirs."""
+    return [m.group(0).strip(" ¶") for m in CONTRAST.finditer(CONTRAST_QUOTED.sub(" ", text))]
 
 
 def contrast_problems(html):
@@ -135,9 +147,33 @@ def contrast_problems(html):
     text = re.sub(r"<(style|script|svg|pre|blockquote|code|title|q)\b.*?</\1>", " ", text, flags=re.S | re.I)
     text = re.sub(r"<!--.*?-->", " ", text, flags=re.S)
     text = re.sub(r"</(?:p|div|li|td|th|h\d|summary|dt|dd|span)>", " ¶ ", text)
-    text = re.sub(r"“[^”]*”|‘[^’]*’|\"[^\"\n]*\"", " ", plain(text))
-    return [f'"{m.group(0).strip(" ¶")}" sets up a contrast with ", not"; state the point in one plain sentence'
-            for m in CONTRAST.finditer(text)]
+    return [f'"{phrase}" sets up a contrast with ", not"; state the point in one plain sentence'
+            for phrase in contrast_phrases(plain(text))]
+
+
+PROMPT_MAX = 1800  # an app link holds about this much
+
+
+def prompt_problems(prompt, app_name):
+    """What keeps a recommendation's prompt from working, given as the text the reader copies."""
+    problems = []
+    if len(prompt) > PROMPT_MAX:
+        problems.append(f"the prompt is {len(prompt):,} characters; keep it under {PROMPT_MAX:,} so it fits in the app link")
+    said = " ".join(prompt.split())
+    ask = CLAUDE_AI_CANT.search(said) if app_name == "claude.ai" else None
+    if ask:
+        problems.append(f'a claude.ai chat can\'t do this ("{ask[0]}"); ask for the full corrected text and say "Don\'t try to save it.", or give the text to paste and the setting it goes in')
+    midway = PROMPT_MIDWAY.search(said)
+    if midway:
+        problems.append(f'the prompt reads as if a session is under way ("{midway[0]}"); the button opens a new session, so say what to do from a fresh start')
+    return problems
+
+
+def saves_problems(said):
+    """A savings line says what the reader gets back; a task belongs in the action or the prompt."""
+    if SAVES_TASK.match(said):
+        return ["reads as a task; say what the recommendation saves, in words when there is no count"]
+    return []
 
 
 def dates_in(text):
@@ -208,26 +244,39 @@ def project_name_problems(html, names):
     return sorted(set(problems))
 
 
+def card_text_problems(summary, evidence):
+    """(where, message) for a pattern card's summary and Evidence fold, each as plain text; where is
+    "summary" or "evidence". The evidence is placed in time, a date in the summary is one the evidence
+    gives, and a count is the exact number read."""
+    problems = []
+    if not re.search(r"\d", evidence) or not WINDOW.search(evidence):
+        problems.append(("evidence", 'the Evidence fold needs a count and when it happened (a date, "last 4 weeks" or "since your last review")'))
+    missing = sorted(dates_in(summary) - dates_in(evidence))
+    if missing:
+        where = ", ".join(f"{m.capitalize()} {d}" for m, d in missing)
+        problems.append(("summary", f"the summary gives {where}, which the Evidence fold doesn't; one session has one date everywhere, taken from its own record"))
+    hedged = {}
+    for field, text in (("evidence", evidence), ("summary", summary)):
+        for m in HEDGED_COUNT.finditer(text):
+            hedged[m.group(0)] = field
+    for hedge in sorted(hedged):
+        problems.append((hedged[hedge], f'"{hedge}" hedges a count; give the exact number of sessions read'))
+    for sentence in re.split(r"(?<=[a-z0-9)”])[.!?](?:\s|$)", evidence):
+        counts = [int(n.replace(",", "")) for n in SESSION_COUNT.findall(sentence)]
+        listed = len(DATE.findall(sentence))
+        if counts and listed >= 2 and listed > max(counts):
+            problems.append(("evidence", f"the evidence says {max(counts)} sessions and lists {listed} dates; the count matches the list, or the list says it gives examples"))
+    return problems
+
+
 def card_problems(html):
     """Each pattern card's evidence is placed in time, and its button opens an app the evidence names."""
     problems = []
     for card in re.findall(r"<article\b[^>]*class=\"icard[^\"]*\"[^>]*>.*?</article>", html, re.S):
         cid = (re.search(r'id="([^"]+)"', card) or [None, "a pattern card"])[1]
         evidence = plain(" ".join(re.findall(r'<div class="ic-ev">(.*?)</div>', card, re.S)))
-        if not re.search(r"\d", evidence) or not WINDOW.search(evidence):
-            problems.append(f'{cid}: the Evidence fold needs a count and when it happened (a date, "last 4 weeks" or "since your last review")')
         summary = plain(" ".join(re.findall(r'<p class="ic-summary">(.*?)</p>', card, re.S)))
-        missing = sorted(dates_in(summary) - dates_in(evidence))
-        if missing:
-            where = ", ".join(f"{m.capitalize()} {d}" for m, d in missing)
-            problems.append(f"{cid}: the summary gives {where}, which the Evidence fold doesn't; one session has one date everywhere, taken from its own record")
-        for hedge in sorted({m.group(0) for m in HEDGED_COUNT.finditer(summary + " ¶ " + evidence)}):
-            problems.append(f'{cid}: "{hedge}" hedges a count; give the exact number of sessions read')
-        for sentence in re.split(r"(?<=[a-z0-9)”])[.!?](?:\s|$)", evidence):
-            counts = [int(n.replace(",", "")) for n in SESSION_COUNT.findall(sentence)]
-            listed = len(DATE.findall(sentence))
-            if counts and listed >= 2 and listed > max(counts):
-                problems.append(f"{cid}: the evidence says {max(counts)} sessions and lists {listed} dates; the count matches the list, or the list says it gives examples")
+        problems += [f"{cid}: {message}" for _, message in card_text_problems(summary, evidence)]
         tags = re.search(r'<p class="ic-tags">(.*?)</p>', card, re.S)
         panel = re.search(r'<section class="try[^"]*"[^>]*data-app="(?:codex|claude-desktop)"[^>]*data-app-name="([^"]+)"', card)
         if tags and panel and htmllib.unescape(panel[1]) not in plain(tags[1]):
@@ -548,6 +597,7 @@ def style_of(html):
 
 
 AREAS = ("briefing", "verification", "context", "corrections", "repeat_work", "usage", "delegation")
+RETRO_AREA = "retro"   # the project retro card's candidate; not an evidence area, so the record's areas don't list it
 # metric blocks that carry their own rate: how many sessions already do the thing, out of those where it applies
 RATE_BLOCKS = {
     "agent_checks": "sessions with edits where the agent ran a check",
@@ -772,7 +822,7 @@ def candidate_problems(html, path, evidence_paths=()):
         for field in fields:
             if field not in candidate:
                 problems.append(f"candidate {i} is missing {field}")
-        if candidate.get("area") not in AREAS:
+        if candidate.get("area") not in AREAS + (RETRO_AREA,):
             problems.append(f"candidate {i} has an unknown area")
         if candidate.get("decision") not in ("kept", "dropped"):
             problems.append(f"candidate {i} has an invalid decision")
@@ -1276,7 +1326,11 @@ def main():
         panel = match[0]
         pid = (re.search(r'id="([^"]+)"', panel) or [None, "a recommendation panel"])[1]
         savings = re.findall(r'<p class="try-saves">(.*?)</p>', panel, re.S)
-        if 'try-inline' not in classes and len(savings) != 1:
+        if re.fullmatch(r"try-retro(?:-\d+)?", pid):
+            # the project retro card gives no saving (SKILL.md, "Project retro")
+            if savings:
+                problems.append(f'{pid}: the project retro card shows no saving; remove its try-saves line')
+        elif 'try-inline' not in classes and len(savings) != 1:
             problems.append(f'{pid}: keep one <p class="try-saves"> line saying what it saves')
         if not re.search(r'data-app="(codex|claude-desktop|copy)"', panel) or 'data-app-name="' not in panel:
             problems.append(f'{pid}: set data-app (codex, claude-desktop or copy) and data-app-name on the recommendation panel')
@@ -1287,20 +1341,14 @@ def main():
         prompt = re.search(r'<details class="nested try-prompt">.*?<pre>(.*?)</pre>', panel, re.S)
         if not prompt:
             problems.append(f'{pid}: put the prompt in the "View prompt" fold (details.try-prompt)')
-        elif len(htmllib.unescape(re.sub(r"<[^>]+>", "", prompt[1]))) > 1800:
-            problems.append(f'{pid}: keep the prompt under 1,800 characters so it fits in the app link')
-        if prompt and 'data-app-name="claude.ai"' in panel:
-            claude_ai_ask = CLAUDE_AI_CANT.search(plain(prompt[1]))
-            if claude_ai_ask:
-                problems.append(f'{pid}: a claude.ai chat can\'t do this ("{claude_ai_ask[0]}"); ask for the full corrected text and say "Don\'t try to save it.", or give the text to paste and the setting it goes in')
-        if prompt and PROMPT_MIDWAY.search(plain(prompt[1])):
-            problems.append(f'{pid}: the prompt reads as if a session is under way ("{PROMPT_MIDWAY.search(plain(prompt[1]))[0]}"); the button opens a new session, so say what to do from a fresh start')
+        else:
+            app_name = htmllib.unescape((re.search(r'data-app-name="([^"]*)"', panel) or [None, ""])[1])
+            problems += [f"{pid}: {message}" for message in prompt_problems(htmllib.unescape(re.sub(r"<[^>]+>", "", prompt[1])), app_name)]
         for line in savings:
             said = plain(re.sub(r'<span class="term-card".*', "", line, flags=re.S))
             panels += 1
             wordless += not re.search(r"\d|\babout\b", said, re.I)
-            if SAVES_TASK.match(plain(re.sub(r'<span class="term-card".*', "", line, flags=re.S))):
-                problems.append(f'{pid}: the try-saves line reads as a task; say what the recommendation saves, in words when there is no count')
+            problems += [f"{pid}: the try-saves line {message}" for message in saves_problems(said)]
             if not re.search(r"\babout\b", line, re.I):
                 continue
             trigger = re.search(r'<span class="term" tabindex="0" aria-describedby="([^"]+)">', line)
@@ -1311,6 +1359,9 @@ def main():
         problems.append(f"{wordless} of {panels} savings lines give no estimate; start from each card's own count (how often it came up, what each time cost) "
                         "and keep a words-only line for a saving nobody counted")
     cards = re.findall(r'<article\b[^>]*class="icard[^"]*"[^>]*>\s*<div class="ic-head">(?:<span class="rank">(\d+)</span>)?', html)
+    card_ids = re.findall(r'<article id="([^"]+)" class="icard\b', html)
+    if "p-retro" in card_ids and card_ids[-1] != "p-retro":
+        problems.append("p-retro: the project retro card always comes last among the cards")
     if cards != [str(i + 1) for i in range(len(cards))]:
         problems.append('number the pattern cards 1, 2, 3 in order: <span class="rank">1</span> first in each .ic-head')
     for t in REQUIRED_TEXT:

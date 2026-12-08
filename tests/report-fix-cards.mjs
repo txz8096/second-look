@@ -33,7 +33,11 @@ try {
     await page.goto(url + '#part-2');
     await page.evaluate(mode => { document.documentElement.dataset.mode = mode; }, theme);
     const cards = page.locator('#part-2 > .icard');
-    assert.equal(await cards.count(), 6);
+    assert.equal(await cards.count(), 7);
+    // the project retro card comes last and shows no saving
+    assert.equal(await cards.last().getAttribute('id'), 'p-retro');
+    assert.equal(await page.locator('#p-retro .try-saves').count(), 0);
+    assert.equal(await page.locator('#p-retro .fix-approve').count(), 1);
     assert.equal(await page.getByText('What happens', {exact: true}).count(), 0);
     assert.equal(await page.locator('#part-2 .try-saves .term-card').count(), 4);
     assert.doesNotMatch(await page.locator('#trends').textContent(), /Savings are estimates|one odd week|spot-checks a dozen sessions/);
@@ -76,7 +80,8 @@ try {
       assert.equal(await evidence.evaluate(node => node.open), true);
       assert.equal(await evidence.locator('dt, dl').count(), 0);
       assert.doesNotMatch(await evidence.innerText(), /Why it matters/);
-      assert.match(await evidence.locator('.ic-ev').innerText(), /last 4 weeks/);
+      // every card's evidence names its window; the retro card's is the 90 days its projects are picked from
+      assert.match(await evidence.locator('.ic-ev').innerText(), /last 4 weeks|last 90 days/);
       assert.equal(await card.locator('.try').isVisible(), true);
       await page.keyboard.press('Space');
       assert.equal(await evidence.evaluate(node => node.open), false);

@@ -27,6 +27,8 @@ Scenario previews live only in `tests/report-scenarios.mjs`. Run `node tests/rep
 
 To check a generated report without opening it by hand, run `node tests/report-render-check.mjs <report.html>` (no path checks every scenario): it screenshots each page to a temp folder, fails on browser errors, empty charts or tables and a date in the tab title, and says whether the installed skill in `~/.agents/skills/second-look` is behind the repo.
 
+To check "Same evidence, same numbers" across apps, run `node tests/report-compare.mjs <folder>` on one report from each app: it lists numbers that differ for the same app and days, sources the reports covered differently, model-decided counts that differ, and text out of place. `docs/cross-app-reports.md` says where to keep the reports and how to get one out of each app.
+
 These must match everywhere they appear:
 
 - The product name, always title case: Second Look. Paths, commands and the skill id stay `second-look`, and the wordmark artwork stays as drawn

@@ -384,5 +384,60 @@ class CommandLine(unittest.TestCase):
         self.assertIn("all-history run", r.stderr)
 
 
+class Cut(unittest.TestCase):
+    """The collector's cut moves back to the first week history.json kept from before it, so the
+    charts and the cut agree, as check_report.py requires."""
+
+    SCOPE = {"retention_days": 30, "sources": [{"id": "claude_code", "state": "logs", "cut": "2026-11-05"},
+                                               {"id": "codex", "state": "logs"}]}
+
+    def test_cut_moves_to_the_first_saved_week(self):
+        cube = [{"week": "2026-10-19", "source": "claude_code", "sessions": 3},
+                {"week": "2026-10-12", "source": "claude_code", "sessions": 0},
+                {"week": "2026-10-05", "source": "codex", "sessions": 4}]
+        out = fill_report.earliest_cut(self.SCOPE, cube)
+        self.assertEqual(out["sources"][0]["cut"], "2026-10-19")
+        self.assertEqual(self.SCOPE["sources"][0]["cut"], "2026-11-05", "the collector's copy stays as it was")
+        self.assertNotIn("cut", out["sources"][1])
+
+    def test_cut_stays_when_nothing_is_older(self):
+        cube = [{"week": "2026-11-02", "source": "claude_code", "sessions": 3}]
+        self.assertEqual(fill_report.earliest_cut(self.SCOPE, cube), self.SCOPE)
+
+    def test_filled_report_passes_the_cut_check(self):
+        import check_report
+        history = {**HISTORY, "scope": self.SCOPE,
+                   "cube": [{"week": "2026-10-19", "source": "claude_code", "category": "coding", "project": "p",
+                             "project_label": "p", "sessions": 3, "days": {}}]}
+        html = build(sample(), history=history)
+        scope = json.loads(re.search(r"const SCOPE = (\{.*?\]\});", html).group(1))
+        self.assertEqual(check_report.cut_problems(history["cube"], scope), [])
+
+
+class StateFolder(unittest.TestCase):
+    """The schedule comes from the Second Look folder the report is saved in, so a review of another
+    home folder (the eval's, or --state-dir) never describes the real one's schedule."""
+
+    def test_folder_above_reports(self):
+        self.assertEqual(fill_report.state_dir("/x/.second-look/reports/2026-12-06.html"), "/x/.second-look")
+
+    def test_given_folder_wins(self):
+        self.assertEqual(fill_report.state_dir("/x/.second-look/reports/2026-12-06.html", "/y"), "/y")
+
+    def test_otherwise_home(self):
+        self.assertEqual(fill_report.state_dir("/tmp/report.html"), str(Path.home() / ".second-look"))
+
+    def test_schedule_read_from_that_folder(self):
+        import schedule
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        before = schedule.DIR, schedule.STATE
+        self.addCleanup(lambda: setattr(schedule, "DIR", before[0]) or setattr(schedule, "STATE", before[1]))
+        (d / "schedule.json").write_text(json.dumps({"enabled": True, "every_days": 7, "method": "notify",
+                                                     "last_review": "2026-11-29", "start": "2026-11-01"}))
+        status = fill_report.load_schedule(None, str(d))
+        self.assertEqual((status["enabled"], status["every_days"], status["last_review"]), (True, 7, "2026-11-29"))
+
+
 if __name__ == "__main__":
     unittest.main()

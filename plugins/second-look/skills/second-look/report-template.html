@@ -1338,7 +1338,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   <section class="explore" aria-labelledby="explore-h">
     <h2 id="explore-h">Explore your report</h2>
     <div class="dests">
-      <a class="dest" href="#part-2"><span class="dest-text"><span class="dest-t">Recommendations</span><span class="dest-d">Six recommendations, led by your rules, how new work starts and final checks, plus three more.</span></span><span class="dest-go"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
+      <a class="dest" href="#part-2"><span class="dest-text"><span class="dest-t">Recommendations</span><span class="dest-d">Seven recommendations, led by your rules, how new work starts and final checks, plus four more.</span></span><span class="dest-go"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
       <a class="dest" href="#part-3"><span class="dest-text"><span class="dest-t">Skills</span><span class="dest-d">Five need a fix, and two affect work other people see.</span></span><span class="dest-go"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
       <a class="dest" href="#part-1"><span class="dest-text"><span class="dest-t">Habits &amp; usage</span><span class="dest-d">How you brief, check, refine and use your apps over time.</span></span><span class="dest-go"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
       <a class="dest dest-sampled" href="#part-1"><span class="dest-text"><span class="dest-t">Habits &amp; usage</span><span class="dest-d">No trends in this review, because it read a sample. See how to add your full history.</span></span><span class="dest-go"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span></a>
@@ -1524,6 +1524,36 @@ Goal: make my portfolio site load faster. My best result so far is about 2.4 sec
 Read the project, its notes and recent changes to see what I already tried and what worked. Then propose a plan of 3–5 experiments I haven't tried. For each one, say what it changes, how we'll measure it, and what result would make it worth keeping.
 
 Don't change any files yet. End by asking which experiment to run first.</pre></div></div></details>
+    </section>
+  </article>
+
+  <article id="p-retro" class="icard">
+    <div class="ic-head"><span class="rank">7</span><h3>One recent project is worth a closer look back</h3>
+      <p class="ic-tags"><span class="conf sugg">Likely</span> Claude Code</p></div>
+    <p class="ic-summary">Pick one of your recent projects and look back at it with the AI. Using that project's own history, it can show where the redone work came from and what to set up before the next one.</p>
+    <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
+      <div class="body"><div class="ic-ev">In the last 90 days, 3 of your projects had 10 or more sessions spread over 2 weeks or more. The most recent had 38 sessions from Oct 20 to Dec 2. The prompt lists all three, most recent first, and you pick one.</div></div>
+    </details>
+    <section class="try" id="try-retro" aria-labelledby="try-retro-h" data-app="claude-desktop" data-app-name="Claude Code">
+      <div class="try-head"><div class="try-text">
+        <h4 id="try-retro-h">Ask Claude Code to look back at one recent project with you, one question at a time.</h4>
+        <p class="fix-status" role="status" aria-live="polite"></p>
+      </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Claude Code</button></div></div>
+      <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
+        <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
+<pre>Run a project retro with me. If the Second Look skill is installed here, read references/project-retro.md in its folder and follow it. Otherwise follow these steps.
+
+Second Look found these projects to look back at, most recent first:
+1. Atlas: last session Dec 2, 38 sessions over 7 weeks
+2. Harbor: last session Nov 28, 21 sessions over 5 weeks
+3. The portfolio site: last session Nov 19, 14 sessions over 3 weeks
+
+Other Second Look recommendations already cover how sessions start and the checks before sharing for Atlas, so skip those.
+
+1. Ask me which project to look back at, by its number, or whether I want another one, and wait for my answer.
+2. Before asking more, read that project's session history (skip sessions about this retro), git log and instruction files. Build a timeline: changes of direction, the files redone most, my corrections, restarted sessions.
+3. Ask me one question at a time, each asking one thing, about 10 at most, in the language I write in. Show the evidence first (dates, my words, what changed), then your guess, and let me correct it. Cover what happened: the goal and its turns, why the most-redone work was redone, corrections I repeated, what new sessions had to work out again, decisions that came late, problems I found before a check did. Then my part: where I said yes without following the work, what I judge the work by, which checks helped me. End by asking, with no list of options: if I could carry one rule into my next project, which would it be?
+4. Save a short note as docs/retros/&lt;today's date&gt;.md. Then list the changes to make, each tied to its evidence, naming the file and the exact text. Change nothing until I approve each one.</pre></div></div></details>
     </section>
   </article>
 

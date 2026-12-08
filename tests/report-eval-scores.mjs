@@ -33,6 +33,9 @@ assert.equal(buildScores(toolCalls('claude', claude([['Write', {file_path: '/tmp
   content: "open('reports/2026-12-06.html', 'w').write(html)"}]])), {skillScripts}).ownComposeScript, true);
 fs.writeFileSync(path.join(work, 'compose.mjs'), "fs.writeFileSync('out.html', page)");
 assert.equal(buildScores([{kind: 'shell', text: 'node compose.mjs'}], {roots: [work], skillScripts}).ownComposeScript, true);
+// Nor is editing the content file and running fill_report.py, the route SKILL.md gives.
+assert.equal(buildScores([{kind: 'shell', text: "python3 - <<'E'\np = 'r.content.json'\nopen(p, 'w').write(open(p).read().replace('a', 'b'))\nE\n"
+  + 'python3 skill/scripts/fill_report.py r.content.json --candidates c.json --out reports/2026-12-07.html'}], {skillScripts}).ownComposeScript, false);
 // A helper that only reads JSON is not.
 assert.equal(buildScores([{kind: 'shell', text: "python3 - <<'E'\nimport json; print(json.load(open('w.json')))\nE"}],
   {skillScripts}).ownComposeScript, false);

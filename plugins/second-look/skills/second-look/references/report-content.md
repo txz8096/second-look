@@ -10,7 +10,7 @@ Check it with:
 python3 scripts/report_content.py <content.json> --candidates <candidates.json>
 ```
 
-It prints each problem with the field it's in (`recommendations.cards[1].recommendation.prompt: 1,912 characters…`). Fix the field and run it again until it prints "Content check passed."
+It checks each field's shape and its wording, with the same rules the design check applies to the finished page, and prints each problem with the field it's in (`recommendations.cards[1].summary: has "robust": a banned word…`). Fix the field and run it again until it prints "Content check passed."
 
 `SKILL.md` decides what to write. This file says only where it goes.
 
@@ -85,7 +85,7 @@ A card:
 | `rule_comparison` | For a rule shared by two or more apps: `{"apps": [...], "rows": [{"rule", "has": ["yes" \| "no" \| "unknown", ...]}]}`, one value per app. Otherwise `null` |
 | `recommendation` | `{"app", "app_name", "action", "saves", "table", "prompt"}` |
 
-In `recommendation`: `app` is `codex`, `claude-desktop` or `copy`, and `app_name` is needed only for `copy` (`claude.ai`, `AI chat`). `action` is the one sentence saying what the app will set up. `saves` is `{"text", "how"}`, with `how` the estimate's working, or `null` for a saving given in words. `table`, rarely needed, is `{"head": [...], "rows": [[...], ...]}` shown above the prompt, or left out.
+In `recommendation`: `app` is `codex`, `claude-desktop` or `copy`, and `app_name` is needed only for `copy` (`claude.ai`, `AI chat`). `action` is the one sentence saying what the app will set up. `saves` is `{"text", "how"}`, with `how` the estimate's working, or `null` for a saving given in words. On the project retro card, `p-retro`, `saves` itself is `null`: that card shows no saving and always comes last (SKILL.md, "Project retro"). `table`, rarely needed, is `{"head": [...], "rows": [[...], ...]}` shown above the prompt, or left out.
 
 ### skills
 

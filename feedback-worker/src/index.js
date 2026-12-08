@@ -121,7 +121,7 @@ async function submit(req, env) {
   return json(200, { ok: true, id });
 }
 
-// ---- the inbox: only Melissa, signed in through Cloudflare Access ----
+// ---- the inbox: only the author, signed in through Cloudflare Access ----
 
 const b64url = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
 

@@ -44,7 +44,9 @@ export function toolCalls(platform, events) {
 // Codex logs don't keep what a written file says, so a script file is also read from disk under `roots`.
 export function buildScores(calls, {roots = [], skillScripts = new Set()} = {}) {
   if (!calls) return {};
-  const builds = t => TEMPLATE.test(t) || (/\.html\b/.test(t) && WRITES.test(t));
+  // an .html write is a line that names an .html file and writes: editing the content file and then running
+  // fill_report.py --out report.html is the intended route, not a script of its own
+  const builds = t => TEMPLATE.test(t) || t.split('\n').some(line => /\.html\b/.test(line) && WRITES.test(line));
   const fromDisk = f => {
     for (const p of path.isAbsolute(f) ? [f] : roots.map(r => path.resolve(r, f))) {
       const t = readText(p);

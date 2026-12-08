@@ -3,14 +3,16 @@
 
 Usage: python3 fill_report.py CONTENT.json --candidates CANDIDATES.json --out REPORT.html
            [--evidence WINDOW.json] [--evidence HISTORY.json] [--schedule STATUS.json]
-           [--template report-template.html] [--no-finish]
+           [--state-dir DIR] [--template report-template.html] [--no-finish]
 
 The review writes every piece of text into a content file (references/report-content.md).
 This script checks it with report_content.py, then places it in a copy of
 report-template.html: the markup comes from the template, so the model never writes HTML.
 Locally the chart data (END, CUBE, SCOPE, LIMITS) comes from the collector's all-history run
-passed as --evidence, and the review schedule from schedule.py status (or --schedule, a saved
-copy of its output). The same inputs always give the same file.
+passed as --evidence, and the review schedule from the state folder's schedule.json (or
+--schedule, a saved copy of schedule.py status). The state folder is --state-dir, else the folder
+that holds reports/ when the report is saved there, else ~/.second-look. The same inputs always
+give the same file.
 
 Afterwards it runs the usual last steps: report_menu.py for a dated report in a folder of
 reports, prerender.py locally, and check_report.py. --no-finish skips them. It exits 1 when
@@ -47,6 +49,20 @@ FEEDBACK_LINK = ('<a class="feedback" id="report-issue" href="https://github.com
 
 class FillError(Exception):
     pass
+
+
+def earliest_cut(scope, cube):
+    """A cut is the first day Second Look has for an app. The collector sets it from the logs on this
+    computer; when history.json kept that app's weeks from before it, the cut moves to the first of them."""
+    sources = []
+    for src in scope.get("sources") or []:
+        if isinstance(src, dict) and src.get("cut"):
+            weeks = sorted(r["week"] for r in cube if r.get("source") == src.get("id") and (r.get("sessions") or 0) > 0
+                           and dt.date.fromisoformat(r["week"]) + dt.timedelta(days=6) < dt.date.fromisoformat(src["cut"]))
+            if weeks:
+                src = {**src, "cut": weeks[0]}
+        sources.append(src)
+    return {**scope, "sources": sources}
 
 
 def esc(text):
@@ -363,8 +379,10 @@ class Report:
             folds = "    " + ev_fold + "\n"
 
         rec = card["recommendation"]
-        saves = rec["saves"]
-        if saves.get("how"):
+        saves = rec["saves"] or {}
+        if not saves:
+            saves_html = None  # the retro card shows no saving
+        elif saves.get("how"):
             sid = self.new_id(f"saves-{short}")
             saves_html = (f'<span class="term" tabindex="0" aria-describedby="{sid}">{self.text(saves["text"], sec)}'
                           f'<span class="term-card" role="tooltip" id="{sid}"><span class="card-h">How this is estimated</span>'
@@ -387,7 +405,7 @@ class Report:
                 f'    <section class="try" id="{try_id}" aria-labelledby="{try_id}-h" data-app="{rec["app"]}" data-app-name="{attr(self.app_name(rec))}">\n'
                 f'      <div class="try-head"><div class="try-text">\n'
                 f'        <h4 id="{try_id}-h">{self.text(rec["action"], sec)}</h4>\n'
-                f'        <p class="try-saves">{saves_html}</p>\n'
+                + (f'        <p class="try-saves">{saves_html}</p>\n' if saves_html is not None else '') +
                 f'        <p class="fix-status" role="status" aria-live="polite"></p>\n'
                 f'      </div>{self.action_button(rec)}</div>\n'
                 f'{table}'
@@ -547,6 +565,7 @@ class Report:
         scope = h.get("scope") if self.local else {"retention_days": None, "sources": self.c["habits"].get("scope") or []}
         if scope is None:
             raise FillError("the all-history run has no scope; run collect.py with --all-history")
+        scope = earliest_cut(scope, h.get("cube") or [])
         self.sub(r"const SCOPE = \{.*?\]\};", f"const SCOPE = {js(scope)};", label="SCOPE")
         limits = h.get("limits") if self.local else None
         self.sub(r"const LIMITS = sampleLimits\(\);", f"const LIMITS = {js(limits)};", flags=0, label="LIMITS")
@@ -577,11 +596,22 @@ def split_evidence(paths):
     return window, history
 
 
-def load_schedule(path):
+def state_dir(out, given=None):
+    """The Second Look folder whose schedule the report describes."""
+    if given:
+        return os.path.abspath(os.path.expanduser(given))
+    folder = os.path.dirname(os.path.abspath(out))
+    if os.path.basename(folder) == "reports":
+        return os.path.dirname(folder)
+    return os.path.join(os.path.expanduser("~"), ".second-look")
+
+
+def load_schedule(path, state):
     if path:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     import schedule
+    schedule.DIR, schedule.STATE = state, os.path.join(state, "schedule.json")
     return schedule.status(schedule.load())
 
 
@@ -609,7 +639,9 @@ def main():
                          "all-history run is required, since the charts come from it")
     ap.add_argument("--out", required=True, help="where to write the report")
     ap.add_argument("--template", default=DEFAULT_TEMPLATE)
-    ap.add_argument("--schedule", help="schedule.py status output saved as JSON; by default it's read from ~/.second-look")
+    ap.add_argument("--schedule", help="schedule.py status output saved as JSON; by default it's read from the state folder")
+    ap.add_argument("--state-dir", help="the Second Look folder that holds schedule.json; by default the folder above "
+                                        "reports/ when --out is saved there, else ~/.second-look")
     ap.add_argument("--no-finish", action="store_true", help="write the report and skip the menu, prerender and design check")
     a = ap.parse_args()
 
@@ -630,7 +662,7 @@ def main():
     with open(a.template, encoding="utf-8") as f:
         template = f.read()
     try:
-        out = build(content, candidates, template, history, window, load_schedule(a.schedule) if local else None)
+        out = build(content, candidates, template, history, window, load_schedule(a.schedule, state_dir(a.out, a.state_dir)) if local else None)
     except FillError as e:
         sys.exit(f"Couldn't fill the template: {e}")
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)

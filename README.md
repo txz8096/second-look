@@ -24,6 +24,7 @@ The sample report uses fictional sessions.
 - **Why do a few sessions eat up so much usage?** See how much of your estimated Claude Code and Codex usage comes from long sessions. The report might suggest a short handoff and a fresh session when you switch projects. [See the long-session recommendation](https://txz8096.github.io/second-look/sample-report.html#p-long).
 - **Are your skills current?** Find stale facts, outdated tool instructions, and copies of a skill that no longer match. The report points you to the skill and suggests what to change. [See the skills check](https://txz8096.github.io/second-look/sample-report.html#fix-first).
 - **Is an old goal worth another try?** When a new model ships in an app you used for that goal, get a prompt that starts from the work you've already done. [See the page-speed recommendation](https://txz8096.github.io/second-look/sample-report.html#p-retry).
+- **Where did a project's back-and-forth come from?** Get a prompt that lists your recent projects, most recent first, so you can pick one to look back at with the AI. It shows you the evidence from that project, asks you one question at a time, and ends with changes you approve. [See the project retro recommendation](https://txz8096.github.io/second-look/sample-report.html#p-retro).
 
 ## What you get in the report
 
@@ -181,7 +182,8 @@ To file one by hand instead, put `conversations.json` in `~/.second-look/exports
 <details>
 <summary>Inspect what the collector reads</summary>
 
-Both [collect.py](plugins/second-look/skills/second-look/scripts/collect.py) and
+[collect.py](plugins/second-look/skills/second-look/scripts/collect.py),
+[fill_report.py](plugins/second-look/skills/second-look/scripts/fill_report.py), which builds the report, and
 [check_report.py](plugins/second-look/skills/second-look/scripts/check_report.py)
 use Python's standard library and make no network calls.
 

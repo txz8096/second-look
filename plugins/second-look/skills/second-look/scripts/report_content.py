@@ -5,14 +5,16 @@ Usage: python3 report_content.py CONTENT.json [--candidates CANDIDATES.json]
 
 The review writes every piece of text the report shows into one JSON file, as
 references/report-content.md describes. This checks its shape: required fields, allowed
-values, prompt length, the inline marks, and, with --candidates, that the cards and skill
-rows agree with the candidate record. It prints each problem with the field it is in and
+values, the inline marks, the wording rules check_report.py applies to the page text (run here
+per field), and, with --candidates, that the cards and skill rows agree with the candidate record. It prints each problem with the field it is in and
 exits 1, or prints "Content check passed." Standard library only, no network calls.
 """
-import argparse, datetime as dt, json, re, sys
+import argparse, datetime as dt, json, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_report  # noqa: E402  the wording rules, shared with the check on the filled report
 
 VERSION = 1
-PROMPT_MAX = 1800
 MILESTONE_MAX = 25
 CHIPS = ("Sure", "Likely", "Hunch")
 APPS = ("codex", "claude-desktop", "copy")
@@ -33,6 +35,7 @@ HABITS = ("briefed", "corrections", "restarts", "rules-retyped", "long-session",
 # places in every report a link may point to; card ids are added per report
 ANCHORS = {"overview", "part-1", "part-2", "part-3", "settings", "fix-first", "review-schedule",
            "scope-details", "trends", "limits", "automate-next"}
+RETRO_CARD = "p-retro"   # the project retro card: always last, and it shows no saving
 CARD_ID = re.compile(r"^p-[a-z0-9]+(?:-[a-z0-9]+)*$")
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>")
@@ -66,8 +69,9 @@ class Checker:
             return None
         return value
 
-    def text(self, value, path, required=True, marks=True):
-        """A field the reader sees: plain text, with the three inline marks."""
+    def text(self, value, path, required=True, marks=True, lint=True, contrast=True):
+        """A field the reader sees: plain text, with the three inline marks. lint=False for their
+        own words (a quote) and for text the page doesn't show as prose; contrast=False for a rule's name."""
         if value is None and not required:
             return None
         if not isinstance(value, str) or not value.strip():
@@ -80,7 +84,18 @@ class Checker:
             self.marks(value, path)
         elif "{{" in value or "}}" in value:
             self.add(path, "can't hold a habit term mark")
+        if lint:
+            self.wording(value, path, contrast)
         return value
+
+    def wording(self, value, path, contrast=True):
+        """The page text's word rules, for one field; a name in backticks is theirs, as <code> is on the page."""
+        said = words(value, code=False)
+        for word, why in check_report.lint_words(said):
+            self.add(path, f'has "{word}": {why}. If it is a name or their own words, keep it: put a name in backticks and their words in curly quotes')
+        if contrast:
+            for phrase in check_report.contrast_phrases(said):
+                self.add(path, f'"{phrase}" sets up a contrast with ", not"; state the point in one plain sentence')
 
     def marks(self, value, path):
         for m in TERM_MARK.finditer(value):
@@ -95,30 +110,30 @@ class Checker:
         for m in LINK_MARK.finditer(value):
             self.links.append((path, m[2]))
 
-    def prompt(self, value, path):
+    def prompt(self, value, path, app_name=None):
         """A prompt is the reader's to edit and send, so its text is kept as written, HTML included."""
         if not isinstance(value, str) or not value.strip():
             self.add(path, "needs the prompt text")
             return
-        if len(value) > PROMPT_MAX:
-            self.add(path, f"is {len(value):,} characters; keep it under {PROMPT_MAX:,} so it fits in the app link")
+        for message in check_report.prompt_problems(value, app_name):
+            self.add(path, message)
 
-    def lead_body(self, value, path):
+    def lead_body(self, value, path, lint=True):
         value = self.obj(value, path)
-        self.text(value.get("lead"), path + ".lead")
-        self.text(value.get("body"), path + ".body")
+        self.text(value.get("lead"), path + ".lead", lint=lint)
+        self.text(value.get("body"), path + ".body", lint=lint)
 
     def inline(self, value, path):
         """An inline recommendation: one line saying what to ask which app, and its prompt."""
         value = self.obj(value, path)
         app = self.choice(value.get("app"), path + ".app", APPS)
         if app == "copy":
-            self.text(value.get("app_name"), path + ".app_name", marks=False)
+            self.text(value.get("app_name"), path + ".app_name", marks=False, lint=False)  # names the app; the button says Copy prompt
         self.text(value.get("line"), path + ".line")
         minutes = value.get("minutes")
         if minutes is not None and (type(minutes) is not int or minutes < 1):
             self.add(path + ".minutes", "should be a whole number of minutes, or left out")
-        self.prompt(value.get("prompt"), path + ".prompt")
+        self.prompt(value.get("prompt"), path + ".prompt", value.get("app_name") if app == "copy" else None)
 
 
 def validate(content, candidates=None):
@@ -145,7 +160,7 @@ def validate(content, candidates=None):
     _settings(c, content, platform)
 
     if platform == "claude_ai":
-        c.text(content.get("notes_for_next_review"), "notes_for_next_review", marks=False)
+        c.text(content.get("notes_for_next_review"), "notes_for_next_review", marks=False, lint=False)
     elif "notes_for_next_review" in content:
         c.add("notes_for_next_review", "is for claude.ai only; locally the profile and log are saved in ~/.second-look")
 
@@ -268,9 +283,9 @@ def _recommendations(c, r):
             if not 1 <= len(quote) <= 2:
                 c.add(p + ".evidence.quote", f"holds {len(quote)} quotes; give one, or two as a list")
             for j, q in enumerate(quote):
-                c.text(q, f"{p}.evidence.quote[{j}]", marks=False)
+                c.text(q, f"{p}.evidence.quote[{j}]", marks=False, lint=False)
         else:
-            c.text(quote, p + ".evidence.quote", required=False, marks=False)
+            c.text(quote, p + ".evidence.quote", required=False, marks=False, lint=False)
         c.text(ev.get("quote_note"), p + ".evidence.quote_note", required=False)
         if ev.get("quote_note") is not None and ev.get("quote") is None:
             c.add(p + ".evidence.quote_note", "explains a quote, so it needs evidence.quote")
@@ -288,7 +303,7 @@ def _recommendations(c, r):
             for j, row in enumerate(rows):
                 rp = f"{p}.rule_comparison.rows[{j}]"
                 row = c.obj(row, rp)
-                c.text(row.get("rule"), rp + ".rule", marks=False)
+                c.text(row.get("rule"), rp + ".rule", marks=False, contrast=False)
                 has = c.items(row.get("has"), rp + ".has")
                 if len(has) != len(rc_apps):
                     c.add(rp + ".has", f"has {len(has)} values for {len(rc_apps)} apps")
@@ -298,11 +313,18 @@ def _recommendations(c, r):
         rp = p + ".recommendation"
         app = c.choice(rec.get("app"), rp + ".app", APPS)
         if app == "copy":
-            c.text(rec.get("app_name"), rp + ".app_name", marks=False)
+            c.text(rec.get("app_name"), rp + ".app_name", marks=False, lint=False)
         c.text(rec.get("action"), rp + ".action")
-        saves = c.obj(rec.get("saves"), rp + ".saves")
-        c.text(saves.get("text"), rp + ".saves.text")
-        c.text(saves.get("how"), rp + ".saves.how", required=False)
+        if cid == RETRO_CARD:
+            # a retro's saving can't be counted beforehand, so the card gives none (SKILL.md, "Project retro")
+            if i != len(cards) - 1:
+                c.add(p + ".id", f"{RETRO_CARD} is the project retro card, which always comes last")
+            if rec.get("saves") is not None:
+                c.add(rp + ".saves", f"should be null on {RETRO_CARD}; the retro card shows no saving")
+        else:
+            saves = c.obj(rec.get("saves"), rp + ".saves")
+            c.text(saves.get("text"), rp + ".saves.text")
+            c.text(saves.get("how"), rp + ".saves.how", required=False)
         table = rec.get("table")
         if table is not None:
             table = c.obj(table, rp + ".table")
@@ -318,8 +340,38 @@ def _recommendations(c, r):
                     c.add(f"{rp}.table.rows[{j}]", f"has {len(row)} cells for {len(head)} columns")
                 for k, cell in enumerate(row):
                     c.text(cell, f"{rp}.table.rows[{j}][{k}]")
-        c.prompt(rec.get("prompt"), rp + ".prompt")
+        c.prompt(rec.get("prompt"), rp + ".prompt", rec.get("app_name") if app == "copy" else None)
+    _card_words(c, cards)
     return cards
+
+
+def _card_words(c, cards):
+    """The card checks check_report.py makes on the filled page, run on the fields they come from."""
+    for i, card in enumerate(cards):
+        if not isinstance(card, dict):
+            continue
+        p = f"recommendations.cards[{i}]"
+        ev = card.get("evidence") if isinstance(card.get("evidence"), dict) else {}
+        quotes = ev.get("quote") if isinstance(ev.get("quote"), list) else [ev.get("quote")]
+        parts = [ev.get("text"), *quotes, ev.get("quote_note")]
+        evidence = " ".join(words(t) for t in parts if isinstance(t, str))
+        summary = words(card["summary"]) if isinstance(card.get("summary"), str) else ""
+        for where, message in check_report.card_text_problems(summary, evidence):
+            c.add(p + (".summary" if where == "summary" else ".evidence.text"), message)
+        rec = card.get("recommendation") if isinstance(card.get("recommendation"), dict) else {}
+        saves = rec.get("saves") if isinstance(rec.get("saves"), dict) else {}
+        if isinstance(saves.get("text"), str):
+            for message in check_report.saves_problems(words(saves["text"])):
+                c.add(p + ".recommendation.saves.text", message)
+
+
+def words(value, code=True):
+    """A field as the reader reads it: marks turned into their words. code=False blanks a name in
+    backticks, which the page sets in <code>."""
+    value = re.sub(r"`([^`]+)`", (lambda m: m[1]) if code else " ", value)
+    value = LINK_MARK.sub(lambda m: m[1], value)
+    value = TERM_MARK.sub(lambda m: m[2] if m[2] is not None else m[1], value)
+    return " ".join(value.split())
 
 
 def _skills(c, s, card_ids):
@@ -390,7 +442,8 @@ def _habits(c, h, platform, card_ids):
     for key, note in notes.items():
         if key not in NOTE_GROUPS:
             c.add(f"habits.notes.{key}", f"isn't a chart group; use {', '.join(NOTE_GROUPS)}")
-        c.lead_body(note, f"habits.notes.{key}")
+        # the charts draw these, and check_report.py leaves drawn chart text out of its word check
+        c.lead_body(note, f"habits.notes.{key}", lint=False)
 
     for i, m in enumerate(c.items(h.get("milestones", []), "habits.milestones")):
         p = f"habits.milestones[{i}]"
@@ -399,7 +452,7 @@ def _habits(c, h, platform, card_ids):
         day = _day(week) if isinstance(week, str) and DAY.match(week) else None
         if not day or day.weekday() != 0:
             c.add(p + ".week", 'should be the Monday of the week, as "YYYY-MM-DD"')
-        label = c.text(m.get("label"), p + ".label", marks=False)
+        label = c.text(m.get("label"), p + ".label", marks=False, lint=False)
         if label and len(label) >= MILESTONE_MAX:
             c.add(p + ".label", f"is {len(label)} characters; keep it under {MILESTONE_MAX}")
 
@@ -409,7 +462,7 @@ def _habits(c, h, platform, card_ids):
     for i, row in enumerate(automate):
         p = f"habits.automate[{i}]"
         row = c.obj(row, p)
-        c.text(row.get("ask"), p + ".ask", marks=False)
+        c.text(row.get("ask"), p + ".ask", marks=False, lint=False)  # their own words, shown in quotes
         c.text(row.get("count"), p + ".count", marks=False)
         c.inline(row.get("recommendation"), p + ".recommendation")
 

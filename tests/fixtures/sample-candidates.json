@@ -148,6 +148,19 @@
       "card": "p-retry",
       "already_done": null,
       "existing_rule": null
+    },
+    {
+      "id": "c7",
+      "area": "retro",
+      "pattern": "Three projects passed the retro threshold; the prompt lists them, most recent first.",
+      "evidence": [
+        "retro.candidates"
+      ],
+      "decision": "kept",
+      "reason": "Supports the matching sample report card.",
+      "card": "p-retro",
+      "already_done": null,
+      "existing_rule": null
     }
   ]
 }
