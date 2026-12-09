@@ -18,6 +18,11 @@
 //                                                           for an app with no command line: sets up one run and prints
 //                                                           the prompt to paste into the app; --score DIR picks it up after
 //
+// A batch with runs from two apps must pass acceptance scenario S3, "Same evidence, same numbers"
+// (tests/same-numbers.mjs): every number the scripts compute matches between the apps' reports, each report says
+// what it covers, number labels match, and the apps share at least 8 of the 11 planted patterns. A batch that
+// fails it exits 1 and names each number and the runs it differs between; summary.md lists them too.
+//
 // How each run built its report is scored too (tests/eval-scores.mjs): whether it saved a content file that
 // fill_report.py rebuilds into the same report, how often it opened report-template.html, whether it wrote its own
 // script to compose the report, and how many cards and tables use markup the sample report never uses.
@@ -36,6 +41,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildScores, fill, offSample, rebuildScores, skeleton, toolCalls} from './eval-scores.mjs';
 import {sampleHistory} from './sample-history.mjs';
+import {sameNumbersGate} from './same-numbers.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
@@ -213,7 +219,7 @@ function score(dir, truth, batch) {
   const events = readLines(path.join(dir, 'log.jsonl'));
   const usage = PLATFORMS[platform]?.usage(events) || {};
   const out = {config: run.config, run: path.basename(dir), seconds: run.seconds, minutes: run.seconds == null ? null : +(run.seconds / 60).toFixed(1),
-    timedOut: !!run.timedOut, exit: run.exit, report: report || null, candidates: candidates || null, ...usage,
+    timedOut: !!run.timedOut, dryRun: !!run.dryRun, exit: run.exit, report: report || null, candidates: candidates || null, ...usage,
     finished: run.exit === 0 && !run.timedOut && !usage.failed && !!report && !!candidates};
   // how the report was built: from the log (none for a dry run or a run done by hand) and the saved files
   const home = path.join(dir, 'home');
@@ -344,7 +350,23 @@ const METRICS = [
   ['toolCalls', 'Tool calls', 'number'],
 ];
 
-function summarize(batch, results, note, order, {noise, size, plant}) {
+// Scenario S3 in summary.md: the verdict, what failed, the planted patterns the apps share, and what each report covers.
+function gateLines(gate) {
+  const lines = ['## Same evidence, same numbers (S3)', ''];
+  if (!gate.judged) return [...lines, `Not judged. ${gate.notes.join(' ')}`, ''];
+  lines.push(`**${gate.passed ? 'Pass' : 'Fail'}** across ${gate.apps.join(', ')}.`, '');
+  for (const p of gate.patterns) lines.push(`Planted patterns ${p.apps.join(' and ')} share: ${p.shared.length} of ${p.total} (the line is ${p.need}).`, '');
+  const list = (title, items, cap = 40) => {
+    if (!items.length) return;
+    lines.push(`${title}:`, '', ...items.slice(0, cap).map(x => `- ${x}`), ...(items.length > cap ? [`- … and ${items.length - cap} more`] : []), '');
+  };
+  list('Fails', gate.failures);
+  list('Different coverage, which each report states', gate.coverage);
+  list('Notes', gate.notes);
+  return lines;
+}
+
+function summarize(batch, results, note, order, {noise, size, plant}, gate) {
   const planted = plant ? `only the ${plant.split(',').join(' and ')} patterns planted (--plant ${plant}), with the plain sessions and traps`
     : 'the planted sessions';
   const noiseNote = (noise ? `${planted} plus ${noise} ordinary ones (--noise ${noise})` : plant ? planted : 'the planted sessions only')
@@ -360,6 +382,7 @@ function summarize(batch, results, note, order, {noise, size, plant}) {
   const round = v => v == null ? '–' : String(+v.toFixed(1));
   const lines = ['# Second Look across apps and models', '', note, '',
     `Runs: ${configs.map(c => `${c} × ${of(c).length}`).join(', ')}. History: ${noiseNote}. Batch folder: \`${batch}\`.`, '',
+    ...gateLines(gate),
     'Each table is one criterion. "Spread" is the largest value minus the smallest across that row\'s repeats: the run-to-run noise.', ''];
 
   for (const [key, label, kind] of METRICS) {
@@ -551,5 +574,16 @@ for (const d of fs.readdirSync(runsDir)) {
 const results = fs.readdirSync(runsDir).filter(d => fs.existsSync(path.join(runsDir, d, 'run.json'))).sort()
   .map(d => score(path.join(runsDir, d), truth, batch));
 const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
-summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small', plant: saved.plant || null});
+const gate = await sameNumbersGate(results.map(r => ({app: PLATFORMS[(r.config || '').split(':')[0]]?.label || r.config || r.run,
+  run: r.run, report: r.report, planted: r.planted, dryRun: r.dryRun})));
+summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small', plant: saved.plant || null}, gate);
 console.log(`Summary: ${path.join(batch, 'summary.md')}`);
+if (gate.judged) {
+  if (gate.passed) console.log(`S3 same evidence, same numbers: pass across ${gate.apps.join(', ')}.`);
+  else {
+    console.error(`S3 same evidence, same numbers: FAIL across ${gate.apps.join(', ')} (${gate.failures.length}):`);
+    for (const f of gate.failures.slice(0, 20)) console.error(`  ${f}`);
+    if (gate.failures.length > 20) console.error(`  … and ${gate.failures.length - 20} more in summary.md`);
+    process.exitCode = 1;
+  }
+} else console.log(`S3 same evidence, same numbers: not judged. ${gate.notes.join(' ')}`);
