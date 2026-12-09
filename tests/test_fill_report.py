@@ -286,7 +286,7 @@ class States(unittest.TestCase):
 
     def test_schedule_off_ends_recommendations_and_skills_with_the_suggestion(self):
         out = build(sample(), schedule=SCHEDULE_OFF)
-        for page, title in (("part-2", "See what these changed"), ("part-3", "Catch skills as they fall behind")):
+        for page, title in (("part-2", "Keep the recommendations coming"), ("part-3", "Catch skills as they fall behind")):
             end = region(out, f'<section class="schedule-end" aria-labelledby="{page}-schedule-h"', '<!-- ')
             self.assertNotIn("hidden>", end.split("\n")[0])
             self.assertIn(f'<h3 id="{page}-schedule-h">{title}</h3>', end)
