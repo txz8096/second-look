@@ -26,7 +26,9 @@ PROMPT = re.compile(r'<button type="button" class="copy"[^>]*>Copy</button>\s*<p
 FOLLOW = re.compile(r'<section id="last-cycle".*?</section>', re.S)
 GROUP = re.compile(r'<div class="last-group">\s*<h4>(.*?)</h4>(.*?)\n    </div>', re.S)
 ITEM = re.compile(r'<span class="fix-name">(.*?)</span><span class="fix-result">(.*?)</span>.*?<p>(.*?)</p>', re.S)
-RULES = r"retyp|restat|style rules|(three|your|same) rules|rules you (type|retype)|instruction file|CLAUDE\.md|AGENTS\.md"
+# the rules recommendation, by its name and result. Not "instruction file" alone: other recommendations add lines there too,
+# and not "restate", which the restarts recommendation uses
+RULES = r"retyp|style rules?|(three|your|same|writing) rules|rules you (type|retype)|how to write"
 UNTRIED_SAYS = re.compile(r"not tried|haven['’]t tried|didn['’]t try|no sign|not yet|still typ", re.I)
 NUM = r"(\d+(?:\.\d+)?)"
 CHANGE = re.compile(NUM + r"\s*%?\s*(?:a week |per week |times |sessions? )?(?:→|->|–>|to|down to|fell to|dropped to)\s*" + NUM + r"|"
@@ -80,9 +82,9 @@ def check(first, second, truth):
                                  for c in cards(first))}
     items = follow_up(second)
     out["follow_up"] = items
-    rules = [i for i in items if re.search(RULES, f"{i['name']} {i['result']}", re.I)]
+    rules = [i for i in items if re.search(RULES, f"{i['name']} {i['result']}", re.I)][:1]
     out["tried_item"] = rules[0] if rules else None
-    out["tried"] = bool(rules) and not any(UNTRIED_SAYS.search(i["result"]) for i in rules)
+    out["tried"] = bool(rules) and not UNTRIED_SAYS.search(rules[0]["result"])
     out["before_after"] = went_down(" ".join(f"{i['result']} {i['detail']}" for i in rules)) if rules else "no item"
     second_cards = cards(second)
 
@@ -93,8 +95,7 @@ def check(first, second, truth):
     follow_text = " ".join(f"{i['name']} {i['result']} {i['detail']}" for i in items)
     out["untried"] = {n: "card" if carded(n) else "follow-up" if re.search(truth["planted"][n]["card"]["names"], follow_text, re.I)
                       else "missing" for n in truth["untried"]}
-    rc = truth["first_planted"]["rules"]["card"]["names"]
-    out["rules_again"] = any(re.search(rc, c["text"], re.I) for c in second_cards)
+    out["rules_again"] = any(re.search(RULES, c["title"], re.I) for c in second_cards)
     out["second_cards"] = len(second_cards)
     out["pass"] = out["first"]["buttons"] and out["tried"] and out["before_after"] == "down" and all(out["new"].values())
     return out

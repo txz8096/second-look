@@ -156,20 +156,24 @@ Retro: none passed
 
 
 DATE = re.compile(r"\b(20\d\d)-(\d\d)-(\d\d)\b")
-MONTH = re.compile(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2})\b(?!:)")
+MONTH = re.compile(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2})\b(?!:)(, (20\d\d))?")
 
 
-def shift_text(text, days, year):
-    """Every date in a log or state file, moved back `days`: ISO dates and "Dec 9" alike."""
+def shift_text(text, days, year, after):
+    """The dates in a log or state file that come from the day the review ran (that day, a check date after it), moved
+    back `days`: ISO dates and "Dec 9" alike. Dates up to `after` are the sessions' own and stay."""
     back = dt.timedelta(days=days)
-    text = DATE.sub(lambda m: (dt.date(int(m[1]), int(m[2]), int(m[3])) - back).isoformat(), text)
+
+    def moved(d):
+        return d - back if d > after else d
+    text = DATE.sub(lambda m: moved(dt.date(int(m[1]), int(m[2]), int(m[3]))).isoformat(), text)
 
     def month(m):
         try:
-            d = dt.datetime.strptime(f"{m[1]} {m[2]} {year}", "%b %d %Y").date()
+            d = dt.datetime.strptime(f"{m[1][:3]} {m[2]} {m[4] or year}", "%b %d %Y").date()
         except ValueError:
             return m[0]
-        return f"{d - back:%b} {(d - back).day}"
+        return m[0] if d <= after else f"{moved(d):%b} {moved(d).day}" + (f", {moved(d).year}" if m[4] else "")
     return MONTH.sub(month, text)
 
 
@@ -181,7 +185,11 @@ def shift(home, days=FIRST_REVIEW_DAYS):
     for name in ("log.md", "retros.json"):
         path = sl / name
         if path.exists():
-            path.write_text(shift_text(path.read_text(), days, year))
+            path.write_text(shift_text(path.read_text(), days, year, FIRST_REVIEW))
+    # both reviews run today, and a report is named for its day: give the first one its own day, or the second overwrites it
+    today = ef.TODAY.date().isoformat()
+    for f in sorted((sl / "reports").glob(today + ".*")) if (sl / "reports").exists() else []:
+        f.rename(f.with_name(FIRST_REVIEW.isoformat() + f.name[len(today):]))
     path = sl / "schedule.json"
     s = json.loads(path.read_text()) if path.exists() else {"enabled": False, "every_days": 14, "method": None, "start": None,
                                                               "last_attempt": None}

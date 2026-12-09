@@ -231,9 +231,9 @@ async function launch(config, dir, timeoutMinutes, hist) {
   const truth = readJson(path.join(path.dirname(path.dirname(dir)), 'truth.json'), {});
   if (flag('--dry-run')) fillSample(reports, home, 'first');
   else await review(config, dir, PROMPT(skill, home), timeoutMinutes, 'first');
+  fixture('shift');   // also renames the first review's report to its day, so the second can't overwrite it
   const first = newestReport(reports);
   fs.writeFileSync(path.join(dir, 'first.json'), JSON.stringify({report: first, ...readJson(path.join(dir, 'first.run.json'), {})}));
-  fixture('shift');
   fixture('follow');
   if (flag('--dry-run')) {
     await new Promise(r => setTimeout(r, 20));   // a later modified time than the first report

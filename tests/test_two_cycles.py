@@ -2,6 +2,7 @@
 what it needs to show the followed recommendation, and two_cycle_checks.py reads the pass line from built reports."""
 import datetime as dt
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -93,9 +94,12 @@ class TwoCycleHistoryTests(unittest.TestCase):
 
 class ShiftTests(unittest.TestCase):
     def test_dates_move_back(self):
-        text = "## 2026-12-09 (covers Dec 9, 2025 – Dec 9)\nBets: rules: track retyped; check 2026-12-23\nRun at 10:30"
-        self.assertEqual(fixture.shift_text(text, 14, 2026),
-                         "## 2026-11-25 (covers Nov 25, 2025 – Nov 25)\nBets: rules: track retyped; check 2026-12-09\nRun at 10:30")
+        # the review's own day and check date move; the sessions' dates (Oct 12 to Nov 24) stay
+        text = ("## 2026-12-09 (covers Dec 9, 2025 – Dec 9; sessions from Oct 12 to Nov 24)\n"
+                "Bets: rules: track retyped; check 2026-12-23\nRun at 10:30")
+        self.assertEqual(fixture.shift_text(text, 14, 2026, dt.date(2026, 11, 25)),
+                         "## 2026-11-25 (covers Dec 9, 2025 – Nov 25; sessions from Oct 12 to Nov 24)\n"
+                         "Bets: rules: track retyped; check 2026-12-09\nRun at 10:30")
 
     def test_shift_sets_the_last_review(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -103,6 +107,17 @@ class ShiftTests(unittest.TestCase):
             fixture.shift(tmp)
             s = json.loads((Path(tmp) / ".second-look/schedule.json").read_text())
             self.assertEqual(s["last_review"], fixture.FIRST_REVIEW.isoformat())
+
+    def test_shift_renames_the_first_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = Path(tmp) / ".second-look/reports"
+            reports.mkdir(parents=True)
+            today = fixture.ef.TODAY.date().isoformat()
+            for ext in ("html", "candidates.json"):
+                (reports / f"{today}.{ext}").write_text("x")
+            fixture.shift(tmp)
+            self.assertEqual(sorted(f.name for f in reports.iterdir()),
+                             [f"{fixture.FIRST_REVIEW.isoformat()}.{e}" for e in ("candidates.json", "html")])
 
 
 class PassLineTests(unittest.TestCase):
@@ -139,6 +154,15 @@ class PassLineTests(unittest.TestCase):
     def test_follow_up_items_are_read(self):
         items = checks.follow_up(self.page)
         self.assertEqual([i["group"] for i in items], ["Keep doing these", "Keep doing these", "Try more"])
+
+    def test_the_rules_item_is_the_one_judged(self):
+        # names from a real second review: only the rules item counts, not others that add to the same files or restate
+        names = {"Save the style rule in Claude Code and Codex instructions": True,
+                 "Add a draft-length line to the same instruction files": False,
+                 "Restate the target before editing short requests": False,
+                 "Run tests and build before any change is saved or pushed": False}
+        for name, rules in names.items():
+            self.assertEqual(bool(re.search(checks.RULES, name, re.I)), rules, name)
 
     def test_went_down(self):
         self.assertEqual(checks.went_down("Rules retyped fell from 3.5 a week to 0"), "down")
