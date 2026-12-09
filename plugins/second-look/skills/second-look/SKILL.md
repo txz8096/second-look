@@ -827,6 +827,7 @@ history to show up:
 | `parallel_sessions` | Sessions that started a background command or another agent run. Helper agents count under delegation instead |
 | `repeat_sessions` | Sessions whose opening request matches 3 or more earlier ones, with no skill run and no schedule behind it |
 | `repeats` | The requests that keep coming back: `times`, `by_hand`, `last_4_weeks`, `first`, `last`, `weekday` (set when 60%+ land on one day), `sources`, `with_skill`, and the latest `opener` |
+| `changing_repeats` | Groups worded alike whose topic changes every time ("this week's topic is…"), with `changes`, the words only that request used, for the latest three. Ordinary work: drop each one and count it among the dropped, even when the day or format repeats |
 
 Repeats are matched by shared words, so open each one before you cite it. Drop a group when
 the openers ask for different things that happen to share words, when an app wrote the

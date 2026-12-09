@@ -188,6 +188,8 @@ UNATTENDED_OPENER = re.compile(r"^\s*(<<autonomous-loop|<scheduled-task|What is 
 REPEAT_MIN = 3        # earlier matching openers before a hand-typed one counts as repeat work. A chosen line
 REPEAT_SIMILAR = 0.5  # share of content words two openers must share to count as the same request
 REPEAT_WORDS = 5      # openers with fewer content words ("continue", "fix it") are too short to match
+REPEAT_OWN_WORDS = 2  # content words only one opener in a group uses: a topic of its own that time
+REPEAT_CHANGING = 0.8 # share of a group's openers with a topic of their own before its content counts as changing
 # context an app adds around the request. App tags have a - or _ in the name; <div> or <task> is something the user pasted or wrote
 WRAPPER = re.compile(r"<([a-z]+[-_][\w-]*)\b[^>]*>.*?</\1>", re.S | re.I)
 APP_STATE = re.compile(r"The result of `get_app_state` tool call:.*", re.S)   # Pencil adds this after the request
@@ -1820,6 +1822,12 @@ def corrections_summary(sessions, total=48):
                     "Matched by wording, so read each one and open the session before citing it."}
 
 
+def own_words(group):
+    """For each opener in a group, the content words no other opener in the group uses."""
+    seen = collections.Counter(w for words in group for w in words)
+    return [{w for w in words if seen[w] == 1} for words in group]
+
+
 def automation_summary(sessions, since, n=None):
     """What runs without the user, and which hand-typed requests keep coming back. Claude Code and Codex only.
     Repeats are matched across every session collected, so run it with --days 365 for the full picture."""
@@ -1840,14 +1848,17 @@ def automation_summary(sessions, since, n=None):
             g["runs"].append(r)
         else:
             groups.append({"words": words, "runs": [r]})
-    repeats = []
+    repeats, changing = [], []
     for g in groups:
         runs, by_hand = g["runs"], [r for r in g["runs"] if not r["skilled"]]
         # still coming back: typed by hand at least once in the last 4 weeks
         if len(runs) <= REPEAT_MIN or not any(r["start"] >= max(since, now - dt.timedelta(days=28)) for r in by_hand):
             continue
         days = collections.Counter(r["start"].astimezone().strftime("%A") for r in runs).most_common(1)[0]
-        repeats.append({
+        own = own_words([request_words(r["first"]) for r in runs])
+        # same wording, a new topic each time (this week's newsletter): ordinary work, not a repeat
+        content_changes = sum(len(w) >= REPEAT_OWN_WORDS for w in own) >= REPEAT_CHANGING * len(runs)
+        (changing if content_changes else repeats).append({
             "id": evidence_id(runs[-1]),
             "times": len(runs), "by_hand": len(by_hand),
             "last_4_weeks": sum(r["start"] >= now - dt.timedelta(days=28) for r in runs),
@@ -1858,8 +1869,10 @@ def automation_summary(sessions, since, n=None):
             "sources": sorted({r["source"] for r in runs}), "category": runs[-1]["category"],
             "with_skill": len(runs) - len(by_hand),
             "opener": clean(WRAPPER.sub(" ", runs[-1]["first"]), 140),
+            **({"changes": [" ".join(sorted(w)) for w in own[-3:]]} if content_changes else {}),
         })
     repeats.sort(key=lambda x: (-x["last_4_weeks"], -x["by_hand"]))
+    changing.sort(key=lambda x: (-x["last_4_weeks"], -x["by_hand"]))
     slots = collections.Counter()
     projects = collections.deque(opener_projects)
     opener_sample_total = sum(map(len, opener_projects.values()))
@@ -1888,11 +1901,13 @@ def automation_summary(sessions, since, n=None):
             "setup_sessions": sum(bool(r["setups"]) for r in window), "set_up_with": dict(setups),
             "parallel_sessions": sum(r["parallel"] for r in window),
             "repeat_sessions": sum(is_repeat(r) for r in window),
-            "repeat_line": REPEAT_MIN, "repeats": repeats[:n],
+            "repeat_line": REPEAT_MIN, "repeats": repeats[:n], "changing_repeats": changing[:n],
             "opener_sample": opener_sample,
             "opener_sample_total": opener_sample_total,
             "note": "Unattended means a headless run (claude -p, codex exec), a loop, or a scheduled task's prompt. "
-                    "Repeats compare opening messages by shared words, so open the samples before citing them."}
+                    "Repeats compare opening messages by shared words, so open the samples before citing them. "
+                    "changing_repeats share their wording but bring a new topic each time (changes lists each one's own words): "
+                    "ordinary work, so drop them."}
 
 
 def installed_skills(home):
