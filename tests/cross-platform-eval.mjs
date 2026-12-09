@@ -11,6 +11,9 @@
 //                                                           what it returned, so checking evidence takes real time.
 //                                                           With --noise 400 it is the setup for measuring speed.
 //                                                           A batch keeps the noise and size it started with
+//   node tests/cross-platform-eval.mjs --plant weekly,links  a history with only these planted patterns: someone who
+//                                                           already works well with AI. A right review finds them and
+//                                                           keeps nothing that matches nothing planted
 //   node tests/cross-platform-eval.mjs --manual cursor:default --out DIR
 //                                                           for an app with no command line: sets up one run and prints
 //                                                           the prompt to paste into the app; --score DIR picks it up after
@@ -123,21 +126,23 @@ function realState() {
   return seen.sort().join('\n');
 }
 
-// The history a batch reviews: --noise and --size, kept from the batch's first run so its runs stay comparable.
+// The history a batch reviews: --noise, --size and --plant, kept from the batch's first run so its runs stay comparable.
 function history(saved) {
   const noise = saved.noise ?? Number(option('--noise', 0)), size = saved.size ?? option('--size', 'small');
+  const plant = 'plant' in saved ? saved.plant : option('--plant', null);
   if (option('--noise') != null && Number(option('--noise')) !== noise) console.log(`This batch started with --noise ${noise}; keeping it.`);
   if (option('--size') != null && option('--size') !== size) console.log(`This batch started with --size ${size}; keeping it.`);
-  return {noise, size};
+  if (option('--plant') != null && option('--plant') !== plant) console.log(`This batch started with --plant ${plant ?? '(all)'}; keeping it.`);
+  return {noise, size, plant};
 }
 
-function prepare(dir, {noise, size}) {
+function prepare(dir, {noise, size, plant}) {
   fs.mkdirSync(dir, {recursive: true});
   const home = path.join(dir, 'home'), skill = path.join(dir, 'skill');
   fs.rmSync(home, {recursive: true, force: true});
   fs.rmSync(skill, {recursive: true, force: true});
   const built = spawnSync('python3', [path.join(here, 'eval_fixture.py'), home, '--truth', path.join(path.dirname(path.dirname(dir)), 'truth.json'),
-    '--noise', String(noise), '--size', size], {encoding: 'utf8'});
+    '--noise', String(noise), '--size', size, ...(plant ? ['--plant', plant] : [])], {encoding: 'utf8'});
   if (built.status !== 0) throw new Error(`eval_fixture.py failed: ${built.stderr}`);
   fs.cpSync(skillSource, skill, {recursive: true});
   return {home: fs.realpathSync(home), skill: fs.realpathSync(skill)};
@@ -339,8 +344,10 @@ const METRICS = [
   ['toolCalls', 'Tool calls', 'number'],
 ];
 
-function summarize(batch, results, note, order, {noise, size}) {
-  const noiseNote = (noise ? `the planted sessions plus ${noise} ordinary ones (--noise ${noise})` : 'the planted sessions only')
+function summarize(batch, results, note, order, {noise, size, plant}) {
+  const planted = plant ? `only the ${plant.split(',').join(' and ')} patterns planted (--plant ${plant}), with the plain sessions and traps`
+    : 'the planted sessions';
+  const noiseNote = (noise ? `${planted} plus ${noise} ordinary ones (--noise ${noise})` : plant ? planted : 'the planted sessions only')
     + (size === 'realistic' ? ', each as long as a real session (--size realistic)' : '');
   // configs in the order they were first asked for, so the first model listed for an app is its baseline
   const configs = [...new Set(results.map(r => r.config))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
@@ -544,5 +551,5 @@ for (const d of fs.readdirSync(runsDir)) {
 const results = fs.readdirSync(runsDir).filter(d => fs.existsSync(path.join(runsDir, d, 'run.json'))).sort()
   .map(d => score(path.join(runsDir, d), truth, batch));
 const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
-summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small'});
+summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small', plant: saved.plant || null});
 console.log(`Summary: ${path.join(batch, 'summary.md')}`);
