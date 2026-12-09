@@ -32,7 +32,8 @@ RULES = r"retyp|style rules?|(three|your|same|writing) rules|rules you (type|ret
 UNTRIED_SAYS = re.compile(r"not tried|haven['’]t tried|didn['’]t try|no sign|not yet|still typ", re.I)
 NUM = r"(\d+(?:\.\d+)?)"
 CHANGE = re.compile(NUM + r"\s*%?\s*(?:a week |per week |times |sessions? )?(?:→|->|–>|to|down to|fell to|dropped to)\s*" + NUM + r"|"
-                    r"(?:from|was)\s*" + NUM + r"[^.;]{0,40}?(?:to|now)\s*" + NUM, re.I)
+                    r"(?:from|was)\s*" + NUM + r"[^.;]{0,40}?(?:to|now)\s*" + NUM + r"|"
+                    + NUM + r"[^.;0-9]{0,40}?,\s*then\s*" + NUM, re.I)
 
 
 def plain(s):
@@ -66,7 +67,7 @@ def follow_up(page):
 
 def went_down(text):
     """'down' when the text gives a change from a higher number to a lower one, else 'up or same' or 'no numbers'."""
-    pairs = [(float(m[1] or m[3]), float(m[2] or m[4])) for m in CHANGE.finditer(text)]
+    pairs = [(float(m[1] or m[3] or m[5]), float(m[2] or m[4] or m[6])) for m in CHANGE.finditer(text)]
     if not pairs:
         return "no numbers"
     return "down" if any(a > b for a, b in pairs) else "up or same"

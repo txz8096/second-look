@@ -168,6 +168,7 @@ class PassLineTests(unittest.TestCase):
         self.assertEqual(checks.went_down("Rules retyped fell from 3.5 a week to 0"), "down")
         self.assertEqual(checks.went_down("7 to 0 sessions with the rules typed"), "down")
         self.assertEqual(checks.went_down("1.8 → 0 a week"), "down")
+        self.assertEqual(checks.went_down("It worked: 7 sessions retyping them, then 0"), "down")
         self.assertEqual(checks.went_down("You used it more: 11% to 18%"), "up or same")
         self.assertEqual(checks.went_down("Too soon to tell, 2 weeks in"), "no numbers")
 
