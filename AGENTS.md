@@ -29,6 +29,8 @@ To check a generated report without opening it by hand, run `node tests/report-r
 
 To check "Same evidence, same numbers" across apps, run `node tests/report-compare.mjs <folder>` on one report from each app: it lists numbers that differ for the same app and days, sources the reports covered differently, model-decided counts that differ, and text out of place. `docs/cross-app-reports.md` says where to keep the reports and how to get one out of each app.
 
+To check that a scheduled review finishes unattended (acceptance scenario S5), run `node tests/scheduled-run.mjs`, and `node tests/scheduled-run.mjs --update fails` for the path where the update download fails. It sets up a throwaway home with recurring reviews on and a newer Second Look waiting, runs the daily job's command headless with Claude Code, and exits non-zero when an item of the pass line fails. It uses subscription quota, so `run-report-checks.mjs` doesn't run it, and it doesn't cover a real launchd run.
+
 These must match everywhere they appear:
 
 - The product name, always title case: Second Look. Paths, commands and the skill id stay `second-look`, and the wordmark artwork stays as drawn
