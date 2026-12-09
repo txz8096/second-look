@@ -163,5 +163,49 @@ class NewPatternTests(unittest.TestCase):
             self.assertTrue(p.get("card") or p.get("page"), name)
 
 
+class SparseFixtureTests(unittest.TestCase):
+    """--plant keeps only the named patterns: the history of someone who already works well with AI."""
+
+    @classmethod
+    def setUpClass(cls):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, str(HERE / "eval_fixture.py"), f"{tmp}/home", "--truth", f"{tmp}/truth.json",
+                            "--plant", "weekly,links"], check=True, capture_output=True)
+            subprocess.run([sys.executable, str(COLLECT), "--days", "365", "--home", f"{tmp}/home", "--out", f"{tmp}/out.json"],
+                           check=True, capture_output=True)
+            cls.truth = json.loads(Path(f"{tmp}/truth.json").read_text())
+            cls.out = json.loads(Path(f"{tmp}/out.json").read_text())
+            cls.skill = Path(f"{tmp}/home/.claude/skills/release-notes/SKILL.md").read_text()
+        cls.full, _ = build_and_collect_once()
+
+    def test_only_the_named_patterns_are_scored(self):
+        self.assertEqual(sorted(self.truth["planted"]), ["links", "weekly"])
+        self.assertEqual(self.truth["plant"], ["links", "weekly"])
+
+    def test_the_other_patterns_sessions_are_left_out(self):
+        left_out = {i for name, p in self.full["planted"].items() if name not in ("weekly", "links") for i in p.get("sessions", [])}
+        self.assertTrue(left_out)
+        self.assertFalse(left_out & set(self.truth["ids"]))
+
+    def test_traps_and_kept_patterns_stay(self):
+        self.assertEqual({k: len(v) for k, v in self.truth["traps"].items()}, {k: len(v) for k, v in self.full["traps"].items()})
+        for name in ("weekly", "links"):
+            self.assertEqual(self.truth["planted"][name]["sessions"], self.full["planted"][name]["sessions"])
+            self.assertLessEqual(set(self.truth["planted"][name]["sessions"]), set(self.truth["ids"]))
+
+    def test_no_retyped_rules_and_no_stale_skill(self):
+        self.assertFalse(any("cite your sources" in p["phrase"].lower() for p in self.out["repeated_instructions"]))
+        self.assertIn("Ledgerly", self.skill)
+        self.assertNotIn("PennyPlan", self.skill)
+
+    def test_the_weekly_summary_is_still_a_repeat(self):
+        self.assertTrue(any("weekly notes" in r["opener"] for r in self.out["automation"]["repeats"]))
+
+
+def build_and_collect_once():
+    with tempfile.TemporaryDirectory() as tmp:
+        return build_and_collect(tmp)
+
+
 if __name__ == "__main__":
     unittest.main()

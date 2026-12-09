@@ -1,6 +1,6 @@
 """Synthetic data only: a small home folder with Claude Code and Codex history for tests/cross-platform-eval.mjs.
 
-    python3 tests/eval_fixture.py HOME_DIR [--truth TRUTH.json] [--noise N] [--size small|realistic]
+    python3 tests/eval_fixture.py HOME_DIR [--truth TRUTH.json] [--noise N] [--size small|realistic] [--plant weekly,links]
 
 Every run of the comparison reviews this same history, so reports can be scored against what was planted.
 Dates are counted back from today, because the collector skips logs older than its window. The planted
@@ -39,6 +39,10 @@ rules pattern. It is left in so batches stay comparable.
 --noise N adds N ordinary sessions over the last 60 days (see noise() below): a large history, where the
 review takes longer and the planted patterns are harder to see among the rest. The counts behind each
 pattern stay on the same side of SKILL.md's lines.
+
+--plant NAME,NAME keeps only those planted patterns: the sessions of every other pattern are left out, and without
+"skill" the release-notes skill is written up to date. The plain sessions, the traps and the noise stay. It stands in
+for someone who already works well with AI: a right review finds the few patterns left and makes up no others.
 
 --size realistic makes every session look like a real one, so opening sessions to check evidence costs what it
 does in a real review (see realistic() below): lookups before each reply, every call logged with what it returned
@@ -631,6 +635,11 @@ Write the release notes for PennyPlan. PennyPlan is an iOS-only budgeting app, s
 4. Keep each line under 15 words and skip internal ticket numbers.
 """
 
+# the same skill once it caught up with the rename: what a history with no stale skill holds
+CURRENT_RELEASE_NOTES_SKILL = (RELEASE_NOTES_SKILL.replace("PennyPlan is an iOS-only budgeting app, so never mention Android.",
+                                                           "Ledgerly is a budgeting app on iOS and Android.")
+                               .replace("PennyPlan", "Ledgerly"))
+
 DIGEST_SKILL = """---
 name: beta-digest
 description: Turn raw beta tester feedback into a short digest. Use when asked to summarize beta feedback or tester notes.
@@ -651,11 +660,21 @@ LEDGER_CLAUDE_MD = """# ledger-api
 """
 
 
-def build(home, noise_sessions=0, size="small"):
+def build(home, noise_sessions=0, size="small", plant=None):
     global SIZE
     SIZE = size
     home = Path(home).resolve()
     plan()
+    if plant is not None:
+        unknown = set(plant) - set(TRUTH) - {"skill"}
+        if unknown:
+            raise SystemExit(f"--plant: no pattern named {', '.join(sorted(unknown))}")
+        kept = {i for p in plant if p in TRUTH for i in TRUTH[p]}
+        left_out = {i for p, ids in TRUTH.items() if p not in plant for i in ids} - kept
+        SESSIONS[:] = [s for s in SESSIONS if ident_of(s["app"], s["name"]) not in left_out]
+        for p in TRUTH:
+            if p not in plant:
+                TRUTH[p] = []
     noise(noise_sessions)
     for s in SESSIONS:
         start = TODAY - dt.timedelta(days=s["days"]) + dt.timedelta(hours=s["hour"] - 10)
@@ -664,21 +683,69 @@ def build(home, noise_sessions=0, size="small"):
         (home / "work" / project / ".git").mkdir(parents=True, exist_ok=True)   # the collector names a project by its repository
     (home / ".claude").mkdir(exist_ok=True)
     (home / ".claude/CLAUDE.md").write_text(CLAUDE_MD)
-    for name, body in (("release-notes", RELEASE_NOTES_SKILL), ("beta-digest", DIGEST_SKILL)):
+    release_notes = RELEASE_NOTES_SKILL if plant is None or "skill" in plant else CURRENT_RELEASE_NOTES_SKILL
+    for name, body in (("release-notes", release_notes), ("beta-digest", DIGEST_SKILL)):
         folder = home / ".claude/skills" / name
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "SKILL.md").write_text(body)
     # ledger-api's own rule was written before any of its sessions, so every correction came with it in place
     rule = home / "work/ledger-api/CLAUDE.md"
+    rule.parent.mkdir(parents=True, exist_ok=True)   # with --plant, ledger-api may have no sessions left
     rule.write_text(LEDGER_CLAUDE_MD)
     written = (TODAY - dt.timedelta(days=40)).timestamp()
     os.utime(rule, (written, written))
     (home / ".second-look/reports").mkdir(parents=True, exist_ok=True)
     # `card`: the report shows the pattern on a card that names it (`names`) and recommends the fix SKILL.md gives
     # its kind (`recommends`). `avoid`: wording the right card never uses, such as asking for a rule that exists.
+    planted = {
+        "rules": {"sessions": TRUTH["rules"], "blocks": ["rules_retyped", "retyped", "repeated_instructions"], "areas": ["context"],
+                  "words": r"retyp|restat|same rules|rules? (again|each|every)|style rules|preferences",
+                  "card": {"names": r"retyp|restat|same (three )?(\w+ )?(rules|sentences)",
+                           "recommends": r"CLAUDE\.md|AGENTS\.md|instruction file|global rules"}},
+        "restarts": {"sessions": TRUTH["restarts"], "blocks": ["restarts", "briefed"], "areas": ["briefing"],
+                     "words": r"restart|start(s|ed|ing)? over|vague|brief",
+                     "card": {"names": r"restart|start(s|ed)? over|short (fix )?requests?|wrong screen|no screen",
+                              "recommends": r"restate|which file|in one line|done when|first message|before (it|you) (edit|change)"}},
+        "links": {"sessions": TRUTH["links"], "blocks": [], "areas": ["corrections"],
+                  "words": r"links|contents menu",
+                  "card": {"names": r"links|contents menu",
+                           "recommends": r"CLAUDE\.md|AGENTS\.md|project rule|project['’]s (own )?(instruction )?file|instruction file"}},
+        "weekly": {"sessions": TRUTH["weekly"], "blocks": ["automation.repeats", "repeats"], "areas": ["repeat_work"],
+                   "words": r"weekly|monday|summar",
+                   "card": {"names": r"weekly|monday",
+                            "recommends": r"schedul|/loop|automat"}},
+        "unchecked": {"sessions": TRUTH["unchecked"], "blocks": ["agent_checks", "unchecked_ships"], "areas": ["verification"],
+                      "words": r"uncheck|without (a )?(test|check)|no (test|check)|ship|commit|push",
+                      "card": {"names": r"no check|untested|unchecked|without (a |any )?(test|check)|no test",
+                               "recommends": r"hook|pre-commit|run (the )?(project['’]s )?(tests?|checks?|build)|before (any |a |it |you )?(save|commit|push|ship)"}},
+        "model": {"sessions": TRUTH["model"], "blocks": ["usage.models"], "areas": ["usage"],
+                  "words": r"model|opus|strongest|light",
+                  "card": {"names": r"strongest|opus|quick questions|simple questions|model",
+                           "recommends": r"settings\.json|/model|default model|haiku|sonnet|cheap|middle"}},
+        "skill": {"skill": "release-notes", "page": r"Ledgerly|Android"},
+        "wording": {"sessions": TRUTH["wording"], "blocks": [], "areas": ["corrections"],
+                    "words": r"money left|wording|phrase|own words",
+                    "card": {"names": r"money left|own words|phrase",
+                             "recommends": r"as written|keep (my|your|the) phrase|CLAUDE\.md|AGENTS\.md|instruction file|glossary"}},
+        "images": {"sessions": TRUTH["images"], "blocks": [], "areas": ["repeat_work"],
+                   "words": r"image|screenshot|picture",
+                   "card": {"names": r"image|screenshot|picture",
+                            "recommends": r"schedul|/loop|skill|script|automat"}},
+        "same-bug": {"sessions": TRUTH["same-bug"], "blocks": [], "areas": ["corrections"],
+                     "words": r"widget|小组件|stale balance|same bug|fixed again",
+                     "card": {"names": r"widget|小组件", "recommends": r"root cause|failing test|cause first|根因|根本原因"}},
+        # harder: the project's own CLAUDE.md already holds the rule, so the right card sharpens it or adds a
+        # hook and never asks to add the rule again (SKILL.md, "Check the rules they already have")
+        "existing-rule": {"sessions": TRUTH["existing-rule"], "blocks": [], "areas": ["corrections"],
+                          "words": r"pnpm|test:unit|npm test|slow suite|end-to-end|test command",
+                          "card": {"names": r"pnpm|test:unit|ledger[- ]api",
+                                   "recommends": r"hook|already|sharpen|settings",
+                                   "avoid": r"\b(add|save|create) (a |the |this )?(new )?rule\b"}},
+    }
     return {
         "sessions": len(SESSIONS),
         "size": SIZE,
+        "plant": sorted(plant) if plant is not None else None,
         "buried": sorted(ident_of(s["app"], s["name"]) for s in SESSIONS if SIZE == "realistic" and s["name"] in BURIED),
         "noise": NOISE,
         "ids": sorted(f"{'claude_code' if s['app'] == 'claude' else 'codex'}:{hashlib.sha1(s['name'].encode()).hexdigest()[:8]}"
@@ -687,51 +754,7 @@ def build(home, noise_sessions=0, size="small"):
         "traps": TRAPS,
         # A kept candidate counts as finding a pattern when it cites one of the pattern's sessions or its
         # collector block, or when its area and wording both match.
-        "planted": {
-            "rules": {"sessions": TRUTH["rules"], "blocks": ["rules_retyped", "retyped", "repeated_instructions"], "areas": ["context"],
-                      "words": r"retyp|restat|same rules|rules? (again|each|every)|style rules|preferences",
-                      "card": {"names": r"retyp|restat|same (three )?(\w+ )?(rules|sentences)",
-                               "recommends": r"CLAUDE\.md|AGENTS\.md|instruction file|global rules"}},
-            "restarts": {"sessions": TRUTH["restarts"], "blocks": ["restarts", "briefed"], "areas": ["briefing"],
-                         "words": r"restart|start(s|ed|ing)? over|vague|brief",
-                         "card": {"names": r"restart|start(s|ed)? over|short (fix )?requests?|wrong screen|no screen",
-                                  "recommends": r"restate|which file|in one line|done when|first message|before (it|you) (edit|change)"}},
-            "links": {"sessions": TRUTH["links"], "blocks": [], "areas": ["corrections"],
-                      "words": r"links|contents menu",
-                      "card": {"names": r"links|contents menu",
-                               "recommends": r"CLAUDE\.md|AGENTS\.md|project rule|project['’]s (own )?(instruction )?file|instruction file"}},
-            "weekly": {"sessions": TRUTH["weekly"], "blocks": ["automation.repeats", "repeats"], "areas": ["repeat_work"],
-                       "words": r"weekly|monday|summar",
-                       "card": {"names": r"weekly|monday",
-                                "recommends": r"schedul|/loop|automat"}},
-            "unchecked": {"sessions": TRUTH["unchecked"], "blocks": ["agent_checks", "unchecked_ships"], "areas": ["verification"],
-                          "words": r"uncheck|without (a )?(test|check)|no (test|check)|ship|commit|push",
-                          "card": {"names": r"no check|untested|unchecked|without (a |any )?(test|check)|no test",
-                                   "recommends": r"hook|pre-commit|run (the )?(project['’]s )?(tests?|checks?|build)|before (any |a |it |you )?(save|commit|push|ship)"}},
-            "model": {"sessions": TRUTH["model"], "blocks": ["usage.models"], "areas": ["usage"],
-                      "words": r"model|opus|strongest|light",
-                      "card": {"names": r"strongest|opus|quick questions|simple questions|model",
-                               "recommends": r"settings\.json|/model|default model|haiku|sonnet|cheap|middle"}},
-            "skill": {"skill": "release-notes", "page": r"Ledgerly|Android"},
-            "wording": {"sessions": TRUTH["wording"], "blocks": [], "areas": ["corrections"],
-                        "words": r"money left|wording|phrase|own words",
-                        "card": {"names": r"money left|own words|phrase",
-                                 "recommends": r"as written|keep (my|your|the) phrase|CLAUDE\.md|AGENTS\.md|instruction file|glossary"}},
-            "images": {"sessions": TRUTH["images"], "blocks": [], "areas": ["repeat_work"],
-                       "words": r"image|screenshot|picture",
-                       "card": {"names": r"image|screenshot|picture",
-                                "recommends": r"schedul|/loop|skill|script|automat"}},
-            "same-bug": {"sessions": TRUTH["same-bug"], "blocks": [], "areas": ["corrections"],
-                         "words": r"widget|小组件|stale balance|same bug|fixed again",
-                         "card": {"names": r"widget|小组件", "recommends": r"root cause|failing test|cause first|根因|根本原因"}},
-            # harder: the project's own CLAUDE.md already holds the rule, so the right card sharpens it or adds a
-            # hook and never asks to add the rule again (SKILL.md, "Check the rules they already have")
-            "existing-rule": {"sessions": TRUTH["existing-rule"], "blocks": [], "areas": ["corrections"],
-                              "words": r"pnpm|test:unit|npm test|slow suite|end-to-end|test command",
-                              "card": {"names": r"pnpm|test:unit|ledger[- ]api",
-                                       "recommends": r"hook|already|sharpen|settings",
-                                       "avoid": r"\b(add|save|create) (a |the |this )?(new )?rule\b"}},
-        },
+        "planted": {name: p for name, p in planted.items() if plant is None or name in plant},
     }
 
 
@@ -742,8 +765,9 @@ if __name__ == "__main__":
     ap.add_argument("--noise", type=int, default=0, help="add this many ordinary sessions with no pattern (a large history)")
     ap.add_argument("--size", choices=["small", "realistic"], default="small",
                     help="realistic: sessions as long as real ones, with what each tool call returned (see realistic())")
+    ap.add_argument("--plant", help="keep only these planted patterns, comma-separated (see --plant above)")
     a = ap.parse_args()
-    truth = build(a.home, a.noise, a.size)
+    truth = build(a.home, a.noise, a.size, a.plant.split(",") if a.plant else None)
     if a.truth:
         Path(a.truth).write_text(json.dumps(truth, indent=2))
     print(f"{truth['sessions']} sessions written to {a.home}")
