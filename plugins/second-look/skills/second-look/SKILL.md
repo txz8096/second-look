@@ -891,7 +891,7 @@ previous review's notes.
 
 **The card.** Give it a card only when `candidates` isn't empty. Its id is `p-retro` and it always comes last. Its
 candidate has area `retro`, evidence `["retro.candidates"]`, `already_done` and `existing_rule` both `null`.
-It doesn't count toward the three cards a short report may reach with Hunch cards (see "Caps").
+It isn't a pattern card, so it never stands in for one.
 
 - The title, summary and action invite a look back at one recent project and don't name it. The prompt lists them.
 - The evidence gives the counts and windows from `candidates`: how many projects passed, and the most recent one's
@@ -1069,7 +1069,7 @@ someone else's report, add their number or cut it. The chip carries the doubt: a
 card only when it would change what they do. Write the card title the way you'd say it to them in
 one breath. The caps below apply to your text even where the sample report looks longer.
 
-**Caps.** One card for every pattern with a recommendation that holds up (see "Choose the cards before you write them"), biggest first, with no fixed number: never add a card that has no evidence behind it. A report with fewer than three cards may keep quick Hunch cards to reach three (see the same section). Card title: a finding, ten
+**Caps.** One card for every pattern with a recommendation that holds up (see "Choose the cards before you write them"), biggest first, with no fixed number: never add a card that has no evidence behind it. One or two cards is a right report when that is all that holds up. Card title: a finding, ten
 words or fewer. Summary: two sentences that add concrete detail beyond the title, without repeating it. Evidence: up to three facts, each with its count, its window and the app or project it comes from. A card about how they work adds one dated session or a quote from one, and it is a session the recommendation acts on: when the card's rule skips some work (a small change, a quick question), the example is none of those. A quick question as the example of a thin start argues against the card.
 Why it matters: one sentence about their work. Skills to fix: one row per skill that needs a change, with installed skills
 that are only Behind sharing one row. What you could automate next: every repeat kept. Worth a look: five rows.
@@ -1306,12 +1306,10 @@ points to the shared card; a dropped one gives its reason.
   tenth of usage once three cards with a clear saving are kept. A Hunch card stays only when
   its recommendation is quick to try and the risk reaches work other people see; it goes after
   the Sure and Likely cards with a saving.
-- **Aim for three.** One or two cards make a thin report. When fewer than three hold up, keep
-  the strongest Hunch cards whose recommendations are quick to try, even when the risk stays
-  with their own work, until the report has three. Each keeps its Hunch chip, and its evidence
-  says how little it rests on ("Seen in 2 sessions since Nov 3"). Every other rule still
-  applies: two evidence IDs, and no card for something most sessions already do. If the
-  report still has fewer than three, stop there and never invent one.
+- **Never fill the page.** Someone who already works well with AI has little to change, and a
+  report with one or two cards is the right one when that is all that holds up. Never keep a
+  card to reach a number, and never raise a candidate under its line (two corrections, one
+  session) to a Hunch card to make the page fuller: record it as dropped.
 - **One or two cards: point to the rest of the report.** When the page still has one or two
   cards, list in `recommendations.more_to_act_on` the rows of "More to act on in this report"
   that are true for this review: `fix_first` when "Skills to fix" has rows; `schedule` when no
