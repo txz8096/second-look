@@ -1,4 +1,4 @@
 {
-  "revision": 129,
-  "benefit": "When recurring reviews are off, the section that ends the Recommendations page is now titled \"Keep the recommendations coming\", which says more plainly what a recurring review gives you."
+  "revision": 130,
+  "benefit": "When only one or two of your habits are worth changing, the report now shows just those, instead of adding thinly supported cards to reach three."
 }
