@@ -660,7 +660,8 @@ LEDGER_CLAUDE_MD = """# ledger-api
 """
 
 
-def build(home, noise_sessions=0, size="small", plant=None):
+def build(home, noise_sessions=0, size="small", plant=None, offset=0):
+    """offset: move every session this many days further back (tests/two_cycle_fixture.py's first cycle)."""
     global SIZE
     SIZE = size
     home = Path(home).resolve()
@@ -677,7 +678,7 @@ def build(home, noise_sessions=0, size="small", plant=None):
                 TRUTH[p] = []
     noise(noise_sessions)
     for s in SESSIONS:
-        start = TODAY - dt.timedelta(days=s["days"]) + dt.timedelta(hours=s["hour"] - 10)
+        start = TODAY - dt.timedelta(days=s["days"] + offset) + dt.timedelta(hours=s["hour"] - 10)
         (claude_log if s["app"] == "claude" else codex_log)(home, s, start)
     for project in sorted({s["project"] for s in SESSIONS}):
         (home / "work" / project / ".git").mkdir(parents=True, exist_ok=True)   # the collector names a project by its repository

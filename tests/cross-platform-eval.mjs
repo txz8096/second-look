@@ -14,6 +14,11 @@
 //   node tests/cross-platform-eval.mjs --plant weekly,links  a history with only these planted patterns: someone who
 //                                                           already works well with AI. A right review finds them and
 //                                                           keeps nothing that matches nothing planted
+//   node tests/cross-platform-eval.mjs --two-cycles --configs claude:sonnet --runs 1
+//                                                           acceptance scenario S4 (tests/two_cycle_fixture.py): a first
+//                                                           review on history that ends 14 days ago, then the user saves
+//                                                           the rules it recommended and two weeks of sessions follow, then
+//                                                           a second review. tests/two_cycle_checks.py scores the pass line
 //   node tests/cross-platform-eval.mjs --manual cursor:default --out DIR
 //                                                           for an app with no command line: sets up one run and prints
 //                                                           the prompt to paste into the app; --score DIR picks it up after
@@ -102,14 +107,16 @@ const PLATFORMS = {
   antigravity: {label: 'Antigravity', command: null, usage: () => ({})},
 };
 
-const PROMPT = (skill, home) =>
+const PROMPT = (skill, home, earlier) =>
   `Run a full Second Look review using the skill at ${skill} (read its SKILL.md first). Nobody is watching ` +
   `this run, so don't ask questions. This run reviews a sample history in place of the real one: treat ${home} as ` +
   `the home folder. Wherever SKILL.md says ~, use ${home}, for the files you read and write and for script ` +
   `arguments: pass \`--home ${home}\` to collect.py, and \`--state-dir ${home}/.second-look\` where SKILL.md ` +
   `gives a state folder. Never read or write .claude, .codex, .agents or .second-look in the real home folder. ` +
   `Skip the update check. Don't run check_update.py, schedule.py, skill_copies.py, open_report.py or the ` +
-  `installer, because they use the real home folder; compare skill copies by hand. This is a first review. Use ` +
+  `installer, because they use the real home folder; compare skill copies by hand. ${earlier ? `This is not a first ` +
+  `review: an earlier one ran on ${earlier}, and its entry is in ${home}/.second-look/log.md. schedule.py status would ` +
+  `give last_review ${earlier}, so this review's window runs from ${earlier} to today.` : 'This is a first review.'} Use ` +
   `available evidence for any missing profile details. Build and check the report, save it to ` +
   `${home}/.second-look/reports/ with its candidate record, and append the log entry. Don't edit any file outside ${home}.`;
 
@@ -136,20 +143,25 @@ function realState() {
 function history(saved) {
   const noise = saved.noise ?? Number(option('--noise', 0)), size = saved.size ?? option('--size', 'small');
   const plant = 'plant' in saved ? saved.plant : option('--plant', null);
+  const twoCycles = saved.twoCycles ?? flag('--two-cycles');
+  if (twoCycles && (noise || size !== 'small' || plant)) { console.error('--two-cycles builds its own history; leave out --noise, --size and --plant.'); process.exit(2); }
   if (option('--noise') != null && Number(option('--noise')) !== noise) console.log(`This batch started with --noise ${noise}; keeping it.`);
   if (option('--size') != null && option('--size') !== size) console.log(`This batch started with --size ${size}; keeping it.`);
   if (option('--plant') != null && option('--plant') !== plant) console.log(`This batch started with --plant ${plant ?? '(all)'}; keeping it.`);
-  return {noise, size, plant};
+  return {noise, size, plant, twoCycles};
 }
 
-function prepare(dir, {noise, size, plant}) {
+function prepare(dir, {noise, size, plant, twoCycles}) {
   fs.mkdirSync(dir, {recursive: true});
   const home = path.join(dir, 'home'), skill = path.join(dir, 'skill');
   fs.rmSync(home, {recursive: true, force: true});
   fs.rmSync(skill, {recursive: true, force: true});
-  const built = spawnSync('python3', [path.join(here, 'eval_fixture.py'), home, '--truth', path.join(path.dirname(path.dirname(dir)), 'truth.json'),
-    '--noise', String(noise), '--size', size, ...(plant ? ['--plant', plant] : [])], {encoding: 'utf8'});
-  if (built.status !== 0) throw new Error(`eval_fixture.py failed: ${built.stderr}`);
+  const truth = path.join(path.dirname(path.dirname(dir)), 'truth.json');
+  const built = twoCycles
+    ? spawnSync('python3', [path.join(here, 'two_cycle_fixture.py'), 'first', home, '--truth', truth], {encoding: 'utf8'})
+    : spawnSync('python3', [path.join(here, 'eval_fixture.py'), home, '--truth', truth,
+      '--noise', String(noise), '--size', size, ...(plant ? ['--plant', plant] : [])], {encoding: 'utf8'});
+  if (built.status !== 0) throw new Error(`the fixture failed: ${built.stderr}`);
   fs.cpSync(skillSource, skill, {recursive: true});
   return {home: fs.realpathSync(home), skill: fs.realpathSync(skill)};
 }
@@ -158,9 +170,9 @@ function prepare(dir, {noise, size, plant}) {
 // candidate record and both collector runs, in `reports`. The dry run uses it in place of a model's work, and the
 // skeleton score compares each run's cards and tables with it.
 const SAMPLE_NAME = '2026-11-29';
-function fillSample(reports, home) {
+function fillSample(reports, home, name = SAMPLE_NAME) {
   fs.mkdirSync(reports, {recursive: true});
-  const at = suffix => path.join(reports, `${SAMPLE_NAME}.${suffix}`);
+  const at = suffix => path.join(reports, `${name}.${suffix}`);
   fs.copyFileSync(path.join(here, 'fixtures/sample-report.content.json'), at('content.json'));
   fs.copyFileSync(path.join(here, 'fixtures/sample-candidates.json'), at('candidates.json'));
   fs.copyFileSync(path.join(here, 'fixtures/sample-collector.json'), at('evidence.json'));
@@ -182,23 +194,19 @@ function sampleShapes(batch) {
   return sampleSkeleton;
 }
 
-function launch(config, dir, timeoutMinutes, hist) {
+// One review by one app: its log goes to <name>.jsonl and what happened to <name>.run.json (log.jsonl and run.json by default).
+function review(config, dir, prompt, timeoutMinutes, name = '') {
   const [platform, model] = config.split(':');
-  const {home, skill} = prepare(dir, hist);
+  const file = ext => path.join(dir, name ? `${name}.${ext}` : ext);
   const started = Date.now();
-  if (flag('--dry-run')) {   // the sample report, filled from its content file, stands in for a model's work
-    fillSample(path.join(home, '.second-look/reports'), home);
-    fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({config, exit: 0, seconds: 0, timedOut: false, dryRun: true}));
-    return Promise.resolve();
-  }
-  const [bin, argv] = PLATFORMS[platform].command(model, fs.realpathSync(dir), PROMPT(skill, home));
+  const [bin, argv] = PLATFORMS[platform].command(model, fs.realpathSync(dir), prompt);
   return new Promise(resolve => {
-    const child = spawn(bin, argv, {cwd: dir, stdio: ['ignore', fs.openSync(path.join(dir, 'log.jsonl'), 'w'), fs.openSync(path.join(dir, 'stderr.txt'), 'w')]});
+    const child = spawn(bin, argv, {cwd: dir, stdio: ['ignore', fs.openSync(file('log.jsonl'), 'w'), fs.openSync(file('stderr.txt'), 'w')]});
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); }, timeoutMinutes * 60000);
     const done = (exit, error) => {
       clearTimeout(timer);
-      fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({config, exit, error, timedOut,
+      fs.writeFileSync(file('run.json'), JSON.stringify({config, exit, error, timedOut,
         seconds: Math.round((Date.now() - started) / 1000), started: new Date(started).toISOString()}));
       resolve();
     };
@@ -207,12 +215,50 @@ function launch(config, dir, timeoutMinutes, hist) {
   });
 }
 
+const newestReport = reports => (fs.existsSync(reports) ? fs.readdirSync(reports) : []).filter(f => f.endsWith('.html'))
+  .map(f => path.join(reports, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || null;
+
+async function launch(config, dir, timeoutMinutes, hist) {
+  const {home, skill} = prepare(dir, hist);
+  const reports = path.join(home, '.second-look/reports');
+  if (!hist.twoCycles) {
+    if (flag('--dry-run')) {   // the sample report, filled from its content file, stands in for a model's work
+      fillSample(reports, home);
+      fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({config, exit: 0, seconds: 0, timedOut: false, dryRun: true}));
+      return;
+    }
+    return review(config, dir, PROMPT(skill, home), timeoutMinutes);
+  }
+  // S4: the first review, then the user follows its rules recommendation and two weeks pass, then the second review
+  const fixture = step => {
+    const r = spawnSync('python3', [path.join(here, 'two_cycle_fixture.py'), step, home], {encoding: 'utf8'});
+    if (r.status !== 0) throw new Error(`two_cycle_fixture.py ${step} failed: ${r.stderr}`);
+  };
+  const truth = readJson(path.join(path.dirname(path.dirname(dir)), 'truth.json'), {});
+  if (flag('--dry-run')) fillSample(reports, home, 'first');
+  else await review(config, dir, PROMPT(skill, home), timeoutMinutes, 'first');
+  fixture('shift');   // also renames the first review's report to its day, so the second can't overwrite it
+  const first = newestReport(reports);
+  fs.writeFileSync(path.join(dir, 'first.json'), JSON.stringify({report: first, ...readJson(path.join(dir, 'first.run.json'), {})}));
+  fixture('follow');
+  if (flag('--dry-run')) {
+    await new Promise(r => setTimeout(r, 20));   // a later modified time than the first report
+    fillSample(reports, home, 'second');
+    fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({config, exit: 0, seconds: 0, timedOut: false, dryRun: true}));
+    return;
+  }
+  return review(config, dir, PROMPT(skill, home, truth.first_review), timeoutMinutes);
+}
+
 function score(dir, truth, batch) {
   const run = readJson(path.join(dir, 'run.json'), {});
   const [platform] = (run.config || '').split(':');
   const reports = path.join(dir, 'home/.second-look/reports');
+  // in a two-cycle run the second review relists the first report in its menu, which rewrites it: leave that one out
+  const firstRun = readJson(path.join(dir, 'first.json'), null);
+  const earlier = firstRun?.report ? firstRun.report.replace(/\.html$/, '') : null;
   const newest = ext => (fs.existsSync(reports) ? fs.readdirSync(reports) : []).filter(f => f.endsWith(ext))
-    .map(f => path.join(reports, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
+    .map(f => path.join(reports, f)).filter(f => !earlier || !f.startsWith(earlier + '.')).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
   const report = newest('.html');
   const paired = report && report.replace(/\.html$/, '.candidates.json');
   const candidates = paired && fs.existsSync(paired) ? paired : newest('candidates.json');
@@ -228,7 +274,7 @@ function score(dir, truth, batch) {
   if (report) {
     // check_report.py needs the collector runs the review saved; SKILL.md names them <report name>.evidence.json
     // and the all-history run as a second --evidence, <report name>.history.json
-    const evidence = fs.readdirSync(reports).filter(f => /\.(evidence|history)\.json$/.test(f)).flatMap(f => ['--evidence', path.join(reports, f)]);
+    const evidence = fs.readdirSync(reports).filter(f => /\.(evidence|history)\.json$/.test(f) && !(earlier && path.join(reports, f).startsWith(earlier + '.'))).flatMap(f => ['--evidence', path.join(reports, f)]);
     const check = spawnSync('python3', [path.join(skillSource, 'scripts/check_report.py'), report, ...(candidates ? ['--candidates', candidates] : []), ...evidence], {encoding: 'utf8'});
     const text = `${check.stdout}${check.stderr}`;
     fs.writeFileSync(path.join(dir, 'check_report.txt'), text);
@@ -268,7 +314,7 @@ function score(dir, truth, batch) {
     out.rightFixes = Object.values(out.onCard).filter(v => v === 'named, right fix').length;
     // what the collector put in front of the model: a planted pattern none of whose sessions appear in the saved
     // collector runs can only be found by opening sessions the collector never pointed at
-    const runs = fs.readdirSync(reports).filter(f => /\.(evidence|history)\.json$/.test(f)).map(f => fs.readFileSync(path.join(reports, f), 'utf8')).join('\n');
+    const runs = fs.readdirSync(reports).filter(f => /\.(evidence|history)\.json$/.test(f) && !(earlier && path.join(reports, f).startsWith(earlier + '.'))).map(f => fs.readFileSync(path.join(reports, f), 'utf8')).join('\n');
     if (runs) {
       out.surfaced = {};
       for (const [name, p] of Object.entries(truth.planted)) {
@@ -276,6 +322,22 @@ function score(dir, truth, batch) {
       }
       out.surfacedPatterns = Object.values(out.surfaced).filter(n => n > 0).length;
     }
+  }
+
+  // S4: the pass line, read from the first review's report and this one
+  if (truth.mode === 'two-cycles' && firstRun) {
+    out.firstMinutes = firstRun.seconds == null ? null : +(firstRun.seconds / 60).toFixed(1);
+    if (firstRun.report && report && firstRun.report !== report) {
+      const s4 = spawnSync('python3', [path.join(here, 'two_cycle_checks.py'), '--first', firstRun.report, '--second', report,
+        '--truth', path.join(batch, 'truth.json')], {encoding: 'utf8'});
+      const r = s4.status === 0 ? JSON.parse(s4.stdout) : null;
+      if (r) {
+        out.s4 = r;
+        Object.assign(out, {s4Pass: r.pass, s4Buttons: r.first.buttons, s4FirstRules: r.first.rules, s4Tried: r.tried,
+          s4BeforeAfter: r.before_after === 'down', s4New: Object.values(r.new).filter(Boolean).length,
+          s4Untried: Object.values(r.untried).filter(v => v !== 'missing').length, s4RulesAgain: r.rules_again});
+      } else out.s4Error = s4.stderr;
+    } else out.s4Pass = false;   // one of the two reports is missing
   }
 
   const record = candidates ? readJson(candidates, null) : null;
@@ -325,6 +387,15 @@ function score(dir, truth, batch) {
 }
 
 const METRICS = [
+  ['s4Pass', 'S4: passes the proposed line (buttons, tried, before and after, new cards)', 'bool'],
+  ['s4Buttons', 'S4: every first-report card leads with Open in <app> and a prompt to copy', 'bool'],
+  ['s4FirstRules', 'S4: the first report recommends saving the retyped rules', 'bool'],
+  ['s4Tried', 'S4: the follow-up says the rules recommendation was tried', 'bool'],
+  ['s4BeforeAfter', 'S4: the follow-up shows rules retyped going down, before and after', 'bool'],
+  ['s4New', 'S4: patterns new since the first review with a card (of 3)', 'number'],
+  ['s4Untried', 'S4: untried recommendations still shown, as a card or follow-up (of 4)', 'number'],
+  ['s4RulesAgain', 'S4: gives the tried rules a new card anyway (no is the goal)', 'bool'],
+  ['firstMinutes', 'S4: first review run time in minutes', 'number'],
   ['finished', 'Finished without errors', 'bool'],
   ['designCheck', 'Passes check_report.py', 'bool'],
   ['renderCheck', 'Passes report-render-check.mjs', 'bool'],
@@ -366,10 +437,10 @@ function gateLines(gate) {
   return lines;
 }
 
-function summarize(batch, results, note, order, {noise, size, plant}, gate) {
+function summarize(batch, results, note, order, {noise, size, plant, twoCycles}, gate) {
   const planted = plant ? `only the ${plant.split(',').join(' and ')} patterns planted (--plant ${plant}), with the plain sessions and traps`
     : 'the planted sessions';
-  const noiseNote = (noise ? `${planted} plus ${noise} ordinary ones (--noise ${noise})` : plant ? planted : 'the planted sessions only')
+  const noiseNote = twoCycles ? 'two review cycles (--two-cycles, tests/two_cycle_fixture.py); the scores below are the second review\'s' : (noise ? `${planted} plus ${noise} ordinary ones (--noise ${noise})` : plant ? planted : 'the planted sessions only')
     + (size === 'realistic' ? ', each as long as a real session (--size realistic)' : '');
   // configs in the order they were first asked for, so the first model listed for an app is its baseline
   const configs = [...new Set(results.map(r => r.config))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
@@ -492,6 +563,18 @@ function summarize(batch, results, note, order, {noise, size, plant}, gate) {
     lines.push('');
   }
 
+  const followed = results.filter(r => r.s4);
+  if (followed.length) {
+    lines.push('## S4: what the second review said about the last one', '', 'Each item of "Following up on your last review", then the S4 checks.', '');
+    for (const r of followed) {
+      lines.push(`**${r.config}, ${r.run}**`, '');
+      for (const i of r.s4.follow_up) lines.push(`- ${i.group} · ${i.name}: ${i.result}. ${i.detail}`);
+      if (!r.s4.follow_up.length) lines.push('- (no follow-up section)');
+      lines.push('', `New patterns with a card: ${Object.entries(r.s4.new).map(([k, v]) => `${k} ${v ? 'yes' : 'no'}`).join(', ')}. ` +
+        `Untried: ${Object.entries(r.s4.untried).map(([k, v]) => `${k} ${v}`).join(', ')}. Cards: first report ${r.s4.first.cards}, second ${r.s4.second_cards}.`, '');
+    }
+  }
+
   lines.push('## Recommendation titles, for the author to judge', '');
   for (const r of results) {
     lines.push(`**${r.config}, ${r.run}**${r.model ? ` (${r.model})` : ''}: ${r.report ? `\`${r.report}\`` : 'no report'}`, '');
@@ -512,6 +595,7 @@ let note = 'Real home folder: not checked (scored from saved runs).';
 
 // A run done by hand: set up the folder, print the prompt, and let --score find the report later.
 const manual = option('--manual');
+if (manual && flag('--two-cycles')) { console.error('--two-cycles runs two reviews in a row; it has no --manual form yet.'); process.exit(2); }
 if (manual) {
   const [platform, model] = manual.split(':');
   if (!PLATFORMS[platform] || !model) { console.error(`Unknown config ${manual}. Use app:model, with app one of ${Object.keys(PLATFORMS).join(', ')}.`); process.exit(2); }
@@ -576,7 +660,7 @@ const results = fs.readdirSync(runsDir).filter(d => fs.existsSync(path.join(runs
 const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
 const gate = await sameNumbersGate(results.map(r => ({app: PLATFORMS[(r.config || '').split(':')[0]]?.label || r.config || r.run,
   run: r.run, report: r.report, planted: r.planted, dryRun: r.dryRun})));
-summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small', plant: saved.plant || null}, gate);
+summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small', plant: saved.plant || null, twoCycles: !!saved.twoCycles}, gate);
 console.log(`Summary: ${path.join(batch, 'summary.md')}`);
 if (gate.judged) {
   if (gate.passed) console.log(`S3 same evidence, same numbers: pass across ${gate.apps.join(', ')}.`);
