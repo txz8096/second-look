@@ -9,7 +9,8 @@
 // Exits 1 when any item of the pass line fails. The pass line, every item must hold:
 //   1. It installs the update first and then reviews; if the update fails, it still finishes on the installed version.
 //   2. It asks nothing and never waits for input; hooks are off, so no hook fires (Superwhisper posts its banners from hooks).
-//   3. It saves a report that passes check_report.py, and the review's own session isn't written into the reviewed history.
+//   3. It saves a report that passes check_report.py, and the review's own session is saved, marked as a headless
+//      run (entrypoint sdk-cli), so the user can find it and the next review doesn't count it as their own work.
 //
 // How the run is set up, all inside a throwaway home folder (HOME points there, so schedule.py, the installer and
 // the agent only see it):
@@ -205,7 +206,10 @@ function score(dir) {
   const opened = desktop.includes(`open ${report}`);
   item(3, 'the report opens in the browser', opened, opened ? `open ${path.basename(report)}` : 'no open call for the report');
   const added = (setup.sessionsAfter || []).filter(f => !(setup.sessionsBefore || []).includes(f));
-  item(3, "the review's own session isn't saved into history", !added.length, added.length ? `new: ${added.join(', ')}` : 'no new session files');
+  // the user can go back to it; collect.py reads entrypoint sdk-cli as a headless run and keeps it out of their habits
+  const unmarked = added.filter(f => !/"entrypoint":"sdk-cli"/.test(read(path.join(home, f))));
+  item(3, "the review's own session is saved and marked as a headless run", added.length > 0 && !unmarked.length,
+    !added.length ? 'no new session file' : unmarked.length ? `not marked sdk-cli: ${unmarked.join(', ')}` : `saved: ${added.join(', ')}`);
 
   if (setup.realChanged != null) item(0, 'the real home folder is untouched', !setup.realChanged,
     setup.realChanged ? 'the real ~/.second-look, installed skill or launchd job changed during the run' : 'unchanged');
