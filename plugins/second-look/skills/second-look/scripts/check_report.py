@@ -722,6 +722,28 @@ def evidence_problems(record, paths):
     return problems + signal_problems(record, paths)
 
 
+def first_review_problems(html, paths):
+    """A first review that read only the most recent sessions says so: the coverage line gives the count the
+    collector read and the older sessions it left, so nobody takes the report for the whole year."""
+    for path in paths or []:
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError, UnicodeError):
+            continue
+        first = data.get("first_review") if isinstance(data, dict) else None
+        if not (isinstance(first, dict) and first.get("staged") and isinstance(first.get("older"), dict)) or "cube" in data:
+            continue
+        line = re.search(r'<p class="[^"]*\breport-span\b[^"]*"[^>]*>(.*?)</p>', html, re.S)
+        text = plain(line[1]) if line else ""
+        want = f"This review reads your most recent {first['sessions_read']:,} sessions, from "
+        older = f"About {first['older']['sessions']:,} older sessions from the past year weren’t read."
+        if 'data-history="sparse"' not in html and not (text.startswith(want) and older in text):
+            return [f'this first review read the most recent sessions only, so the coverage line starts "{want}<first day> to <review day>." '
+                    f'and then says "{older}"; build the report with fill_report.py, which writes it from the collector\'s first_review block']
+    return []
+
+
 ASKS_FOR_RULE = re.compile(r"\b(?:add|set up|save|write)\b[^.]*\brules?\b", re.I)
 
 
@@ -872,6 +894,7 @@ def candidate_problems(html, path, evidence_paths=()):
     problems += usage_saving_problems(html, record, evidence_paths)
     if evidence_paths:
         problems += evidence_problems(record, evidence_paths)
+        problems += first_review_problems(html, evidence_paths)
     return problems
 
 
@@ -901,13 +924,14 @@ def coverage_problems(html, record):
         return []   # a sparse Overview hides the line; "What this review includes" gives the dates
     line = re.search(r'<p class="[^"]*\breport-span\b[^"]*"[^>]*>(.*?)</p>', html, re.S)
     form = ('"This review reads your sessions from <first day> to <review day>[, since your last review]. Charts and 4-week numbers '
-            'run through <Sunday of the END week>, the end of the last full week, and skills were checked on <review day>."')
+            'run through <Sunday of the END week>, the end of the last full week, and skills were checked on <review day>." '
+            'A first review of the most recent sessions starts "This review reads your most recent <count> sessions, from <first day> to <review day>."')
     if not line:
         return [f"the Overview has no coverage line (p.report-span); under the h1, write {form}"]
     text = plain(line[1])
     if text.startswith("This review reads a sample of your claude.ai sessions from "):
         return []   # claude.ai without an export: its two days are the sampled sessions' own
-    if not text.startswith("This review reads your sessions from "):
+    if not re.match(r"This review reads your (sessions|most recent [\d,]+ sessions,) from ", text):
         return [f'the coverage line reads "{text[:80]}"; write it in this form: {form}']
     problems = []
     said = [(m[:3].lower(), int(d)) for m, d, _ in DATE.findall(text)]

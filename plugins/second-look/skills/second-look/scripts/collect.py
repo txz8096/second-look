@@ -946,6 +946,116 @@ SAME_WINDOW = 30 * 60   # two resets this close together are one window: Codex's
 SLOT_STARTS = (0, 9, 12, 15, 18, 21)   # the local hour each column of the report's heat maps starts at
 FIRST_REVIEW_DAYS = 365
 # older Claude Code logs say it only in words. A spend limit, spent credits or a brief rate error isn't a usage limit
+# ---- The first review's window -------------------------------------------------------------
+# A first review reads the most recent FIRST_REVIEW_SESSIONS sessions and never less than
+# FIRST_REVIEW_MIN_WEEKS weeks, cut on a Monday so every app reading the same history cuts on the
+# same day. Older sessions from the past year wait until the user asks for them. Someone with no
+# more than FIRST_REVIEW_SESSIONS sessions in the past year gets the whole year at once.
+FIRST_REVIEW_SESSIONS = 1000
+FIRST_REVIEW_MIN_WEEKS = 8
+HEAD_LINES = 40   # a log's opening entries: enough to reach its first timestamp and Codex's session_meta
+
+
+def _head(path, issues=None):
+    entries = []
+    for e in iter_jsonl(path, issues):
+        entries.append(e)
+        if len(entries) >= HEAD_LINES:
+            break
+    return entries
+
+
+def _first_day(entries, key, fallback):
+    """The local day of a log's first timestamp, or of its modification time when the opening has none."""
+    for e in entries:
+        ts = parse_ts(e.get(key))
+        if ts:
+            return (ts if ts.tzinfo else ts.replace(tzinfo=dt.timezone.utc)).astimezone().date()
+    return dt.datetime.fromtimestamp(fallback).astimezone().date()
+
+
+def session_starts(home, now):
+    """The local day each session log from the past year started, by app, read from each log's opening
+    lines only. This picks the first review's window, so it must stay cheap: it never reads a whole log.
+    It counts logs, so the totals are close to the collector's session counts and can sit a little above
+    them: a log whose only messages the app wrote is found only by the full read."""
+    floor = (now - dt.timedelta(days=FIRST_REVIEW_DAYS + 1)).timestamp()
+    starts = {"claude_code": [], "codex": [], "cursor": [], "antigravity": []}
+    for path in transcript_files(os.path.join(home, ".claude/projects"), set()):
+        mtime = log_mtime(path)
+        if mtime is not None and mtime >= floor:
+            starts["claude_code"].append(_first_day(_head(path), "timestamp", mtime))
+    for path in transcript_files(os.path.join(home, ".codex/sessions"), set(), recursive=True):
+        mtime = log_mtime(path)
+        if mtime is None or mtime < floor:
+            continue
+        head = _head(path)
+        meta = next((e.get("payload") for e in head if e.get("type") == "session_meta" and isinstance(e.get("payload"), dict)), {})
+        source = meta.get("source")
+        if isinstance(source, dict) and "subagent" in source or str(meta.get("originator", "")).lower() == "claude code":
+            continue   # a helper run, as in codex_helper_run()
+        starts["codex"].append(_first_day(head, "timestamp", mtime))
+    for db in (os.path.join(home, "Library/Application Support/Cursor/User/globalStorage/state.vscdb"),
+               os.path.join(home, ".config/Cursor/User/globalStorage/state.vscdb")):
+        if not os.path.isfile(db):
+            continue
+        first = {}
+        try:
+            with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)) as con:
+                rows = con.execute(
+                    "SELECT key, COALESCE(json_extract(value, '$.createdAt'), json_extract(value, '$.timingInfo.clientStartTime')) "
+                    "FROM cursorDiskKV WHERE key LIKE 'bubbleId:%' AND json_extract(value, '$.type') = 1")
+                for key, created in rows:
+                    ts = parse_ts(created)
+                    if ts:
+                        session = key.split(":")[1]
+                        ts = ts if ts.tzinfo else ts.replace(tzinfo=dt.timezone.utc)
+                        first[session] = min(first.get(session, ts), ts)
+        except sqlite3.Error:
+            continue   # the full read reports an unreadable database
+        starts["cursor"].extend(ts.astimezone().date() for ts in first.values())
+    seen = set()
+    for root in (".gemini/antigravity-cli", ".gemini/antigravity", ".gemini/antigravity-ide"):
+        for conv in glob.glob(os.path.join(home, root, "brain/*/")):
+            session = os.path.basename(conv.rstrip("/"))
+            logs = os.path.join(conv, ".system_generated/logs")
+            path = next((p for p in (os.path.join(logs, "transcript_full.jsonl"),
+                                     os.path.join(logs, "transcript.jsonl")) if os.path.exists(p)), None)
+            mtime = log_mtime(path) if path else None
+            if session in seen or mtime is None or mtime < floor:
+                continue
+            seen.add(session)
+            starts["antigravity"].append(_first_day(_head(path), "created_at", mtime))
+    return starts
+
+
+def first_review_window(starts, now, sessions=FIRST_REVIEW_SESSIONS, min_weeks=FIRST_REVIEW_MIN_WEEKS):
+    """Where a first review starts reading. starts: session_starts().
+
+    Sessions are ranked by the day they started. Today's sessions are always read and never ranked, so the
+    review's own session, or one started between the two collector passes, can't move the cut.
+    staged: older sessions from the past year are left for the user to ask for. from: the Monday the
+    review reads from, or None when it reads the whole year."""
+    today = now.astimezone().date()
+    year = today - dt.timedelta(days=FIRST_REVIEW_DAYS)
+    days = sorted((d for app in starts.values() for d in app if year <= d <= today), reverse=True)
+    ranked = [d for d in days if d < today]
+    window = {"staged": False, "from": None, "sessions_in_past_year": len(days),
+              "rule": {"sessions": sessions, "min_weeks": min_weeks}}
+    if len(ranked) <= sessions:
+        return window
+    monday = lambda d: d - dt.timedelta(days=d.weekday())
+    cut = min(monday(ranked[sessions - 1]), monday(today - dt.timedelta(weeks=min_weeks)))
+    older = [d for d in ranked if d < cut]
+    if not older:
+        return window
+    by_app = {app: sum(year <= d < cut for d in found) for app, found in starts.items()}
+    return {**window, "staged": True, "from": cut.isoformat(), "sessions_found": len(days) - len(older),
+            "older": {"sessions": len(older), "first": min(older).isoformat(), "last": max(older).isoformat(),
+                      "by_app": {app: n for app, n in by_app.items() if n}}}
+
+
+
 LIMIT_TEXT = re.compile(r"hit your (session|5-hour|weekly) limit|\b(usage|5-hour|weekly) limit reached(?:\|(\d{10}))?", re.I)
 LIMIT_RESET = re.compile(r"resets (\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", re.I)
 
@@ -2133,6 +2243,11 @@ def main():
     ap.add_argument("--samples", type=int, default=5)
     ap.add_argument("--out")
     ap.add_argument("--all-history", action="store_true", help="read all available raw history, without a one-year cutoff")
+    ap.add_argument("--first-review", action="store_true",
+                    help="read the first review's window: the most recent 1,000 sessions and at least 8 weeks, from a Monday; "
+                         "the past year (all history with --trend) when the past year holds no more than 1,000")
+    ap.add_argument("--first-review-window", action="store_true",
+                    help="print only the first review's window and how many older sessions remain, without reading the sessions")
     ap.add_argument("--state-dir", help="persist project mappings and session metrics here; normally ~/.second-look")
     ap.add_argument("--trend", action="store_true",
                     help="add weekly and daily totals; use --all-history for historical recovery")
@@ -2145,7 +2260,23 @@ def main():
     ap.add_argument("--gemini-export", help="path to Google Takeout My Activity/Gemini Apps/MyActivity.json")
     ap.add_argument("--check-cursor-access", action="store_true", help="check only the local Grok Build source without updating Second Look history")
     args = ap.parse_args()
+    first_review = None
+    if args.first_review or args.first_review_window:
+        started = dt.datetime.now(dt.timezone.utc)
+        first_review = first_review_window(session_starts(args.home, started), started)
+        if args.first_review_window:
+            print(json.dumps(first_review, indent=2))
+            return
+        if not first_review["staged"]:
+            # no more than 1,000 sessions in the past year: one full review, as before
+            args.days, args.all_history = FIRST_REVIEW_DAYS, args.all_history or args.trend
     since = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc) if args.all_history else dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=args.days)
+    if first_review and first_review["staged"]:
+        if args.all_history:
+            ap.error("--first-review picks its own window; leave out --all-history")
+        cut = dt.date.fromisoformat(first_review["from"])
+        since = dt.datetime.combine(cut, dt.time()).astimezone()   # that Monday's first minute, local time
+        args.days = (dt.datetime.now().astimezone().date() - cut).days
 
     if args.check_cursor_access:
         agg = cursor(args.home, dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc))
@@ -2185,11 +2316,16 @@ def main():
         "all_history": args.all_history,
         "available_skill_files": len(skills),
     }
+    if first_review:
+        # sessions_read is the collector's own count for the window; the older count comes from the cheap scan
+        result["first_review"] = {**first_review, "sessions_read": sum(len(a.sessions) for a in aggs)}
     metered = usage_by_session(args.home, since)
     # Full available sessions are required when updating persisted history: a date slice can
     # otherwise replace a complete session with its last few prompts.
-    if args.state_dir and (not args.all_history or not args.trend):
-        ap.error("--state-dir requires --all-history --trend to preserve complete session metrics")
+    # A first review cut at its Monday may save a session that began before the cut with only its later
+    # messages; the next pass over all history replaces it, because saved history keeps the fuller copy.
+    if args.state_dir and (not args.trend or not (args.all_history or first_review and first_review["staged"])):
+        ap.error("--state-dir requires --all-history --trend, or --first-review --trend, to preserve complete session metrics")
     state_lock = lock_state(os.path.expanduser(args.state_dir)) if args.state_dir else None
     projects = ProjectStore(os.path.join(os.path.expanduser(args.state_dir), "projects.json") if args.state_dir else None)
     for agg in aggs:
@@ -2217,9 +2353,15 @@ def main():
     result["label_samples"] = label_samples(sessions)
     result["scope"] = data_scope(args.home, aggs, {"claude": args.claude_export, "chatgpt": args.chatgpt_export,
                                                    "gemini": args.gemini_export}, args.review_app)
+    if first_review and first_review["staged"]:
+        # the report says what this review read, and marks each app's weeks before the cut as not read yet
+        result["scope"]["first_review"] = {k: result["first_review"][k] for k in ("from", "sessions_read", "older")}
+        for row in result["scope"]["sources"]:
+            if first_review["older"]["by_app"].get(row["id"]) and row.get("cut", "") < first_review["from"]:
+                row.update(cut=first_review["from"], cut_reason="not_read")
     now = dt.datetime.now(dt.timezone.utc)
     # limits are read back far enough for the week shown and the review window, whatever --days says
-    limits_since = min(since, now - dt.timedelta(days=FIRST_REVIEW_DAYS + 7))
+    limits_since = since if first_review and first_review["staged"] else min(since, now - dt.timedelta(days=FIRST_REVIEW_DAYS + 7))
     if args.review_from:
         limits_since = min(limits_since, dt.datetime.combine(dt.date.fromisoformat(args.review_from), dt.time()).astimezone())
     readings = codex_limit_readings(args.home, limits_since)

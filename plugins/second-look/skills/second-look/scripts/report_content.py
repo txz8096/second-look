@@ -547,10 +547,33 @@ def _difference(named, listed, field):
     return "; ".join(parts)
 
 
+def kept_card_problems(content, first):
+    """Adding older sessions to a first review never changes what the reader already acted on: the first
+    report's cards stay first, in their order, word for word. New cards follow them."""
+    cards = lambda c: [k for k in ((c.get("recommendations") or {}).get("cards") or []) if isinstance(k, dict)]
+    before, now = cards(first), cards(content)
+    problems = []
+    for i, card in enumerate(before):
+        where = f"recommendations.cards[{i}]"
+        if i >= len(now) or now[i].get("id") != card.get("id"):
+            at = next((j for j, k in enumerate(now) if k.get("id") == card.get("id")), None)
+            problems.append(f"{where}: the first report's card {card.get('id')} belongs here, "
+                            + (f"but it is at position {at}" if at is not None else "but it is missing")
+                            + "; keep the first report's cards first and in their order, and add new cards after them")
+        elif now[i] != card:
+            changed = sorted(k for k in set(card) | set(now[i]) if card.get(k) != now[i].get(k))
+            problems.append(f"{where}: {card.get('id')} differs from the first report in {', '.join(changed)}; "
+                            "copy the card as it was, since the reader may be following it")
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     ap.add_argument("content")
     ap.add_argument("--candidates", help="the review's candidate record, to check that cards and skill rows agree with it")
+    ap.add_argument("--keeps-cards-of", metavar="FIRST.content.json",
+                    help="when older sessions are added to a first review: the first report's content file. Its "
+                         "recommendation cards must come first here, in the same order and word for word")
     a = ap.parse_args()
     try:
         content = json.load(open(a.content, encoding="utf-8"))
@@ -558,6 +581,12 @@ def main():
     except (OSError, ValueError) as e:
         sys.exit(f"Can't read the file: {e}")
     problems = validate(content, record)
+    if a.keeps_cards_of:
+        try:
+            first = json.load(open(a.keeps_cards_of, encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            sys.exit(f"Can't read the file: {e}")
+        problems += kept_card_problems(content, first)
     if problems:
         print("Content check failed:")
         for p in problems:

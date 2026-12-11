@@ -10,7 +10,7 @@ honest second look: what to change in how they brief AI and manage context, whic
 keep making by hand, which repeat work should stop depending on them, which of their skills have gone stale, and how their habits are
 changing. Short sentences. No filler and no praise padding. Every claim points at evidence from their own sessions or at a dated source.
 
-**Read this whole file before you run anything.** It is about 1,600 lines, and an app may cut
+**Read this whole file before you run anything.** It is about 1,800 lines, and an app may cut
 off a single read of a file this long: a cut-off read shows the start and the end and drops the
 middle, where most of the steps are. Read it in parts of 250 lines, in order, until you reach the
 last line: `sed -n '1,250p' SKILL.md`, then `sed -n '251,500p' SKILL.md`, and so on. If a part
@@ -250,19 +250,45 @@ the skill at” locally or “Run a scheduled Second Look review” on claude.ai
 job (`schedule.py`) has no chat: its closing message goes only to the run log, and they see the
 opened report and the notification. End that message without a question.
 
-Every review is a full review: all their apps, everything since the last review (or the past
-365 days if there’s no previous full review), the full skill check and the full report. Narrow it only when they
+Every review is a full review: all their apps, everything since the last review (or the window in
+"The first review's window" if there’s no previous full review), the full skill check and the full report. Narrow it only when they
 name a narrower scope ("just my Grok Build sessions", "since Oct 1"); then scope the window to what
 they named and mark the log entry `(scoped)`. Leaving out a project, an app or a kind of session
 is a scope too: only they choose it, and the coverage line and the Log entry name it.
 
 | | Full review (default) | Scoped review (only when they ask) |
 |---|---|---|
-| Window | Since `last_review` from `schedule.py status`, or the past 365 days when there’s no previous full review | What they name. Ask once if the scope is unclear and costly to guess |
+| Window | Since `last_review` from `schedule.py status`, or the first review's window when there’s no previous full review | What they name. Ask once if the scope is unclear and costly to guess |
 | Skill check | Full | Only if asked, or the last check is over 14 days old |
 | Report | Full | Same layout, scoped to the window |
 | Afterwards | Deliver the report. After the first full report, ask the questions in “After the first full report”, one at a time. | Close with one question: which recommendation they want to try |
 | Log | New dated entry, then run `python3 scripts/schedule.py reviewed` | Entry marked `(scoped)`. Don't run `reviewed`; the schedule doesn't move |
+
+### The first review's window
+
+A first review reads the most recent 1,000 sessions, and never less than the last 8 weeks. It
+starts on a Monday, so every app that reads the same history starts on the same day. Recommendations
+and the Skills page are complete, with no cap on cards; the charts cover that span. Older sessions
+from the past year wait until the user asks for them (see "Reading the older sessions"). Someone
+with no more than 1,000 sessions in the past year gets the whole year in one report, with nothing
+left to ask for.
+
+The collector picks the window: pass `--first-review` to both passes ("2. Habit evidence", steps 1
+and 4) and never work out the day yourself. Its `first_review` block says what it did:
+
+- `staged: true`: it read from `from`, a Monday. `sessions_read` is how many sessions it read, and
+  `older` gives the sessions it left: `sessions`, `first` and `last`. `older.sessions` counts session
+  logs without opening them, so say "about" with it.
+- `staged: false`: the past year holds no more than 1,000 sessions, and it read all of it. Nothing
+  about stages appears in the chat or the report.
+
+Before the first pass, `python3 scripts/collect.py --first-review-window` prints the same block in
+a second or two without reading the sessions (`sessions_found` in place of `sessions_read`). Use
+it for the opening line.
+
+Every later review reads what's new since the last one, as before. A scheduled run with no
+previous full review uses the same window and asks nothing. On claude.ai there is no collector,
+and the first review samples sessions as "Where you're running" describes.
 
 ### Progress while it runs
 
@@ -300,6 +326,13 @@ Building your report and checking its layout…
 Your report is ready and open in your browser.
 ```
 
+A first review that reads the most recent sessions opens with their count and first day, from
+`collect.py --first-review-window`:
+
+```
+Starting your Second Look review: your most recent 1,240 sessions in Claude Code and Codex, from Oct 5 to Dec 10, plus your 9 skills. This usually takes a few minutes. I'll post a line after each step.
+```
+
 A slow step:
 
 ```
@@ -331,7 +364,8 @@ stop the review, skip a pass or write the report without the evidence.
 - **How long it takes.** Up to 1 minute for each GB of logs, for each of the two passes ("2.
   Habit evidence", steps 1 and 4): 42 seconds for the `--days 365` pass on 1.7 GB, measured on
   one Mac. A busy computer makes it several times slower, and both passes started together
-  take longer each. Before the first pass,
+  take longer each. A first review that reads only its most recent sessions opens only the logs
+  in its window, so the whole folder's size overstates its wait. Before the first pass,
   run `du -sh ~/.claude/projects ~/.codex/sessions` for the size. Use the estimate to decide how
   long to wait. In the chat, keep the opening line at "a few minutes" and give the size, never a
   number of minutes, in the still-going line.
@@ -362,8 +396,8 @@ running the review determines what to offer:
 
 | Review chat | Questions in order |
 |---|---|
-| Local Claude Code | Retention if applicable, more sources, recurring reviews |
-| Codex, Grok Build or Antigravity | More sources, recurring reviews |
+| Local Claude Code | Retention if applicable, more sources, recurring reviews, older sessions if any were left |
+| Codex, Grok Build or Antigravity | More sources, recurring reviews, older sessions if any were left |
 | claude.ai | More sources, recurring reviews |
 
 Offer these choices once in an interactive chat. Locally, check `schedule.py status` from
@@ -419,6 +453,70 @@ A dismissal skips that question. If the user leaves, their report is already ava
    and wait for their answer before setting anything up. Accept an interval they already
    typed. On No, dismissal, or no response, leave scheduling alone. Ask again only if
    they bring it up.
+4. **Older sessions.** Ask only when the review-window run's `first_review.staged` is `true`.
+   It comes last, so a yes never holds up the other questions. Before asking, say what the
+   report covers, with the collector's numbers: “This report covers your most recent 1,240
+   sessions, back to Oct 5. About 3,900 older sessions from the past year weren't read.” Say
+   that reading them adds a year of trends and any patterns only the older sessions show, that
+   the recommendations in this report stay as they are, and that it takes longer than this
+   report did because there is more to read. Give no number of minutes. Ask “Read your older
+   sessions too?” Show **Read older sessions** and **Not now**. On **Read older sessions**,
+   follow "Reading the older sessions" below. That answer is the approval. On **Not now**,
+   dismissal, or no response, leave it: never ask again in a later review, and never read the
+   older sessions unasked. The report's coverage line and Report sources already say how to
+   ask later.
+
+### Reading the older sessions
+
+Run this when they answer **Read older sessions**, or say "read my older sessions" at any later
+time. It builds one report for the whole past year that takes the first report's place. The
+person may already be following the first report, so its recommendations stay exactly as they
+read them.
+
+1. **Find the first report.** It is the newest `~/.second-look/reports/<name>.evidence.json`
+   whose `first_review.staged` is `true`. If there is none, or a later evidence file there has
+   `window_days: 365`, the older sessions are already in a report: say so in one line, give that
+   report's path, and stop.
+2. **Keep a copy of what they read.** Copy `<name>.content.json` to `<name>.first.content.json`
+   and `<name>.candidates.json` to `<name>.first.candidates.json`. The new report is named for
+   today. When that is a different day, also copy the two files to the new name. The copies under
+   the new name are what you edit; the `.first.` copies stay untouched.
+3. **Say what's happening**, in one opening line with `older`'s numbers: "Reading your older
+   sessions: about 3,900, from Dec 12 to Oct 4. Your first report stays as it is until the new
+   one is ready." Then the usual progress lines.
+4. **Collect the year.** Run both passes as any full review does, without `--first-review`:
+   step 1 with `--days 365`, and step 4 with `--all-history --trend --state-dir ~/.second-look`
+   and no `--review-from`. Wait for each (see "Waiting for the collector").
+5. **Leave the skill check as it is** when the first report is under 14 days old: keep `skills`
+   in the content file and the record. Otherwise run "1. Skill freshness" again.
+6. **Add candidates, never change one.** Every candidate in the copied record keeps its decision,
+   its card and its numbers. Add a candidate for each strong signal in the year's run that none
+   of them covers, and for each pattern whose evidence is dated before the first report's first
+   day. Evidence for a new card may be dated anywhere in the year. When a new candidate is the
+   same finding as a card they already have, drop it with that reason. Never fold it into the
+   card, and never rewrite the card to cover it.
+7. **Add cards after theirs.** In the content file, the first report's cards stay first, in their
+   order, word for word. New cards follow, biggest first among themselves, even when one would
+   outrank a card above it. Then update only what the older sessions change: `review.date`, the
+   record's `review.window` (the new run's `preflight.from` and `to`), `recommendations.headline`,
+   `overview.summary`, `overview.explore`, and `habits.notes`, `habits.milestones` and
+   `habits.automate`, which now describe a year. The headline says which recommendations are
+   which: "Seven recommendations: the five from your first report, unchanged, and two from your
+   older sessions." With nothing new, say that the older sessions support the same five.
+   `review.first_review` stays `true` and `overview.follow_up` stays `null`.
+8. **Check and build.** Run `python3 scripts/report_content.py <content.json> --candidates
+   <candidates.json> --keeps-cards-of <name>.first.content.json`. It fails when a card from the
+   first report changed, moved or is missing: put the card back as it was. Then build with
+   `fill_report.py` as usual.
+9. **Don't open it.** They may be in the middle of a recommendation, so leave `open_report.py`
+   for when they ask. Post one line with the path and the command to open it: "Your full-year
+   report is ready: 2 more recommendations and a year of trends. Your first 5 recommendations
+   are unchanged."
+10. **Record it.** Add a Log entry marked `(older sessions added)` and run
+    `python3 scripts/schedule.py reviewed`. Ask nothing afterwards.
+
+If the collector or the build fails, the first report is still there. Say what failed and that
+their first report is unchanged.
 
 ## Recurring reviews
 
@@ -564,8 +662,9 @@ and still works on current models.
 
 1. Run `mkdir -p ~/.second-look/reports` first: on a first review the folder doesn't exist, the
    collector doesn't create it, and the pass would end with an error after reading everything.
-   Then run `python3 scripts/collect.py --days 365 --out ~/.second-look/reports/<report name>.evidence.json`
-   for a first full review from this skill’s folder. For later
+   Then run `python3 scripts/collect.py --first-review --out ~/.second-look/reports/<report name>.evidence.json`
+   for a first full review from this skill’s folder (see "The first review's window"; `--days 365`
+   only when reading the older sessions). For later
    or scoped reviews, pass the number of days in that review’s window. It takes minutes on a
    large history and writes nothing until it finishes: wait for the command to return (see
    "Waiting for the collector"). `--out` saves a copy of the
@@ -623,7 +722,9 @@ and still works on current models.
    `--claude-export ~/.second-look/exports/claude/conversations.json` and
    `--chatgpt-export ~/.second-look/exports/chatgpt/conversations.json` and
    `--gemini-export ~/.second-look/exports/gemini/MyActivity.json` when those files
-   exist. This pass reads all history, so it takes at least as long as step 1: wait for the
+   exist. On a first review, put `--first-review` in place of `--all-history`: the collector then
+   reads the same window as step 1, or all history when the past year holds no more than 1,000
+   sessions, and the charts cover what the review read. This pass reads all history otherwise, so it takes at least as long as step 1: wait for the
    command to return (see "Waiting for the collector"). Every local review runs this, a first review included: it is the run that saves
    `history.json`, and the report's `CUBE` and `LIMITS` come from its output. It returns `cube` (weekly rows by source, kind of work and project, each with additive daily `days` totals), `limits`
    (see "5-hour limits in the last week"), `coverage`,
@@ -963,8 +1064,8 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
 ```
 
 `review.window` is the collector's `preflight.from` and `preflight.to` from the review-window run,
-copied as they are. A first review's window is the past 365 days; never start it at the earliest
-session. On claude.ai, use the first and last sampled session's days.
+copied as they are. A first review's window is the one the collector picked with `--first-review`
+(see "The first review's window"); never start it at the earliest session. On claude.ai, use the first and last sampled session's days.
 
 An area is `checked` only when its evidence was read, and its note names the collector block or
 files and the count read ("Read all 38 flagged and 12 unflagged samples in
@@ -1192,7 +1293,7 @@ ship and skill unwrapped. See "Habit terms" in the design system.
 
 **App bar and sidebar.** The script sets the review's date. Locally, `report_menu.py` fills the "Latest report" menu in every saved report, so they can all reach each other, and shows a plain label when there's only one. On claude.ai the script shows the plain "Latest report" label, because an artifact has no folder of saved reports, and swaps the Feedback form for a link to GitHub issues, because an artifact can't reach the feedback inbox. The Feedback form offers section names only, never recommendation titles, prompts or session details, because what the reader sends leaves their computer.
 
-**Overview** (`#overview`). The `h1` stays "Report Overview". Under it, the script writes the coverage line from the review window, the charts' last week and the skills check. It says once what period the report covers, in this form: "This review reads your sessions from <window's first day> to <review day>[, since your last review]. Charts and 4-week numbers run through <Sunday of the `END` week>, the end of the last full week, and skills were checked on <review day>." The window is `review.window` in the candidate record. ", since your last review" comes only when there was one, and the skills clause only when skills were checked. When the user left out a project, an app or a kind of session, write `overview.left_out`, one sentence naming what was left out. Every other date in the report falls inside one of these spans or is scoped plainly ("last 4 weeks", "since your last review", "checked on Dec 3", a dated session or release), so no two date ranges disagree; dated evidence stays inside the review window. On claude.ai without an export, the line reads "This review reads a sample of your claude.ai sessions from <first sampled session's day> to <last sampled session's day>[, since your last review], and skills were checked on <review day>." It names no charts, and its two days are the ones in the Log entry, the Overview's "What this review includes" card and the claude.ai row of `SCOPE`. A sparse Overview hides this line, because "What this review includes" gives the dates. Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report", whose three rows come from `overview.explore`. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills says in one short sentence how many skills need a fix and who the most serious ones affect ("Five need a fix, and two affect work other people see."). With nothing to fix, it repeats the Skills summary's first sentence ("All 24 skills you use are up to date."). Habits & usage says what the charts cover and over how long, ending on the same Sunday as the coverage line.
+**Overview** (`#overview`). The `h1` stays "Report Overview". Under it, the script writes the coverage line from the review window, the charts' last week and the skills check. It says once what period the report covers, in this form: "This review reads your sessions from <window's first day> to <review day>[, since your last review]. Charts and 4-week numbers run through <Sunday of the `END` week>, the end of the last full week, and skills were checked on <review day>." The window is `review.window` in the candidate record. ", since your last review" comes only when there was one, and the skills clause only when skills were checked. On a first review that read the most recent sessions only, the script takes the collector's `first_review` block and the first sentence becomes "This review reads your most recent <sessions read> sessions, from <window's first day> to <review day>. About <older sessions> older sessions from the past year weren’t read. To add them, ask Second Look to “read my older sessions”." The rest of the line is the same. When the user left out a project, an app or a kind of session, write `overview.left_out`, one sentence naming what was left out. Every other date in the report falls inside one of these spans or is scoped plainly ("last 4 weeks", "since your last review", "checked on Dec 3", a dated session or release), so no two date ranges disagree; dated evidence stays inside the review window. On claude.ai without an export, the line reads "This review reads a sample of your claude.ai sessions from <first sampled session's day> to <last sampled session's day>[, since your last review], and skills were checked on <review day>." It names no charts, and its two days are the ones in the Log entry, the Overview's "What this review includes" card and the claude.ai row of `SCOPE`. A sparse Overview hides this line, because "What this review includes" gives the dates. Then the summary, then “What you use AI for” (weekly session counts stacked by kind of work for the last 13 complete weeks, from the report cube, with its link to Report sources in Settings), then "Following up on your last review" if there's an earlier review, then "Explore your report", whose three rows come from `overview.explore`. Recommendations names the recommendations in a short sentence ("Five recommendations for your rules, prototype starts, final checks, long sessions and model choice."), with the real count in words; past five, name the three biggest and say how many more. Skills says in one short sentence how many skills need a fix and who the most serious ones affect ("Five need a fix, and two affect work other people see."). With nothing to fix, it repeats the Skills summary's first sentence ("All 24 skills you use are up to date."). Habits & usage says what the charts cover and over how long, ending on the same Sunday as the coverage line.
 
 **Recommendations based on your AI sessions** (`#part-2`). A headline sized like the Overview summary
 that names what most of the recommendations come down to, in the reader's terms ("Most of these
@@ -1487,6 +1588,11 @@ says so in a dashed panel over the empty weeks (or under the bars when fewer tha
 with one "Keep a year of logs" button that opens Claude Code with the change while it still keeps
 fewer than 365 days. The Habits charts hatch those weeks and label them "Claude Code deleted earlier
 weeks". Hovering or tapping anywhere over them, or the label, opens a card with the reason and the same button.
+On a first review that read the most recent sessions only, the same places mark the weeks before its first day as
+not read: "Sessions before Oct 5 weren’t read", with how many sessions the review read, about how many older ones are
+left and the words to ask for them ("read my older sessions"), and no button, since those logs are still on the
+computer. Report sources opens with the same sentence. The collector sets this through `scope.first_review` and
+`cut_reason: "not_read"` on each app's row.
 When `retention_days` is `null`, the report shows no deleted-weeks panel and no button, and its Claude Code
 source row says the retention setting couldn't be read. Write none of this by hand.
 
@@ -1554,7 +1660,7 @@ source row says the retention setting couldn't be read. Write none of this by ha
   and destinations. Retain supported observations and charts, and omit weak
   claims. These are different outcomes.
 - **First review.** Same report, no extra sections. "Following up on your last review" is left out (`follow_up` is `null`), and each chart shows whatever
-  weeks exist. A first review usually still has earlier data: Claude Code keeps 30 days by default, Codex
+  weeks exist. When it read the most recent sessions only, the coverage line and Report sources say how many it read, from which day, and that older sessions can be added (see "The first review's window"). A first review usually still has earlier data: Claude Code keeps 30 days by default, Codex
   and Grok Build keep everything, so compare with the window before from logs whenever it exists.
 
 **"Keep a year of logs."** The report offers this option where applicable. When the user asks
@@ -1644,7 +1750,7 @@ them in Settings under "Notes for your next review", in a closed fold. These not
 next review to read; the reader has nothing to do with them.
 
 ```
-## 2026-10-25 (covers Oct 12 – 25)            ← add "(scoped)" for scoped reviews
+## 2026-10-25 (covers Oct 12 – 25)            ← add "(scoped)" for scoped reviews, "(older sessions added)" when the older sessions were read into a first review
 Run: <app> · <model> · effort <effort>
 Candidates: <kept> kept · <dropped> dropped · <openers_reviewed> openers read
 Sessions: 203 listed from summaries · 24 opened in full      ← claude.ai only

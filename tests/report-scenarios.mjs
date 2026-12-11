@@ -109,6 +109,31 @@ const partialYear = () => withHistory('partial-year', history => {
   history.cube = history.cube.filter(row => row.week >= '2026-06-22');
 });
 
+// A first review of someone with more than 1,000 sessions in the past year (MEL-186): it read the most recent ones,
+// from Monday Oct 5, and left the older ones to be asked for. The coverage line, Report sources and the charts'
+// earlier weeks all say so, and offer no "Keep a year of logs" button for weeks that are still on the computer.
+function firstReviewRecent() {
+  const content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY);
+  const cut = '2026-10-05', local = ['claude_code', 'codex', 'cursor', 'antigravity'];
+  const older = {sessions: 3912, first: '2025-11-30', last: '2026-10-04', by_app: {claude_code: 2930, codex: 870, cursor: 112}};
+  content.review.first_review = true;
+  content.overview.follow_up = null;
+  candidates.review.window = [cut, candidates.review.window[1]];
+  history.cube = history.cube.filter(row => local.includes(row.source) && row.week >= cut);
+  history.first_review = {staged: true, from: cut, sessions_read: 1240, sessions_found: 1251, older};
+  history.scope.first_review = {from: cut, sessions_read: 1240, older};
+  history.scope.sources = history.scope.sources.map(source =>
+    !local.includes(source.id) ? {id: source.id, state: 'missing'}
+      : older.by_app[source.id] ? {id: source.id, state: 'logs', cut, cut_reason: 'not_read'} : {id: source.id, state: source.state});
+  const out = fill('first-review-recent', {content, candidates, history});
+  const html = fs.readFileSync(out, 'utf8');
+  assert.match(html, /<p class="def report-span">This review reads your most recent 1,240 sessions, from Oct 5 to Nov 29\. About 3,912 older sessions from the past year weren’t read\. To add them, ask Second Look to “read my older sessions”\. Charts and 4-week numbers run through/,
+    'the coverage line gives the count read, the first day and the older sessions left');
+  assert.match(html, /"first_review": \{"from": "2026-10-05", "sessions_read": 1240/, 'SCOPE carries what the first review read');
+  assert.ok(!/data-label="Keep a year of logs"[^>]*>\s*<div><h3 id="work-mix-gap-h">Sessions before/.test(html), 'unread weeks offer no retention fix');
+  return out;
+}
+
 // The review ran in Antigravity, which has no sessions of its own yet: the report says why it shows none.
 const reviewAppEmpty = () => withHistory('review-app-empty', history => {
   setSource(history, 'antigravity', () => ({id: 'antigravity', state: 'logs', review_app: true}));
@@ -269,6 +294,7 @@ const scenarios = {
   'few-sessions': fewSessions,
   'claude-30-days': claude30Days,
   'partial-year': partialYear,
+  'first-review-recent': firstReviewRecent,
   'review-app-empty': reviewAppEmpty,
   'late-sources': lateSources,
   'retention-unknown': retentionUnknown,
