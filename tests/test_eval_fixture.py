@@ -114,6 +114,18 @@ class RealisticSizeTests(NoiseTests):
             cls.claude = [json.loads(line) for line in cls.files["ledger-tests-1"].read_text().splitlines()]
             cls.codex = [json.loads(line) for line in cls.files["ledger-tests-2"].read_text().splitlines()]
 
+    def test_the_collector_points_at_rules_and_the_weekly_request_in_new_words(self):
+        # in a history this size the 40-opener sample rarely holds these, so the collector has to name their sessions
+        out = json.dumps(self.noisy)
+        for name in ("rules", "images"):
+            self.assertTrue(any(i in out for i in self.noisy_truth["planted"][name]["sessions"]), name)
+
+    def test_no_trap_is_a_repeat_or_a_weekly_rhythm(self):
+        automation = self.noisy["automation"]
+        listed = json.dumps([automation["repeats"], automation["weekly_rhythm"]])
+        traps = [i for ids in self.noisy_truth["traps"].values() for i in ids]
+        self.assertEqual([i for i in traps if i in listed], [])
+
     def test_the_history_is_large(self):
         self.assertEqual(self.noisy_truth["size"], "realistic")
         self.assertGreater(self.bytes / len(self.files), 100_000)   # about 4 KB a session at the small size

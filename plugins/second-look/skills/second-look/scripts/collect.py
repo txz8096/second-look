@@ -190,6 +190,7 @@ REPEAT_SIMILAR = 0.5  # share of content words two openers must share to count a
 REPEAT_WORDS = 5      # openers with fewer content words ("continue", "fix it") are too short to match
 REPEAT_OWN_WORDS = 2  # content words only one opener in a group uses: a topic of its own that time
 REPEAT_CHANGING = 0.8 # share of a group's openers with a topic of their own before its content counts as changing
+RHYTHM_RARE = 0.1     # a word at most this share of openers use can tie openers on one weekday into a weekly rhythm
 # context an app adds around the request. App tags have a - or _ in the name; <div> or <task> is something the user pasted or wrote
 WRAPPER = re.compile(r"<([a-z]+[-_][\w-]*)\b[^>]*>.*?</\1>", re.S | re.I)
 APP_STATE = re.compile(r"The result of `get_app_state` tool call:.*", re.S)   # Pencil adds this after the request
@@ -1828,6 +1829,39 @@ def own_words(group):
     return [{w for w in words if seen[w] == 1} for words in group]
 
 
+def weekly_rhythm(groups, recent):
+    """Openers typed in one project on the same weekday, 4+ weeks in a row, that no repeat group holds: the same
+    request may come back in new words each time. Every opener shares a word few openers use. A list to read,
+    since a shared word says nothing about whether they ask for the same thing."""
+    openers = sum(len(g["runs"]) for g in groups)
+    used = collections.Counter(w for g in groups for r in g["runs"] for w in request_words(r["first"]))
+    rare = lambda r: {w for w in request_words(r["first"]) if used[w] <= RHYTHM_RARE * openers}
+    by_day = collections.defaultdict(list)
+    for g in groups:
+        if len(g["runs"]) <= REPEAT_MIN:
+            for r in g["runs"]:
+                by_day[(r["project"], r["start"].astimezone().date())].append(r)
+    out, taken = [], set()
+    for project, day in sorted(by_day, key=lambda k: (k[1], k[0])):
+        for first in by_day[(project, day)]:
+            if id(first) in taken:
+                continue
+            runs, shared, d = [first], rare(first), day
+            while shared:
+                d += dt.timedelta(days=7)
+                nxt = [r for r in by_day.get((project, d), []) if id(r) not in taken and shared & rare(r)]
+                if not nxt:
+                    break
+                runs.append(max(nxt, key=lambda r: len(shared & rare(r))))
+                shared &= rare(runs[-1])
+            if len(runs) > REPEAT_MIN and runs[-1]["start"] >= recent:
+                taken.update(map(id, runs))
+                out.append({"weekday": day.strftime("%A"), "project": project or "Unknown", "weeks": len(runs),
+                            "openers": [{"id": evidence_id(r), "date": r["start"].astimezone().date().isoformat(),
+                                         "opener": clean(WRAPPER.sub(" ", r["first"]), 140)} for r in runs]})
+    return out
+
+
 def automation_summary(sessions, since, n=None):
     """What runs without the user, and which hand-typed requests keep coming back. Claude Code and Codex only.
     Repeats are matched across every session collected, so run it with --days 365 for the full picture."""
@@ -1902,12 +1936,14 @@ def automation_summary(sessions, since, n=None):
             "parallel_sessions": sum(r["parallel"] for r in window),
             "repeat_sessions": sum(is_repeat(r) for r in window),
             "repeat_line": REPEAT_MIN, "repeats": repeats[:n], "changing_repeats": changing[:n],
+            "weekly_rhythm": weekly_rhythm(groups, max(since, now - dt.timedelta(days=28)))[:n],
             "opener_sample": opener_sample,
             "opener_sample_total": opener_sample_total,
             "note": "Unattended means a headless run (claude -p, codex exec), a loop, or a scheduled task's prompt. "
                     "Repeats compare opening messages by shared words, so open the samples before citing them. "
                     "changing_repeats share their wording but bring a new topic each time (changes lists each one's own words): "
-                    "ordinary work, so drop them."}
+                    "ordinary work, so drop them. weekly_rhythm lists openers typed on the same weekday 4+ weeks running that share a "
+                    "rare word: read them, since only some ask for the same thing."}
 
 
 def installed_skills(home):
@@ -1949,24 +1985,49 @@ def context_files(home):
 PHRASE_SLOTS = 1 << 24   # counters for the first pass of repeated_phrases(): 16 MB, whatever the history's size
 
 
-def phrase_grams(text, n):
-    """The distinct word n-grams (n and n+2 words) in one message, or none for a message nobody typed."""
+def phrase_words(text):
+    """The words of one message as the phrase search reads them, or none for a message nobody typed."""
     # a schedule's stored prompt is sent on every run and typed once; a comment batch is a tool's template
     if UNATTENDED_OPENER.match(text) or COMMENT_BATCH.match(text):
-        return set()
+        return []
     text = APP_STATE.sub("", APP_CONTEXT.sub(" ", text))   # what the user typed, without the app's context
-    words = re.findall(r"[a-z']+", redact(text, " ").lower())
+    return re.findall(r"[a-z']+", redact(text, " ").lower())
+
+
+def phrase_grams(text, n):
+    """The distinct word n-grams (n and n+2 words) in one message."""
+    words = phrase_words(text)
     return {" ".join(words[i:i + size]) for size in (n, n + 2) for i in range(len(words) - size + 1)}
 
 
-def repeated_phrases(prompts, n=6, min_count=3):
-    """Word n-grams (n..n+2) that recur across 3+ distinct sessions: likely restated rules."""
+def whole_phrases(text, grams, n):
+    """The runs of a message's words that the given n-grams cover: overlapping windows joined back into sentences."""
+    words, covered = phrase_words(text), set()
+    for size in (n, n + 2):
+        for i in range(len(words) - size + 1):
+            if " ".join(words[i:i + size]) in grams:
+                covered.update(range(i, i + size))
+    runs, start = [], None
+    for i in range(len(words) + 1):
+        if i in covered and start is None:
+            start = i
+        elif i not in covered and start is not None:
+            runs.append(" ".join(words[start:i]))
+            start = None
+    return runs
+
+
+def repeated_phrases(prompts, n=6, min_count=3, n_ids=3):
+    """Word runs of n+ words that recur across 3+ distinct sessions: likely restated rules.
+    Each comes with the IDs of a few sessions that typed it, so the review can open them."""
     # Nearly every n-gram in a long history appears in one session, and holding them all took over a gigabyte.
     # The first pass counts sessions per slot of a fixed table, where n-grams can share a slot, so a slot's count
     # is never under an n-gram's own. The second pass keeps the exact sessions only for n-grams in a slot that reached min_count.
-    by_session = collections.defaultdict(list)
-    for _, session, text in prompts:
+    by_session, latest = collections.defaultdict(list), {}
+    for ts, session, text in prompts:
         by_session[session].append(text)
+        if ts and (session not in latest or ts > latest[session]):
+            latest[session] = ts
     slots, mask, need = bytearray(PHRASE_SLOTS), PHRASE_SLOTS - 1, min(min_count, 255)
     placed = []   # (session, message, the slots its n-grams fell in): four bytes an n-gram
     for session, texts in by_session.items():
@@ -1985,14 +2046,27 @@ def repeated_phrases(prompts, n=6, min_count=3):
             for g in phrase_grams(text, n):
                 if slots[hash(g) & mask] >= need:
                     by_gram[g].add(session)
-    hits = sorted(((len(s), g) for g, s in by_gram.items() if len(s) >= min_count), reverse=True)
+    # n-grams the same sessions share are windows of one sentence: join them back into it
+    by_sessions = collections.defaultdict(set)
+    for g, s in by_gram.items():
+        if len(s) >= min_count:
+            by_sessions[frozenset(s)].add(g)
+    texts = {}
+    for session, text, _ in placed:
+        texts.setdefault(session, []).append(text)
+    hits = []
+    for s, grams in by_sessions.items():
+        found = {phrase for t in texts[min(s)] for phrase in whole_phrases(t, grams, n)}
+        newest = sorted(s, key=lambda x: (latest.get(x) is not None, latest.get(x) or 0, x), reverse=True)
+        hits += [(len(s), len(phrase.split()), phrase, newest) for phrase in found]
+    hits.sort(key=lambda h: (-h[0], -h[1], h[2]))
     kept = []
-    for c, g in hits:
+    for c, _, g, s in hits:
         gw = set(g.split())
-        # drop near-duplicates: overlapping windows of the same sentence
-        if not any(len(gw & set(k.split())) / len(gw) > 0.5 for _, k in kept):
-            kept.append((c, g))
-    return [{"phrase": g, "sessions": c} for c, g in kept[:10]]
+        # drop near-duplicates: part of a sentence already kept, said in a few more sessions
+        if not any(len(gw & set(k.split())) / len(gw) > 0.5 for _, k, _ in kept):
+            kept.append((c, g, s))
+    return [{"phrase": clean(g, 200), "sessions": c, "ids": s[:n_ids]} for c, g, s in kept[:10]]
 
 
 # Only strip recognized app prefixes here. User requests can contain custom HTML elements.
@@ -2067,7 +2141,8 @@ def main():
         aggs.append(chatgpt_export(os.path.expanduser(args.chatgpt_export), since))
     if args.gemini_export:
         aggs.append(gemini_export(os.path.expanduser(args.gemini_export), since))
-    all_prompts = [p for a in aggs for p in a.prompts]
+    # each session under its evidence ID, so a repeated phrase can say where it was typed
+    all_prompts = [(ts, evidence_id({"source": a.name, "session": s}), text) for a in aggs for ts, s, text in a.prompts]
     skills = installed_skills(args.home)
     used = collections.Counter()
     for a in aggs:

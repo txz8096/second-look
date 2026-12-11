@@ -828,6 +828,7 @@ history to show up:
 | `repeat_sessions` | Sessions whose opening request matches 3 or more earlier ones, with no skill run and no schedule behind it |
 | `repeats` | The requests that keep coming back: `times`, `by_hand`, `last_4_weeks`, `first`, `last`, `weekday` (set when 60%+ land on one day), `sources`, `with_skill`, and the latest `opener` |
 | `changing_repeats` | Groups worded alike whose topic changes every time ("this week's topic is…"), with `changes`, the words only that request used, for the latest three. Ordinary work: drop each one and count it among the dropped, even when the day or format repeats |
+| `weekly_rhythm` | Openers typed in one project on the same weekday 4+ weeks running that no repeat group holds, tied by a word few openers use: each one's `id`, `date` and `opener`. Read every opener: keep it as a repeat when they all ask for the same thing in different words, with `weeks` as its count, and drop it otherwise |
 
 Repeats are matched by shared words, so open each one before you cite it. Drop a group when
 the openers ask for different things that happen to share words, when an app wrote the
