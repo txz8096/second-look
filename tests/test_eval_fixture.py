@@ -154,9 +154,11 @@ class NewPatternTests(unittest.TestCase):
         self.assertGreaterEqual(len({s["id"] for s in samples}), 2)
         self.assertIn("pnpm test:unit", self.rule)
 
-    def test_content_changes_is_listed_as_a_repeat(self):
-        # the collector matches it by shared words; the review has to open it and drop it
-        self.assertTrue(any("newsletter" in r["opener"] for r in self.out["automation"]["repeats"]))
+    def test_content_changes_is_set_apart_from_repeats(self):
+        # matched by shared words, but each request brings its own topic, so the collector hands it over as one to drop
+        automation = self.out["automation"]
+        self.assertFalse(any("newsletter" in r["opener"] for r in automation["repeats"]))
+        self.assertTrue(any("newsletter" in r["opener"] for r in automation["changing_repeats"]))
 
     def test_every_pattern_says_what_the_right_fix_is(self):
         for name, p in self.truth["planted"].items():

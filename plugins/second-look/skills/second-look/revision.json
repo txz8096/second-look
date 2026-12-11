@@ -1,4 +1,4 @@
 {
-  "revision": 133,
-  "benefit": "When the review period has no session, Second Look now saves a data check instead of a report: what it checked for each app, a sample report and how to add sessions from other apps."
+  "revision": 134,
+  "benefit": "A request you send every week with a new topic each time, like this week's newsletter intro, is no longer suggested as a task to schedule."
 }
