@@ -291,8 +291,11 @@ report" button, the page's one noticeable action), then "Add more AI sessions fr
 row per local app, read automatically) and "Web apps" (step 1, download an export; step 2, add it
 in Claude Code, Codex or Grok Build). The Overview's `data-history="sparse"` shows the same sample banner
 and section under "What this review includes", in place of the chart, follow-up
-and destinations. It's a scope-specific limit, not a claim that everything is good. No session evidence produces an assistant preflight,
-before a saved findings report. Only offer a skills check when readable saved skill files exist.
+and destinations. It's a scope-specific limit, not a claim that everything is good. No session evidence produces no findings report.
+Locally it produces the data check instead (`fill_report.py --data-check`, `data-history="no-sessions"`): the
+Overview, named "Data check" in the sidebar and the app bar, is titled "No new sessions for <window>" and shows "What Second
+Look checked" (each source's state over the window), the same sample banner and the same "Add more AI sessions from
+different sources" section. Recommendations, Skills and Habits & usage leave the sidebar; Settings stays. Only offer a skills check when readable saved skill files exist.
 Keep examples separate. When a source read fails, Report sources shows a measured source
 count and recovery disclosures on affected rows. Draw recorded weeks over the existing
 unavailable-history treatment. Latest included session dates come from parsed records.

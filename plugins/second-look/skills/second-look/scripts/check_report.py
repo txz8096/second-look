@@ -1260,6 +1260,46 @@ def without_drawn_charts(html):
     return html[:start] + opening + kept + "</section>" + html[end:]
 
 
+NO_ACTIVITY = re.compile(r"\b(no activity|weren[’']t active|were not active|didn[’']t use|did not use|haven[’']t used|have not used|"
+                         r"you were away|nothing happened)\b", re.I)
+ZERO_PERCENT = re.compile(r"(^|[^\d.,])0(\.0+)?\s?%")
+
+
+def data_check_problems(html, paths):
+    """A data check (fill_report.py --data-check) stands in for a report when the review window held no session:
+    it says what was checked and how to add sessions, and makes no finding and no number about the user."""
+    problems = []
+    window = None
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as f:
+                pre = json.load(f).get("preflight") or {}
+        except (OSError, ValueError, UnicodeError, AttributeError):
+            problems.append(f"--evidence {path} is missing or isn't JSON; save the collector's output with collect.py --out")
+            continue
+        if not pre.get("all_history"):
+            window = pre
+    if window is None:
+        return problems + ["pass the review-window run as --evidence: the data check's dates come from it"]
+    if window.get("status") != "no_session_evidence":
+        problems.append("the review-window run found sessions, so this needs a report, not a data check")
+    if 'id="overview" data-history="no-sessions"' not in html:
+        problems.append('a data check sets data-history="no-sessions" on #overview; build it with fill_report.py --data-check')
+    script = re.search(r"const CHECK_WINDOW = (\[[^\]]*\]);", html)
+    if not script or json.loads(script[1]) != [window.get("from"), window.get("to")]:
+        problems.append("CHECK_WINDOW isn't the review window the collector read (preflight from and to)")
+    markup = re.sub(r"<script\b[^>]*>.*?</script>|<style>.*?</style>", "", html, flags=re.I | re.S)
+    if re.search(r'<article\b[^>]*class="icard', markup):
+        problems.append("a data check shows no recommendation card")
+    text = plain(markup)
+    if ZERO_PERCENT.search(text):
+        problems.append("a data check shows no percentage: with no session in the window, every rate is unavailable, not 0%")
+    said = NO_ACTIVITY.search(text)
+    if said:
+        problems.append(f'"{said[0]}": finding no session doesn\u2019t mean the user wasn\u2019t active; say what was checked instead')
+    return problems
+
+
 def nonblank(value):
     return isinstance(value, str) and bool(value.strip())
 
@@ -1274,12 +1314,18 @@ def main():
                          "4-week numbers and the sessions of apps the window run didn't read. Required for a local review; leave it out on claude.ai")
     ap.add_argument("--app-gap-reviewed", action="append", default=[], metavar="APP:MEASURE",
                     help="one app's rate is far from the others and you read its sessions and found the difference real, e.g. codex:restarts")
+    ap.add_argument("--data-check", action="store_true",
+                    help="the page is a data check (fill_report.py --data-check), made when the review window held no session; "
+                         "it has no candidate record")
     a = ap.parse_args()
     html = open(a.report, encoding="utf-8").read()
     html = without_drawn_charts(html)
-    problems = candidate_problems(html, a.candidates, a.evidence)
+    if a.data_check:
+        problems = data_check_problems(html, a.evidence)
+    else:
+        problems = candidate_problems(html, a.candidates, a.evidence)
     is_template = os.path.exists(a.template) and os.path.samefile(a.report, a.template)
-    if not a.evidence and not is_template and not problems and not on_claude_ai(a.candidates):
+    if not a.data_check and not a.evidence and not is_template and not problems and not on_claude_ai(a.candidates):
         problems.append("--evidence is required for a local review: save the review-window run with collect.py --days N --out <file> "
                         "and pass that file, so cited sessions and review.window can be checked")
 

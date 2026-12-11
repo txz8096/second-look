@@ -1681,16 +1681,23 @@ repeat from the log stops appearing after its recommendation, say so in "Followi
 ## Approved report states and filters
 
 Before generating a findings report, inspect the current-window collector's `preflight` (or
-establish the same facts from available cloud evidence). `no_session_evidence` produces a
-source check in the assistant and no saved findings report: name the period, what was checked,
+establish the same facts from available cloud evidence). `no_session_evidence` produces no
+findings report: write no content file or candidate record, and `fill_report.py` refuses one.
+Locally, build the data check instead, from the two collector runs alone:
+`python3 scripts/fill_report.py --data-check --evidence <window run> --evidence <all-history run> --out ~/.second-look/data-check.html`.
+It names the period, shows what was checked for each source, links the sample report and lists
+how to add sessions from other apps; it runs its own design check (`check_report.py --data-check`).
+Save it there, outside `reports/`, so it never joins the report menu or a later review's follow-up,
+and open it as you would a report. In the chat, say the same in two or three sentences: the period,
 which sources were missing or inaccessible, and how to include useful existing history.
+On claude.ai, give that source check in the chat only.
 Use “No session evidence was available for this review” when absence is not established.
 A missing app path or unavailable search never proves no activity elsewhere. Show “Your skills
 can still be checked” and an actionable check only when at least one saved skill file is
 available and readable. Omit both when none exist or none are included. Unreadable files need
 access recovery. Offer the separate labeled sample report only as an optional example;
 never mix its records or findings with the user's data. Do not run the findings report checker
-on a preflight message. Retain older included history when only the recent window is quiet.
+on a preflight message or a data check. Retain older included history when only the recent window is quiet.
 
 Time is a dropdown with 4 weeks, 3 months, 6 months, 12 months, All history and a custom From/To range. From/To starts at the earliest saved week.
 App, Work and Project use single-select dropdowns. Keep Time, App, Work, Project, Clear and the right-aligned session count in one desktop row when

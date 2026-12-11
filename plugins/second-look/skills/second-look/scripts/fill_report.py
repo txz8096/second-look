@@ -4,6 +4,11 @@
 Usage: python3 fill_report.py CONTENT.json --candidates CANDIDATES.json --out REPORT.html
            [--evidence WINDOW.json] [--evidence HISTORY.json] [--schedule STATUS.json]
            [--state-dir DIR] [--template report-template.html] [--no-finish]
+       python3 fill_report.py --data-check --evidence WINDOW.json --evidence HISTORY.json --out DATA-CHECK.html
+
+When the review-window run found no session (preflight status no_session_evidence) there is no report.
+--data-check builds the data check instead, from the two collector runs alone: what was checked over the
+window, the sample report and how to add sessions. A content file is refused then.
 
 The review writes every piece of text into a content file (references/report-content.md).
 This script checks it with report_content.py, then places it in a copy of
@@ -119,6 +124,8 @@ class Report:
         self.local = content["review"]["platform"] == "local"
         self.used_ids = set(re.findall(r'\bid="([^"]+)"', template))
         self.terms_shown = set()  # (habit, section): one card per habit per section
+        pre = (window or {}).get("preflight") or {}
+        self.check_window = (pre["from"], pre["to"]) if content["overview"]["state"] == "no-sessions" else None
 
     # ---- editing the template: every edit names one place, and fails if it isn't there exactly once ----
     def sub(self, pattern, repl, flags=re.S, label=None):
@@ -218,6 +225,11 @@ class Report:
 
     def app_bar(self):
         d = day(self.c["review"]["date"])
+        if self.c["overview"]["state"] == "no-sessions":
+            menu = (f'<p class="report-pick"><span class="report-pick-t">Data check</span> <span class="report-date">'
+                    f'{nice(d)}<span class="report-year">, {d.year}</span></span></p>')
+            self.sub(r"<!-- report-menu -->.*?<!-- /report-menu -->", f"<!-- report-menu -->{menu}<!-- /report-menu -->", label="report menu")
+            return
         if not self.local:
             menu = (f'<p class="report-pick"><span class="report-pick-t">Latest report</span> <span class="report-date">'
                     f'{nice(d)}<span class="report-year">, {d.year}</span></span></p>')
@@ -266,12 +278,15 @@ class Report:
         o = self.c["overview"]
         state = o["state"]
         self.sub(r'id="overview" data-history="full"', f'id="overview" data-history="{state}"')
+        if state == "no-sessions":
+            return self.data_check_overview()
         left_out = (" " + self.text(o["left_out"], "overview")) if o.get("left_out") else ""
         base = self.coverage_line()
         self.sub(r'<p class="def report-span">.*?</p>', f'<p class="def report-span">{esc(base)}{left_out}</p>', label="coverage line")
         self.sub(r'<p class="summary">.*?</p>', f'<p class="summary">{self.lead_body(o["summary"], "overview")}</p>', label="summary")
 
         if state == "sparse":
+            self.drop(r'  <!-- No sessions in the review window: [^\n]*-->\n  <section class="icard checked-sources".*?</section>\n', label="checked sources")
             self.sub(r'(<div class="overview-sparse">\n  <section class="icard review-includes"[^>]*>\n    <div class="ri-head">.*?</div>\n)'
                      r'    <p>.*?</p>\n    <div class="ri-rows">.*?</div></div>\n    <p class="def">.*?</p>\n',
                      lambda m: m[1] + self.includes(o["includes"], "    "), label="sparse includes card")
@@ -300,6 +315,23 @@ class Report:
                     continue
                 self.sub(r'(<a class="dest" href="%s"><span class="dest-text"><span class="dest-t">[^<]*(?:&amp;[^<]*)?</span><span class="dest-d">)[^<]*(</span>)' % href,
                          lambda m, t=ex[field]: m[1] + self.text(t, "overview") + m[2], label=f"explore row {href}")
+
+    def data_check_overview(self):
+        """No session in the review window: the Overview becomes the data check."""
+        start, end = (day(d) for d in self.check_window)
+        year = start.year != end.year
+        self.sub(r'<h1>Report Overview</h1>', f'<h1>No new sessions for {nice(start, year)}–{nice(end, year)}</h1>', flags=0, label="title")
+        self.drop(r'\n      <p class="def report-span">.*?</p>', label="coverage line")
+        self.sub(r'<p class="summary">.*?</p>',
+                 '<p class="summary"><strong>Second Look didn’t find any sessions in this period, so there’s no report this time.</strong> Below is what it checked, '
+                 'a sample of what a report looks like, and how to add sessions from other apps.</p>', label="summary")
+        self.sub(r'<a href="#overview" data-page="overview">Overview</a>', '<a href="#overview" data-page="overview">Data check</a>', flags=0,
+                 label="Overview link")
+        self.drop(r'  <section class="icard review-includes" aria-labelledby="review-includes-h">.*?</section>\n', label="sparse includes card")
+        self.drop(r'<!-- claude.ai without an export: [^\n]*-->\n<section class="icard review-includes overview-sampled".*?\n</section>\n\n',
+                  label="sampled overview")
+        self.drop(r'<section id="last-cycle".*?</section>\n\n', label="follow-up")
+        self.drop(r'  <section class="explore" aria-labelledby="explore-h">.*?</section>\n', label="explore")
 
     def includes(self, inc, indent):
         rows = "".join(f'<div class="ri-row"><span>{esc(r["kind"])}</span><span>{r["sessions"]} session{"" if r["sessions"] == 1 else "s"}</span></div>'
@@ -589,6 +621,8 @@ class Report:
         self.sub(r"const SCOPE = \{.*?\]\};", f"const SCOPE = {js(scope)};", label="SCOPE")
         limits = h.get("limits") if self.local else None
         self.sub(r"const LIMITS = sampleLimits\(\);", f"const LIMITS = {js(limits)};", flags=0, label="LIMITS")
+        if self.check_window:
+            self.sub(r"const CHECK_WINDOW = null;", f"const CHECK_WINDOW = {js(list(self.check_window))};", flags=0, label="CHECK_WINDOW")
 
 
 def js(value):
@@ -601,6 +635,20 @@ def build(content, candidates, template, history=None, window=None, schedule=Non
         with open(DESIGN_SYSTEM, encoding="utf-8") as f:
             design_system = f.read()
     return Report(template, content, candidates, habit_definitions(template, design_system), history, window, schedule).fill()
+
+
+def data_check_content(window):
+    """The data check has no findings: its content is fixed, and its dates come from the review-window run."""
+    pre = (window or {}).get("preflight") or {}
+    if pre.get("status") != "no_session_evidence":
+        raise FillError("the review-window run found sessions, so build a report, not a data check")
+    if not (pre.get("from") and pre.get("to")):
+        raise FillError("the review-window run's preflight has no from and to dates")
+    return {"review": {"platform": "local", "date": pre["to"], "first_review": True},
+            "overview": {"state": "no-sessions"},
+            "recommendations": {"state": "sparse", "cards": []},
+            "skills": {"state": "not_included"},
+            "habits": {}, "settings": {}}
 
 
 def split_evidence(paths):
@@ -644,7 +692,8 @@ def finish(out, args, local):
         r = subprocess.run([py, os.path.join(HERE, "prerender.py"), out])
         if r.returncode:
             return r.returncode
-    cmd = [py, os.path.join(HERE, "check_report.py"), out, "--candidates", args.candidates, "--template", args.template]
+    cmd = [py, os.path.join(HERE, "check_report.py"), out, "--template", args.template]
+    cmd += ["--data-check"] if args.data_check else ["--candidates", args.candidates]
     for e in args.evidence:
         cmd += ["--evidence", e]
     return subprocess.run(cmd).returncode
@@ -652,8 +701,10 @@ def finish(out, args, local):
 
 def main():
     ap = argparse.ArgumentParser(description="Build a Second Look report from its content file.")
-    ap.add_argument("content")
-    ap.add_argument("--candidates", required=True, help="the review's candidate record")
+    ap.add_argument("content", nargs="?", help="the review's content file; leave it out with --data-check")
+    ap.add_argument("--candidates", help="the review's candidate record; required unless --data-check")
+    ap.add_argument("--data-check", action="store_true",
+                    help="the review-window run found no session: build the data check from the two collector runs, with no content file")
     ap.add_argument("--evidence", action="append", default=[], metavar="COLLECT_JSON",
                     help="collect.py output saved with --out: the review-window run and the all-history run. Locally the "
                          "all-history run is required, since the charts come from it")
@@ -665,18 +716,32 @@ def main():
     ap.add_argument("--no-finish", action="store_true", help="write the report and skip the menu, prerender and design check")
     a = ap.parse_args()
 
-    with open(a.content, encoding="utf-8") as f:
-        content = json.load(f)
-    with open(a.candidates, encoding="utf-8") as f:
-        candidates = json.load(f)
-    problems = report_content.validate(content, candidates)
-    if problems:
-        print("Content check failed:")
-        for p in problems:
-            print("- " + p)
-        sys.exit(1)
-    local = content["review"]["platform"] == "local"
     window, history = split_evidence(a.evidence)
+    no_sessions = ((window or {}).get("preflight") or {}).get("status") == "no_session_evidence"
+    if a.data_check:
+        if a.content or a.candidates:
+            sys.exit("A data check has no content file or candidate record: leave them out with --data-check.")
+        try:
+            content, candidates = data_check_content(window), {}
+        except FillError as e:
+            sys.exit(f"Couldn't build the data check: {e}")
+    else:
+        if not (a.content and a.candidates):
+            sys.exit("Pass the content file and --candidates, or --data-check when the review window has no session.")
+        if no_sessions:
+            sys.exit("The review-window run found no session (preflight status no_session_evidence), so there is no report. "
+                     "Build the data check instead: fill_report.py --data-check --evidence <window run> --evidence <all-history run> --out <file>.")
+        with open(a.content, encoding="utf-8") as f:
+            content = json.load(f)
+        with open(a.candidates, encoding="utf-8") as f:
+            candidates = json.load(f)
+        problems = report_content.validate(content, candidates)
+        if problems:
+            print("Content check failed:")
+            for p in problems:
+                print("- " + p)
+            sys.exit(1)
+    local = content["review"]["platform"] == "local"
     if local and history is None:
         sys.exit("Pass the collector's all-history run as --evidence: the charts and the coverage line come from it.")
     with open(a.template, encoding="utf-8") as f:

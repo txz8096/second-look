@@ -400,6 +400,64 @@ class CommandLine(unittest.TestCase):
         self.assertIn("all-history run", r.stderr)
 
 
+NO_SESSIONS = {"preflight": {"status": "no_session_evidence", "from": "2026-11-16", "to": "2026-11-29", "all_history": False},
+               "session_ids": {}, "tools": {}}
+
+
+class DataCheck(unittest.TestCase):
+    """No session in the review window: no report, and --data-check builds the data check from the collector runs alone."""
+
+    def build(self):
+        return fill_report.build(fill_report.data_check_content(NO_SESSIONS), {}, TEMPLATE, HISTORY, NO_SESSIONS, SCHEDULE_OFF)
+
+    def test_page(self):
+        out = self.build()
+        self.assertIn('id="overview" data-history="no-sessions"', out)
+        self.assertIn("<h1>No new sessions for Nov 16–Nov 29</h1>", out)
+        self.assertIn('<a href="#overview" data-page="overview">Data check</a>', out)
+        self.assertIn('<span class="report-pick-t">Data check</span>', out)
+        self.assertEqual(json.loads(script_value(out, "CHECK_WINDOW")), ["2026-11-16", "2026-11-29"])
+        self.assertIn('class="icard checked-sources"', out)
+        self.assertIn("View sample report", out)
+        self.assertIn('class="add-sessions"', out)
+        # nothing from the sample report's findings or coverage line
+        for gone in ('class="icard review-includes"', 'id="last-cycle"', 'class="report-span"', "<article ", "New work is where things go wrong"):
+            self.assertNotIn(gone, out)
+
+    def test_a_window_with_sessions_gets_no_data_check(self):
+        with self.assertRaises(fill_report.FillError):
+            fill_report.data_check_content(WINDOW)
+
+    def test_other_states_drop_the_checked_card(self):
+        self.assertNotIn('class="icard checked-sources"', build(sample()))
+        self.assertEqual(script_value(build(sample()), "CHECK_WINDOW"), "null")
+
+    def run_fill(self, *args):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        (d / "w.json").write_text(json.dumps(NO_SESSIONS))
+        (d / "h.json").write_text(json.dumps(HISTORY))
+        (d / "s.json").write_text(json.dumps(SCHEDULE_OFF))
+        r = subprocess.run([sys.executable, str(FILL), *args, "--evidence", str(d / "w.json"), "--evidence", str(d / "h.json"),
+                            "--schedule", str(d / "s.json"), "--out", str(d / "r.html"), "--no-finish"], capture_output=True, text=True)
+        return r, d / "r.html"
+
+    def test_no_report_without_sessions(self):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        (d / "c.json").write_text(json.dumps(sample()))
+        r, out = self.run_fill(str(d / "c.json"), "--candidates", str(ROOT / "tests/fixtures/sample-candidates.json"))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("no_session_evidence", r.stderr)
+        self.assertIn("--data-check", r.stderr)
+        self.assertFalse(out.exists())
+
+    def test_data_check_command(self):
+        r, out = self.run_fill("--data-check")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('data-history="no-sessions"', out.read_text())
+
+
 class Cut(unittest.TestCase):
     """The collector's cut moves back to the first week history.json kept from before it, so the
     charts and the cut agree, as check_report.py requires."""

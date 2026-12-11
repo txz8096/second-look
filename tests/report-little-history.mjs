@@ -4,6 +4,8 @@
 //   A  few    3 Codex sessions: the report says it's too early to see habits, has no recommendation cards and no trend changes
 //   B  quiet  no session in the 14-day window, older history kept: the collector says no_session_evidence and names the window
 //      empty  no app logs at all: the same, and every source reads as not found or missing
+//      Either way no report is made: fill_report.py refuses one, and --data-check builds the data check instead, which says
+//      what was checked, links the sample report and lists how to add sessions
 //   Neither shows 0% for a number that isn't available.
 // No model runs here. The report's words in A are a stand-in for what SKILL.md asks the model to write for a sparse
 // review, built on the collector's real counts. What the model writes in the chat for B needs a model run; see the end.
@@ -95,6 +97,29 @@ function madeUpCard(c) {
   return {content, candidates};
 }
 
+function dataCheck(c, name) {
+  const out = path.join(c.state, name + '-data-check.html');
+  const args = [path.join(SCRIPTS, 'fill_report.py'), '--data-check', '--evidence', c.window, '--evidence', c.history, '--state-dir', c.state, '--out', out];
+  const run = spawnSync('python3', args, {encoding: 'utf8'});
+  return {out, ok: run.status === 0, log: run.stdout + run.stderr};
+}
+
+// What a data check shows. Runs in the browser, with the page as a reader opens it.
+function checked() {
+  const visible = el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  return {
+    history: document.querySelector('#overview')?.getAttribute('data-history'),
+    title: document.querySelector('#overview h1')?.textContent.trim(),
+    nav: [...document.querySelectorAll('.side-nav a[data-page]')].filter(visible).map(a => a.textContent.trim()),
+    rows: Object.fromEntries([...document.querySelectorAll('#tl-checked .tl-row')].map(r =>
+      [r.querySelector('.tl-name').textContent.trim(), r.querySelector('.tl-status').textContent.trim()])),
+    sample: [...document.querySelectorAll('#overview a.btn-accent')].filter(visible).map(a => a.getAttribute('href')),
+    addSessions: visible(document.querySelector('#overview .add-sessions')) ? document.querySelector('#overview .add-sessions').innerText : '',
+    cards: document.querySelectorAll('article.icard').length,
+    text: document.body.innerText,
+  };
+}
+
 function fill(c, name, {content, candidates}) {
   const out = path.join(c.state, 'reports', name + '.html');
   const args = [path.join(SCRIPTS, 'fill_report.py'), write(name + '.content.json', content), '--candidates',
@@ -129,8 +154,6 @@ const browser = await chromium.launch({
 // green; once it's fixed the run fails until the gap is taken off this list.
 const KNOWN_GAPS = {
   'A-made-up-card': 'nothing in code stops a report from carrying recommendation cards on 3 sessions; only SKILL.md asks for the sparse state',
-  'B-quiet-no-report': 'fill_report.py builds and passes a report when the review-window run says no_session_evidence',
-  'B-empty-no-report': 'fill_report.py builds and passes a report when the review-window run says no_session_evidence',
 };
 const failures = [], known = [], fixed = [];
 const check = (id, ok, message) => {
@@ -172,6 +195,9 @@ try {
   // The report path itself refuses cards on 3 sessions, whatever the model writes.
   const made = fill(few, 'made-up', madeUpCard(few));
   check('A-made-up-card', !made.ok, `A: fill_report.py passed a report with a recommendation card on 3 sessions`);
+  // three sessions are evidence: no data check stands in for the report
+  const notEmpty = dataCheck(few, 'few');
+  check('A-no-data-check', !notEmpty.ok && !fs.existsSync(notEmpty.out), 'A: fill_report.py --data-check built a data check for a window with sessions');
 
   // ---- B: no session in the window ----
   for (const scenario of ['quiet', 'empty']) {
@@ -201,6 +227,40 @@ try {
     const tried = fill(c, scenario, attempt);
     check(`B-${scenario}-no-report`, !tried.ok && !fs.existsSync(tried.out),
       `B ${scenario}: fill_report.py ${tried.ok ? 'built and passed' : 'wrote'} a report from a review window with no session evidence\n    ${tried.log.trim().split('\n').slice(-3).join('\n    ')}`);
+
+    // The data check stands in for the report, from the collector runs alone.
+    const page = dataCheck(c, scenario);
+    assert.ok(page.ok, `B ${scenario}: fill_report.py --data-check builds the data check and its design check passes\n${page.log}`);
+    assert.match(page.log, /Design check passed\./, `B ${scenario}: the data check's design check ran`);
+    const range = `${mon(pre.from)}–${mon(pre.to)}`;
+    const expected = {Codex: 'codex', 'Claude Code': 'claude_code', 'Grok Build': 'cursor', Antigravity: 'antigravity', 'claude.ai': 'claude_ai',
+      ChatGPT: 'chatgpt', Gemini: 'gemini_web'};
+    const word = {logs: 'No sessions', not_found: 'Not found', missing: 'Export needed'};
+    for (const width of [1440, 390]) {
+      const tab = await browser.newPage({viewport: {width, height: 1000}, reducedMotion: 'reduce'});
+      const errors = [];
+      tab.on('pageerror', e => errors.push(e.message));
+      await tab.route('https://**/*', r => r.abort());
+      await tab.goto(pathToFileURL(page.out).href);
+      const seen = await tab.evaluate(checked);
+      const at = `B ${scenario} (${width}px)`;
+      check(`B-${scenario}-errors`, !errors.length, `${at}: browser errors: ${errors.join('; ')}`);
+      check(`B-${scenario}-state`, seen.history === 'no-sessions', `${at}: the Overview is the data check, got ${seen.history}`);
+      check(`B-${scenario}-title`, seen.title === `No new sessions for ${range}`, `${at}: the title names the window, got "${seen.title}"`);
+      if (width === 1440) check(`B-${scenario}-nav`, JSON.stringify(seen.nav) === JSON.stringify(['Data check', 'Settings']),
+        `${at}: the sidebar has only Data check and Settings, got ${seen.nav.join(', ')}`);
+      for (const [label, id] of Object.entries(expected))
+        check(`B-${scenario}-row-${id}`, seen.rows[label] === word[sources[id]], `${at}: ${label} reads "${seen.rows[label]}", expected "${word[sources[id]]}"`);
+      check(`B-${scenario}-sample`, seen.sample.length === 1 && /sample-report\.html$/.test(seen.sample[0]), `${at}: one View sample report link, got ${seen.sample.join(', ')}`);
+      check(`B-${scenario}-add`, /Apps on this computer/.test(seen.addSessions) && /Download an export/.test(seen.addSessions),
+        `${at}: "Add more AI sessions from different sources" lists the apps and the export steps`);
+      check(`B-${scenario}-no-cards`, seen.cards === 0, `${at}: ${seen.cards} cards on a data check`);
+      const zero = seen.text.split('\n').filter(l => ZERO_PCT.test(l));
+      check(`B-${scenario}-no-zero`, !zero.length, `${at}: shows 0%: ${zero.slice(0, 5).join(' | ')}`);
+      const idle = seen.text.match(/\b(no activity|weren[’']t active|didn[’']t use|haven[’']t used)\b/i);
+      check(`B-${scenario}-not-idle`, !idle, `${at}: says "${idle?.[0]}" when no session was found`);
+      await tab.close();
+    }
   }
 } finally {
   await browser.close();
