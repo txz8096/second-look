@@ -9,7 +9,7 @@
 The story. The first review ran FIRST_REVIEW_DAYS ago, on a history built from eval_fixture.py with five planted
 patterns and every session moved back that many days. It recommended saving the three style rules (the `rules`
 pattern) to the instruction files. The user clicked Open in Claude Code and the rules went into ~/.claude/CLAUDE.md
-and ~/.codex/AGENTS.md the next day. Then two weeks of new history follow:
+and ~/.codex/AGENTS.md within a day. Then two weeks of new history follow:
 
   tried     rules: the same seven kinds of request, with the rules no longer typed by hand
   untried   restarts, links, unchecked and weekly keep coming back: their recommendations weren't tried
@@ -87,10 +87,17 @@ def second_sessions():
     return out, truth
 
 
-def follow(home):
-    """The user saves the rules the day after the first review; then two weeks of sessions."""
+def saved_at(now=None):
+    """When the rules were saved: after the first review, and FIRST_REVIEW_DAYS - 1 whole days before `now` with an hour
+    to spare. The collector counts whole 24 hours since the edit (days_since_edit), so a time fixed on a calendar day
+    would read one day short for part of every day."""
+    return (now or dt.datetime.now()).timestamp() - (FIRST_REVIEW_DAYS - 1) * 86400 - 3600
+
+
+def follow(home, now=None):
+    """The user saves the rules after the first review (see saved_at); then two weeks of sessions."""
     home = Path(home).resolve()
-    saved = (dt.datetime.combine(FIRST_REVIEW, dt.time(11)) + dt.timedelta(days=1)).timestamp()
+    saved = saved_at(now)
     for path in (home / ".claude/CLAUDE.md", home / ".codex/AGENTS.md"):
         path.parent.mkdir(parents=True, exist_ok=True)
         text = path.read_text() if path.exists() else ""
