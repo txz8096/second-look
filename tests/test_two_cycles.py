@@ -1,13 +1,16 @@
 """Acceptance scenario S4 without a model call: the two-cycle history in two_cycle_fixture.py gives a second review
 what it needs to show the followed recommendation, and two_cycle_checks.py reads the pass line from built reports."""
 import datetime as dt
+import importlib.util
 import json
 import re
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -90,6 +93,43 @@ class TwoCycleHistoryTests(unittest.TestCase):
         self.assertIn("[ ] Save your three style rules", log)
         self.assertIn(f"check {fixture.ef.TODAY.date().isoformat()}", log)
         self.assertEqual(json.loads((sl / "schedule.json").read_text())["last_review"], self.truth["first_review"])
+
+
+class SavedRulesClockTests(unittest.TestCase):
+    """The collector counts whole 24 hours since a file's last edit. The rules file has to read as saved
+    FIRST_REVIEW_DAYS - 1 days ago at any time of day: this test failed between midnight and 11:00 when `follow`
+    stamped the file at 11:00 on a calendar day."""
+
+    def days_since_edit(self, now):
+        spec = importlib.util.spec_from_file_location("collect", COLLECT)
+        collect = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(collect)
+
+        class Clock(dt.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now.astimezone(tz) if tz else now
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture.follow(tmp, now=now)
+            with mock.patch.object(collect, "dt", types.SimpleNamespace(**{**vars(dt), "datetime": Clock})):
+                files = collect.context_files(str(Path(tmp).resolve()))
+        return {k: files[k]["days_since_edit"] for k in ("claude_global", "codex_global")}
+
+    def test_the_same_count_on_both_sides_of_midnight_and_of_the_old_save_hour(self):
+        day = fixture.ef.TODAY.replace(tzinfo=None)
+        clocks = [day.replace(hour=h, minute=m) for h, m in ((0, 0), (0, 5), (1, 50), (10, 59), (11, 1), (23, 55))]
+        clocks += [dt.datetime(2026, 11, 1, 0, 30), dt.datetime(2026, 11, 1, 23, 30),   # US clocks go back
+                   dt.datetime(2027, 3, 14, 0, 30), dt.datetime(2027, 3, 14, 23, 30)]   # and forward
+        for now in clocks:
+            with self.subTest(now=now.isoformat()):
+                want = fixture.FIRST_REVIEW_DAYS - 1
+                self.assertEqual(self.days_since_edit(now), {"claude_global": want, "codex_global": want})
+
+    def test_the_rules_are_saved_after_the_first_review(self):
+        for now in (fixture.ef.TODAY.replace(hour=0, minute=0), fixture.ef.TODAY.replace(hour=23, minute=59)):
+            first_review = now - dt.timedelta(days=fixture.FIRST_REVIEW_DAYS)
+            self.assertGreater(fixture.saved_at(now), first_review.replace(hour=10).timestamp())
 
 
 class ShiftTests(unittest.TestCase):
