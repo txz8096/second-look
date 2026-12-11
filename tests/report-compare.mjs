@@ -123,7 +123,8 @@ async function inspectReport(browser, report, baseline) {
     await page.evaluate(id => goTo(id), id);
     const where = PAGE_NAMES[id] || id;
     const {blocks, texts} = await page.evaluate(visibleOnPage, id);
-    const allowed = new Set(baseline[id].blocks);
+    // .older-end is built by the template's own script on a first review of the most recent sessions, so the sample page never shows it
+    const allowed = new Set([...baseline[id].blocks, '.older-end']);
     // a block is known by its id or its kind (first class): cards get new ids, so a known kind is enough
     for (const b of blocks) if (!b.keys.some(k => allowed.has(k))) out.push(`${where}: a block the template doesn't have (${b.keys.join(' ')}): "${b.text}"`);
     const limit = Math.max(MIN_BLOCK, 2 * baseline[id].longest);
