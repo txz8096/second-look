@@ -1786,6 +1786,24 @@ def delegation_summary(sessions, n=5):
                     "_without_long leaves out the part above the long-session line, which the long-session re-reading counts."}
 
 
+# a phrase the user puts in quotes: the quote mark opens and closes away from letters, so "that's" or "I'm" isn't one
+QUOTED = re.compile(r"(?<![\w'’])['‘\"“]([^'‘’\"“”\n]{3,60}?)['’\"”](?![\w'’])")
+QUOTED_MIN = 3   # sessions whose follow-ups quote the same phrase before it is listed
+
+
+def quoted_again(sessions, min_count=QUOTED_MIN, n_ids=3):
+    """Phrases the user quoted in follow-up messages of 3+ sessions: wording they keep putting back."""
+    by = collections.defaultdict(dict)
+    for r in sessions:
+        for text, _ in r["followups"]:
+            for phrase in QUOTED.findall(text):
+                key = " ".join(re.findall(r"[a-z0-9']+", phrase.lower()))
+                if key:
+                    by[key][evidence_id(r)] = r["start"]
+    hits = sorted(((len(s), k, s) for k, s in by.items() if len(s) >= min_count), key=lambda h: (-h[0], h[1]))
+    return [{"phrase": k, "sessions": c, "ids": sorted(s, key=s.get, reverse=True)[:n_ids]} for c, k, s in hits[:10]]
+
+
 def corrections_summary(sessions, total=48):
     """Follow-up messages to read for what the user keeps correcting, spread across projects: misread
     requests, project facts the AI got wrong, rewrites of voice or message, numbers redone. Raw material
@@ -1817,10 +1835,12 @@ def corrections_summary(sessions, total=48):
                                  "flagged": f, "text": text} for *_, r, text, f in picked[k]]})
     return {"sessions": len(sessions), "followups": sum(map(len, by.values())),
             "flagged": sum(t[7] for v in by.values() for t in v), "by_project": out,
+            "quoted_again": quoted_again(sessions),
             "note": "Follow-up messages, spread across projects. flagged marks wording that usually means a correction, "
                     "including one about voice, message or numbers; unflagged samples come from the longest back-and-forths, "
                     "go-aheads such as 'Thanks, commit it.' last. "
-                    "Matched by wording, so read each one and open the session before citing it."}
+                    "Matched by wording, so read each one and open the session before citing it. "
+                    "quoted_again lists phrases the user quoted in follow-ups of 3+ sessions, flagged or not."}
 
 
 def own_words(group):

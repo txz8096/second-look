@@ -38,6 +38,25 @@ class RepeatedRulesTests(unittest.TestCase):
         self.assertEqual(phrase["ids"], ["claude_code:3", "claude_code:2", "claude_code:1"])
 
 
+class QuotedAgainTests(unittest.TestCase):
+    def follow(self, i, *texts):
+        return {**row(i, "Draft the help article on budgets.", 10 - i), "prompts": 1 + len(texts), "followups": [(t, False) for t in texts]}
+
+    def test_a_phrase_quoted_in_three_sessions_is_listed_with_them(self):
+        rows = [self.follow(0, "It's 'net worth' everywhere, like the app."),
+                self.follow(1, "The app says \u201cnet worth\u201d. Same here."),
+                self.follow(2, "\"Net worth\", please. The other words confuse people.", "Thanks, save it."),
+                self.follow(3, "That's the wrong screen, I'm sure. Use 'balance' here.")]
+        out = collect.corrections_summary(rows)
+        self.assertEqual(out["quoted_again"], [
+            {"phrase": "net worth", "sessions": 3, "ids": [collect.evidence_id(r) for r in rows[2::-1]]}])
+
+    def test_apostrophes_and_two_sessions_are_not_enough(self):
+        rows = [self.follow(i, "That's the wrong screen, I'm sure it's 'settings'.") for i in range(2)]
+        rows += [self.follow(5 + i, "That's not it, I'm on the other one.") for i in range(3)]
+        self.assertEqual(collect.corrections_summary(rows)["quoted_again"], [])
+
+
 class WeeklyRhythmTests(unittest.TestCase):
     # the same check each Monday for four weeks, worded differently every time
     CHECK = ["Look through the recipe pages for photos that no longer show and list them.",

@@ -697,7 +697,9 @@ find this: the evidence is what they said when they corrected the AI. Look for f
 
 1. Read every sample in `corrections.by_project`, flagged or not. Flagged ones use wording that
    usually means a correction. The unflagged ones come from the longest back-and-forths, where quiet
-   corrections ("shorter", "use my phrase") hide. On claude.ai, use the corrections you kept per chat.
+   corrections ("shorter", "use my phrase") hide. Also open the sessions in `corrections.quoted_again`:
+   phrases they quoted in follow-ups of 3 or more sessions, often wording they keep putting back.
+   On claude.ai, use the corrections you kept per chat.
 2. Group them by project and by what was corrected, in any wording or language. Open at least two
    sessions per group and confirm the AI's output was what got corrected. A new idea or a change of
    mind isn't a correction. Drop one-off taste calls. For a bug fixed again, one group is one
