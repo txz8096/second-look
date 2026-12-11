@@ -246,7 +246,9 @@ the schedule doesn't move. If they want a new one, carry on with a full review.
 
 Skip this check when they name a scope, when they already asked for a new review, and on scheduled
 runs. A scheduled run never stops to ask. Its prompt starts “Run a full Second Look review using
-the skill at” locally or “Run a scheduled Second Look review” on claude.ai.
+the skill at” locally or “Run a scheduled Second Look review” on claude.ai. The local background
+job (`schedule.py`) has no chat: its closing message goes only to the run log, and they see the
+opened report and the notification. End that message without a question.
 
 Every review is a full review: all their apps, everything since the last review (or the past
 365 days if there’s no previous full review), the full skill check and the full report. Narrow it only when they

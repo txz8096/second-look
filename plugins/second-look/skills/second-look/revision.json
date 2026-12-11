@@ -1,4 +1,4 @@
 {
-  "revision": 131,
-  "benefit": "Scheduled reviews now run without your own Claude Code hooks, so they finish unattended and no longer pop up banners or notifications while they work."
+  "revision": 132,
+  "benefit": "A scheduled background review now ends with the report and the notification, without leaving a question in a log nobody reads."
 }

@@ -138,6 +138,10 @@ class LaunchCommandTests(unittest.TestCase):
             "/bin/codex", "exec", "--sandbox", "workspace-write", "--skip-git-repo-check",
             "-C", "/home/u/.second-look", schedule.HEADLESS_PROMPT])
 
+    def test_headless_prompt_ends_without_a_question(self):
+        # the closing message only reaches the run log, so a question there goes unanswered
+        self.assertIn("don't ask questions, and end without one", schedule.HEADLESS_PROMPT)
+
     def help_for(self, agent, *args):
         """The installed CLI's answer to --help, or skip the test when the CLI isn't installed."""
         path = shutil.which(agent)
