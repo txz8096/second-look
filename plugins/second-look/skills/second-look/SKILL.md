@@ -1594,10 +1594,11 @@ says so in a dashed panel over the empty weeks (or under the bars when fewer tha
 with one "Keep a year of logs" button that opens Claude Code with the change while it still keeps
 fewer than 365 days. The Habits charts hatch those weeks and label them "Claude Code deleted earlier
 weeks". Hovering or tapping anywhere over them, or the label, opens a card with the reason and the same button.
-On a first review that read the most recent sessions only, the same places mark the weeks before its first day as
+On a first review that read the most recent sessions only, the Habits charts mark the weeks before its first day as
 not read: "Sessions before Oct 5 weren’t read", with how many sessions the review read, about how many older ones are
 left and the words to ask for them ("read my older sessions"), and no button, since those logs are still on the
-computer. Report sources opens with the same sentence. The collector sets this through `scope.first_review` and
+computer. Report sources opens with the same sentence. The Overview chart leaves those weeks empty with no panel,
+because the older-sessions section sits right under it. The collector sets this through `scope.first_review` and
 `cut_reason: "not_read"` on each app's row.
 When `retention_days` is `null`, the report shows no deleted-weeks panel and no button, and its Claude Code
 source row says the retention setting couldn't be read. Write none of this by hand.

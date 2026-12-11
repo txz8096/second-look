@@ -140,9 +140,9 @@ Decided Oct 30, 2026 from three prototypes. The automation group was added Nov 1
   focusing or tapping anywhere over those weeks or the label opens a surface-coloured card with the date,
   the reason and the Overview chart's "Keep a year of logs" button; Escape closes it, and under 900px
   it opens along the bottom edge. On a first review that read the most recent sessions only, the same
-  panel, label and card mark the weeks before its first day as not read ("Sessions before Oct 5 weren’t
-  read", "Earlier sessions not read"), with the words to ask for them and no button. The Overview
-  chart's panel carries the heading alone, because the section below it gives the counts and the action.
+  label and card mark the weeks before its first day as not read ("Earlier sessions not read",
+  "Sessions before Oct 5 weren’t read"), with the words to ask for them and no button. The Overview
+  chart shows no panel for those weeks, because the section right under it says what wasn't read.
 - That same first review gives every page (Overview, Recommendations, Skills, Habits & usage, Settings)
   one section, `.older-end`: an h3 "This report covers only your most recent 1,240 sessions",
   then a pink `.try` panel holding a two-part bar (unread sessions in `--term-quiet`, read ones in
