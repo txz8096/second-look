@@ -59,6 +59,8 @@ function inspect() {
       if (button && !/^(Open in |Copy prompt$)/.test(button.textContent)) problems.push(`#${page.id}: older-sessions button says "${button.textContent}"`);
     }
     if ([...page.querySelectorAll('.schedule-end')].some(shown)) problems.push(`#${page.id} still shows the recurring-review suggestion`);
+    // the section under the Overview chart already says what wasn't read, so the chart carries no panel for those weeks
+    if ([...page.querySelectorAll('.work-mix-gap')].some(shown)) problems.push(`#${page.id}: the Overview chart repeats the older-sessions section in a panel`);
   } else if (page.querySelector('.older-end')) problems.push(`#${page.id} has an older-sessions section in a report that read everything`);
   for (const chart of page.querySelectorAll('.chart')) {
     if (!shown(chart)) continue;

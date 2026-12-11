@@ -2287,18 +2287,16 @@ stackTables();
           ? `<span class="chart-mark" style="height:${100 * n / max}%;${categoryPaint(categories[j])}"></span>` : "").join("");
         return `<button type="button" class="work-mix-week" data-week="${i}" aria-label="${summary}" aria-describedby="work-mix-tooltip"><span class="work-mix-stack" aria-hidden="true">${stack}</span><span aria-hidden="true">${day}</span></button>`;
       }).join("");
-      // an app that deleted its older logs inside these 13 weeks: say so where the bars go missing, with the fix while it can still help
+      // an app that deleted its older logs inside these 13 weeks: say so where the bars go missing, with the fix while it can still help.
+      // Weeks a first review left unread get no panel here: the older-sessions section under the chart says what wasn't read.
       const cut = SCOPE.sources.find(s => s.cut && idxOf(s.cut) > WEEKS - counts.length);
       let gapNote = "";
-      if (cut) {
+      if (cut && !unread(cut)) {
         const cutCol = idxOf(cut.cut) - (WEEKS - counts.length), app = name(SOURCES, cut.id), cutDay = date.format(new Date(cut.cut + "T00:00:00"));
         let empty = 0; while (empty < cutCol && !counts[empty].some(n => n)) empty++;
         // six empty weeks leave room for the text; fewer, and it sits under the bars
         const over = empty >= 6;
-        gapNote = unread(cut)
-          ? `<section class="try work-mix-gap${over ? " over" : ""}" style="--gap-weeks:${empty}" aria-labelledby="work-mix-gap-h">`
-            + `<div><h3 id="work-mix-gap-h">Sessions before ${cutDay} weren’t read</h3></div></section>`
-          : `<section class="try work-mix-gap${over ? " over" : ""}" style="--gap-weeks:${empty}" aria-labelledby="work-mix-gap-h"${keepAttrs(cut.id)}>`
+        gapNote = `<section class="try work-mix-gap${over ? " over" : ""}" style="--gap-weeks:${empty}" aria-labelledby="work-mix-gap-h"${keepAttrs(cut.id)}>`
           + `<div><h3 id="work-mix-gap-h">${esc(app)} deleted the weeks before ${cutDay}</h3>${keepBody(cut.id, cutDay)}</div>`
           + keepActions(cut.id) + `</section>`;
       }
