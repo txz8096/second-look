@@ -1,6 +1,7 @@
 import contextlib
 import datetime as dt
 import io
+import json
 from pathlib import Path
 import re
 import shutil
@@ -121,7 +122,16 @@ class LaunchCommandTests(unittest.TestCase):
         self.assertEqual(schedule.agent_command("claude", "/bin/claude"), [
             "/bin/claude", "-p", schedule.HEADLESS_PROMPT, "--permission-mode", "acceptEdits",
             "--allowedTools", "Read Glob Grep Write Edit Bash(python3 *) WebSearch WebFetch",
+            "--settings", '{"disableAllHooks":true}',
             "--add-dir", "/home/u/.second-look", "/home/u/.agents/skills/second-look"])
+
+    def test_claude_review_runs_without_the_users_hooks(self):
+        # The user's hooks (SessionStart, Stop, notifiers) fire in `claude -p` too and can stall an unattended run
+        cmd = schedule.agent_command("claude", "/bin/claude")
+        settings = json.loads(cmd[cmd.index("--settings") + 1])
+        self.assertIs(settings.get("disableAllHooks"), True)
+        # The review's session stays saved so the user can find it (decided 2026-12-10)
+        self.assertNotIn("--no-session-persistence", cmd)
 
     def test_codex_launch_command(self):
         self.assertEqual(schedule.agent_command("codex", "/bin/codex"), [
@@ -147,5 +157,6 @@ class LaunchCommandTests(unittest.TestCase):
     def test_installed_claude_lists_the_launch_flags(self):
         cmd = schedule.agent_command("claude", "claude")
         text = self.help_for("claude").stdout
+        self.assertIn("--settings", cmd)
         for flag in [arg for arg in cmd if arg.startswith("-")] + ["acceptEdits"]:
             self.assertRegex(text, r"(?<![\w-])%s(?![\w-])" % re.escape(flag), "claude --help no longer lists " + flag)
