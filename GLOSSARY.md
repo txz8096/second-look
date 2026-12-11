@@ -101,7 +101,7 @@ What a first review reads when the past year holds more than 1,000 sessions: the
 _Avoid_: Stage 1, a partial review, a sample (that is claude.ai's), "the last 1,000" when more were read
 
 **Older sessions**:
-Sessions from the past year that a first review left unread. The count is approximate, so it takes "about". The reader adds them by asking Second Look to "read my older sessions", which builds one report for the whole year and keeps the first report's recommendations as they were.
+Sessions from the past year that a first review left unread. The count is approximate, so it takes "about". Every page of that first report has a section headed "This report covers only your most recent 1,240 sessions", in the chart card on the Overview and at the end of the other pages: a bar with "Not read yet" and "In this report", then "Your first review stays short so it’s ready in a few minutes. Read your older sessions for the whole year" with Open in <app>. The reader adds them with that button or by asking Second Look to "read my older sessions", which builds one report for the whole year and keeps the first report's recommendations as they were.
 _Avoid_: Stage 2, backfill, full history, "deleted" or "gone" (they are still on the computer)
 
 **Data check**:

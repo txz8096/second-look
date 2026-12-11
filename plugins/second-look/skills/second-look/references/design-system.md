@@ -141,7 +141,19 @@ Decided Oct 30, 2026 from three prototypes. The automation group was added Nov 1
   the reason and the Overview chart's "Keep a year of logs" button; Escape closes it, and under 900px
   it opens along the bottom edge. On a first review that read the most recent sessions only, the same
   panel, label and card mark the weeks before its first day as not read ("Sessions before Oct 5 weren’t
-  read", "Earlier sessions not read"), with the words to ask for them and no button.
+  read", "Earlier sessions not read"), with the words to ask for them and no button. The Overview
+  chart's panel carries the heading alone, because the section below it gives the counts and the action.
+- That same first review gives every page (Overview, Recommendations, Skills, Habits & usage, Settings)
+  one section, `.older-end`: an h3 "This report covers only your most recent 1,240 sessions",
+  then a pink `.try` panel holding a two-part bar (unread sessions in `--term-quiet`, read ones in
+  `--series`, widths in proportion to the two counts), "Not read yet" and "In this report" with their
+  counts and dates, one line that gives the reason and the action ("Your first review stays short so
+  it’s ready in a few minutes. Read your older sessions for the whole year"), and Open in <app> for the
+  app the review ran in with a muted note beside it. An app with no link gets "Copy prompt"; when the
+  review app is unknown the panel gives the words to ask and no button. On the Overview the section
+  sits inside the "What you use AI for" card, under the chart, because the chart is what the unread
+  weeks leave short. On every other page it is the last thing on the page. It takes the place of the
+  recurring-review suggestion on Recommendations and Skills. Print keeps the bar and drops the button.
 - Coverage is said once under the group summary ("These charts count Claude Code and Codex
   only.", or "Output checking counts all your apps. The others count only Claude Code and Codex."), in muted text, never yellow.
 - "Am I automating repeat work?" ends with "What you could automate next" (`#automate-next`):
