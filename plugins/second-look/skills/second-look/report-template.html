@@ -765,6 +765,13 @@ a.btn-accent:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 #overview[data-history="sparse"] .overview-sparse { display: grid; gap: 24px; }
 #overview[data-history="sparse"] > :is(.work-mix, #last-cycle, .explore), #overview[data-history="sparse"] .report-span { display: none; }
 .overview-sparse .add-sessions { margin-top: 8px; }
+/* No sessions in the review window: a data check in place of a report. What was checked, the sample report and where sessions could come from; no findings pages */
+.checked-sources { display: none; }
+#overview[data-history="no-sessions"] .overview-sparse { display: grid; gap: 24px; }
+#overview[data-history="no-sessions"] .checked-sources { display: grid; gap: 16px; }
+#overview[data-history="no-sessions"] > :is(.work-mix, #last-cycle, .explore), #overview[data-history="no-sessions"] :is(.report-span, .review-includes) { display: none; }
+body:has(#overview[data-history="no-sessions"]) :is(.side-nav a[data-page="part-2"], .side-nav a[data-page="part-3"], .side-group, #part-2, #part-3, #part-1) { display: none; }
+.checked-sources h2 { font-size: 16px; line-height: 1.5; letter-spacing: 0; }
 /* claude.ai without an export: sessions were sampled from a search of past sessions, so there's no weekly history to chart */
 .icard.overview-sampled, .read-sampled { display: none; }
 #overview[data-history="sampled"] .overview-sampled { display: grid; }
@@ -1291,6 +1298,12 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
     <p>3 sessions from Codex · Oct 26–Nov 8</p>
     <div class="ri-rows"><div class="ri-row"><span>Coding</span><span>2 sessions</span></div><div class="ri-row"><span>Research</span><span>1 session</span></div></div>
     <p class="def">Briefed starts needs at least 5 qualifying sessions, and this review has 3. Other measures use their own rules.</p>
+  </section>
+  <!-- No sessions in the review window: fill_report.py --data-check sets data-history="no-sessions". This card replaces "What this review includes", and only the Overview (named Data check) and Settings remain. -->
+  <section class="icard checked-sources" aria-labelledby="checked-h">
+    <h2 id="checked-h">What Second Look checked</h2>
+    <div><div class="tl" id="tl-checked"></div><div class="tl-axis" id="tl-checked-axis"></div></div>
+    <div class="tl-legend"><span><i style="background:var(--seg-track)"></i>No sessions</span><span><i class="seg-out"></i>Outside what Second Look can see</span></div>
   </section>
   <div class="sample-callout"><p>See a report with more history</p><a class="btn-accent" href="https://txz8096.github.io/second-look/sample-report.html" target="_blank" rel="noopener">View sample report<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a></div>
   <section class="add-sessions" aria-labelledby="add-sessions-ov-h">
@@ -2155,6 +2168,8 @@ stackTables();
 
   // LIMITS: the collector's "limits" object, pasted as is, or null on claude.ai
   const LIMITS = sampleLimits();
+  // CHECK_WINDOW: ["YYYY-MM-DD", "YYYY-MM-DD"], the review window of a data check (no sessions in it); null in a report
+  const CHECK_WINDOW = null;
   // LIMIT_RECS: the cards that act on each app's limits, with what each covers: {"claude_code": [["p-long", "long sessions"]], "codex": []}
   const LIMIT_RECS = {"claude_code": [["p-long", "long sessions"], ["p-model", "model choice"]], "codex": [["p-long", "long sessions"]]};
 
@@ -2466,6 +2481,8 @@ stackTables();
       if (s.read_issue) return row(label, `<p class="as-t">${readStatus(s)}</p><p class="def"><a href="#scope-details">View report sources</a></p>`);
       if (s.state === "not_found") return row(label, `<p class="def">Not found on this computer</p>`);
       if (s.state === "not_readable") return row(label, `<p class="as-t">Not readable here</p><p class="def">Run Second Look on your computer to include it.</p>`);
+      // a data check: older sessions don't count here, so every app that keeps logs says the same
+      if (CHECK_WINDOW) return row(label, `<p class="as-t">No sessions in this period</p><p class="def">Each session you start adds to your next review.</p>${canKeep(id) ? `<section class="try as-keep" aria-label="Keep a year of Claude Code logs"${keepAttrs(id)}>${keepActions(id)}</section>` : ""}`);
       if (reviewApp() === s) return row(label, `<p class="as-t">Only this review</p><p class="def">${reviewAppNote(s)}</p>${canKeep(id) ? `<section class="try as-keep" aria-label="Keep a year of Claude Code logs"${keepAttrs(id)}>${keepActions(id)}</section>` : ""}`);
       if (id === "claude_code") {
         const title = n ? plural(n) : canKeep(id) ? `No sessions in the last ${RETENTION} days` : "No sessions yet";
@@ -2487,6 +2504,22 @@ stackTables();
     }).join("");
     locals.forEach(el => { el.innerHTML = localHtml; });
     chats.forEach(el => { el.innerHTML = chatHtml; });
+  }
+
+  // What Second Look checked, on a data check: each source's state over the review window, which holds no sessions
+  function renderChecked() {
+    const el = document.getElementById("tl-checked");
+    if (!el || !CHECK_WINDOW) return;
+    const src = id => SCOPE.sources.find(s => s.id === id) || {id, state: "not_found"};
+    el.innerHTML = ["codex", "claude_code", "cursor", "antigravity", "claude_ai", "chatgpt", "gemini_web"].map(id => {
+      const s = src(id), outside = ["missing", "not_readable", "sampled"].includes(s.state) || s.read_issue;
+      const status = s.read_issue ? readStatus(s) : s.state === "missing" ? "Export needed" : s.state === "not_found" ? "Not found"
+        : s.state === "not_readable" ? "Not readable here" : "No sessions";
+      return `<div class="tl-row"><span class="tl-name">${name(SOURCES, id)}</span><div class="track">${outside ? '<i class="seg-out" style="left:0;width:100%"></i>' : ""}</div><div class="tl-status">${status}</div></div>`;
+    }).join("");
+    const [a, b] = CHECK_WINDOW.map(d => new Date(d + "T00:00:00")), mid = new Date((a.getTime() + b.getTime()) / 2);
+    const label = d => d.toLocaleDateString("en-US", {month: "short", day: "numeric"});
+    document.getElementById("tl-checked-axis").innerHTML = `<span></span><span>${[a, mid, b].map(d => `<span>${label(d)}</span>`).join("")}</span><span></span>`;
   }
 
   function renderScope() {
@@ -3375,6 +3408,7 @@ stackTables();
     groupsEl.before(filtersEl);
     renderScope();
     renderAddSessions();
+    renderChecked();
     if (!state.custom) { viewEnd = WEEKS; viewStart = state.range === "all" ? WEEKS - historyWeeks : Math.max(0, WEEKS - state.range); }
     // a preset that reaches back past the first saved week starts the charts at that week, so they don't open on months of blank space.
     // The last 8 weeks always stay in view: they're the two windows every comparison uses

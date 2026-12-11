@@ -96,6 +96,10 @@ _Avoid_: Sessions read, sessions read from summaries (for a finding about what h
 On claude.ai, the sessions Second Look read in full. Every finding about what happened inside a session counts these only, as "9 of the 24 sessions opened".
 _Avoid_: A sample (without the number), a count scaled up to the sessions listed ("about 30 of your 200 sessions")
 
+**Data check**:
+The page Second Look saves instead of a report when the review period has no session: what it checked for each app, the sample report and how to add sessions. It says no session was found, never that the person wasn't active.
+_Avoid_: Calling it a report, "no activity", "you didn't use AI"
+
 ## Skills
 
 **Copies that differ**:
