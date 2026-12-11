@@ -151,7 +151,9 @@ function launch(dir, {home, bin, programArguments}, minutes) {
 function score(dir) {
   const setup = readJson(path.join(dir, 'setup.json'), {}), run = readJson(path.join(dir, 'run.json'), {});
   const home = path.join(dir, 'home'), reports = path.join(home, '.second-look/reports');
-  const day = (run.started || '').slice(0, 10) || today();
+  // the job names its files by the local date, and run.started is in UTC
+  const localDay = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const day = run.started ? localDay(new Date(run.started)) : today();
   const runLog = read(path.join(reports, `run-${day}.log`));
   const desktop = read(path.join(dir, 'desktop.log'));
   const state = readJson(path.join(home, '.second-look/schedule.json'), {});
@@ -187,7 +189,7 @@ function score(dir) {
     questions.length ? `asks: ${questions.join(' / ').slice(0, 200)}` : 'no question in the closing message');
   const asked = (setup.sessionsAfter || []).filter(f => !(setup.sessionsBefore || []).includes(f))
     .filter(f => /"name":"AskUserQuestion"/.test(read(path.join(home, f))));
-  item(2, 'no question tool call in its session', !asked.length, asked.length ? asked.join(', ') : 'none found (none to read when no session was saved)');
+  item(2, 'no question tool call in its session', !asked.length, asked.length ? asked.join(', ') : 'none in its session');
   const hooks = read(path.join(dir, 'hooks-fired.log')).trim();
   item(2, 'hooks are off', !hooks, hooks ? `fired: ${[...new Set(hooks.split('\n'))].join(', ')}` : 'no hook fired');
 
