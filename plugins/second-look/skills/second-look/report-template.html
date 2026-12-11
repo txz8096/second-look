@@ -464,6 +464,7 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
 @media print { #review-schedule, .schedule-end { display: none !important; } }
 /* a first review of the most recent sessions: every page ends with what was read, what wasn't, and one action to read the rest */
 .older-end { display: grid; gap: 16px; min-width: 0; }
+.icard > .older-end { margin-top: 16px; }
 body:has(.older-end) .schedule-end { display: none; }
 .older-cover { display: grid; gap: 8px; min-width: 0; }
 .older-bar { display: flex; gap: 3px; height: 10px; }
@@ -2217,7 +2218,8 @@ stackTables();
   const unread = src => !!(FIRST && src && src.cut_reason === "not_read");
   const thousands = n => Number(n).toLocaleString("en-US");
   const olderLine = () => `This first review read your most recent ${thousands(FIRST.sessions_read)} sessions. To add about ${thousands(FIRST.older.sessions)} older ones from the past year, ask Second Look to “read my older sessions”.`;
-  // That first review ends every page with the same section: how much was read, how much wasn't, and Open in <app> to read the rest.
+  // That first review gives every page the same section: how much was read, how much wasn't, and Open in <app> to read the rest.
+  // On the Overview it sits in the chart card, under the weeks the chart is missing; every other page ends with it.
   // It takes the place of the recurring-review suggestion at the end of Recommendations and Skills until the older sessions are read.
   const OLDER_APPS = {codex: ["codex", "Codex"], claude_code: ["claude-desktop", "Claude Code"], cursor: ["cursor", "Grok Build"], antigravity: ["antigravity", "Antigravity"]};
   const OLDER_PROMPT = "Read my older sessions with Second Look.";
@@ -2234,14 +2236,16 @@ stackTables();
     ["overview", "part-2", "part-3", "part-1", "settings"].forEach(id => {
       const page = document.getElementById(id);
       if (!page) return;
-      page.insertAdjacentHTML("beforeend", `<section class="older-end" aria-labelledby="${id}-older-h">`
+      const card = id === "overview" && page.querySelector(":scope > .work-mix");
+      const host = card && getComputedStyle(card).display !== "none" ? card : page;
+      host.insertAdjacentHTML("beforeend", `<section class="older-end" aria-labelledby="${id}-older-h">`
         + `<div class="sec-head"><h3 id="${id}-older-h">This report covers only your most recent ${thousands(FIRST.sessions_read)} sessions</h3></div>`
-        + `<section class="try try-older" aria-label="Read your older sessions too"${app ? ` data-app="${app[0]}" data-app-name="${app[1]}" data-prompt="${OLDER_PROMPT}"` : ""}>`
+        + `<section class="try try-older" aria-label="Read your older sessions for the whole year"${app ? ` data-app="${app[0]}" data-app-name="${app[1]}" data-prompt="${OLDER_PROMPT}"` : ""}>`
         + `<div class="older-cover"><div class="older-bar" role="img" aria-label="About ${thousands(older.sessions)} sessions not read yet, ${thousands(FIRST.sessions_read)} in this report">`
         + `<i style="flex:${older.sessions} 1 0"></i><i class="read" style="flex:${FIRST.sessions_read} 1 0"></i></div>`
         + `<div class="older-legend"><div><strong>Not read yet</strong><span>About ${thousands(older.sessions)} sessions, ${dayYear(older.first)} to ${dayYear(older.last)}</span></div>`
         + `<div><strong>In this report</strong><span>${thousands(FIRST.sessions_read)} sessions, since ${dayYear(FIRST.from)}</span></div></div></div>`
-        + `<div class="try-text"><h4>Read your older sessions too</h4></div>${act}</section></section>`);
+        + `<div class="try-text"><h4>Your first review stays short so it’s ready in a few minutes. Read your older sessions for the whole year</h4></div>${act}</section></section>`);
     });
   };
   const CHART_CATEGORIES = {
@@ -2293,7 +2297,7 @@ stackTables();
         const over = empty >= 6;
         gapNote = unread(cut)
           ? `<section class="try work-mix-gap${over ? " over" : ""}" style="--gap-weeks:${empty}" aria-labelledby="work-mix-gap-h">`
-            + `<div><h3 id="work-mix-gap-h">Sessions before ${cutDay} weren’t read</h3><p>${olderLine()}</p></div></section>`
+            + `<div><h3 id="work-mix-gap-h">Sessions before ${cutDay} weren’t read</h3></div></section>`
           : `<section class="try work-mix-gap${over ? " over" : ""}" style="--gap-weeks:${empty}" aria-labelledby="work-mix-gap-h"${keepAttrs(cut.id)}>`
           + `<div><h3 id="work-mix-gap-h">${esc(app)} deleted the weeks before ${cutDay}</h3>${keepBody(cut.id, cutDay)}</div>`
           + keepActions(cut.id) + `</section>`;

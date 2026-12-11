@@ -464,7 +464,8 @@ A dismissal skips that question. If the user leaves, their report is already ava
    follow "Reading the older sessions" below. That answer is the approval. On **Not now**,
    dismissal, or no response, leave it: never ask again in a later review, and never read the
    older sessions unasked. The report already says how to ask later: its coverage line, Report
-   sources, and the section the template adds at the end of every page, “This report covers
+   sources, and the section the template adds to every page (in the chart card on the Overview,
+   at the end of the others), “This report covers
    only your most recent 1,240 sessions”, whose **Open in <app>** button sends “Read my older
    sessions with Second Look.” to the app the review ran in. Treat that prompt as the same
    request and follow "Reading the older sessions". While that section shows, the template
