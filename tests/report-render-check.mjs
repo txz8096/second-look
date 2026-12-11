@@ -42,6 +42,19 @@ function inspect() {
   const problems = [];
   if (!page) return ['no page is on show'];
   if (page.innerText.trim().length < 40) problems.push(`#${page.id} is nearly empty`);
+  // A first review of the most recent sessions ends every page with one section that says what wasn't read and how to read it,
+  // in place of the recurring-review suggestion.
+  if (/"first_review": \{"from"/.test(document.documentElement.innerHTML)) {
+    const ends = [...page.querySelectorAll('.older-end')].filter(shown);
+    if (ends.length !== 1) problems.push(`#${page.id} shows ${ends.length} older-sessions sections, expected 1`);
+    else {
+      if (page.lastElementChild !== ends[0]) problems.push(`#${page.id}: the older-sessions section isn't the last thing on the page`);
+      const button = ends[0].querySelector('.fix-approve');
+      if (!button && !/read my older sessions/.test(ends[0].innerText)) problems.push(`#${page.id}: the older-sessions section offers no way to read them`);
+      if (button && !/^(Open in |Copy prompt$)/.test(button.textContent)) problems.push(`#${page.id}: older-sessions button says "${button.textContent}"`);
+    }
+    if ([...page.querySelectorAll('.schedule-end')].some(shown)) problems.push(`#${page.id} still shows the recurring-review suggestion`);
+  } else if (page.querySelector('.older-end')) problems.push(`#${page.id} has an older-sessions section in a report that read everything`);
   for (const chart of page.querySelectorAll('.chart')) {
     if (!shown(chart)) continue;
     const name = chart.dataset.id || chart.querySelector('h3')?.textContent.trim() || 'unnamed';

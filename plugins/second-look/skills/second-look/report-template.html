@@ -462,6 +462,19 @@ body[data-page="part-1"] .side-group > a.on, body[data-page="part-1"] .side-grou
 .schedule-end { display: grid; gap: 16px; min-width: 0; }
 .schedule-end[hidden] { display: none; }
 @media print { #review-schedule, .schedule-end { display: none !important; } }
+/* a first review of the most recent sessions: every page ends with what was read, what wasn't, and one action to read the rest */
+.older-end { display: grid; gap: 16px; min-width: 0; }
+body:has(.older-end) .schedule-end { display: none; }
+.older-cover { display: grid; gap: 8px; min-width: 0; }
+.older-bar { display: flex; gap: 3px; height: 10px; }
+.older-bar i { min-width: 10px; border-radius: 9999px; background: var(--term-quiet); }
+.older-bar i.read { background: var(--series); }
+.older-legend { display: flex; justify-content: space-between; gap: 4px 16px; font-size: 14px; line-height: 20px; }
+.older-legend div { display: grid; min-width: 0; }
+.older-legend div + div { text-align: right; }
+.older-legend span { color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .older-legend { flex-direction: column; } .older-legend div + div { text-align: left; } }
+@media print { .older-end .schedule-act, .older-end .fix-status { display: none !important; } }
 .side-about { position: relative; display: grid; flex-shrink: 0; margin-top: auto; padding: 8px 12px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 20px; color: var(--muted); }
 .side-about-link { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 4px 0; text-decoration: none; }
 .side-about-link:hover, .side-about-link.report-sources-link { text-decoration: underline; text-underline-offset: 3px; }
@@ -2204,6 +2217,33 @@ stackTables();
   const unread = src => !!(FIRST && src && src.cut_reason === "not_read");
   const thousands = n => Number(n).toLocaleString("en-US");
   const olderLine = () => `This first review read your most recent ${thousands(FIRST.sessions_read)} sessions. To add about ${thousands(FIRST.older.sessions)} older ones from the past year, ask Second Look to “read my older sessions”.`;
+  // That first review ends every page with the same section: how much was read, how much wasn't, and Open in <app> to read the rest.
+  // It takes the place of the recurring-review suggestion at the end of Recommendations and Skills until the older sessions are read.
+  const OLDER_APPS = {codex: ["codex", "Codex"], claude_code: ["claude-desktop", "Claude Code"], cursor: ["cursor", "Grok Build"], antigravity: ["antigravity", "Antigravity"]};
+  const OLDER_PROMPT = "Read my older sessions with Second Look.";
+  const dayYear = iso => new Date(iso + "T00:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"});
+  const olderEnds = () => {
+    if (!FIRST || document.querySelector(".older-end")) return;
+    const ran = SCOPE.sources.find(s => s.review_app), app = ran && OLDER_APPS[ran.id];
+    const older = FIRST.older, opens = app && ["codex", "claude-desktop"].includes(app[0]);
+    const act = app
+      ? `<div class="schedule-act"><div class="fix-actions"><button type="button" class="fix-approve">${opens ? "Open in " + app[1] : "Copy prompt"}</button></div>`
+        + `<p class="schedule-note">Takes longer than this report did and uses your ${app[1]} quota. This report stays as it is until the fuller one is ready.</p></div>`
+        + `<p class="fix-status" role="status" aria-live="polite"></p>`
+      : `<p class="schedule-note">Ask Second Look to “read my older sessions”. This report stays as it is until the fuller one is ready.</p>`;
+    ["overview", "part-2", "part-3", "part-1", "settings"].forEach(id => {
+      const page = document.getElementById(id);
+      if (!page) return;
+      page.insertAdjacentHTML("beforeend", `<section class="older-end" aria-labelledby="${id}-older-h">`
+        + `<div class="sec-head"><h3 id="${id}-older-h">This report covers only your most recent ${thousands(FIRST.sessions_read)} sessions</h3></div>`
+        + `<section class="try try-older" aria-label="Read your older sessions too"${app ? ` data-app="${app[0]}" data-app-name="${app[1]}" data-prompt="${OLDER_PROMPT}"` : ""}>`
+        + `<div class="older-cover"><div class="older-bar" role="img" aria-label="About ${thousands(older.sessions)} sessions not read yet, ${thousands(FIRST.sessions_read)} in this report">`
+        + `<i style="flex:${older.sessions} 1 0"></i><i class="read" style="flex:${FIRST.sessions_read} 1 0"></i></div>`
+        + `<div class="older-legend"><div><strong>Not read yet</strong><span>About ${thousands(older.sessions)} sessions, ${dayYear(older.first)} to ${dayYear(older.last)}</span></div>`
+        + `<div><strong>In this report</strong><span>${thousands(FIRST.sessions_read)} sessions, since ${dayYear(FIRST.from)}</span></div></div></div>`
+        + `<div class="try-text"><h4>Read your older sessions too</h4></div>${act}</section></section>`);
+    });
+  };
   const CHART_CATEGORIES = {
     coding: "orange", design: "green", writing: "gold", research: "sky",
     planning: "violet", advice: "rose", other: "gray"
@@ -2599,6 +2639,7 @@ stackTables();
     const olderNote = document.getElementById("scope-older");
     olderNote.hidden = !FIRST;
     olderNote.textContent = FIRST ? `This first review read your most recent ${thousands(FIRST.sessions_read)} sessions, from ${dayLabel(FIRST.from)}. About ${thousands(FIRST.older.sessions)} older sessions from the past year weren’t read. To add them, ask Second Look to “read my older sessions”.` : "";
+    olderEnds();
     const q = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(f * (WEEKS - 1))).map(i => weeks[i].toLocaleDateString("en-US", {month: "short", year: i === 0 || i === WEEKS - 1 ? "numeric" : undefined}));
     document.getElementById("tl-axis").innerHTML = `<span></span><span>${q.map(t => `<span>${t}</span>`).join("")}</span><span></span>`;
 

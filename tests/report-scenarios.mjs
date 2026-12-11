@@ -125,6 +125,8 @@ function firstReviewRecent() {
   history.scope.sources = history.scope.sources.map(source =>
     !local.includes(source.id) ? {id: source.id, state: 'missing'}
       : older.by_app[source.id] ? {id: source.id, state: 'logs', cut, cut_reason: 'not_read'} : {id: source.id, state: source.state});
+  // the review ran in Codex, so the section at the end of each page opens Codex
+  history.scope.sources.find(source => source.id === 'codex').review_app = true;
   const out = fill('first-review-recent', {content, candidates, history});
   const html = fs.readFileSync(out, 'utf8');
   assert.match(html, /<p class="def report-span">This review reads your most recent 1,240 sessions, from Oct 5 to Nov 29\. About 3,912 older sessions from the past year weren’t read\. To add them, ask Second Look to “read my older sessions”\. Charts and 4-week numbers run through/,
