@@ -660,8 +660,9 @@ LEDGER_CLAUDE_MD = """# ledger-api
 """
 
 
-def build(home, noise_sessions=0, size="small", plant=None, offset=0):
-    """offset: move every session this many days further back (tests/two_cycle_fixture.py's first cycle)."""
+def build(home, noise_sessions=0, size="small", plant=None, offset=0, noise_days=60):
+    """offset: move every session this many days further back (tests/two_cycle_fixture.py's first cycle).
+    noise_days: how far back the ordinary sessions spread; past 8 weeks and 1,000 sessions, a first review leaves the older ones."""
     global SIZE
     SIZE = size
     home = Path(home).resolve()
@@ -676,7 +677,7 @@ def build(home, noise_sessions=0, size="small", plant=None, offset=0):
         for p in TRUTH:
             if p not in plant:
                 TRUTH[p] = []
-    noise(noise_sessions)
+    noise(noise_sessions, noise_days)
     for s in SESSIONS:
         start = TODAY - dt.timedelta(days=s["days"] + offset) + dt.timedelta(hours=s["hour"] - 10)
         (claude_log if s["app"] == "claude" else codex_log)(home, s, start)
@@ -767,8 +768,9 @@ if __name__ == "__main__":
     ap.add_argument("--size", choices=["small", "realistic"], default="small",
                     help="realistic: sessions as long as real ones, with what each tool call returned (see realistic())")
     ap.add_argument("--plant", help="keep only these planted patterns, comma-separated (see --plant above)")
+    ap.add_argument("--noise-days", type=int, default=60, help="spread the ordinary sessions over this many days back")
     a = ap.parse_args()
-    truth = build(a.home, a.noise, a.size, a.plant.split(",") if a.plant else None)
+    truth = build(a.home, a.noise, a.size, a.plant.split(",") if a.plant else None, noise_days=a.noise_days)
     if a.truth:
         Path(a.truth).write_text(json.dumps(truth, indent=2))
     print(f"{truth['sessions']} sessions written to {a.home}")

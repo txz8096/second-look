@@ -62,14 +62,14 @@ class CollectorWaitTests(unittest.TestCase):
         progress = self.flat[self.flat.index("### Progress while it runs"):]
         progress = progress[:progress.index("The lines a local run shows")]
         self.assertIn("Waiting for the collector", progress)
-        for command in ("collect.py --days 365 --out", "collect.py --all-history --trend --state-dir ~/.second-look --out"):
+        for command in ("collect.py --first-review --out", "collect.py --all-history --trend --state-dir ~/.second-look --out"):
             after = self.flat[self.flat.index("un `python3 scripts/" + command):][:1400]
             self.assertIn("Waiting for the collector", after, command)
 
     def test_reports_folder_is_made_before_the_first_pass(self):
         # collect.py opens --out only after reading everything, and never creates its folder.
         make = self.flat.index("`mkdir -p ~/.second-look/reports`")
-        self.assertLess(make, self.flat.index("un `python3 scripts/collect.py --days 365 --out"))
+        self.assertLess(make, self.flat.index("un `python3 scripts/collect.py --first-review --out"))
 
 
 if __name__ == "__main__":

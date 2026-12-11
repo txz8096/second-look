@@ -969,7 +969,7 @@ table.heat tr > :first-child { position: sticky; left: 0; width: 48px; backgroun
 .export-action summary:hover { text-decoration: underline; }
 .export-action p { margin: 6px 0 0; }
 .tl-status .export-action p { text-align: left; }
-#scope-read-issues, #scope-review-app { margin: 0 0 16px; }
+#scope-read-issues, #scope-review-app, #scope-older { margin: 0 0 16px; }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--muted); }
 .tl-legend i { display: inline-block; width: 22px; height: 10px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
 /* scripts off: prerendered charts show every group in turn; with nothing drawn, one line says so */
@@ -2009,6 +2009,7 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
     </details>
       <p id="scope-read-issues" class="def" hidden></p>
       <p id="scope-review-app" class="def" hidden></p>
+      <p id="scope-older" class="def" hidden></p>
       <div class="tl" id="tl-sources"></div>
       <div class="tl-axis" id="tl-axis"></div>
       <div class="tl-legend"><span><i class="seg-data"></i>Data</span><span><i style="background:var(--seg-track)"></i>No sessions</span><span><i class="seg-out"></i>Outside what Second Look can see</span></div>
@@ -2158,6 +2159,8 @@ stackTables();
   // state: logs | export | missing (an export not added) | not_found (app not on this computer) | not_readable (a claude.ai run)
   //        | sampled (claude.ai read through its search of past sessions, no export): {"id": "claude_ai", "state": "sampled", "sessions": 24, "from": "YYYY-MM-DD", "to": "YYYY-MM-DD"}
   // cut: the first day Second Look has for a source whose earlier data was deleted
+  // cut_reason "not_read": the cut is where a first review of the most recent sessions started, and the earlier sessions are still there
+  // first_review: {"from", "sessions_read", "older": {"sessions", "first", "last"}} on that first review; absent otherwise
   // review_app: true on the app this review ran in (collect.py --review-app)
   const SCOPE = {"retention_days": 30, "sources": [
     {"id": "claude_ai", "state": "export", "to": "2026-11-23", "latest_session": "2026-11-23"}, {"id": "claude_code", "state": "logs", "cut": "2026-08-03"},
@@ -2196,6 +2199,11 @@ stackTables();
   const keepAttrs = id => canKeep(id) ? ` data-app="claude-desktop" data-app-name="Claude Code" data-label="Keep a year of logs" data-prompt="${esc(KEEP_PROMPT)}"` : "";
   const keepBody = (id, day) => `<p>${canKeep(id) ? `It keeps ${RETENTION} days of logs, so nothing before ${day} is left to read.` : id === "claude_code" && RETENTION === null ? RETENTION_UNKNOWN : `They were gone before you set it to keep a year, so they can't come back.`}</p>`;
   const keepActions = id => canKeep(id) ? `<div class="fix-actions"><button type="button" class="fix-approve">Keep a year of logs</button><span class="muted">Opens Claude Code to change one setting</span></div><p class="fix-status" role="status" aria-live="polite"></p>` : "";
+  // a first review that read the most recent sessions only: the weeks before it weren't read, and the reader can ask for them
+  const FIRST = SCOPE.first_review && SCOPE.first_review.older ? SCOPE.first_review : null;
+  const unread = src => !!(FIRST && src && src.cut_reason === "not_read");
+  const thousands = n => Number(n).toLocaleString("en-US");
+  const olderLine = () => `This first review read your most recent ${thousands(FIRST.sessions_read)} sessions. To add about ${thousands(FIRST.older.sessions)} older ones from the past year, ask Second Look to “read my older sessions”.`;
   const CHART_CATEGORIES = {
     coding: "orange", design: "green", writing: "gold", research: "sky",
     planning: "violet", advice: "rose", other: "gray"
@@ -2243,7 +2251,10 @@ stackTables();
         let empty = 0; while (empty < cutCol && !counts[empty].some(n => n)) empty++;
         // six empty weeks leave room for the text; fewer, and it sits under the bars
         const over = empty >= 6;
-        gapNote = `<section class="try work-mix-gap${over ? " over" : ""}" style="--gap-weeks:${empty}" aria-labelledby="work-mix-gap-h"${keepAttrs(cut.id)}>`
+        gapNote = unread(cut)
+          ? `<section class="try work-mix-gap${over ? " over" : ""}" style="--gap-weeks:${empty}" aria-labelledby="work-mix-gap-h">`
+            + `<div><h3 id="work-mix-gap-h">Sessions before ${cutDay} weren’t read</h3><p>${olderLine()}</p></div></section>`
+          : `<section class="try work-mix-gap${over ? " over" : ""}" style="--gap-weeks:${empty}" aria-labelledby="work-mix-gap-h"${keepAttrs(cut.id)}>`
           + `<div><h3 id="work-mix-gap-h">${esc(app)} deleted the weeks before ${cutDay}</h3>${keepBody(cut.id, cutDay)}</div>`
           + keepActions(cut.id) + `</section>`;
       }
@@ -2456,7 +2467,9 @@ stackTables();
   const scopeCard = (label, title, body, steps = [], align = "") =>
     `<span class="term" tabindex="0"${align ? ` data-align="${align}"` : ""}>${label}<span class="term-card" role="tooltip"><span class="card-h">${title}</span>${body}${steps.map(s => `<span class="card-step">${s}</span>`).join("")}</span></span>`;
   const keepSteps = () => canKeep("claude_code") ? ["Say <code>keep a year of logs</code> and Second Look raises it to 365 days for you."] : ["Earlier weeks can't be recovered."];
-  const cutCard = (src, label, align) => scopeCard(label, `${name(SOURCES, src.id)}: weeks before ${dayLabel(src.cut)} are gone`,
+  const cutCard = (src, label, align) => unread(src)
+    ? scopeCard(label, `${name(SOURCES, src.id)}: sessions before ${dayLabel(src.cut)} weren’t read`, olderLine(), [], align)
+    : scopeCard(label, `${name(SOURCES, src.id)}: weeks before ${dayLabel(src.cut)} are gone`,
     `${RETENTION === null ? RETENTION_UNKNOWN : `${name(SOURCES, src.id)} deletes its logs after ${RETENTION} days unless you change its settings.`} Second Look saves weekly totals at each review, so nothing more is lost from here.`, keepSteps(), align);
   const activeWeeks = (id, key) => { const s = new Set(); rows.forEach(r => { if (r.s === id && r[key] > 0) s.add(r.w); }); return s; };
   // weeks with sessions but no usage counts: usage for them was never recorded
@@ -2581,6 +2594,11 @@ stackTables();
     const self = reviewApp(), selfNote = document.getElementById("scope-review-app");
     selfNote.hidden = !self;
     selfNote.textContent = self ? reviewAppNote(self) : "";
+    // on that first review the hatched weeks are ones Second Look didn't read, and the legend says so
+    if (FIRST) document.querySelectorAll(".tl-legend .seg-out").forEach(i => { i.parentElement.lastChild.textContent = "Not read, or outside what Second Look can see"; });
+    const olderNote = document.getElementById("scope-older");
+    olderNote.hidden = !FIRST;
+    olderNote.textContent = FIRST ? `This first review read your most recent ${thousands(FIRST.sessions_read)} sessions, from ${dayLabel(FIRST.from)}. About ${thousands(FIRST.older.sessions)} older sessions from the past year weren’t read. To add them, ask Second Look to “read my older sessions”.` : "";
     const q = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(f * (WEEKS - 1))).map(i => weeks[i].toLocaleDateString("en-US", {month: "short", year: i === 0 || i === WEEKS - 1 ? "numeric" : undefined}));
     document.getElementById("tl-axis").innerHTML = `<span></span><span>${q.map(t => `<span>${t}</span>`).join("")}</span><span></span>`;
 
@@ -3363,15 +3381,18 @@ stackTables();
         // deleted logs: hovering or tapping anywhere over the hatched weeks, or their label, opens the reason and the one fix
         const src = SCOPE.sources.find(s => s.id === scopeAt.id), day = src && src.cut ? dayLabel(src.cut) : d;
         const zone = document.createElement("div"); zone.className = "cut-zone" + (late ? " late" : ""); zone.tabIndex = 0;
-        zone.setAttribute("aria-label", `${label} deleted the weeks before ${day}. Show why and how to keep a year of logs.`);
+        const later = unread(src);
+        zone.setAttribute("aria-label", later ? `Sessions before ${day} weren’t read. Show how to add them.` : `${label} deleted the weeks before ${day}. Show why and how to keep a year of logs.`);
         Object.assign(zone.style, {left: L / W * 100 + "%", width: (x(scopeAt.k) - L) / W * 100 + "%", top: 0, height: (Hh - B) / Hh * 100 + "%"});
         lab.style.top = (T / (Hh - B) * 100) + "%";
         // the card opens just under the label, wherever milestone rows push the chart's top
         const cardTop = `calc(${T / (Hh - B) * 100}% + 24px)`;
         if (late) lab.style.right = "0"; else lab.style.left = "100%";
-        lab.textContent = `${label} deleted earlier weeks`;
+        lab.textContent = later ? "Earlier sessions not read" : `${label} deleted earlier weeks`;
         zone.appendChild(lab);
-        zone.insertAdjacentHTML("beforeend", `<section class="try cut-card" style="top:${cardTop}" aria-label="${esc(label)} deleted the weeks before ${day}"${keepAttrs(scopeAt.id)}>`
+        zone.insertAdjacentHTML("beforeend", later
+          ? `<section class="try cut-card" style="top:${cardTop}" aria-label="Sessions before ${day} weren’t read"><div><strong>Sessions before ${day} weren’t read</strong><p>${olderLine()}</p></div></section>`
+          : `<section class="try cut-card" style="top:${cardTop}" aria-label="${esc(label)} deleted the weeks before ${day}"${keepAttrs(scopeAt.id)}>`
           + `<div><strong>${esc(label)} deleted the weeks before ${day}</strong>${keepBody(scopeAt.id, day)}</div>${keepActions(scopeAt.id)}</section>`);
         zone.addEventListener("keydown", e => { if (e.key === "Escape") zone.classList.add("dismissed"); });
         ["pointerenter", "focusin"].forEach(t => zone.addEventListener(t, () => zone.classList.remove("dismissed")));
@@ -3416,7 +3437,7 @@ stackTables();
     if (short) viewStart = Math.max(viewStart, Math.min(firstSaved, WEEKS - 8));
     const historyEl = document.getElementById("f-history");
     historyEl.hidden = !short;
-    historyEl.textContent = short ? `Your saved history starts on ${dayLabel(earliestWeek)}, ${earliestWeek.slice(0, 4)}, so ${rangeLabel()} shows the ${historyWeeks === 1 ? "week" : historyWeeks + " weeks"} since then. Apps clear old sessions, and nothing earlier was left to read.` : "";
+    historyEl.textContent = short ? `Your saved history starts on ${dayLabel(earliestWeek)}, ${earliestWeek.slice(0, 4)}, so ${rangeLabel()} shows the ${historyWeeks === 1 ? "week" : historyWeeks + " weeks"} since then. ${FIRST ? "This first review read your most recent sessions. To add older ones, ask Second Look to “read my older sessions”." : "Apps clear old sessions, and nothing earlier was left to read."}` : "";
     const i0 = viewStart, filteredRows = selectedRows();
     document.getElementById("f-range-value").textContent = rangeLabel();
     rangeEl.title = state.custom ? `${state.custom.from} to ${state.custom.to}` : `${rangeLabel()} · Available: ${earliestWeek} to ${reportTo}`;

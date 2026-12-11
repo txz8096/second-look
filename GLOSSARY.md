@@ -96,6 +96,14 @@ _Avoid_: Sessions read, sessions read from summaries (for a finding about what h
 On claude.ai, the sessions Second Look read in full. Every finding about what happened inside a session counts these only, as "9 of the 24 sessions opened".
 _Avoid_: A sample (without the number), a count scaled up to the sessions listed ("about 30 of your 200 sessions")
 
+**Most recent sessions**:
+What a first review reads when the past year holds more than 1,000 sessions: the most recent 1,000 and at least the last 8 weeks, starting on a Monday. The report gives the number it read and the first day: "your most recent 1,240 sessions, from Oct 5".
+_Avoid_: Stage 1, a partial review, a sample (that is claude.ai's), "the last 1,000" when more were read
+
+**Older sessions**:
+Sessions from the past year that a first review left unread. The count is approximate, so it takes "about". The reader adds them by asking Second Look to "read my older sessions", which builds one report for the whole year and keeps the first report's recommendations as they were.
+_Avoid_: Stage 2, backfill, full history, "deleted" or "gone" (they are still on the computer)
+
 **Data check**:
 The page Second Look saves instead of a report when the review period has no session: what it checked for each app, the sample report and how to add sessions. It says no session was found, never that the person wasn't active.
 _Avoid_: Calling it a report, "no activity", "you didn't use AI"

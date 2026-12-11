@@ -233,8 +233,10 @@ Gemini history, [add browser history](#add-your-claudeai-chatgpt-and-gemini-hist
 <summary><b>How do I start my first review?</b></summary>
 
 Ask for **“a Second Look”** or type `/second-look` in Claude Code. The first
-review starts with the files Second Look can access and looks back up to 365 days
-using the available session history. You can narrow the scope by
+review reads your most recent 1,000 sessions, and at least the last 8 weeks, from the
+session history Second Look can access. If the past year holds older sessions, it offers
+to read them after the report, which adds a year of trends and older patterns. With
+1,000 sessions or fewer in the past year, it reads the whole year at once. You can narrow the scope by
 asking for “just my Grok Build sessions” or “since Oct 1.” Reviews use your existing AI quota.
 
 Before each report, Second Look checks for an available skill update. When it finds one, it explains what changed and asks whether to use it for this review. Scheduled reviews install the update first without asking, then run. On claude.ai, the plugin updates itself through Auto-sync; an uploaded ZIP needs a new upload, so scheduled reviews run with the installed version and mention the update.
@@ -245,8 +247,8 @@ the report:
 
 | Review chat | First-report questions |
 |---|---|
-| Claude Code (installer or marketplace) | Keep a year of history if applicable, add chat exports, and set a review cadence |
-| Codex or Grok Build | Add chat exports and set a review cadence |
+| Claude Code (installer or marketplace) | Keep a year of history if applicable, add chat exports, set a review cadence, and read your older sessions if the first review left any |
+| Codex or Grok Build | Add chat exports, set a review cadence, and read your older sessions if the first review left any |
 | claude.ai | Get export instructions and set a review cadence |
 
 [Import steps](#add-your-claudeai-chatgpt-and-gemini-history) and [scheduling options](#faq)
@@ -369,7 +371,7 @@ session logs are.
 <details>
 <summary><b>How far back does the yearly view go?</b></summary>
 
-As far as your logs do. Claude Code keeps 30 days by default, and your first review in Claude Code offers to keep a year. claude.ai, ChatGPT and Gemini cover sessions present in the supplied exports. Each run saves
+As far as your logs do. A first review of more than 1,000 sessions charts the weeks it read until you ask it to “read my older sessions.” Claude Code keeps 30 days by default, and your first review in Claude Code offers to keep a year. claude.ai, ChatGPT and Gemini cover sessions present in the supplied exports. Each run saves
 weekly totals with daily breakdowns, so weeks your apps later delete stay in the trend. Custom date ranges use those daily totals; older weekly-only history supports complete weeks.
 In Habits & usage, Time, App, Work and Project filter charts and share tables, not findings or recommendations.
 The collector recognizes local folders in Claude Code, Codex and Grok Build without requiring Git.

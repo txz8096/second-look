@@ -261,12 +261,26 @@ class Report:
             dates = [start, today] + ([through] if through else [])
             year = len({d.year for d in dates}) > 1
             line = f"This review reads your sessions from {nice(start, year)} to {nice(today, year)}{since}."
+            first = self.first_review()
+            if first:
+                # a first review of the most recent sessions: how many it read, and that older ones wait to be asked for
+                line = (f"This review reads your most recent {first['sessions_read']:,} sessions, from {nice(start, year)} to {nice(today, year)}. "
+                        f"About {first['older']['sessions']:,} older sessions from the past year weren’t read. "
+                        "To add them, ask Second Look to “read my older sessions”.")
             if through:
                 line += f" Charts and 4-week numbers run through {nice(through, year)}, the end of the last full week"
                 line += f", and skills were checked on {nice(today, year)}." if skills else "."
             elif skills:
                 line += f" Skills were checked on {nice(today, year)}."
         return line
+
+    def first_review(self):
+        """What a first review of the most recent sessions read and left, from the review-window run, or None."""
+        for run in (self.window, self.history):
+            first = (run or {}).get("first_review") or {}
+            if first.get("staged") and isinstance(first.get("older"), dict):
+                return first
+        return None
 
     def charts_end(self):
         """The Sunday of END's week, or None when this report has no weekly history."""
@@ -618,6 +632,9 @@ class Report:
         if scope is None:
             raise FillError("the all-history run has no scope; run collect.py with --all-history")
         scope = earliest_cut(scope, h.get("cube") or [])
+        first = self.first_review()
+        if first and scope.get("first_review"):   # one count on the page: the review-window run's
+            scope = {**scope, "first_review": {**scope["first_review"], "sessions_read": first["sessions_read"]}}
         self.sub(r"const SCOPE = \{.*?\]\};", f"const SCOPE = {js(scope)};", label="SCOPE")
         limits = h.get("limits") if self.local else None
         self.sub(r"const LIMITS = sampleLimits\(\);", f"const LIMITS = {js(limits)};", flags=0, label="LIMITS")

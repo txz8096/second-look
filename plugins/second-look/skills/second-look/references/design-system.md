@@ -139,7 +139,9 @@ Decided Oct 30, 2026 from three prototypes. The automation group was added Nov 1
   hatched weeks carry a dashed-underlined label ("Claude Code deleted earlier weeks"). Hovering,
   focusing or tapping anywhere over those weeks or the label opens a surface-coloured card with the date,
   the reason and the Overview chart's "Keep a year of logs" button; Escape closes it, and under 900px
-  it opens along the bottom edge.
+  it opens along the bottom edge. On a first review that read the most recent sessions only, the same
+  panel, label and card mark the weeks before its first day as not read ("Sessions before Oct 5 weren’t
+  read", "Earlier sessions not read"), with the words to ask for them and no button.
 - Coverage is said once under the group summary ("These charts count Claude Code and Codex
   only.", or "Output checking counts all your apps. The others count only Claude Code and Codex."), in muted text, never yellow.
 - "Am I automating repeat work?" ends with "What you could automate next" (`#automate-next`):

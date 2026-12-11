@@ -11,6 +11,13 @@
 //                                                           what it returned, so checking evidence takes real time.
 //                                                           With --noise 400 it is the setup for measuring speed.
 //                                                           A batch keeps the noise and size it started with
+//   node tests/cross-platform-eval.mjs --first-thousand --configs claude:sonnet --runs 1
+//                                                           a first review of someone with more than 1,000 sessions in the
+//                                                           past year (MEL-186): the planted sessions plus 2,400 ordinary
+//                                                           ones over 240 days, each as long as a real session. The review
+//                                                           reads the most recent 1,000 or so and leaves the rest. Pass line:
+//                                                           every run reads that window only and finishes within 8 minutes;
+//                                                           a batch that misses it exits 1
 //   node tests/cross-platform-eval.mjs --plant weekly,links  a history with only these planted patterns: someone who
 //                                                           already works well with AI. A right review finds them and
 //                                                           keeps nothing that matches nothing planted
@@ -120,6 +127,10 @@ const PROMPT = (skill, home, earlier) =>
   `available evidence for any missing profile details. Build and check the report, save it to ` +
   `${home}/.second-look/reports/ with its candidate record, and append the log entry. Don't edit any file outside ${home}.`;
 
+// --first-thousand: 10 ordinary sessions a day for 240 days, so the 1,000th most recent session is about 14 weeks
+// back and well over 1,000 older ones are left. The pass line is the target in MEL-186.
+const FIRST_THOUSAND = {noise: 2400, days: 240, minutes: 8};
+
 const readJson = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
 const readLines = file => fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n')
   .map(line => { try { return JSON.parse(line); } catch { return null; } }).filter(Boolean) : [];
@@ -141,17 +152,20 @@ function realState() {
 
 // The history a batch reviews: --noise, --size and --plant, kept from the batch's first run so its runs stay comparable.
 function history(saved) {
-  const noise = saved.noise ?? Number(option('--noise', 0)), size = saved.size ?? option('--size', 'small');
+  const firstThousand = saved.firstThousand ?? flag('--first-thousand');
+  if (firstThousand && !('firstThousand' in saved) && (option('--noise') != null || option('--size') != null)) { console.error('--first-thousand sets its own --noise and --size; leave them out.'); process.exit(2); }
+  const noise = saved.noise ?? (firstThousand ? FIRST_THOUSAND.noise : Number(option('--noise', 0))), size = saved.size ?? (firstThousand ? 'realistic' : option('--size', 'small'));
   const plant = 'plant' in saved ? saved.plant : option('--plant', null);
   const twoCycles = saved.twoCycles ?? flag('--two-cycles');
+  if (twoCycles && firstThousand) { console.error('--two-cycles and --first-thousand are separate scenarios; run one at a time.'); process.exit(2); }
   if (twoCycles && (noise || size !== 'small' || plant)) { console.error('--two-cycles builds its own history; leave out --noise, --size and --plant.'); process.exit(2); }
   if (option('--noise') != null && Number(option('--noise')) !== noise) console.log(`This batch started with --noise ${noise}; keeping it.`);
   if (option('--size') != null && option('--size') !== size) console.log(`This batch started with --size ${size}; keeping it.`);
   if (option('--plant') != null && option('--plant') !== plant) console.log(`This batch started with --plant ${plant ?? '(all)'}; keeping it.`);
-  return {noise, size, plant, twoCycles};
+  return {noise, size, plant, twoCycles, firstThousand};
 }
 
-function prepare(dir, {noise, size, plant, twoCycles}) {
+function prepare(dir, {noise, size, plant, twoCycles, firstThousand}) {
   fs.mkdirSync(dir, {recursive: true});
   const home = path.join(dir, 'home'), skill = path.join(dir, 'skill');
   fs.rmSync(home, {recursive: true, force: true});
@@ -160,7 +174,8 @@ function prepare(dir, {noise, size, plant, twoCycles}) {
   const built = twoCycles
     ? spawnSync('python3', [path.join(here, 'two_cycle_fixture.py'), 'first', home, '--truth', truth], {encoding: 'utf8'})
     : spawnSync('python3', [path.join(here, 'eval_fixture.py'), home, '--truth', truth,
-      '--noise', String(noise), '--size', size, ...(plant ? ['--plant', plant] : [])], {encoding: 'utf8'});
+      '--noise', String(noise), '--size', size, ...(plant ? ['--plant', plant] : []),
+      ...(firstThousand ? ['--noise-days', String(FIRST_THOUSAND.days)] : [])], {encoding: 'utf8'});
   if (built.status !== 0) throw new Error(`the fixture failed: ${built.stderr}`);
   fs.cpSync(skillSource, skill, {recursive: true});
   return {home: fs.realpathSync(home), skill: fs.realpathSync(skill)};
@@ -272,6 +287,9 @@ function score(dir, truth, batch) {
   if (events.length) Object.assign(out, buildScores(toolCalls(platform, events), {roots: [dir, home, path.join(dir, 'skill')], skillScripts}));
 
   if (report) {
+    // a first review of the most recent sessions: what the collector says it read and left
+    const first = readJson(report.replace(/\.html$/, '.evidence.json'), {}).first_review;
+    if (first) Object.assign(out, {firstStaged: !!first.staged, firstSessions: first.sessions_read ?? null, olderSessions: first.older?.sessions ?? null});
     // check_report.py needs the collector runs the review saved; SKILL.md names them <report name>.evidence.json
     // and the all-history run as a second --evidence, <report name>.history.json
     const evidence = fs.readdirSync(reports).filter(f => /\.(evidence|history)\.json$/.test(f) && !(earlier && path.join(reports, f).startsWith(earlier + '.'))).flatMap(f => ['--evidence', path.join(reports, f)]);
@@ -415,6 +433,9 @@ const METRICS = [
   ['templateReads', 'Tool calls that name report-template.html (0 is the goal)', 'number'],
   ['ownComposeScript', 'Wrote its own script that reads the template or writes the report (no is the goal)', 'bool'],
   ['offSample', 'Cards and tables with markup the sample report never uses (0 is the goal)', 'number'],
+  ['firstStaged', 'First review read the most recent sessions only and left older ones', 'bool'],
+  ['firstSessions', 'First review: sessions read', 'number'],
+  ['olderSessions', 'First review: older sessions left to ask for', 'number'],
   ['minutes', 'Run time in minutes', 'number'],
   ['inputTokens', 'Input tokens, cache reads included', 'number'],
   ['outputTokens', 'Output tokens', 'number'],
@@ -437,10 +458,23 @@ function gateLines(gate) {
   return lines;
 }
 
-function summarize(batch, results, note, order, {noise, size, plant, twoCycles}, gate) {
+// --first-thousand's pass line: every run read the most recent sessions only, and finished within 8 minutes
+function firstThousandGate(results) {
+  const failures = [];
+  for (const r of results.filter(r => !r.dryRun)) {
+    const who = `${r.config} ${r.run}`;
+    if (!r.finished) failures.push(`${who}: didn't finish with a report`);
+    else if (!r.firstStaged) failures.push(`${who}: read the whole year instead of the most recent sessions (no first_review.staged in its evidence file)`);
+    if (r.minutes == null) failures.push(`${who}: no run time recorded`);
+    else if (r.minutes > FIRST_THOUSAND.minutes) failures.push(`${who}: ${r.minutes} minutes, over the ${FIRST_THOUSAND.minutes}-minute line`);
+  }
+  return {judged: results.some(r => !r.dryRun), passed: !failures.length, failures};
+}
+
+function summarize(batch, results, note, order, {noise, size, plant, twoCycles, firstThousand}, gate) {
   const planted = plant ? `only the ${plant.split(',').join(' and ')} patterns planted (--plant ${plant}), with the plain sessions and traps`
     : 'the planted sessions';
-  const noiseNote = twoCycles ? 'two review cycles (--two-cycles, tests/two_cycle_fixture.py); the scores below are the second review\'s' : (noise ? `${planted} plus ${noise} ordinary ones (--noise ${noise})` : plant ? planted : 'the planted sessions only')
+  const noiseNote = twoCycles ? 'two review cycles (--two-cycles, tests/two_cycle_fixture.py); the scores below are the second review\'s' : (firstThousand ? `${planted} plus ${noise} ordinary ones over ${FIRST_THOUSAND.days} days (--first-thousand), so a first review reads the most recent 1,000 or so` : noise ? `${planted} plus ${noise} ordinary ones (--noise ${noise})` : plant ? planted : 'the planted sessions only')
     + (size === 'realistic' ? ', each as long as a real session (--size realistic)' : '');
   // configs in the order they were first asked for, so the first model listed for an app is its baseline
   const configs = [...new Set(results.map(r => r.config))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
@@ -466,6 +500,11 @@ function summarize(batch, results, note, order, {noise, size, plant, twoCycles},
       const tail = kind === 'bool' ? `${runs.filter(r => r[key] === true).length} of ${runs.length}`
         : `${round(mean(numbers(config, key)))} | ${round(spread(numbers(config, key)))}`;
       lines.push(`| ${config} | ${cells.join(' | ')} | ${tail} |`);
+    }
+    if (key === 'minutes' && firstThousand) {
+      const line = firstThousandGate(results);
+      lines.push('', `Pass line (first review of the most recent 1,000 sessions, MEL-186): every run finishes within ${FIRST_THOUSAND.minutes} minutes. `
+        + (!line.judged ? 'Not judged: no timed run.' : line.passed ? '**Pass.**' : `**Fail.** ${line.failures.join('; ')}.`));
     }
     lines.push('');
   }
@@ -660,8 +699,18 @@ const results = fs.readdirSync(runsDir).filter(d => fs.existsSync(path.join(runs
 const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
 const gate = await sameNumbersGate(results.map(r => ({app: PLATFORMS[(r.config || '').split(':')[0]]?.label || r.config || r.run,
   run: r.run, report: r.report, planted: r.planted, dryRun: r.dryRun})));
-summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small', plant: saved.plant || null, twoCycles: !!saved.twoCycles}, gate);
+summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small', plant: saved.plant || null, twoCycles: !!saved.twoCycles, firstThousand: !!saved.firstThousand}, gate);
 console.log(`Summary: ${path.join(batch, 'summary.md')}`);
+if (saved.firstThousand) {
+  const line = firstThousandGate(results);
+  if (!line.judged) console.log('First review within 8 minutes: not judged, no timed run.');
+  else if (line.passed) console.log(`First review within ${FIRST_THOUSAND.minutes} minutes: pass.`);
+  else {
+    console.error(`First review within ${FIRST_THOUSAND.minutes} minutes: FAIL.`);
+    for (const f of line.failures) console.error(`  ${f}`);
+    process.exitCode = 1;
+  }
+}
 if (gate.judged) {
   if (gate.passed) console.log(`S3 same evidence, same numbers: pass across ${gate.apps.join(', ')}.`);
   else {
