@@ -87,12 +87,12 @@ class RepeatedPhraseTests(unittest.TestCase):
         prompts += [(None, f"t{i}", "Always answer in short plain sentences with no jargon please.") for i in range(3)]
         prompts += [(None, f"u{i}", "Keep the old navigation labels exactly as they are today.") for i in range(2)]   # two sessions: under the line
         prompts += [(None, f"v{i}", "Send the weekly numbers to pat@example.com before noon on Friday") for i in range(3)]
+        # overlapping windows of one sentence come back joined, with the sessions that typed it
         self.assertEqual(collect.repeated_phrases(prompts), [
-            {"phrase": "unit tests before you commit anything", "sessions": 4},
-            {"phrase": "to run the linter and the unit tests", "sessions": 4},
-            {"phrase": "weekly numbers to before noon on", "sessions": 3},
-            {"phrase": "short plain sentences with no jargon", "sessions": 3},
-            {"phrase": "always answer in short plain sentences", "sessions": 3},
+            {"phrase": "screen remember to run the linter and the unit tests before you commit anything", "sessions": 4,
+             "ids": ["s3", "s2", "s1"]},
+            {"phrase": "always answer in short plain sentences with no jargon please", "sessions": 3, "ids": ["t2", "t1", "t0"]},
+            {"phrase": "send the weekly numbers to before noon on friday", "sessions": 3, "ids": ["v2", "v1", "v0"]},
         ])
 
     def test_phrases_said_in_one_session_are_not_all_held_in_memory(self):
@@ -103,7 +103,8 @@ class RepeatedPhraseTests(unittest.TestCase):
         phrases = collect.repeated_phrases(prompts)
         peak = tracemalloc.get_traced_memory()[1]
         tracemalloc.stop()
-        self.assertEqual(phrases[0], {"phrase": "unit tests before you commit anything", "sessions": 3})
+        self.assertEqual(phrases[0], {"phrase": "remember to run the linter and the unit tests before you commit anything",
+                                      "sessions": 3, "ids": ["s2", "s1", "s0"]})
         # the counting table is 16 MB; holding every phrase with its sessions took over 150 MB
         self.assertLess(peak, 48 * 1024 * 1024)
 
@@ -163,11 +164,10 @@ class CollectorNumbersTests(unittest.TestCase):
         self.assertEqual(sorted(claude["correction_samples"]), cleaned)
         self.assertEqual(sorted(claude["opening_prompt_samples"]), [f"Tidy the changelog for release {i}. {RULE}" for i in range(4)])
         self.assertEqual(codex["opening_prompt_samples"], [(f"Tidy the changelog for the beta. {RULE} " + PASTE)[:300]])
+        newest = [collect.evidence_id({"source": "claude_code", "session": f"tidy-{i}"}) for i in (3, 2, 1)]
         self.assertEqual(got["repeated_instructions"], [
-            {"phrase": "unit tests before you commit anything", "sessions": 5},
-            {"phrase": "to run the linter and the unit tests", "sessions": 5},
-            {"phrase": "tidy the changelog for release remember to run", "sessions": 4},
-            {"phrase": "that's wrong my so mail with", "sessions": 4},
+            {"phrase": "remember to run the linter and the unit tests before you commit anything", "sessions": 5, "ids": newest},
+            {"phrase": "no that's wrong my so mail with", "sessions": 4, "ids": newest},
         ])
         corrections = got["corrections"]
         self.assertEqual({k: corrections[k] for k in ("sessions", "followups", "flagged")}, {"sessions": 5, "followups": 4, "flagged": 4})
