@@ -798,7 +798,9 @@ find this: the evidence is what they said when they corrected the AI. Look for f
 
 1. Read every sample in `corrections.by_project`, flagged or not. Flagged ones use wording that
    usually means a correction. The unflagged ones come from the longest back-and-forths, where quiet
-   corrections ("shorter", "use my phrase") hide. On claude.ai, use the corrections you kept per chat.
+   corrections ("shorter", "use my phrase") hide. Also open the sessions in `corrections.quoted_again`:
+   phrases they quoted in follow-ups of 3 or more sessions, often wording they keep putting back.
+   On claude.ai, use the corrections you kept per chat.
 2. Group them by project and by what was corrected, in any wording or language. Open at least two
    sessions per group and confirm the AI's output was what got corrected. A new idea or a change of
    mind isn't a correction. Drop one-off taste calls. For a bug fixed again, one group is one
@@ -929,6 +931,7 @@ history to show up:
 | `repeat_sessions` | Sessions whose opening request matches 3 or more earlier ones, with no skill run and no schedule behind it |
 | `repeats` | The requests that keep coming back: `times`, `by_hand`, `last_4_weeks`, `first`, `last`, `weekday` (set when 60%+ land on one day), `sources`, `with_skill`, and the latest `opener` |
 | `changing_repeats` | Groups worded alike whose topic changes every time ("this week's topic is…"), with `changes`, the words only that request used, for the latest three. Ordinary work: drop each one and count it among the dropped, even when the day or format repeats |
+| `weekly_rhythm` | Openers typed in one project on the same weekday 4+ weeks running that no repeat group holds, tied by a word few openers use: each one's `id`, `date` and `opener`. Read every opener: keep it as a repeat when they all ask for the same thing in different words, with `weeks` as its count, and drop it otherwise |
 
 Repeats are matched by shared words, so open each one before you cite it. Drop a group when
 the openers ask for different things that happen to share words, when an app wrote the
