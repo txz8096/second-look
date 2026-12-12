@@ -1,4 +1,4 @@
 {
-  "revision": 140,
-  "benefit": "The session count a review tells you while it runs now comes from one named count in the collector's output, so it can no longer be read off the list of session IDs and come out several times too high."
+  "revision": 141,
+  "benefit": "The report check now catches a review that records the project retro card under another area, so the review fixes its record of what it considered before it finishes."
 }
