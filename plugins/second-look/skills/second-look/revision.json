@@ -1,4 +1,4 @@
 {
-  "revision": 139,
-  "benefit": "A later review no longer asks for a card about 5-hour or weekly limits you hit in earlier weeks: the count of limits since your last review starts at the review's first day in every collector run."
+  "revision": 140,
+  "benefit": "The session count a review tells you while it runs now comes from one named count in the collector's output, so it can no longer be read off the list of session IDs and come out several times too high."
 }
