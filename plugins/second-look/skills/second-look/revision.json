@@ -1,4 +1,4 @@
 {
-  "revision": 146,
-  "benefit": "The Skills page no longer says skills \"need a fix\" when they only have updates at their source, and every Worth a look row names the skill it's about."
+  "revision": 147,
+  "benefit": "The report gives one start date for your saved history on the Overview, the Habits page and in the chat, and when an app starts or stops, the Habits page names it in plain words."
 }
