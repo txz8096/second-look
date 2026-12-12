@@ -539,7 +539,8 @@ class Report:
         else:
             name = plain(row["name"])
             cell = self.inline(fix, self.new_id(f"fix-{name}"), f"Fix: {name}", "part3")
-        return f'        <tr><td><b>{esc(row["name"])}</b> {self.text(row["issue"], "part3")}{why}</td><td>{cell}</td></tr>\n'
+        mark = " data-update" if row.get("update") else ""
+        return f'        <tr{mark}><td><b>{esc(row["name"])}</b> {self.text(row["issue"], "part3")}{why}</td><td>{cell}</td></tr>\n'
 
     def look_row(self, i, row):
         nxt = row["next"]

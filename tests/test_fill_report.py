@@ -301,6 +301,12 @@ class States(unittest.TestCase):
         self.assertIn(f'<span class="dest-d">Five skills give wrong information or don’t work, and 26 installed skills have updates.</span>', more)
         self.assertIn('<p class="sec-note">Second Look confirmed each of these gives wrong information, doesn’t work today '
                       'or has an update at its source. Fix the wrong ones first.</p>', note)
+        # the check tells the update row from the others by this mark (MEL-199)
+        c = sample()
+        c["skills"]["fix"] = wrong + [self.updates_row()]
+        rows = region(build(c), '<section id="fix-first">', "</tbody>")
+        self.assertEqual(rows.count("<tr data-update>"), 1)
+        self.assertIn("<tr data-update><td><b>26 installed skills</b>", rows)
         more, _ = self.more_and_note(wrong[:1] + [self.updates_row(1)])
         self.assertIn('<span class="dest-d">One skill gives wrong information or doesn’t work, and one installed skill has an update.</span>', more)
 
