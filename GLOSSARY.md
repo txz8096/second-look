@@ -115,8 +115,8 @@ Two folders for the same skill whose contents are different. Copies with the sam
 _Avoid_: Duplicate (for copies with the same contents), separate copies (without saying whether they differ)
 
 **Skills that need a fix, skills to review**:
-Counts of skills, never of rows. A skill that needs a fix has a row in "Skills to fix". A skill to review appears only in "Worth a look". With the up-to-date and unchecked skills they add up to the number checked, and the page, the Overview and the log give the same numbers.
-_Avoid_: Counting rows as skills, a different count in the log
+Counts of skills, never of rows. A skill that needs a fix has a row in "Skills to fix" and is confirmed wrong or broken. An installed skill there that is only behind its source has an update: the summary and the Overview count it apart ("Two need a fix, and 26 installed skills have updates."), never among the ones that need a fix. A skill to review appears only in "Worth a look". With the up-to-date and unchecked skills they add up to the number checked, and the page, the Overview and the log give the same numbers.
+_Avoid_: Counting rows as skills, a different count in the log, "need a fix" for skills that only have updates
 
 **One fix**:
 Each problem appears once in a report, with one fix. When a recommendation holds the fix for a skill, the skill's row links to that recommendation and carries no prompt of its own.

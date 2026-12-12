@@ -1211,16 +1211,40 @@ def skills_problems(html, record):
             problems.append(f'"{behind[0][:60]}" is a row of skills that only have updates, but the report says the skills in '
                             'Skills to fix give wrong information or don\u2019t work; add "update": true to that row in the '
                             'content file and fill the report again')
+    look_rows = [r for r in re.findall(r"<tr\b[^>]*>(.*?)</tr>", look_part, re.S) if "<th" not in r]
+    issue_cells = [(re.search(r"<td\b[^>]*>(.*?)</td>", r, re.S) or [None, ""])[1] for r in look_rows]
     for name in lists["look"]:
         if not named(name, look_part):
             problems.append(f"skills.look names {name}, which no Worth a look row names")
+        elif not any(named(name, cell) for cell in issue_cells):
+            problems.append(f"skills.look names {name}, but no Worth a look issue cell names it; the issue names its skill, "
+                            "so a reader scanning the Issue column can tell which skill a row is about")
     if fix:
-        if not says_count(headline, len(fix)):
-            problems.append(f"the Skills summary doesn't give the {len(fix)} skills that need a fix; the summary, the rows and the log count the same skills")
+        # Skills that are only behind their source have updates; only the others need a fix. fill_report.py marks
+        # their row data-update, and when every row is one it writes the note "None is confirmed wrong".
+        note = plain((re.search(r'<p class="sec-note">(.*?)</p>', fix_part, re.S) or [None, ""])[1])
+        all_updates = "None is confirmed wrong" in note
+        wrong = {n for n in fix if not all_updates and any(named(n, r) for r in re.findall(r"<tr(?![^>]*\bdata-update\b)[^>]*>(.*?)</tr>", fix_part, re.S))}
+        updates = len(fix) - len(wrong)
         overview = re.search(r'<div[^>]*\bid="overview"[^>]*>', html)
         line = re.search(r'<a class="dest" href="#part-3">.*?<span class="dest-d">(.*?)</span>', html, re.S)
-        if line and not (overview and 'data-history="sparse"' in overview.group(0)) and not says_count(plain(line[1]), len(fix)):
-            problems.append(f"the Overview's Skills line doesn't give the {len(fix)} skills that need a fix")
+        places = [("the Skills summary", headline)]
+        if line and not (overview and 'data-history="sparse"' in overview.group(0)):
+            places.append(("the Overview's Skills line", plain(line[1])))
+        for where, text in places:
+            if not updates:
+                if not says_count(text, len(fix)):
+                    problems.append(f"{where} doesn't give the {len(fix)} skills that need a fix"
+                                    + ("; the summary, the rows and the log count the same skills" if where == "the Skills summary" else ""))
+                continue
+            fixes = re.findall(r"([\w-]+)(?: [\w-]+){0,3}? needs? a fix", text, re.I)
+            if (not wrong and fixes) or (wrong and (not says_count(text, len(wrong)) or any(says_count(f, len(fix)) for f in fixes))) \
+                    or not says_count(text, updates) or not re.search(r"\bha(?:s an update|ve updates)\b", text, re.I):
+                want = (f"{updates} installed skills have updates" if not wrong else
+                        f"{len(wrong)} need a fix, and {updates} installed skills have updates")
+                problems.append(f"{where} counts the {len(fix)} skills in Skills to fix as needing a fix, but {updates} of them only have "
+                                f"updates at their source and nothing confirmed them wrong; say \"{want}\""
+                                + (f': "need a fix" counts only the {len(wrong)} confirmed wrong or broken' if wrong else ""))
 
     held = skills.get("fixed_by_card") or {}
     if not isinstance(held, dict):

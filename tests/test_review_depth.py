@@ -363,6 +363,61 @@ class CandidateGateTests(unittest.TestCase):
                                       "Five skills give wrong information or don’t work, and two installed skills have updates.")
         self.assertFalse(unmarked())
 
+    def test_skills_with_only_updates_are_not_counted_as_needing_a_fix(self):
+        # MEL-199: the Dec 11 first run said "26 need a fix" above a table of skills that only had updates
+        old_note = ("Second Look confirmed each of these gives wrong information or doesn’t work today, so every session "
+                    "that uses it starts from a mistake. Fix them first.")
+        old_head = "<strong>Five skills give wrong information today, and two of them reach other people.</strong>"
+        old_line = "Five need a fix, and two affect work other people see."
+        for old in (old_note, old_head, old_line):
+            self.assertIn(old, self.html)
+        self.html = self.html.replace(old_note, "These installed skills have a newer version at their source. "
+                                                "None is confirmed wrong. Update them to stay current.")
+        self.html = self.html.replace(old_head, "<strong>Second Look checked 24 skills on Dec 7, and five need a fix.</strong>")
+        problems = self.problems()
+        self.assertTrue(any(p.startswith("the Skills summary counts the 5 skills in Skills to fix as needing a fix, but 5 of them "
+                                         "only have updates") for p in problems), problems)
+        self.assertTrue(any(p.startswith("the Overview's Skills line counts the 5 skills") for p in problems), problems)
+        self.html = self.html.replace("and five need a fix.", "and five installed skills have updates at their source.")
+        self.html = self.html.replace(old_line, "Five installed skills have updates, and two affect work other people see.")
+        self.assertEqual([p for p in self.problems() if "Skills" in p], [])
+
+    def test_mixed_skills_to_fix_count_fixes_and_updates_apart(self):
+        # one row of installed skills with updates (fill_report.py marks it data-update) beside four confirmed wrong
+        row = '<tr><td><b>mermaid-diagrams</b> is missing its main file'
+        self.assertIn(row, self.html)
+        self.html = self.html.replace(row, '<tr data-update><td><b>mermaid-diagrams</b> has an update at its source').replace(
+            "Second Look confirmed each of these gives wrong information or doesn’t work today, so every session that uses it "
+            "starts from a mistake. Fix them first.",
+            "Second Look confirmed each of these gives wrong information, doesn’t work today or has an update at its source. "
+            "Fix the wrong ones first.")
+        problems = self.problems()
+        self.assertTrue(any(p.startswith("the Skills summary counts the 5 skills") and '"4 need a fix, and 1 installed skills have updates"' in p
+                            for p in problems), problems)
+        self.assertTrue(any(p.startswith("the Overview's Skills line counts the 5 skills") for p in problems), problems)
+        self.html = self.html.replace("Five skills give wrong information today, and two of them reach other people.",
+                                      "Four skills give wrong information today, two of them reach other people, and one installed skill has an update.")
+        self.html = self.html.replace("Five need a fix, and two affect work other people see.",
+                                      "Four need a fix, and one installed skill has an update.")
+        self.assertEqual([p for p in self.problems() if "Skills" in p], [])
+        # "five need a fix" counts the update with the fixes
+        self.html = self.html.replace("Four need a fix, and one installed skill has an update.",
+                                      "Five need a fix: four are wrong and one installed skill has an update.")
+        self.assertTrue(any(p.startswith("the Overview's Skills line counts the 5 skills") for p in self.problems()))
+
+    def test_worth_a_look_issue_names_its_skill(self):
+        # MEL-199: a row named resume-skill only in its next step, so the Issue column didn't say which skill it was
+        old = "<tr><td>commit-message and pdf-tools are behind their source.</td>"
+        self.assertIn(old, self.html)
+        self.html = self.html.replace(old, "<tr><td>Two skills are behind their source.</td>")
+        problems = self.problems()
+        for name in ("commit-message", "pdf-tools"):
+            self.assertIn(f"skills.look names {name}, but no Worth a look issue cell names it; the issue names its skill, "
+                          "so a reader scanning the Issue column can tell which skill a row is about", problems)
+        self.html = self.html.replace("<tr><td>Two skills are behind their source.</td>",
+                                      '<tr><td data-label="Issue">commit-message and pdf-tools are behind their source.</td>')
+        self.assertEqual(self.problems(), [])
+
     def test_skills_record_is_required_when_the_page_shows_results(self):
         del self.record["skills"]
         self.assertTrue(any(p.startswith("candidates.json is missing skills") for p in self.problems()))

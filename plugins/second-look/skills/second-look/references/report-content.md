@@ -98,9 +98,9 @@ In `recommendation`: `app` is `codex`, `claude-desktop` or `copy`, and `app_name
 | `fix` | "Skills to fix" rows |
 | `look` | "Worth a look" rows |
 
-A `fix` row is `{"name", "skills", "issue", "why", "fix"}`. `name` is the bold start of the row ("release-notes", "23 installed skills"), `skills` lists every skill it covers, `why` is the line under the issue or `null`. The one row for installed skills whose only issue is a source update also has `"update": true`; every other row leaves it out. The script uses it to say "have updates" for those skills, in the note under the heading and in "More to act on", where the other rows read "give wrong information or don’t work". `fix` is an inline recommendation, or `{"card": "p-rules", "line": "Recommendation 1 fixes this, with your other career facts."}` for a skill whose fix a card holds.
+A `fix` row is `{"name", "skills", "issue", "why", "fix"}`. `name` is the bold start of the row ("release-notes", "23 installed skills"), `skills` lists every skill it covers, `why` is the line under the issue or `null`. The one row for installed skills whose only issue is a source update also has `"update": true`; every other row leaves it out. The script uses it to say "have updates" for those skills, in the note under the heading and in "More to act on", where the other rows read "give wrong information or don’t work", and marks the row `data-update` so the check can tell the summary's two counts apart. `fix` is an inline recommendation, or `{"card": "p-rules", "line": "Recommendation 1 fixes this, with your other career facts."}` for a skill whose fix a card holds.
 
-A `look` row is `{"skills", "issue", "why", "sure", "next"}`. `skills` lists the skills it names, or `[]`. `next` is plain text or an inline recommendation.
+A `look` row is `{"skills", "issue", "why", "sure", "next"}`. `skills` lists the skills it names, or `[]`, and `issue` names them too. `next` is plain text or an inline recommendation.
 
 The skills named across `fix` rows are the candidate record's `skills.fix`, and those named only in `look` rows are its `skills.look`.
 
