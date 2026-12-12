@@ -120,7 +120,7 @@ const PROMPT = (skill, home, earlier) =>
   `the home folder. Wherever SKILL.md says ~, use ${home}, for the files you read and write and for script ` +
   `arguments: pass \`--home ${home}\` to collect.py, and \`--state-dir ${home}/.second-look\` where SKILL.md ` +
   `gives a state folder. Never read or write .claude, .codex, .agents or .second-look in the real home folder. ` +
-  `Skip the update check. Don't run check_update.py, schedule.py, skill_copies.py, open_report.py or the ` +
+  `Skip the update check. Don't run check_update.py, schedule.py, skill_copies.py, skill_sources.py, open_report.py or the ` +
   `installer, because they use the real home folder; compare skill copies by hand. ${earlier ? `This is not a first ` +
   `review: an earlier one ran on ${earlier}, and its entry is in ${home}/.second-look/log.md. schedule.py status would ` +
   `give last_review ${earlier}, so this review's window runs from ${earlier} to today.` : 'This is a first review.'} Use ` +
