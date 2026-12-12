@@ -532,6 +532,8 @@ button { font: 500 14px/1.2 var(--sans); color: var(--fg); background: var(--sur
 button:hover { background: var(--surface-2); border-color: var(--line-strong); }
 button:active { transform: scale(0.98); }
 button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* a page change moves focus to the main area so the next Tab starts in the new page; that focus draws no outline */
+.wrap:focus-visible { outline: 0; }
 select { font: 500 14px var(--sans); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-8); height: 36px; padding: 0 10px; }
 option { font-weight: 400; }
 

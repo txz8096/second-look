@@ -1,4 +1,4 @@
 {
-  "revision": 143,
-  "benefit": "The report check now catches a row of skills that only have updates when the report still says they give wrong information or don't work, so the review fixes it before it finishes."
+  "revision": 144,
+  "benefit": "Moving between report pages with the keyboard no longer draws a pink line around the whole page; links and buttons still show where keyboard focus is."
 }

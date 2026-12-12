@@ -70,7 +70,7 @@ fully rounded chips.
 
 ## Page structure, in order
 
-An app bar, a sidebar and one page at a time, from the "Compact App Bar" designs (Nov 6, 2026). Scripts off, every page shows in turn and the links still work.
+An app bar, a sidebar and one page at a time, from the "Compact App Bar" designs (Nov 6, 2026). Scripts off, every page shows in turn and the links still work. A page change moves keyboard focus to the main area (`#main`) so the next Tab starts in the new page; the main area never draws a focus outline, whether the reader used the mouse or the keyboard. Links, buttons and other controls keep the 2px pink outline on keyboard focus.
 
 1. App bar (64px, stays on screen): the sidebar toggle, the logo and an "Early access" chip (a neutral outline pill, hidden on phones at 680px and narrower, where the bar is full) on the left; the report menu (`#report-menu`, a `details` that works with scripts off) the Feedback button (`#report-issue`, which opens the feedback popover; with scripts off it's a link to GitHub Issues) and the light and dark switch (`#theme-btn`, hidden with scripts off) on the right. The menu shows "Latest report" or "Earlier report" with this report's date, and opens a scrolling list of every saved report, newest first, with the latest marked. `scripts/report_menu.py` writes the list between the `report-menu` comments, using relative links, and switching reports stays on the same page. With one report, or on claude.ai, it's a plain label. Phones (680px and narrower) show only the month and day, so the bar fits. The sample report's earlier dates are plain text, since it has no other reports to open.
 
