@@ -339,6 +339,30 @@ class CandidateGateTests(unittest.TestCase):
         self.record["areas"]["repeat_work"] = {"status": "not_available", "note": "No eligible openers."}
         self.assertEqual(self.problems(), [])
 
+    def test_a_row_of_updates_is_not_called_wrong_or_broken(self):
+        # MEL-195: installed skills that are only behind their source, in a row the content file didn't mark "update"
+        row = '        <tr><td><b>2 installed skills</b> have updates at their source</td><td>Ask Claude Code to update them.</td></tr>\n'
+        start = self.html.index('<section id="fix-first">')
+        end = self.html.index("</tbody>", start)
+        self.html = self.html[:end] + row + self.html[end:]
+        unmarked = lambda: any(p.startswith('"2 installed skills have updates at their source') and '"update": true' in p
+                               for p in self.problems())
+        self.assertTrue(unmarked())
+        old = "Second Look confirmed each of these gives wrong information or doesn’t work today, so every session that uses it starts from a mistake. Fix them first."
+        self.assertIn(old, self.html)
+        marked = self.html.replace(old, "Second Look confirmed each of these gives wrong information, doesn’t work today "
+                                        "or has an update at its source. Fix the wrong ones first.")
+        self.html = marked
+        self.assertFalse(unmarked())
+        # with one or two cards, "More to act on" has to say so too
+        self.html = marked.replace('<section class="explore briefs-more" aria-labelledby="briefs-more-h" hidden>',
+                                   '<section class="explore briefs-more" aria-labelledby="briefs-more-h">')
+        self.assertNotEqual(self.html, marked)
+        self.assertTrue(unmarked())
+        self.html = self.html.replace("Five skills give wrong information or don’t work.",
+                                      "Five skills give wrong information or don’t work, and two installed skills have updates.")
+        self.assertFalse(unmarked())
+
     def test_skills_record_is_required_when_the_page_shows_results(self):
         del self.record["skills"]
         self.assertTrue(any(p.startswith("candidates.json is missing skills") for p in self.problems()))

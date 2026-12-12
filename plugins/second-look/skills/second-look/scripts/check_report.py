@@ -1199,6 +1199,18 @@ def skills_problems(html, record):
             problems.append(f"skills.fix names {name}, which no Skills to fix row names")
     if len(rows) > len(fix):
         problems.append(f"Skills to fix has {len(rows)} rows for the {len(fix)} skills in skills.fix; one row per skill that needs a change, and one problem gets one row")
+    # A row of installed skills that are only behind their source carries "update": true in the content file, and
+    # fill_report.py then says "have updates" in the note under the heading and in "More to act on". Without the
+    # mark both say every skill in the table gives wrong information or doesn't work.
+    behind = [plain(r) for r in rows if re.search(r"\b(?:has an update|have updates)\b", plain(r))]
+    if behind:
+        note = plain((re.search(r'<p class="sec-note">(.*?)</p>', fix_part, re.S) or [None, ""])[1])
+        more = re.search(r'<section class="explore briefs-more"(?![^>]*\shidden\b)[^>]*>.*?<a class="dest" href="#fix-first">'
+                         r'.*?<span class="dest-d">(.*?)</span>.*?</section>', html, re.S)
+        if "source" not in note or (more and "update" not in plain(more[1])):
+            problems.append(f'"{behind[0][:60]}" is a row of skills that only have updates, but the report says the skills in '
+                            'Skills to fix give wrong information or don\u2019t work; add "update": true to that row in the '
+                            'content file and fill the report again')
     for name in lists["look"]:
         if not named(name, look_part):
             problems.append(f"skills.look names {name}, which no Worth a look row names")
