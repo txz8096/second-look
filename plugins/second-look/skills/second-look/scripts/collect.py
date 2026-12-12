@@ -2321,6 +2321,10 @@ def main():
         "all_history": args.all_history,
         "available_skill_files": len(skills),
     }
+    # The one session count for this window: the progress line and the report's totals copy it from here.
+    # session_ids below is a string of IDs to look up, never a number to read off.
+    result["sessions_read"] = {"total": sum(len(a.sessions) for a in aggs),
+                               "by_app": {a.name: len(a.sessions) for a in aggs if a.sessions}}
     if first_review:
         # sessions_read is the collector's own count for the window; the older count comes from the cheap scan
         result["first_review"] = {**first_review, "sessions_read": sum(len(a.sessions) for a in aggs)}

@@ -298,8 +298,9 @@ know what's being read and that it's still moving.
 1. **One opening line.** Name the apps, the date range, the skill count if known and roughly
    how long it takes. Until the run has been timed, say "a few minutes", never a number.
 2. **One line after each step.** Past tense, with the number that step found: sessions read
-   per app, skills that need fixes, repeat requests found. No progress bars; a chat can't
-   update a line in place.
+   per app, skills that need fixes, repeat requests found. Copy the session numbers from the
+   collector's `sessions_read` block (`total`, and `by_app` for each app); don't count them
+   from any other block. No progress bars; a chat can't update a line in place.
 3. **Never silent for more than 2 minutes.** If a step runs past 2 minutes, post one line
    saying it's still going, why it's slow, and that nothing is wrong. Post another every 2
    minutes for as long as the step runs; these lines don't count toward the total in point 6.
@@ -676,8 +677,10 @@ and still works on current models.
    "Waiting for the collector"). `--out` saves a copy of the
    output for `check_report.py` (see "4. The report"); keep it private, next to the report. Its
    `preflight` block gives the dates this run read (`from`, `to`): they are the review window, even
-   when the earliest session is later. Its `session_ids` block lists the evidence ID of every
-   session in the window, by app. The collector reads
+   when the earliest session is later. Its `sessions_read` block is the session count for the
+   window: `total`, and `by_app` for each app that had sessions. Its `session_ids` block lists the
+   evidence ID of every session in the window, by app, as one string of 8-character IDs with spaces
+   between them: look IDs up in it, and never take its length as a count. The collector reads
    Claude Code (`~/.claude/projects`), Codex (`~/.codex/sessions`), Grok Build's local
    database (formerly Cursor; still at Cursor's paths) and Antigravity transcripts (`~/.gemini/antigravity-cli/brain`, plus the app's
    folders when it writes the same files) and prints JSON: sessions, prompts, corrections,
@@ -1154,7 +1157,8 @@ appear in the reader's own request. Give at most two numbers in a sentence.
 uses the same number: the Overview, cards, Habits filters and Settings. When a measure counts a smaller
 set, name the set with the number ("32 of your 463 Claude Code and Codex sessions with usage
 logged"), so two different numbers never both read as "your sessions". Before publishing, check that
-each total in the report matches the collector's count for that set and window.
+each total in the report matches the collector's count for that set and window. For every session
+the review read, that count is the collector's `sessions_read` block.
 
 **Counts and dates match what's listed.** Give the exact count of what you read: "6 sessions",
 never "at least 5" above six listed sessions. When a sentence lists sessions or dates, the list
