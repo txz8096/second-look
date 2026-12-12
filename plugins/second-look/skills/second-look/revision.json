@@ -1,4 +1,4 @@
 {
-  "revision": 138,
-  "benefit": "On a first review of your most recent sessions, the Overview chart no longer repeats what wasn't read in a second panel above the section that already says it."
+  "revision": 139,
+  "benefit": "A later review no longer asks for a card about 5-hour or weekly limits you hit in earlier weeks: the count of limits since your last review starts at the review's first day in every collector run."
 }

@@ -190,6 +190,48 @@ class LimitTests(unittest.TestCase):
         self.assertEqual(report['apps'][0]['since_review'], 1)
         self.assertIsNone(report['review_from'])
 
+    def test_a_window_run_counts_from_its_first_day(self):
+        self.claude([claude_limit('2026-10-10T10:00', '2026-10-10T13:00'), claude_limit('2026-10-21T10:00', '2026-10-21T13:00'),
+                     claude_limit('2026-10-11T10:00', '2026-10-14T10:00', kind='seven_day', text="You've hit your weekly limit")])
+        window = self.report(window_from=dt.date(2026, 10, 21), now=dt.datetime(2026, 10, 26))['apps'][0]
+        named = self.report(review_from='2026-10-21')['apps'][0]
+        self.assertEqual((window['since_review'], window['weekly']['since_review']), (1, 0))
+        self.assertEqual((named['since_review'], named['weekly']['since_review']), (1, 0))
+        # all history with no last review still stops at one year
+        whole = self.report(window_from=dt.date(1970, 1, 1), now=dt.datetime(2026, 10, 26))['apps'][0]
+        self.assertEqual((whole['since_review'], whole['weekly']['since_review']), (2, 1))
+
+    def collected(self, days_ago, *args):
+        """The collector run on limits that filled `days_ago` days before now: (5-hour, weekly) since the review, and the limits signal."""
+        now = dt.datetime.now().astimezone().replace(microsecond=0)
+        events = [prompt('2026-10-21T12:00', 'Please research this feature')]
+        for days, kind in days_ago:
+            at = now - dt.timedelta(days=days, hours=2)
+            e = claude_limit('2026-10-21T12:24', '2026-10-21T13:10', kind=kind)
+            e['timestamp'], e['quotaLimits']['resetsAt'] = at.isoformat(), int((at + dt.timedelta(hours=3)).timestamp())
+            events.append(e)
+        self.claude(events)
+        data = json.loads(subprocess.run([sys.executable, str(SCRIPTS / 'collect.py'), '--home', self.home, *args],
+                                         capture_output=True, text=True, check=True).stdout)
+        app = next((a for a in data['limits']['apps'] if a['id'] == 'claude_code'), {'since_review': 0, 'weekly': {'since_review': 0}})
+        return (app['since_review'], app['weekly']['since_review']), [s[0] for s in check.strong_signals(data) if 'limits' in s[2]]
+
+    def both_runs(self, days_ago):
+        first_day = (dt.datetime.now().astimezone() - dt.timedelta(days=5)).date().isoformat()
+        window = self.collected(days_ago, '--days', '5')
+        history = self.collected(days_ago, '--all-history', '--trend', '--review-from', first_day)
+        self.assertEqual(window, history)
+        return window
+
+    def test_hits_before_the_window_are_no_signal_in_either_run(self):
+        old = [(20, 'five_hour'), (21, 'five_hour'), (22, 'five_hour'), (25, 'seven_day'), (40, 'seven_day')]
+        self.assertEqual(self.both_runs(old), ((0, 0), []))
+
+    def test_hits_inside_the_window_are_a_signal_with_their_own_count(self):
+        hits = [(1, 'five_hour'), (2, 'five_hour'), (3, 'five_hour'), (20, 'five_hour'), (21, 'five_hour'), (25, 'seven_day')]
+        self.assertEqual(self.both_runs(hits), ((3, 0), [
+            'Claude Code filled its 5-hour limit 3 times and its weekly limit 0 times in the period this review covers (limits)']))
+
     def test_quiet_week_keeps_the_earlier_count(self):
         self.claude([claude_limit('2026-10-14T10:00', '2026-10-14T13:00')])
         app = self.report(review_from='2026-10-12')['apps'][0]

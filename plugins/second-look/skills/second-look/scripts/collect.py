@@ -1250,9 +1250,10 @@ def limit_split(turns, hits):
     return out
 
 
-def limit_report(home, week, hits, readings, review_from=None, now=None):
+def limit_report(home, week, hits, readings, review_from=None, now=None, window_from=None):
     """The report's LIMITS: each app's 5-hour limit over the Monday-to-Sunday week that starts on `week`,
-    and the times it hit the weekly limit."""
+    and the times it hit the weekly limit. `since_review` counts from the first day this review covers:
+    `review_from` when the run names it, else the first day the run read (`window_from`), one year back at most."""
     monday = dt.date.fromisoformat(week)
     start = dt.datetime.combine(monday, dt.time()).astimezone()
     end = dt.datetime.combine(monday + dt.timedelta(days=7), dt.time()).astimezone()
@@ -1261,7 +1262,11 @@ def limit_report(home, week, hits, readings, review_from=None, now=None):
         return (local.date() - monday).days, sum(local.hour >= h for h in SLOT_STARTS) - 1
     def inside(at):
         return start.timestamp() <= at < end.timestamp()
-    first_day = dt.date.fromisoformat(review_from) if review_from else (now or dt.datetime.now()).date() - dt.timedelta(days=FIRST_REVIEW_DAYS)
+    first_day = (now or dt.datetime.now()).date() - dt.timedelta(days=FIRST_REVIEW_DAYS)
+    if review_from:
+        first_day = dt.date.fromisoformat(review_from)
+    elif window_from:
+        first_day = max(first_day, window_from)
     five = [h for h in hits if h["kind"] == "five_hour"]
     reach = start - dt.timedelta(seconds=LIMIT_WINDOW)   # a window that filled on Monday morning may have opened on Sunday
     apps = []
@@ -2386,7 +2391,7 @@ def main():
         # the week in progress would read as a quiet full week, so the report's charts stop before it
         result["last_complete_week"] = week = last_complete_week(result["cube"], week_of(now))
         result["last_4_weeks"] = last_4_weeks(result["cube"], result["last_complete_week"])
-    result["limits"] = limit_report(args.home, week, hits, readings, args.review_from)
+    result["limits"] = limit_report(args.home, week, hits, readings, args.review_from, window_from=since.astimezone().date())
     if result["usage"]:
         result["usage"]["limit_hits"] = limit_counts(hits, since)
     text = json.dumps(result, indent=2, default=str)
