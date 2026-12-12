@@ -254,6 +254,18 @@ class CandidateGateTests(unittest.TestCase):
         self.assertIn("candidate 1 has an invalid decision", self.problems())
         self.assertIn("candidate 1 needs a reason", self.problems())
 
+    def test_the_retro_card_and_the_retro_area_go_together(self):
+        # A Dec 11 claude:sonnet eval run filed the p-retro candidate under repeat_work, so the
+        # eval counted the retro card as a kept pattern that matched nothing planted (MEL-167).
+        retro = self.record["candidates"][6]
+        self.assertEqual((retro["card"], retro["area"]), ("p-retro", "retro"))
+        retro["area"] = "repeat_work"
+        self.assertIn("candidate 7 is the project retro card's candidate (p-retro): its area is retro, "
+                      "not repeat_work", self.problems())
+        retro.update(area="retro", card="p-retry")
+        self.assertIn("candidate 7 has area retro, which only the project retro card's candidate (p-retro) uses",
+                      self.problems())
+
     def test_card_links_are_checked_in_both_directions(self):
         self.record["candidates"][0]["card"] = "overview"
         problems = self.problems()

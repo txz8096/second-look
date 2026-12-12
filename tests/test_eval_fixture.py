@@ -214,6 +214,13 @@ class SparseFixtureTests(unittest.TestCase):
         self.assertIn("Ledgerly", self.skill)
         self.assertNotIn("PennyPlan", self.skill)
 
+    def test_every_retyped_phrase_comes_from_a_planted_pattern_or_a_trap(self):
+        # the plain sessions plant nothing the collector lists as retyped, so every phrase a review could keep is scored
+        scored = [i for p in self.truth["planted"].values() for i in p.get("sessions", [])]
+        scored += [i for ids in self.truth["traps"].values() for i in ids]
+        for phrase in self.out["repeated_instructions"]:
+            self.assertTrue(any(i in json.dumps(phrase) for i in scored), phrase["phrase"])
+
     def test_the_weekly_summary_is_still_a_repeat(self):
         self.assertTrue(any("weekly notes" in r["opener"] for r in self.out["automation"]["repeats"]))
 

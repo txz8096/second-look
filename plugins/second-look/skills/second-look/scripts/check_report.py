@@ -844,8 +844,13 @@ def candidate_problems(html, path, evidence_paths=()):
         for field in fields:
             if field not in candidate:
                 problems.append(f"candidate {i} is missing {field}")
-        if candidate.get("area") not in AREAS + (RETRO_AREA,):
+        area = candidate.get("area")
+        if area not in AREAS + (RETRO_AREA,):
             problems.append(f"candidate {i} has an unknown area")
+        elif candidate.get("card") == "p-retro" and area != RETRO_AREA:
+            problems.append(f"candidate {i} is the project retro card's candidate (p-retro): its area is retro, not {area}")
+        elif area == RETRO_AREA and candidate.get("decision") == "kept" and candidate.get("card") != "p-retro":
+            problems.append(f"candidate {i} has area retro, which only the project retro card's candidate (p-retro) uses")
         if candidate.get("decision") not in ("kept", "dropped"):
             problems.append(f"candidate {i} has an invalid decision")
         if not nonblank(candidate.get("reason")):
