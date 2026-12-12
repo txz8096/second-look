@@ -1,4 +1,4 @@
 {
-  "revision": 140,
+  "revision": 141,
   "benefit": "The report check now catches a review that records the project retro card under another area, so the review fixes its record of what it considered before it finishes."
 }
