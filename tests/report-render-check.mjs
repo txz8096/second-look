@@ -42,6 +42,10 @@ function inspect() {
   const problems = [];
   if (!page) return ['no page is on show'];
   if (page.innerText.trim().length < 40) problems.push(`#${page.id} is nearly empty`);
+  // A page change moves focus to the main area. An outline there draws a pink line down the page: this script
+  // changes pages without a click, which the browser counts as keyboard focus, so a keyboard reader gets the same.
+  const main = document.getElementById('main');
+  if (main && document.activeElement === main && getComputedStyle(main).outlineStyle !== 'none') problems.push(`#${page.id}: the main area shows a focus outline, a pink line around the page`);
   // A first review of the most recent sessions gives every page one section that says what wasn't read and how to read it,
   // in place of the recurring-review suggestion: in the chart card on the Overview, last on every other page.
   if (/"first_review": \{"from"/.test(document.documentElement.innerHTML)) {
