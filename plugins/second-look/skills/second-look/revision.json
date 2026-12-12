@@ -1,4 +1,4 @@
 {
-  "revision": 145,
-  "benefit": "Every review checks installed skills against their source the same way, with a script, so a mistyped command can no longer leave all of them unchecked, and scheduled reviews can check sources too."
+  "revision": 146,
+  "benefit": "The Skills page no longer says skills \"need a fix\" when they only have updates at their source, and every Worth a look row names the skill it's about."
 }
