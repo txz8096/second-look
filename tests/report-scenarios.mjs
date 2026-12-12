@@ -136,6 +136,31 @@ function firstReviewRecent() {
   return out;
 }
 
+// A first review over a year when the apps kept only six months (MEL-200): the coverage line starts on the first saved
+// session, as the Habits page does, and Codex, which began in the last 4 weeks, is named as the reason for no comparison.
+function firstReviewYear() {
+  const content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY);
+  content.review.first_review = true;
+  content.overview.follow_up = null;
+  content.habits.notes = {};
+  candidates.review.window = ['2025-11-30', candidates.review.window[1]];
+  history.cube = history.cube.filter(row => row.week >= '2026-06-22' && (row.source !== 'codex' || row.week >= '2026-11-09'));
+  const out = fill('first-review-year', {content, candidates, history});
+  const html = fs.readFileSync(out, 'utf8');
+  assert.match(html, /<p class="def report-span">This review reads your sessions from Jun 22 to Nov 29\. Your apps kept nothing older\. Charts and 4-week numbers run through Nov 29,/,
+    'the coverage line starts on the first saved session');
+  assert.match(html, /const SCOPE = \{[^\n]*"first_day": "2026-06-22"/, 'SCOPE carries the first saved day for the Habits page');
+  return out;
+}
+
+// A later review where Grok Build has no sessions in the last 4 weeks: the Habits page names it as the reason for no comparison.
+const appGone = () => {
+  const content = clone(SAMPLE), history = clone(HISTORY);
+  content.habits.notes = {};
+  history.cube = history.cube.filter(row => row.source !== 'cursor' || row.week < '2026-11-02');
+  return fill('app-gone', {content, history});
+};
+
 // The review ran in Antigravity, which has no sessions of its own yet: the report says why it shows none.
 const reviewAppEmpty = () => withHistory('review-app-empty', history => {
   setSource(history, 'antigravity', () => ({id: 'antigravity', state: 'logs', review_app: true}));
@@ -355,6 +380,8 @@ const scenarios = {
   'claude-30-days': claude30Days,
   'partial-year': partialYear,
   'first-review-recent': firstReviewRecent,
+  'first-review-year': firstReviewYear,
+  'app-gone': appGone,
   'review-app-empty': reviewAppEmpty,
   'late-sources': lateSources,
   'retention-unknown': retentionUnknown,
