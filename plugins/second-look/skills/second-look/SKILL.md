@@ -29,7 +29,7 @@ A review runs in four steps, then the report:
 
 - **Change or stand in for a script.** Run each script in `scripts/` as shipped, with the commands
   this file gives. Never rewrite, patch or wrap one, never run a changed copy, and never put your
-  own code in place of `collect.py`, `skill_copies.py`, `fill_report.py`, `report_content.py`,
+  own code in place of `collect.py`, `skill_copies.py`, `skill_sources.py`, `fill_report.py`, `report_content.py`,
   `prerender.py`, `check_report.py`, `report_menu.py` or `open_report.py`. If one fails, say which one and what the report will miss,
   or stop. A script that is still running hasn't failed: wait for it. `collect.py` takes minutes
   on a large history (see "Waiting for the collector").
@@ -616,9 +616,14 @@ and still works on current models.
    skill. Otherwise it's a leftover folder to clean up. Split skills into those they wrote and those installed from others (a LICENSE,
    a README with a repo link, or another author’s copyright means installed). Record length,
    last edit, runs in the last 2 weeks and 90 days, and whether a skill has tests.
-   For installed skills, compare with the source repo when reachable and state the latest
-   update when it’s newer than the installed copy. Propose updating from source.
-   Never edit installed skills in place.
+   For installed skills, compare with the source repo: locally, always run
+   `python3 scripts/skill_sources.py` (same folder arguments as `skill_copies.py`) and use its
+   output; never write your own `gh`, `curl` or API calls for this. Each installed skill gets a
+   `status`. `behind` means the source changed since install: state the latest update
+   (`source_updated`) and propose updating from source. `same` is up to date. `missing` means the
+   source no longer has that folder. `unreachable` is a check that couldn’t run, with its `reason`.
+   Names in `no_source` have no recorded source and nothing to compare. On claude.ai, compare by
+   hand where you can reach the repo. Never edit installed skills in place.
 2. **Fact check.** Compare factual claims in their skills (names, numbers, dates, product
    facts, team details) with what they've told you and their `context_file` if verified. A conflict is
    a P1. Quote the line and propose the edit. When the fact is about them personally, leave
