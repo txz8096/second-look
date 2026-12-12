@@ -1,4 +1,4 @@
 {
-  "revision": 144,
-  "benefit": "Moving between report pages with the keyboard no longer draws a pink line around the whole page; links and buttons still show where keyboard focus is."
+  "revision": 145,
+  "benefit": "Every review checks installed skills against their source the same way, with a script, so a mistyped command can no longer leave all of them unchecked, and scheduled reviews can check sources too."
 }
