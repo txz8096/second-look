@@ -595,6 +595,7 @@ class CandidateGateTests(unittest.TestCase):
             self.html = re.sub(rf'<article id="{card}" class="icard">.*?</article>',
                                "", self.html, flags=re.S)
         self.html = re.sub(r"const LIMIT_RECS = .*?;", "const LIMIT_RECS = {};", self.html)
+        self.html = re.sub(r' <a href="#p-brief">See card \d+</a>', "", self.html)  # its card from the last review is gone too
         self.html = self.html.replace('briefs-more" aria-labelledby="briefs-more-h" hidden>',
                                       'briefs-more" aria-labelledby="briefs-more-h">')
         self.path.write_text(json.dumps(self.record))

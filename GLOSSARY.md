@@ -173,6 +173,10 @@ _Avoid_: Incident, behavior
 A change Second Look suggests for a habit: a saved rule, a skill, hook or schedule, a settings change, or a one-time prompt. Many habits aren't problems, so a recommendation often automates something that already works. The user can edit the prompt first. **Open in <app>** ("Open in Codex", "Open in Claude Code") opens the user's app with the recommendation's prompt typed in, including their edits; the app shows the change and waits for their yes.
 _Avoid_: Fix (for a habit; "fix" stays only for skills with wrong information, as in "Skills to fix"), problem (for a habit), automation (for every recommendation), auto-fix, apply, Approve (for the open button: the yes happens in the app)
 
+**From your last review**:
+The pill on a recommendation card that the last review made and this one brings back, because the person hasn't tried it yet or should try it more (its row under "Try more" in "Following up on your last review"). It keeps its name, and its row says "See card N". Keep doing these and You can stop these get no card again.
+_Avoid_: Carried over, carryover, repeat, reminder, again, still open, overdue, unfinished (on the page)
+
 ## Work categories
 
 The six kinds of work, read from each session's opening message:

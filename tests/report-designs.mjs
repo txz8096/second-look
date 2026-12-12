@@ -209,7 +209,7 @@ const main = fixture('sample', source);
    assert.equal(await page.locator('.skills-empty').evaluate(n=>n.scrollWidth<=n.clientWidth),true);
   }
   await page.setViewportSize({width:1440,height:1000});
-  const twoCards=source.replace(/  <article id="p-trust"[\s\S]*?(?=  <section class="explore briefs-more")/,'').replace('briefs-more" aria-labelledby="briefs-more-h" hidden>','briefs-more" aria-labelledby="briefs-more-h">');
+  const twoCards=source.replace(/  <article id="p-trust"[\s\S]*?(?=  <article id="p-brief")/,'').replace(/  <article id="p-retro"[\s\S]*?(?=  <section class="explore briefs-more")/,'').replace('briefs-more" aria-labelledby="briefs-more-h" hidden>','briefs-more" aria-labelledby="briefs-more-h">');
   assert.equal(await page.locator('.briefs-more').isVisible(),false);
   await page.goto(fixture('two-recommendations',twoCards)+'#part-2');
   assert.equal(await page.locator('#part-2 > .icard').count(),2);

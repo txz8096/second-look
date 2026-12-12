@@ -515,6 +515,50 @@ def menu_problems(html):
             "with the review's date in .report-date. Locally report_menu.py fills it; on claude.ai it holds p.report-pick"]
 
 
+CARRIED_PILL = "From your last review"
+
+
+def carried_cards(html):
+    """The ids of the cards marked as from the last review, in page order."""
+    heads = re.findall(r'<article id="([^"]+)" class="icard\b[^"]*">\s*<div class="ic-head">(.*?)</div>', html, re.S)
+    return [cid for cid, head in heads if CARRIED_PILL in head]
+
+
+def carried_problems(html):
+    """A recommendation from the last review to try more comes back as a card with the "From your last review"
+    pill. Those cards follow every new card and come before the project retro card, and each one is the card
+    its row under "Try more" links to, with the card's own number."""
+    problems = []
+    cards = re.findall(r'<article id="([^"]+)" class="icard\b[^"]*">\s*<div class="ic-head">(?:<span class="rank">(\d+)</span>)?(.*?)</div>', html, re.S)
+    rank = {cid: n for cid, n, _ in cards}
+    carried = carried_cards(html)
+    order = [cid for cid, _, _ in cards if cid != "p-retro"]
+    new_after = [cid for cid in order[order.index(carried[0]):] if cid not in carried] if carried else []
+    if new_after:
+        problems.append(f"{', '.join(new_after)} come{'s' if len(new_after) == 1 else ''} after {carried[0]}, which is from your last review; "
+                        "new cards come first, then the ones from the last review, then p-retro")
+    if "p-retro" in carried:
+        problems.append("p-retro: the project retro card isn't followed up, so it never comes back from the last review")
+    follow = re.search(r'<section id="last-cycle".*?</section>', html, re.S)
+    groups = re.findall(r'<div class="last-group">\s*<h4>([^<]+)</h4>(.*?)\n    </div>', follow[0], re.S) if follow else []
+    linked = {}
+    for heading, rows in groups:
+        for target, n in re.findall(r'<a href="#([^"]+)">See card (\d+)</a>', rows):
+            if heading != "Try more":
+                problems.append(f'"{heading}" links to card {n}; only a recommendation to try more comes back as a card')
+            elif target not in rank:
+                problems.append(f'"Try more" links to #{target}, which isn\'t a card in this report')
+            elif target not in carried:
+                problems.append(f'"Try more" links to {target}, which has no "{CARRIED_PILL}" pill')
+            elif rank[target] != n:
+                problems.append(f'"Try more" says "See card {n}" for {target}, which is card {rank[target]}')
+            linked[target] = n
+    for cid in carried:
+        if cid not in linked:
+            problems.append(f'{cid} is from your last review, but no row under "Try more" in "Following up on your last review" links to it')
+    return problems
+
+
 def review_log_problems(html):
     """The notes kept for the next claude.ai review sit folded in Settings: nothing to copy, no sidebar link."""
     problems = []
@@ -702,6 +746,8 @@ def evidence_problems(record, paths):
         evidence = candidate.get("evidence") if isinstance(candidate, dict) else None
         if not isinstance(evidence, list) or candidate.get("decision") != "kept":
             continue
+        if candidate.get("from_last_review"):
+            continue  # its pattern didn't show in this window, so it keeps the evidence the last review checked
         unknown = [e for e in evidence if isinstance(e, str) and EVIDENCE_ID.fullmatch(e) and e not in ids]
         early = [e for e in unknown if e in older]
         unknown = [e for e in unknown if e not in older]
@@ -851,6 +897,15 @@ def candidate_problems(html, path, evidence_paths=()):
             problems.append(f"candidate {i} is the project retro card's candidate (p-retro): its area is retro, not {area}")
         elif area == RETRO_AREA and candidate.get("decision") == "kept" and candidate.get("card") != "p-retro":
             problems.append(f"candidate {i} has area retro, which only the project retro card's candidate (p-retro) uses")
+        carried = candidate.get("from_last_review")
+        if carried is not None:
+            last = to_date(carried) if isinstance(carried, str) else None
+            if last is None or None in days or len(days) != 2 or last > days[0]:
+                problems.append(f"candidate {i} has from_last_review {json.dumps(carried)}; give the last review's date "
+                                "(YYYY-MM-DD), on or before the window's first day, and only when the card keeps that review's evidence")
+            elif candidate.get("decision") == "kept" and candidate.get("card") in cards and candidate["card"] not in carried_cards(html):
+                problems.append(f"candidate {i} keeps the last review's evidence, so its card {candidate['card']} needs the "
+                                f'"{CARRIED_PILL}" pill')
         if candidate.get("decision") not in ("kept", "dropped"):
             problems.append(f"candidate {i} has an invalid decision")
         if not nonblank(candidate.get("reason")):
@@ -1539,6 +1594,7 @@ def main():
     problems += headline_problems(html)
     problems += menu_problems(html)
     problems += review_log_problems(html)
+    problems += carried_problems(html)
     problems += wording_problems(markup)
     problems += card_problems(report_markup)
     problems += project_name_problems(report_markup, project_names(a.evidence))

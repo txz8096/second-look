@@ -75,10 +75,10 @@ try {
     'You hit the Claude Code 5-hour limit 4 times, all on weekday afternoons. Codex reached 100% of its 5-hour limit once.',
     'Tuesday to Thursday, 12–6pm took 43% of your Claude Code usage, and all 4 limits hit then. Each came in a very long Opus session.',
     'Codex reached 100% once, on Wednesday between 3 and 6pm. Your next fullest 5-hour window reached 63%, on Thursday between 6 and 9pm.',
-    'Recommendation 4 covers long sessions', 'Recommendation 5 covers model choice']) assert.ok(read.includes(line), line + ' / ' + read);
+    'Recommendation 3 covers long sessions', 'Recommendation 4 covers model choice']) assert.ok(read.includes(line), line + ' / ' + read);
   assert.equal(await page.locator('#limits-body .def').count(), 0, 'no gray definition lines');
   // a recommendation link opens its card
-  await page.getByRole('link', {name: 'Recommendation 5 covers model choice'}).click();
+  await page.getByRole('link', {name: 'Recommendation 4 covers model choice'}).click();
   assert.equal(await page.locator('#p-model').isVisible(), true);
   // the filters above don't hide or change it
   await question(page, 'usage');

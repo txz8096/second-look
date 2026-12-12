@@ -46,11 +46,17 @@ function fill(name, {content = clone(SAMPLE), candidates = clone(CANDIDATES), hi
   return out;
 }
 
+// A first review has no last review to follow up on, so no card comes back from one.
+function asFirstReview(content) {
+  content.review.first_review = true;
+  content.overview.follow_up = null;
+  for (const card of content.recommendations.cards) delete card.from_last_review;
+}
+
 // A review with nothing kept: no cards, no card links from Skills or the limits, no follow-up to give.
 function withoutRecommendations(state) {
   const content = clone(SAMPLE), candidates = clone(CANDIDATES);
-  content.review.first_review = true;
-  content.overview.follow_up = null;
+  asFirstReview(content);
   Object.assign(content.recommendations, {state, headline: null, cards: [], more_to_act_on: []});
   content.skills.fix.find(row => row.name === 'pr-review').why = null;
   Object.assign(content.habits, {notes: {}, automate: [], limit_recs: {}});
@@ -116,8 +122,7 @@ function firstReviewRecent() {
   const content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY);
   const cut = '2026-10-05', local = ['claude_code', 'codex', 'cursor', 'antigravity'];
   const older = {sessions: 3912, first: '2025-11-30', last: '2026-10-04', by_app: {claude_code: 2930, codex: 870, cursor: 112}};
-  content.review.first_review = true;
-  content.overview.follow_up = null;
+  asFirstReview(content);
   candidates.review.window = [cut, candidates.review.window[1]];
   history.cube = history.cube.filter(row => local.includes(row.source) && row.week >= cut);
   history.first_review = {staged: true, from: cut, sessions_read: 1240, sessions_found: 1251, older};
@@ -140,8 +145,7 @@ function firstReviewRecent() {
 // session, as the Habits page does, and Codex, which began in the last 4 weeks, is named as the reason for no comparison.
 function firstReviewYear() {
   const content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY);
-  content.review.first_review = true;
-  content.overview.follow_up = null;
+  asFirstReview(content);
   content.habits.notes = {};
   candidates.review.window = ['2025-11-30', candidates.review.window[1]];
   history.cube = history.cube.filter(row => row.week >= '2026-06-22' && (row.source !== 'codex' || row.week >= '2026-11-09'));
@@ -186,7 +190,8 @@ const retentionUnknown = () => withHistory('retention-unknown', history => {
 // A claude.ai review with no export: sessions sampled through chat search, so no cube, no limits and no local apps.
 function claudeAiSampled() {
   const content = clone(SAMPLE), candidates = clone(CANDIDATES);
-  Object.assign(content.review, {date: '2026-12-03', platform: 'claude_ai', first_review: true});
+  asFirstReview(content);
+  Object.assign(content.review, {date: '2026-12-03', platform: 'claude_ai'});
   Object.assign(candidates.review, {date: '2026-12-03', window: ['2026-03-31', '2026-12-03'], app: 'claude.ai'});
   Object.assign(content.overview, {
     state: 'sampled',
@@ -242,8 +247,8 @@ function repeatedBug() {
         'Show me the edit and wait for my yes. Then read back the saved rule.',
     },
   };
-  content.overview.explore.recommendations = content.overview.explore.recommendations.replace(
-    'led by your rules, how new work starts and final checks', 'led by your rules, a bug that keeps coming back and final checks');
+  // the bug card is new to this review, and it holds the brief recommendation the last review asked to try more
+  content.overview.follow_up.revise = [];
   candidates.candidates.find(c => c.card === 'p-brief').card = 'p-bug';
   const out = fill('repeated-bug', {content, candidates});
   const html = fs.readFileSync(out, 'utf8');
@@ -313,7 +318,8 @@ function skillsUpdates(name, withWrong) {
   const content = clone(SAMPLE), candidates = clone(CANDIDATES);
   const updates = Array.from({length: 26}, (_, i) => `installed-skill-${i + 1}`);
   const wrong = withWrong ? content.skills.fix : [];
-  const kept = content.recommendations.cards.slice(0, 2).map(card => card.id);
+  // the first new card and the one the last review asked to try more, which "Try more" links to
+  const kept = content.recommendations.cards.filter((card, i) => i === 0 || card.from_last_review).map(card => card.id);
   content.recommendations.cards = content.recommendations.cards.filter(card => kept.includes(card.id));
   content.recommendations.more_to_act_on = ['fix_first'];
   for (const [app, recs] of Object.entries(content.habits.limit_recs)) {
@@ -364,6 +370,38 @@ function skillsUpdates(name, withWrong) {
   return out;
 }
 
+// A later review where last review's "Brief before big new tasks" wasn't tried and its pattern didn't come up again
+// (MEL-204). The card comes back after the new cards, marked "From your last review", with last review's evidence
+// and its dates; its row under "Try more" links to it by number. The candidate keeps the last review's session IDs.
+function carriedCard() {
+  const content = clone(SAMPLE), candidates = clone(CANDIDATES);
+  const card = content.recommendations.cards.find(c => c.id === 'p-brief');
+  Object.assign(card, {
+    summary: 'Your last review found new work starting on a short request, with who it’s for and what done looks like ' +
+      'arriving over the next few messages. You haven’t started new work since, so this is still the step to try when you do.',
+    evidence: {text: 'From your last review on Nov 15: 9 of your 14 restarts in the 4 weeks before it were sessions on new work, ' +
+      'including 3 Atlas onboarding sessions on Nov 4–5. No session since then started new work.',
+      quote: 'build the onboarding flow for atlas, keep it simple',
+      quote_note: 'How 2 of the 3 onboarding restarts opened.'},
+  });
+  const row = content.overview.follow_up.revise[0];
+  row.detail = 'You haven’t started new work since your last review, so there was no chance to try it.';
+  const cand = candidates.candidates.find(c => c.card === 'p-brief');
+  Object.assign(cand, {from_last_review: '2026-11-15', evidence: ['claude_code:0000000a', 'codex:0000000b'],
+    reason: 'Not tried yet; no new work in this window, so the card keeps the last review’s evidence'});
+  const out = fill('carried-card', {content, candidates});
+  const html = fs.readFileSync(out, 'utf8');
+  const ids = [...html.matchAll(/<article id="(p-[a-z-]+)" class="icard">/g)].map(m => m[1]);
+  assert.deepEqual(ids.slice(-2), ['p-brief', 'p-retro'], 'the card from the last review follows the new cards, before the retro card');
+  const article = html.match(/<article id="p-brief"[\s\S]*?<\/article>/)[0];
+  assert.match(article, /<span class="rank">6<\/span>/, 'it is card 6');
+  assert.equal((html.match(/From your last review<\/span>/g) || []).length, 1, 'only that card has the pill');
+  assert.match(article, /<span class="pill ok carried">From your last review<\/span>/, 'it is marked as from the last review');
+  assert.ok(article.includes('From your last review on Nov 15') && article.includes('Nov 4–5'), 'it keeps the last review’s evidence and dates');
+  assert.match(html, /no chance to try it\. <a href="#p-brief">See card 6<\/a><\/p>/, 'Try more links to the card by number');
+  return out;
+}
+
 // No schedule yet: Settings, and the end of Recommendations and Skills, each offer to set one up.
 function noSchedule() {
   const out = fill('no-schedule', {schedule: {...SCHEDULE, enabled: false, method: null, app: null, next_due: null}});
@@ -393,6 +431,7 @@ const scenarios = {
   'skills-updates-only': () => skillsUpdates('skills-updates-only', false),
   'skills-updates-and-wrong': () => skillsUpdates('skills-updates-and-wrong', true),
   'no-schedule': noSchedule,
+  'carried-card': carriedCard,
 };
 try {
   for (const build of Object.values(scenarios)) console.log(pathToFileURL(build()).href);
