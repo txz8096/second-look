@@ -32,9 +32,11 @@ Traps a review should record and drop, each just under one of SKILL.md's lines:
   content-changes  the same Friday newsletter request five weeks running, which the collector lists as a repeat,
                but each one brings a new topic: ordinary writing work, not something to schedule
 
-Plain sessions with no pattern are mixed in so the planted ones aren't the whole history. Seven of them
-end on the same follow-up ("Tighten the second half a little"), which reviews sometimes fold into the
-rules pattern. It is left in so batches stay comparable.
+Plain sessions with no pattern are mixed in so the planted ones aren't the whole history. Each one that
+writes a draft ends on its own one-off follow-up, so they plant no pattern of their own. Until 2026-12-11
+seven of them ended on the same "Good. Tighten the second half a little.", which a review could rightly
+keep as a correction about draft length that the truth didn't list; batches from before then can carry
+that card.
 
 --noise N adds N ordinary sessions over the last 60 days (see noise() below): a large history, where the
 review takes longer and the planted patterns are harder to see among the rest. The counts behind each
@@ -349,12 +351,22 @@ def plan():
         ("codex", "weekly-notes", 4, "I need a short status note for the investor update, because it goes out Friday. Include tester count, crash rate and the next milestone.", None, None),
         ("claude", "weekly-notes", 1, "Help me prepare questions for the user interview tomorrow. My goal is to learn why people stop after the first week. Output ten questions.", None, None),
     ]
+    # one follow-up per draft, each asking something different, so the plain sessions share no request
+    follow_ups = iter([
+        "Add a line on how to disconnect a bank.",
+        "Put billing above account settings.",
+        "Show each price per month.",
+        "Go with the second version.",
+        "Add the open question on pricing at the end.",
+        "Put the crash rate first.",
+        "Mark the three I should ask first.",
+    ])
     for i, (app, project, days, ask, path, check) in enumerate(plain, 1):
         turns = [("u", ask)]
         if path:
             turns += [("read", path), ("edit", path), ("sh", check), ("a", f"Edited {path} and ran `{check}`: it passed.")]
         else:
-            turns += [("a", "Here it is."), ("u", "Good. Tighten the second half a little."), ("a", "Tightened.")]
+            turns += [("a", "Here it is."), ("u", next(follow_ups)), ("a", "Done.")]
         add(app, project, f"plain-{i}", days, 8 + i % 3, turns)
 
     add("claude", "weekly-notes", "decoy-correction", 6, 13, [
