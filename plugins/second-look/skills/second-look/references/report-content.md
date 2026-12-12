@@ -60,7 +60,7 @@ The review window, app, model and effort come from the candidate record. Locally
 | `explore` | For `full`: `{"recommendations", "skills", "habits"}`, the line under each row of "Explore your report". For `sampled`: `{"recommendations", "skills"}`, since the Habits row there is fixed |
 | `includes` | For `sparse` and `sampled`: `{"line", "rows": [{"kind", "sessions"}], "note"}`, the "What this review includes" card. `note` may be `null` |
 
-The coverage line under the Overview title isn't a field: the script writes it from the review window, the charts' last week and the skills check.
+The coverage line under the Overview title isn't a field: the script writes it from the review window (or the first saved session, when the apps kept nothing that old), the charts' last week and the skills check.
 
 ### recommendations
 

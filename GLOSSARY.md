@@ -96,6 +96,10 @@ _Avoid_: Sessions read, sessions read from summaries (for a finding about what h
 On claude.ai, the sessions Second Look read in full. Every finding about what happened inside a session counts these only, as "9 of the 24 sessions opened".
 _Avoid_: A sample (without the number), a count scaled up to the sessions listed ("about 30 of your 200 sessions")
 
+**Saved history**:
+The sessions the apps kept on the computer. Its first day is the first saved session, and the report gives one start for it: the Overview's coverage line ("from Jun 22 to Dec 11. Your apps kept nothing older.") and the Habits page ("Your saved history starts on Jun 22, 2026") name the same day, and so does the chat. When an app has sessions in only one of the two 4-week windows, Habits names it: "Codex sessions start on Nov 10, so the last 4 weeks aren’t compared with the 4 weeks before."
+_Avoid_: One app's earliest day given as the history's start ("Claude Code logs only go back to Jul 19"), a year-long window that starts before anything was saved, source coverage, periods
+
 **Most recent sessions**:
 What a first review reads when the past year holds more than 1,000 sessions: the most recent 1,000 and at least the last 8 weeks, starting on a Monday. The report gives the number it read and the first day: "your most recent 1,240 sessions, from Oct 5".
 _Avoid_: Stage 1, a partial review, a sample (that is claude.ai's), "the last 1,000" when more were read

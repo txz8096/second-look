@@ -722,6 +722,26 @@ class CandidateGateTests(unittest.TestCase):
         self.assertIn("the coverage line says charts run through Nov 22, but the END week closes on Nov 29; take the Sunday from END",
                       self.problems())
 
+    def test_coverage_line_starts_on_the_first_saved_session(self):
+        # MEL-200: a year's window when the apps kept less. The Habits page says history starts on the first saved session,
+        # so the Overview starts there too, never on a window day with nothing saved before it
+        cube = [{"week": "2026-11-23", "source": "codex", "category": "coding", "sessions": 2,
+                 "days": [{"date": "2026-11-24", "sessions": 2}]}]
+        self.html = self.html.replace("const CUBE = sampleCube();", f"const CUBE = {json.dumps(cube)};")
+        # a report filled before first_day existed: the earliest week with sessions stands in for it
+        self.html = self.html.replace('"first_day": "2025-12-01", ', "")
+        started = ("the coverage line starts on the window's first day, but the first saved session is in the week of Nov 23, 2026, "
+                   "and the Habits page starts there; start the line on SCOPE.first_day (fill_report.py writes it)")
+        self.assertIn(started, self.problems())
+        self.html = self.html.replace("This review reads your sessions from Nov 16 to Nov 29, since your last review.",
+                                      "This review reads your sessions from Nov 24 to Nov 29, since your last review. Your apps kept nothing older.")
+        self.assertEqual(self.problems(), [])
+        # with SCOPE.first_day the day is exact
+        self.html = self.html.replace('const SCOPE = {"retention_days": 30, ', 'const SCOPE = {"retention_days": 30, "first_day": "2026-11-25", ')
+        self.assertIn(started.replace("in the week of Nov 23, 2026", "on Nov 25, 2026"), self.problems())
+        self.html = self.html.replace("from Nov 24 to Nov 29", "from Nov 25 to Nov 29")
+        self.assertEqual(self.problems(), [])
+
     def test_claude_ai_sample_coverage_line_is_accepted(self):
         line = re.search(r'<p class="def report-span">.*?</p>', self.html).group(0)
         self.html = self.html.replace(line, '<p class="def report-span">This review reads a sample of your claude.ai sessions '

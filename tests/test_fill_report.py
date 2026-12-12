@@ -183,6 +183,26 @@ class States(unittest.TestCase):
                       "Nov 29, 2026, the end of the last full week, and skills were checked on Nov 29, 2026. It leaves out your "
                       "<code>atlas</code> project, as you asked.", out)
 
+    def test_coverage_line_starts_on_the_first_saved_session(self):
+        # MEL-200: a first review over a year when the apps kept six months starts where the Habits page does
+        cands = copy.deepcopy(CANDIDATES)
+        cands["review"]["window"] = ["2025-11-30", "2026-11-29"]
+        days = lambda *ds: [{"date": d, "sessions": 1} for d in ds]
+        cube = [{"week": "2026-06-22", "source": "cursor", "category": "coding", "sessions": 2, "days": days("2026-06-24", "2026-06-26")},
+                {"week": "2026-11-09", "source": "codex", "category": "coding", "sessions": 1, "days": days("2026-11-10")},
+                {"week": "2026-11-23", "source": "codex", "category": "coding", "sessions": 1}]
+        history = {**HISTORY, "cube": cube, "scope": {"retention_days": 30, "sources": [
+            {"id": "codex", "state": "logs"}, {"id": "cursor", "state": "logs"}, {"id": "antigravity", "state": "not_found"}]}}
+        out = build(first_review(sample()), history=history, candidates=cands)
+        self.assertIn("This review reads your sessions from Jun 24 to Nov 29. Your apps kept nothing older. Charts and 4-week numbers", out)
+        scope = json.loads(script_value(out, "SCOPE"))
+        self.assertEqual(scope["first_day"], "2026-06-24")
+        self.assertEqual([s.get("first_session") for s in scope["sources"]], ["2026-11-10", "2026-06-24", None])
+        # a later review whose window starts after the first saved session keeps the window's first day
+        later = build(sample(), history=history)
+        self.assertIn("This review reads your sessions from Nov 16 to Nov 29, since your last review. Charts", later)
+        self.assertNotIn("kept nothing older", region(later, '<p class="def report-span">', "</p>"))
+
     def test_first_review_has_no_follow_up(self):
         out = build(first_review(sample()))
         self.assertNotIn('id="last-cycle"', out)

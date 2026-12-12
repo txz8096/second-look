@@ -2178,10 +2178,12 @@ stackTables();
   // cut_reason "not_read": the cut is where a first review of the most recent sessions started, and the earlier sessions are still there
   // first_review: {"from", "sessions_read", "older": {"sessions", "first", "last"}} on that first review; absent otherwise
   // review_app: true on the app this review ran in (collect.py --review-app)
-  const SCOPE = {"retention_days": 30, "sources": [
-    {"id": "claude_ai", "state": "export", "to": "2026-11-23", "latest_session": "2026-11-23"}, {"id": "claude_code", "state": "logs", "cut": "2026-08-03"},
-    {"id": "codex", "state": "logs"}, {"id": "cursor", "state": "logs"}, {"id": "antigravity", "state": "not_found"},
-    {"id": "chatgpt", "state": "export", "to": "2026-11-16", "latest_session": "2026-11-16"}, {"id": "gemini_web", "state": "missing"}]};
+  // first_day: the first day with a saved session, and first_session on each source its own; fill_report.py writes both from the cube.
+  // The Overview's coverage line starts on first_day when the review window starts earlier, and the Habits page says history starts there
+  const SCOPE = {"retention_days": 30, "first_day": "2025-12-01", "sources": [
+    {"id": "claude_ai", "state": "export", "to": "2026-11-23", "latest_session": "2026-11-23", "first_session": "2025-12-01"}, {"id": "claude_code", "state": "logs", "cut": "2026-08-03", "first_session": "2026-08-03"},
+    {"id": "codex", "state": "logs", "first_session": "2025-12-01"}, {"id": "cursor", "state": "logs", "first_session": "2026-03-16"}, {"id": "antigravity", "state": "not_found"},
+    {"id": "chatgpt", "state": "export", "to": "2026-11-16", "latest_session": "2026-11-16", "first_session": "2025-12-01"}, {"id": "gemini_web", "state": "missing"}]};
   // MILESTONES: dated changes the person made, drawn as lines on every chart: [{"week": "YYYY-MM-DD", "label": "..."}], or [] for none
   const MILESTONES = [{"week": "2026-04-13", "label": "First skill"}, {"week": "2026-08-17", "label": "Saved global rules"}, {"week": "2026-11-02", "label": "Atlas redesign starts"}];
 
@@ -2201,6 +2203,8 @@ stackTables();
   const WEEKS = Math.max(52, historyWeeks);
   const weeks = Array.from({length: WEEKS}, (_, i) => new Date(end.getFullYear(), end.getMonth(), end.getDate() - (WEEKS - 1 - i) * 7));
   const idxOf = iso => WEEKS - 1 - Math.round((end - monday(new Date(iso + "T00:00:00"))) / (7 * 864e5));
+  // the first day with a session (fill_report.py writes it), the day the Overview's coverage line starts on when apps kept nothing older
+  const firstSavedDay = SCOPE.first_day && idxOf(SCOPE.first_day) === idxOf(earliestWeek) ? SCOPE.first_day : earliestWeek;
   // history saved before "briefable" existed counts every session
   const rows = CUBE.map(r => ({...r, briefable: r.briefable ?? r.sessions, w: idxOf(r.week), s: r.source, c: r.category, p: r.project || ""})).filter(r => r.w >= 0 && r.w < WEEKS);
 
@@ -2790,6 +2794,27 @@ stackTables();
     groupsEl.innerHTML = GROUPS.map(g => `<div class="grp-panel" id="grp-${g.id}" role="region" aria-label="${g.title}"><h3 class="grp-title">${g.title}</h3><p class="grp-sum" aria-live="polite"></p><p class="def grp-note" hidden></p><div class="multiples" id="g-${g.id}"></div></div>`).join("");
     if (autoNext) document.getElementById("grp-automate").appendChild(autoNext);
   }
+  // why a chart has no change figure: an app has sessions in only one of the two 4-week windows. One app that began
+  // in the last 4 weeks gets its first day ("Codex sessions start on Nov 10, so ..."); otherwise the apps are named by window
+  function appsChanged(results, some) {
+    const name = id => (SOURCES.find(s => s[0] === id) || [id, id])[1];
+    const firstOf = id => (SCOPE.sources.find(s => s.id === id) || {}).first_session;
+    const order = ids => SOURCES.map(s => s[0]).filter(id => ids.has(id));
+    const came = new Set(), went = new Set();
+    results.forEach(r => {
+      r.shift.now.forEach(id => { if (!r.shift.then.includes(id)) came.add(id); });
+      r.shift.then.forEach(id => { if (!r.shift.now.includes(id)) went.add(id); });
+    });
+    const [only] = came.size === 1 && !went.size ? [...came] : [];
+    const isnt = some ? "some of this isn’t" : "the last 4 weeks aren’t";
+    if (only && firstOf(only) && firstOf(only) >= isoDay(weeks[viewEnd - 4])) return `${name(only)} sessions start on ${dayLabel(firstOf(only))}, so ${isnt} compared with the 4 weeks before.`;
+    const now = order(came).map(name), then = order(went).map(name);
+    const has = n => `${listed(n)} ${n.length > 1 ? "have" : "has"}`;
+    if (now.length && then.length) return `${has(now)} no sessions in the 4 weeks before and ${listed(then)} none in the last 4 weeks, so ${some ? "some of this isn’t" : "the two aren’t"} compared.`;
+    if (now.length) return `${has(now)} no sessions in the 4 weeks before, so ${isnt} compared with them.`;
+    if (then.length) return `${has(then)} no sessions in the last 4 weeks, so ${some ? "some of this isn’t" : "they aren’t"} compared with the 4 weeks before.`;
+    return `The apps changed between the two 4-week windows, so ${isnt} compared with the 4 weeks before.`;
+  }
   // what changed in one group over the last 4 weeks, and how to read each chart
   function groupSummary(g, results, none, i0) {
     const rs = results.filter(r => g.ids.includes(r.m.id));
@@ -2817,7 +2842,7 @@ stackTables();
     const only = !said.length && [young, fewNow, fewThen].filter(a => a.length).length === 1;
     const extra = [], also = t => extra.push(t);
     let bold = "";
-    if (!none && noCmp("coverage").length) also("Source coverage changed between periods, so those results are not compared.");
+    if (!none && noCmp("coverage").length) also(appsChanged(noCmp("coverage"), compared.length > 0));
     if (!none && noCmp("custom").length) also("Comparisons need at least eight complete weeks in the custom range.");
     if (!none && young.some(r => r !== brief)) also(only ? "A trend needs 8 weeks of data, and there isn’t that much here yet." : "Some of this needs more weeks of data.");
     if (!none && fewNow.length) also(only ? "Too few sessions in the last 4 weeks to compare." : "Some of this has too few recent sessions to compare.");
@@ -3245,6 +3270,8 @@ stackTables();
     const enoughNow = nowSample >= MIN_CHANGE, enoughThen = thenSample >= MIN_CHANGE;
     const dlt = enoughNow && enoughThen ? deltaText(m, cmpA, lastA) : null;
     const noCmp = dlt ? null : lastA == null ? "few_now" : !customComparable ? "custom" : !sameScope ? "coverage" : first > viewEnd - 8 ? "young" : !enoughNow ? "few_now" : "few_then";
+    // the apps in each of the two windows, so the page can say which one came or went
+    const shift = noCmp === "coverage" ? {now: sourceSet(viewEnd - 4, viewEnd - 1).split(",").filter(Boolean), then: sourceSet(viewEnd - 8, viewEnd - 5).split(",").filter(Boolean)} : null;
     const card = document.createElement("div"); card.className = "chart"; card.dataset.id = m.id;
     const title = m.card ? `<span class="term" tabindex="0" aria-describedby="def-chart-${m.id}">${m.title}<span class="term-card" role="tooltip" id="def-chart-${m.id}">${m.card}</span></span>` : m.title;
     // a count is drawn as a 4-week average, and says so: one week's own total is a different number
@@ -3269,7 +3296,7 @@ stackTables();
       const canPick = [...METERED].some(id => !chosen.includes(id) && inWindow(id));
       const box = document.createElement("div"); box.className = "scope-out";
       box.textContent = canPick ? "Needs Claude Code or Codex" : "Needs Claude Code or Codex, and neither has sessions in this view";
-      card.appendChild(box); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, unmeasured: true, why: "tools"};
+      card.appendChild(box); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, shift, unmeasured: true, why: "tools"};
     }
     // the chosen apps it leaves out; the group says this once
     const leftOut = logged && firstData !== -1 && chosen.some(id => !METERED.has(id) && inWindow(id));
@@ -3289,7 +3316,7 @@ stackTables();
         : usageMetric && !denTotal ? ["few", "These sessions were saved without usage data"]
         : ["few", "Too few sessions in this view to show a line"];
       g.textContent = text;
-      card.appendChild(g); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, empty: true, why};
+      card.appendChild(g); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, shift, empty: true, why};
     }
     // a share tops out at 100%, so its axis never rounds up past it
     // the two marked numbers are the table's windows, so they show even when that one week has no point on the line
@@ -3449,7 +3476,7 @@ stackTables();
     card.appendChild(chartData(`${m.title}, ${ROLL} weeks at a time`, ["Weeks", m.den ? "Value over those weeks" : "Average per week", "Sessions in those weeks"],
       idx.map((wi, k) => [`${mon(weeks[windowFrom(wi)])} – ${mon(sunOf(weeks[wi]))}`, raw[k] == null ? gapText(wi, sessionsIn[k]) : m.fmt(raw[k]) + (m.unit || ""), sessionsIn[k]])));
     document.getElementById(m.el).appendChild(card);
-    return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, leftOut, briefRead};
+    return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, shift, leftOut, briefRead};
   }
 
   // share bars; a picked row stays bright and the others dim
@@ -3482,7 +3509,7 @@ stackTables();
     if (short) viewStart = Math.max(viewStart, Math.min(firstSaved, WEEKS - 8));
     const historyEl = document.getElementById("f-history");
     historyEl.hidden = !short;
-    historyEl.textContent = short ? `Your saved history starts on ${dayLabel(earliestWeek)}, ${earliestWeek.slice(0, 4)}, so ${rangeLabel()} shows the ${historyWeeks === 1 ? "week" : historyWeeks + " weeks"} since then. ${FIRST ? "This first review read your most recent sessions. To add older ones, ask Second Look to “read my older sessions”." : "Apps clear old sessions, and nothing earlier was left to read."}` : "";
+    historyEl.textContent = short ? `Your saved history starts on ${dayLabel(firstSavedDay)}, ${firstSavedDay.slice(0, 4)}, so ${rangeLabel()} shows the ${historyWeeks === 1 ? "week" : historyWeeks + " weeks"} since then. ${FIRST ? "This first review read your most recent sessions. To add older ones, ask Second Look to “read my older sessions”." : "Apps clear old sessions, and nothing earlier was left to read."}` : "";
     const i0 = viewStart, filteredRows = selectedRows();
     document.getElementById("f-range-value").textContent = rangeLabel();
     rangeEl.title = state.custom ? `${state.custom.from} to ${state.custom.to}` : `${rangeLabel()} · Available: ${earliestWeek} to ${reportTo}`;

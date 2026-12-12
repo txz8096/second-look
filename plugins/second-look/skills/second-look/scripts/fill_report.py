@@ -70,6 +70,20 @@ def earliest_cut(scope, cube):
     return {**scope, "sources": sources}
 
 
+def first_days(cube):
+    """The first day with a session, for each app and in all, from the all-history cube: the earliest of a row's
+    days, or its week's Monday when the row has none. The Overview's coverage line and the Habits page both start here."""
+    apps = {}
+    for r in cube:
+        if not (r.get("sessions") or 0) > 0:
+            continue
+        days = [d["date"] for d in r.get("days") or [] if (d.get("sessions") or 0) > 0 and d.get("date")]
+        first = min(days) if days else r.get("week")
+        if first and (r.get("source") not in apps or first < apps[r["source"]]):
+            apps[r.get("source")] = first
+    return apps, (min(apps.values()) if apps else None)
+
+
 def esc(text):
     return html.escape(text, quote=False)
 
@@ -257,6 +271,11 @@ class Report:
         if not (isinstance(window, list) and len(window) == 2):
             raise FillError("the candidate record has no review.window, so the coverage line has no dates")
         start, end, today = day(window[0]), day(window[1]), day(review["date"])
+        # apps kept nothing older than the first saved session, so the line starts there, as the Habits page does
+        _, first_saved = first_days((self.history or {}).get("cube") or [])
+        kept = o["state"] != "sampled" and first_saved and day(first_saved) > start
+        if kept:
+            start = day(first_saved)
         since = "" if review["first_review"] else ", since your last review"
         skills = self.c["skills"]["state"] in ("available", "none")
         if o["state"] == "sampled":
@@ -268,6 +287,8 @@ class Report:
             dates = [start, today] + ([through] if through else [])
             year = len({d.year for d in dates}) > 1
             line = f"This review reads your sessions from {nice(start, year)} to {nice(today, year)}{since}."
+            if kept:
+                line += " Your apps kept nothing older."
             first = self.first_review()
             if first:
                 # a first review of the most recent sessions: how many it read, and that older ones wait to be asked for
@@ -663,6 +684,14 @@ class Report:
         if scope is None:
             raise FillError("the all-history run has no scope; run collect.py with --all-history")
         scope = earliest_cut(scope, h.get("cube") or [])
+        apps, first_saved = first_days(h.get("cube") or [])
+        # set from this cube each time, never kept from an earlier fill
+        scope = {k: v for k, v in scope.items() if k != "first_day"}
+        sources = [{k: v for k, v in src.items() if k != "first_session"} if isinstance(src, dict) else src for src in scope.get("sources") or []]
+        if first_saved:
+            scope = {"first_day": first_saved, **scope}
+        scope["sources"] = [{**src, "first_session": apps[src["id"]]} if isinstance(src, dict) and src.get("id") in apps else src
+                            for src in sources]
         first = self.first_review()
         if first and scope.get("first_review"):   # one count on the page: the review-window run's
             scope = {**scope, "first_review": {**scope["first_review"], "sessions_read": first["sessions_read"]}}

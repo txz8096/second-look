@@ -132,6 +132,32 @@ try {
   assert.deepEqual(page.errors, []);
   await page.locator('#grp-usage').screenshot({path: path.join(output, 'few-sessions-history-note.png')});
   await page.close();
+  // ---- a chart with no change figure because an app came or went says which app, in plain words (MEL-200) ----
+  const leads = async name => {
+    const page = await open(scenario(name)), out = {};
+    for (const g of await page.locator('#habit-questions a').evaluateAll(a => a.map(x => x.dataset.g))) {
+      await page.evaluate(g => document.querySelector(`#habit-questions [data-g="${g}"]`).click(), g);
+      out[g] = await page.locator(`#grp-${g} .grp-sum`).innerText();
+    }
+    assert.deepEqual(page.errors, [], name);
+    return [page, out];
+  };
+  // a first review over a year: Codex began in the last 4 weeks, and the history note starts where the Overview does
+  let lead;
+  [page, lead] = await leads('first-review-year');
+  assert.equal(lead.clear, 'Codex sessions start on Nov 9, so the last 4 weeks aren’t compared with the 4 weeks before.');
+  await range(page, '12 months');
+  assert.match(await page.locator('#f-history').innerText(), /^Your saved history starts on Jun 22, 2026, so 12 months shows/);
+  await page.close();
+  // a later review where an app stopped
+  [page, lead] = await leads('app-gone');
+  assert.equal(lead.clear, 'Grok Build has no sessions in the last 4 weeks, so they aren’t compared with the 4 weeks before.');
+  assert.match(lead.check, / Grok Build has no sessions in the last 4 weeks, so some of this isn’t compared with the 4 weeks before\.$/);
+  await page.close();
+  // a later review with the same apps in both windows says nothing about apps
+  [page, lead] = await leads('full');
+  for (const [g, text] of Object.entries(lead)) assert.doesNotMatch(text, /coverage|no sessions in the|sessions start on/i, `${g}: ${text}`);
+  await page.close();
   console.log('Chart checks passed. Screenshots: ' + output);
 } finally {
   await browser.close();

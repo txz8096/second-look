@@ -922,6 +922,22 @@ def more_to_act_on_problems(html, record, cards):
             for href, name, why in rows if not shown or f'href="{href}"' not in shown[1]]
 
 
+def first_saved_day(html):
+    """The first day with a saved session: SCOPE.first_day, or the Monday of the earliest CUBE week with sessions
+    when the report has no first_day. The second value says whether the day is exact."""
+    first = to_date(str(scope_of(html).get("first_day", "")))
+    if first:
+        return first, True
+    at = html.find("const CUBE = ")
+    try:
+        cube = json.JSONDecoder().raw_decode(html, at + 13)[0] if at != -1 else []
+    except ValueError:
+        return None, False
+    weeks = [to_date(str(r.get("week", ""))) for r in cube if isinstance(r, dict) and (r.get("sessions") or 0) > 0] if isinstance(cube, list) else []
+    weeks = [w for w in weeks if w]
+    return (min(weeks), False) if weeks else (None, False)
+
+
 def coverage_problems(html, record):
     """The Overview's coverage line gives the review window once, in the one form every report uses."""
     overview = re.search(r'<div[^>]*\bid="overview"[^>]*>', html)
@@ -945,7 +961,18 @@ def coverage_problems(html, record):
     days = [to_date(d) for d in window + [review.get("date")] if isinstance(d, str)]
     if len(window) == 2 and len(days) == 3 and None not in days:
         key = lambda d: (d.strftime("%b").lower(), d.day)
-        if len(said) < 2 or said[0] != key(days[0]) or said[1] not in (key(days[1]), key(days[2])):
+        first, exact = first_saved_day(html)
+        if first and first > days[0]:
+            # apps kept nothing older: the line starts on the first saved session, the day the Habits page gives
+            starts = [key(first)] if exact else [key(first + dt.timedelta(days=i)) for i in range(7)]
+            if not said or said[0] not in starts:
+                problems.append(f"the coverage line starts on the window's first day, but the first saved session is "
+                                f"{'on' if exact else 'in the week of'} {first:%b} {first.day}, {first.year}, and the Habits page starts "
+                                "there; start the line on SCOPE.first_day (fill_report.py writes it)")
+        elif len(said) < 1 or said[0] != key(days[0]):
+            problems.append(f"the coverage line's dates don't match review.window ({window[0]} to {window[1]}); "
+                            "it reads from the window's first day to the review day")
+        if len(said) < 2 or said[1] not in (key(days[1]), key(days[2])):
             problems.append(f"the coverage line's dates don't match review.window ({window[0]} to {window[1]}); "
                             "it reads from the window's first day to the review day")
     end = re.search(r'const END = "(\d{4}-\d{2}-\d{2})";', html)
