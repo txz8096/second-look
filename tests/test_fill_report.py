@@ -268,6 +268,47 @@ class States(unittest.TestCase):
         self.assertIn('href="#scope-details"', out)
         self.assertNotIn('href="#review-schedule"', out)
 
+    def updates_row(self, n=26):
+        names = [f"installed-{i + 1}" for i in range(n)]
+        return {"name": f"{n} installed skill{'' if n == 1 else 's'}", "skills": names, "update": True,
+                "issue": "have updates at their source" if n > 1 else "has an update at its source", "why": None,
+                "fix": {"app": "claude-desktop", "minutes": 5, "line": "Ask Claude Code to update them from source.",
+                        "prompt": "Update these skills from their source: " + ", ".join(names) + ".\nThen tell me what changed."}}
+
+    def more_and_note(self, fix):
+        c = sample()
+        c["recommendations"]["cards"] = c["recommendations"]["cards"][:2]
+        c["recommendations"]["more_to_act_on"] = ["fix_first"]
+        c["skills"]["fix"] = fix
+        out = build(c)
+        return (region(out, '<section class="explore briefs-more"', "</section>"),
+                region(out, '<div class="sec-head"><h3>Skills to fix</h3>', "</div>"))
+
+    def test_skills_with_only_updates_are_not_called_wrong(self):
+        more, note = self.more_and_note([self.updates_row()])
+        self.assertIn('<span class="dest-d">26 installed skills have updates at their source.</span>', more)
+        self.assertIn('<p class="sec-note">These installed skills have a newer version at their source. '
+                      'None is confirmed wrong. Update them to stay current.</p>', note)
+        for text in (more, note):
+            self.assertNotIn("wrong information", text)
+            self.assertNotIn("work", text)
+        more, _ = self.more_and_note([self.updates_row(1)])
+        self.assertIn('<span class="dest-d">One installed skill has an update at its source.</span>', more)
+
+    def test_skills_wrong_and_with_updates_name_both(self):
+        wrong = sample()["skills"]["fix"]
+        more, note = self.more_and_note(wrong + [self.updates_row()])
+        self.assertIn(f'<span class="dest-d">Five skills give wrong information or don’t work, and 26 installed skills have updates.</span>', more)
+        self.assertIn('<p class="sec-note">Second Look confirmed each of these gives wrong information, doesn’t work today '
+                      'or has an update at its source. Fix the wrong ones first.</p>', note)
+        more, _ = self.more_and_note(wrong[:1] + [self.updates_row(1)])
+        self.assertIn('<span class="dest-d">One skill gives wrong information or doesn’t work, and one installed skill has an update.</span>', more)
+
+    def test_skills_confirmed_wrong_keep_their_note(self):
+        more, note = self.more_and_note(sample()["skills"]["fix"])
+        self.assertIn('<span class="dest-d">Five skills give wrong information or don’t work.</span>', more)
+        self.assertIn("Second Look confirmed each of these gives wrong information or doesn’t work today", note)
+
     def test_schedule_on(self):
         out = region(build(sample()), '<section class="icard" id="review-schedule"', '<section class="icard" id="scope-details"')
         self.assertIn('<p id="schedule-summary">Reviews run every two weeks as a scheduled task in Codex. Next review Dec 13.</p>', out)

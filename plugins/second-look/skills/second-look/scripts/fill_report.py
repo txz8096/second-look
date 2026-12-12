@@ -93,6 +93,13 @@ def nice(d, year=False):
     return f"{d:%b} {d.day}" + (f", {d.year}" if year else "")
 
 
+# The note under "Skills to fix" when the table holds source updates. The template's own note covers a table
+# where every row is confirmed wrong or broken.
+FIX_NOTE_UPDATES = "These installed skills have a newer version at their source. None is confirmed wrong. Update them to stay current."
+FIX_NOTE_BOTH = ("Second Look confirmed each of these gives wrong information, doesn’t work today or has an update at its source. "
+                 "Fix the wrong ones first.")
+
+
 def number_word(n):
     words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
     return words[n] if n < len(words) else str(n)
@@ -390,10 +397,8 @@ class Report:
                     self.drop(r'      <a class="dest" href="%s">.*?</a>\n(?=.*?</section>\n\n  <div class="briefs-empty">)' % href,
                               label=f"more to act on row {href}")
             if "fix_first" in more:
-                n = len({s for row in self.c["skills"].get("fix", []) for s in row["skills"]})
-                line = f"{number_word(n)} skill{'' if n == 1 else 's'} give{'s' if n == 1 else ''} wrong information or {'doesn’t' if n == 1 else 'don’t'} work."
                 self.sub(r'(<a class="dest" href="#fix-first"><span class="dest-text"><span class="dest-t">Skills to fix</span><span class="dest-d">)[^<]*',
-                         lambda m: m[1] + line, label="skills to fix row")
+                         lambda m: m[1] + self.fix_summary(), label="skills to fix row")
         else:
             self.drop(r'  <section class="explore briefs-more".*?</section>\n\n', label="more to act on")
 
@@ -480,6 +485,10 @@ class Report:
 
         fix = s.get("fix") or []
         if fix:
+            wrong, updates = self.fix_counts()
+            if updates:
+                self.sub(r'(<div class="sec-head"><h3>Skills to fix</h3><p class="sec-note">)[^<]*',
+                         lambda m: m[1] + (FIX_NOTE_BOTH if wrong else FIX_NOTE_UPDATES), label="skills to fix note")
             rows = "".join(self.fix_row(row) for row in fix)
             self.sub(r'(<section id="fix-first">.*?<tbody>\n).*?(      </tbody></table></div>\n  </section>)', lambda m: m[1] + rows + m[2],
                      label="skills to fix rows")
@@ -499,6 +508,27 @@ class Report:
             self.drop(r'  <div class="dests skills-clear" hidden>.*?</div>\n\n', label="sample fix card")
         if self.c["recommendations"]["state"] != "available":
             self.drop(r'    <a href="#part-2">See repeat work you could save as a skill →</a>\n', label="repeat work link")
+
+    def fix_counts(self):
+        """Skills in "Skills to fix", split in two: confirmed wrong or broken, and only behind their source.
+        A row marked "update" holds installed skills whose only issue is a source update; a skill that
+        also has a row of its own counts as wrong."""
+        rows = self.c["skills"].get("fix") or []
+        wrong = {s for row in rows if not row.get("update") for s in row["skills"]}
+        updates = {s for row in rows if row.get("update") for s in row["skills"]} - wrong
+        return len(wrong), len(updates)
+
+    def fix_summary(self):
+        """The "Skills to fix" line in "More to act on": what the rows are, never more than they are."""
+        wrong, updates = self.fix_counts()
+        broken = (f"{number_word(wrong)} skill{'' if wrong == 1 else 's'} give{'s' if wrong == 1 else ''} wrong information "
+                  f"or {'doesn’t' if wrong == 1 else 'don’t'} work")
+        behind = f"{number_word(updates)} installed skill{' has an update' if updates == 1 else 's have updates'}"
+        if not updates:
+            return broken + "."
+        if not wrong:
+            return f"{behind} at {'its' if updates == 1 else 'their'} source."
+        return f"{broken}, and {behind[0].lower() + behind[1:]}."
 
     def fix_row(self, row):
         why = f'<span class="def">{self.text(row["why"], "part3")}</span>' if row.get("why") else ""
