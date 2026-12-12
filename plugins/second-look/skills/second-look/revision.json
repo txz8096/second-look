@@ -1,4 +1,4 @@
 {
-  "revision": 142,
-  "benefit": "When the skills that need a fix only have updates at their source, the report says they have updates and no longer says they give wrong information or don't work."
+  "revision": 143,
+  "benefit": "The report check now catches a row of skills that only have updates when the report still says they give wrong information or don't work, so the review fixes it before it finishes."
 }
