@@ -281,6 +281,64 @@ function skillsAllCurrent() {
   return out;
 }
 
+// "Skills to fix" where installed skills are only behind their source (MEL-195). With two cards the page shows
+// "More to act on", and its Skills line, the note under the heading and the Overview say what the rows are:
+// updates are never called wrong or broken. `withWrong` keeps the sample's five confirmed-wrong skills beside them.
+function skillsUpdates(name, withWrong) {
+  const content = clone(SAMPLE), candidates = clone(CANDIDATES);
+  const updates = Array.from({length: 26}, (_, i) => `installed-skill-${i + 1}`);
+  const wrong = withWrong ? content.skills.fix : [];
+  const kept = content.recommendations.cards.slice(0, 2).map(card => card.id);
+  content.recommendations.cards = content.recommendations.cards.filter(card => kept.includes(card.id));
+  content.recommendations.more_to_act_on = ['fix_first'];
+  for (const [app, recs] of Object.entries(content.habits.limit_recs)) {
+    content.habits.limit_recs[app] = recs.filter(([card]) => kept.includes(card));
+  }
+  for (const c of candidates.candidates) {
+    if (c.card && !kept.includes(c.card)) {
+      c.decision = 'dropped';
+      delete c.card;
+    }
+  }
+  content.skills.fix = [...wrong.filter(row => !row.fix.card || kept.includes(row.fix.card)), {
+    name: '26 installed skills', skills: updates, update: true, issue: 'have updates at their source', why: null,
+    fix: {app: 'claude-desktop', minutes: 5, line: 'Ask Claude Code to update them from their source.',
+      prompt: `Update these installed skills from their source: ${updates.join(', ')}.\nThen tell me in plain words what changed, and wait for my yes before you save it.`},
+  }];
+  // the sample's pr-review row points to recommendation 3, which this page doesn't have
+  for (const row of content.skills.fix) if (row.name === 'pr-review') row.why = null;
+  content.skills.look = [];
+  const count = withWrong ? 'Five skills give wrong information today, and 26 installed skills have updates at their source.'
+    : '26 of the 50 skills you use have updates at their source.';
+  content.skills.headline = {lead: count, body: withWrong ? content.skills.headline.body
+    : 'None is confirmed wrong. Updating them keeps your sessions on the current version.'};
+  content.overview.explore.skills = count;
+  Object.assign(candidates.skills, {checked: 50, fix: content.skills.fix.flatMap(row => row.skills), look: []});
+  const out = fill(name, {content, candidates});
+  const html = fs.readFileSync(out, 'utf8');
+  const more = html.match(/<section class="explore briefs-more"[^>]*>[\s\S]*?<\/section>/)[0];
+  const line = more.match(/<span class="dest-t">Skills to fix<\/span><span class="dest-d">([^<]*)/)[1];
+  const note = html.match(/<h3>Skills to fix<\/h3><p class="sec-note">([^<]*)/)[1];
+  assert.ok(!/ hidden>/.test(more.slice(0, more.indexOf('>') + 1)), 'More to act on shows with two cards');
+  if (withWrong) {
+    assert.equal(line, 'Five skills give wrong information or don’t work, and 26 installed skills have updates.');
+    assert.match(note, /gives wrong information, doesn’t work today or has an update at its source/);
+  } else {
+    // the check for MEL-195: with only updates in the table, nothing on the way to it says wrong or broken
+    assert.equal(line, '26 installed skills have updates at their source.');
+    for (const [where, text] of [['More to act on', line], ['the note under Skills to fix', note]]) {
+      assert.ok(!/wrong information|work\b|broken/.test(text), `${where} calls skills with updates wrong or broken: "${text}"`);
+    }
+    assert.match(note, /^These installed skills have a newer version at their source\./);
+  }
+  // one count of skills in the Overview's Skills row, the Skills summary and More to act on
+  const number = text => text.match(/\b26\b/)?.[0];
+  assert.deepEqual([content.overview.explore.skills, content.skills.headline.lead, line].map(number), ['26', '26', '26'],
+    'the Overview, the Skills summary and More to act on give the same count');
+  assert.ok(html.includes(count), 'the Skills summary is in the report');
+  return out;
+}
+
 // No schedule yet: Settings, and the end of Recommendations and Skills, each offer to set one up.
 function noSchedule() {
   const out = fill('no-schedule', {schedule: {...SCHEDULE, enabled: false, method: null, app: null, next_due: null}});
@@ -305,6 +363,8 @@ const scenarios = {
   'existing-rule': existingRule,
   'no-findings': noFindings,
   'skills-all-current': skillsAllCurrent,
+  'skills-updates-only': () => skillsUpdates('skills-updates-only', false),
+  'skills-updates-and-wrong': () => skillsUpdates('skills-updates-and-wrong', true),
   'no-schedule': noSchedule,
 };
 try {
