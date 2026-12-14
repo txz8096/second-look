@@ -36,6 +36,8 @@ HABITS = ("briefed", "corrections", "restarts", "rules-retyped", "long-session",
 ANCHORS = {"overview", "part-1", "part-2", "part-3", "settings", "fix-first", "review-schedule",
            "scope-details", "trends", "limits", "automate-next"}
 RETRO_CARD = "p-retro"   # the project retro card: always last, and it shows no saving
+CARRIED_PILL = "From your last review"  # the pill on a card brought back from the last review (SKILL.md, "From your last review")
+NUMBERED = re.compile(r"\b(?:recommendation|card) (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b", re.I)
 CARD_ID = re.compile(r"^p-[a-z0-9]+(?:-[a-z0-9]+)*$")
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>")
@@ -155,6 +157,7 @@ def validate(content, candidates=None):
     card_ids = [card.get("id") for card in cards if isinstance(card, dict)]
     findings_state = (content.get("recommendations") or {}).get("state") if isinstance(content.get("recommendations"), dict) else None
     _overview(c, c.obj(content.get("overview"), "overview"), platform, first, findings_state)
+    _carried(c, content, cards, first, findings_state)
     skill_rows = _skills(c, c.obj(content.get("skills"), "skills"), set(card_ids))
     _habits(c, c.obj(content.get("habits"), "habits"), platform, set(card_ids))
     _settings(c, content, platform)
@@ -212,6 +215,8 @@ def _overview(c, o, platform, first, findings_state):
                 item = c.obj(item, p)
                 for field in ("name", "result", "detail"):
                     c.text(item.get(field), f"{p}.{field}")
+                if g == "keep" and isinstance(item.get("result"), str) and item["result"].lower().startswith("not tried"):
+                    c.add(p, "wasn't tried yet, so it goes in revise (Try more), or in drop when this review stops it")
 
     if state in ("full", "sampled"):
         # a sampled review keeps the Recommendations and Skills rows; its Habits row is the template's fixed copy
@@ -343,6 +348,63 @@ def _recommendations(c, r):
         c.prompt(rec.get("prompt"), rp + ".prompt", rec.get("app_name") if app == "copy" else None)
     _card_words(c, cards)
     return cards
+
+
+def _carried(c, content, cards, first, findings_state):
+    """A recommendation from the last review that they should try more comes back as a card, marked with the
+    "From your last review" pill, after every new card and before the project retro card. Its row under
+    "Try more" names the card, and the script adds the "See card N" link."""
+    carried, seen_new_after = [], False
+    for i, card in enumerate(cards):
+        if not isinstance(card, dict):
+            continue
+        p = f"recommendations.cards[{i}]"
+        flag = card.get("from_last_review", False)
+        if flag not in (True, False):
+            c.add(p + ".from_last_review", "should be true for a card brought back from the last review, or left out")
+            continue
+        if flag and card.get("id") == RETRO_CARD:
+            c.add(p + ".from_last_review", f"can't be set on {RETRO_CARD}: the project retro card isn't followed up, so it never comes back")
+        elif flag:
+            if first is True:
+                c.add(p + ".from_last_review", "is for a later review; a first review has no last review to bring a card back from")
+            carried.append((i, card.get("id")))
+        elif carried and card.get("id") != RETRO_CARD and not seen_new_after:
+            seen_new_after = True
+            c.add(p, f"is a new card after {carried[-1][1]}, which is from the last review; new cards come first, then the ones "
+                     f"from the last review, then {RETRO_CARD}")
+    carried_ids = {cid for _, cid in carried}
+
+    follow = (content.get("overview") or {}).get("follow_up")
+    follow = follow if isinstance(follow, dict) else {}
+    named = {}
+    for g in FOLLOW_UP_GROUPS:
+        items = follow.get(g)
+        for j, item in enumerate(items if isinstance(items, list) else []):
+            if not isinstance(item, dict):
+                continue
+            p = f"overview.follow_up.{g}[{j}]"
+            target = item.get("card")
+            if target is None:
+                if g == "revise" and findings_state in ("available", "none"):
+                    c.add(p + ".card", "is missing: a recommendation to try more comes back as a card in this report, marked as from your "
+                                       "last review. Name that card's id here")
+                continue
+            if g != "revise":
+                c.add(p + ".card", f"is only for revise (Try more); a recommendation in {g} gets no card again")
+            elif target not in carried_ids:
+                c.add(p + ".card", f"names {json.dumps(target)}, which isn't a card with from_last_review set")
+            elif target in named:
+                c.add(p + ".card", f"names {target}, which {named[target]} already names")
+            else:
+                named[target] = p
+            if isinstance(item.get("detail"), str) and NUMBERED.search(item["detail"]):
+                c.add(p + ".detail", f'says "{NUMBERED.search(item["detail"])[0]}"; leave the card out of the detail, since the '
+                                     "script adds the \"See card N\" link")
+    for i, cid in carried:
+        if cid not in named and first is not True:
+            c.add(f"recommendations.cards[{i}].from_last_review",
+                  f"is set, but no recommendation under overview.follow_up.revise names {cid} in its card field")
 
 
 def _card_words(c, cards):

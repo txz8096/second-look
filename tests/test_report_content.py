@@ -25,6 +25,8 @@ def sample():
 def first_review(content):
     content["review"]["first_review"] = True
     content["overview"]["follow_up"] = None
+    for card in content["recommendations"]["cards"]:
+        card.pop("from_last_review", None)  # a first review has no last review to bring a card back from
     return content
 
 
@@ -252,7 +254,7 @@ class ProblemTests(unittest.TestCase):
 
     def test_card_ids_must_match_kept_candidates(self):
         c = sample()
-        c["recommendations"]["cards"][5]["id"] = "p-other"
+        next(k for k in c["recommendations"]["cards"] if k["id"] == "p-retry")["id"] = "p-other"
         found = self.problems(c, CANDIDATES)
         self.assertIn("p-other has no kept candidate", found)
         self.assertIn("has no card p-retry, which kept candidate c6 points to", found)

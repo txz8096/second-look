@@ -54,16 +54,27 @@ def script_value(html, name):
 def first_review(c):
     c["review"]["first_review"] = True
     c["overview"]["follow_up"] = None
+    for card in c["recommendations"]["cards"]:
+        card.pop("from_last_review", None)
     return c
 
 
 def no_cards(c, state, cands):
     c["recommendations"].update(state=state, cards=[], more_to_act_on=[], headline=None)
+    if c["overview"]["follow_up"]:
+        c["overview"]["follow_up"]["revise"] = []  # a recommendation to try more would come back as a card
     c["habits"]["limit_recs"] = {}
     c["skills"]["fix"] = [row for row in c["skills"]["fix"] if "card" not in row["fix"]]
     for row in c["skills"]["fix"]:
         row["why"] = None
     cands["candidates"] = [x for x in cands["candidates"] if x["decision"] != "kept"]
+    return c
+
+
+def two_cards(c):
+    """The first new card and the one from the last review, which "Try more" links to."""
+    cards = c["recommendations"]["cards"]
+    c["recommendations"]["cards"] = cards[:1] + [k for k in cards if k.get("from_last_review")]
     return c
 
 
@@ -280,7 +291,7 @@ class States(unittest.TestCase):
 
     def test_more_to_act_on_with_two_cards(self):
         c = sample()
-        c["recommendations"]["cards"] = c["recommendations"]["cards"][:2]
+        two_cards(c)
         c["recommendations"]["more_to_act_on"] = ["fix_first", "more_sessions"]
         out = region(build(c), '<section class="explore briefs-more"', "</section>")
         self.assertIn('aria-labelledby="briefs-more-h">', out)
@@ -297,7 +308,7 @@ class States(unittest.TestCase):
 
     def more_and_note(self, fix):
         c = sample()
-        c["recommendations"]["cards"] = c["recommendations"]["cards"][:2]
+        two_cards(c)
         c["recommendations"]["more_to_act_on"] = ["fix_first"]
         c["skills"]["fix"] = fix
         out = build(c)
@@ -419,7 +430,7 @@ class Text(unittest.TestCase):
 
     def test_two_quotes(self):
         c = sample()
-        ev = c["recommendations"]["cards"][1]["evidence"]
+        ev = next(k for k in c["recommendations"]["cards"] if k["id"] == "p-brief")["evidence"]
         ev["quote"], ev["quote_note"] = ["still not working", "还是不行"], None
         out = region(build(c), '<article id="p-brief"', "</article>")
         self.assertIn("<blockquote>“still not working”</blockquote>\n    <blockquote>“还是不行”</blockquote></div>", out)

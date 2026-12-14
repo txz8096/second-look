@@ -244,6 +244,7 @@ Chart titles carry their own cards, in `METRICS` in the template script.
   one-line meaning on hover or tap.
 - Other state pills: High · Medium · Low.
 - The app bar's "Early access" chip, fixed in the template
+- "From your last review", a neutral outline pill (`pill ok carried`) after the how-sure chip on a card the last review made and this one brings back
 - Chip weights: Sure, Likely and Hunch share one neutral fill (`--surface-2`, `--fg` text); the word says how sure. High uses a red outline.
 - Chip size: 20px tall, 12px text, 8px side padding, the text centred by a flex box with a 1em line height.
 

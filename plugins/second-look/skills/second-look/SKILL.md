@@ -747,7 +747,9 @@ and still works on current models.
    (see "5-hour limits in the last week"), `coverage`,
    `label_samples` and an `automation` block matched across available raw history. Spot-check the
    labels against the samples before trusting a number. Use evidence dated within the review window
-   for findings, even when the collector has older history for charts or repeat detection. If
+   for findings, even when the collector has older history for charts or repeat detection. The one
+   exception is a card brought back from the last review whose pattern didn't show in this window: it
+   keeps that review's evidence, with its dates (see "From your last review"). If
    available history starts later, say what dates and sources you could review.
    The collector saves prompt-free per-session metrics in `~/.second-look/history.json` and
    project mappings in `~/.second-look/projects.json`. It merges sessions by stable hashed IDs,
@@ -760,7 +762,9 @@ and still works on current models.
    "add my <app> export". Gemini's export has no session IDs, so the collector
    groups prompts less than 30 minutes apart into one session: call its session-based
    numbers (restarts, briefed starts) estimates.
-5. Read `~/.second-look/log.md` for the recommendations from the last review.
+5. Read `~/.second-look/log.md` for the recommendations from the last review. Its `Report:` line names
+   that report; its content file (`<report name>.content.json`) and candidate record sit beside it and
+   hold each card's evidence, prompt and session IDs, which a card brought back from the last review reuses.
 6. Read the `corrections` block from the review-window run. See "What they keep correcting".
 
 **claude.ai:**
@@ -864,7 +868,8 @@ the chat IDs from past-chat search as evidence, prefixed with `claude_ai:`.
 
 People use this review to get more back for what they put in, so look for savings on purpose.
 Rank findings and recommendations by what they save, and give every recommendation a saving, except the project retro card (see "Project retro"). A much quicker recommendation may go
-first if the part's headline says so.
+first if the part's headline says so. Cards brought back from the last review rank among themselves, after the new ones
+(see "From your last review").
 
 - **Time.** Count the repeated work, including time spent typing instructions and waiting for
   unnecessary AI responses. Use supported durations or clearly stated assumptions when estimating
@@ -1075,6 +1080,7 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
     {"id": "c1", "area": "<one of the seven areas, or retro for the project retro card>", "pattern": "<one line>", "evidence": ["<evidence id>", ...],
      "decision": "kept | dropped", "reason": "<one line>", "card": "<id of the article.icard in the report, only when kept>",
      "already_done": [<sessions that already do what the recommendation asks>, <sessions where it applies>],
+     "from_last_review": "<the last review's date, only for a card brought back with that review's evidence>",
      "existing_rule": {"file": "<the instruction file that already holds it, such as ~/.claude/CLAUDE.md>", "rule": "<that line, trimmed>"}}
   ]
 }
@@ -1317,8 +1323,21 @@ ship and skill unwrapped. See "Habit terms" in the design system.
 that names what most of the recommendations come down to, in the reader's terms ("Most of these
 come down to what the AI knows when a session starts"), by the same rules as the Overview summary, including what's at
 stake: no card titles, counts or next steps, since the cards carry those. It repeats no sentence of the Overview summary. "Following up on your last review" (`overview.follow_up`) sits on the Overview, only when an
-earlier review logged recommendations (`null` on a first review): one group per decision, `keep` ("Keep doing these"), `revise` ("Try more") or `drop` ("You can stop these"). Leave out a group with no recommendations, and leave out the project retro card, which isn't followed up (see "Project retro"). Each recommendation has its `name`, one short `result` with the number when there is one ("You used it more: 11% to 18%", "Too soon to tell, 2 weeks in", "Not tried yet. Now only for long prototypes"), and in `detail` what changed, with its window. Name what a percentage measures and which apps it covers in the result or its detail. The verdict cites the outcome the recommendation was meant to move, as well as whether they used it. Add a second only when something else more likely explains it, or the recommendation is younger than the window. Then one card per briefing, context, memory, correction or repeat-work pattern,
-biggest first (time and usage saved), in `recommendations.cards`. The script numbers them, so a card's number is its recommendation's number. The project retro card (`p-retro`) comes after all of them. Each card: a `title` that states the finding; one how-sure chip in `sure` (Sure, Likely, Hunch)
+earlier review logged recommendations (`null` on a first review): one group per decision, `keep` ("Keep doing these"), `revise` ("Try more") or `drop` ("You can stop these"). Leave out a group with no recommendations, and leave out the project retro card, which isn't followed up (see "Project retro"). A recommendation they haven't tried yet goes in `revise`, unless this review stops it (`drop`). Each recommendation has its `name`, one short `result` with the number when there is one ("You used it more: 11% to 18%", "Too soon to tell, 2 weeks in", "Not tried yet. Now only for long prototypes"), and in `detail` what changed, with its window. Name what a percentage measures and which apps it covers in the result or its detail. The verdict cites the outcome the recommendation was meant to move, as well as whether they used it. Add a second only when something else more likely explains it, or the recommendation is younger than the window. Each `revise` item names its card in `card` (see "From your last review"); the script ends its detail with "See card N", so the detail doesn't number it. Then one card per briefing, context, memory, correction or repeat-work pattern,
+biggest first (time and usage saved), in `recommendations.cards`. Cards brought back from the last review come after the new ones, biggest first among themselves. The script numbers them, so a card's number is its recommendation's number. The project retro card (`p-retro`) comes after all of them.
+
+**From your last review.** On a later review, each recommendation in `revise` ("Try more") gets its card again,
+so a person who forgot it sees it with its prompt. Set `from_last_review: true` on it; the report shows the
+pill "From your last review" beside the how-sure chip. It keeps its name, so the log and "Following up" still
+match it. When its pattern still shows in this window, the card uses this window's evidence, like any new
+card, and its candidate cites this window's sessions. When it doesn't, the card keeps the last review's
+evidence with its dates, saying so ("From your last review on Nov 15: …"), and the summary says why it still
+applies; its candidate copies the last review's evidence IDs and adds `"from_last_review": "<last review's date>"`,
+so the check accepts sessions from before the window. Rewrite the prompt only when the recommendation changed
+(the `result` names how, such as "Now only for long new tasks"). `keep` and `drop` recommendations get no card
+again, and neither does the project retro card. A first review has none. The rule for a finding in three reviews
+running still holds: when this would be the third review in a row with the finding, the card recommends a
+structural change in place of the same advice (see the Log). Each card: a `title` that states the finding; one how-sure chip in `sure` (Sure, Likely, Hunch)
 and in `apps` every app its evidence names; a `summary` of two sentences that explain the behavior and what the title leaves out, adding detail without restating the title. The `evidence` goes in the collapsed "Evidence" fold: its windows, limits and supporting quotes, with a quote of their own in `evidence.quote`. Leave out a separate "Why it matters": the recommendation's savings line already says what fixing it changes. When the same standing rule
 applies to two or more apps the person uses, fill `rule_comparison`, shown as "Which apps have which rules" below the evidence. List only the apps
 the rule applies to. Distinguish rules known to be missing from settings you could not check (`unknown`). Use `null`
@@ -1796,7 +1815,9 @@ Not shown: <finding>, <candidate id>: needed <kind of part>   ← only for a fin
 `Sessions:` gives `review.sessions`. A finding in the log that counts something inside sessions
 names the opened ones ("9 of 24 opened"); "read from summaries" is never the basis for one.
 
-The project retro card gets neither a box nor a bet; its `Retro:` line records it. The next review reads the open boxes. If a finding shows up in three reviews running, say
+The project retro card gets neither a box nor a bet; its `Retro:` line records it. A card brought back from the
+last review gets its box again under the same name, with "(from <date it first appeared>)" after it, and its bet
+line, updated when the recommendation changed. The next review reads the open boxes. If a finding shows up in three reviews running, say
 so and recommend a structural change (a hook, a skill, a template) in place of more advice. When a
 repeat from the log stops appearing after its recommendation, say so in "Following up on your last review".
 

@@ -331,8 +331,8 @@ the saved profile in `~/.second-look/profile.md`.
 <details>
 <summary><b>How often should I run it?</b></summary>
 
-Every two weeks works well. Each review checks the recommendations from your last review, then makes a
-recommendation for every new pattern. You can also ask for a review any time; it covers everything since the last
+Every two weeks works well. Each review checks the recommendations from your last review, brings back the ones
+you haven't tried yet or should try more, then makes a recommendation for every new pattern. You can also ask for a review any time; it covers everything since the last
 one. Name a narrower scope, like "my Grok Build sessions", if that's all you want.
 </details>
 

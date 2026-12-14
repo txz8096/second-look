@@ -83,6 +83,7 @@ function sparseReport(c) {
 function madeUpCard(c) {
   const {content, candidates} = sparseReport(c);
   const card = structuredClone(SAMPLE.recommendations.cards.find(x => x.id === 'p-brief'));
+  delete card.from_last_review;  // a card new to this first review
   Object.assign(card, {apps: ['Codex'], evidence: {
     text: `3 of your 3 Codex sessions on ${mon(c.run.coverage.codex.first)}–${mon(c.run.coverage.codex.last)} opened without saying what done looks like.`,
     quote: 'Fix the date picker so it opens on today’s date instead of the first of the month.'}});

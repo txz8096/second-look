@@ -1,4 +1,4 @@
 {
-  "revision": 147,
-  "benefit": "The report gives one start date for your saved history on the Overview, the Habits page and in the chat, and when an app starts or stops, the Habits page names it in plain words."
+  "revision": 148,
+  "benefit": "A recommendation from your last review that you haven't tried yet, or should try more, comes back as a card marked \"From your last review\", after the new ones, and its row under \"Try more\" links to it."
 }

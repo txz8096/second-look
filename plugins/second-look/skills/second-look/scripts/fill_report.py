@@ -35,6 +35,8 @@ DESIGN_SYSTEM = os.path.join(SKILL_DIR, "references", "design-system.md")
 DATED = re.compile(r"^\d{4}-\d{2}-\d{2}\.html$")
 
 CHIP_CLASS = {"Sure": "strong", "Likely": "sugg", "Hunch": "val"}
+# the pill on a card brought back from the last review, beside its how-sure chip
+CARRIED = f'<span class="pill ok carried">{report_content.CARRIED_PILL}</span> '
 APP_NAMES = {"codex": "Codex", "claude-desktop": "Claude Code"}
 # what {{habit}} shows when the mark gives no words of its own
 HABIT_WORDS = {"briefed": "briefed starts", "corrections": "corrections", "restarts": "restarts",
@@ -393,9 +395,16 @@ class Report:
                 f'\n      <details class="last-fix"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
                 f'stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span class="sum-main"><span class="fix-name">{self.text(i["name"], "last")}</span>'
                 f'<span class="fix-result">{self.text(i["result"], "last")}</span></span></summary>\n'
-                f'        <p>{self.text(i["detail"], "last")}</p></details>' for i in items)
+                f'        <p>{self.text(i["detail"], "last")}{self.see_card(i.get("card"))}</p></details>' for i in items)
             groups.append(f'    <div class="last-group">\n      <h4>{heading}</h4>{rows}\n    </div>\n')
         return '  <div class="last-groups">\n' + "".join(groups) + "  </div>\n"
+
+    def see_card(self, cid):
+        """A recommendation brought back as a card links to it from its row under Try more."""
+        if not cid:
+            return ""
+        ids = [k["id"] for k in self.c["recommendations"]["cards"]]
+        return f' <a href="#{attr(cid)}">See card {ids.index(cid) + 1}</a>'
 
     def recommendations(self):
         r = self.c["recommendations"]
@@ -478,7 +487,7 @@ class Report:
         try_id = self.new_id(f"try-{short}")
         return (f'  <article id="{card["id"]}" class="icard">\n'
                 f'    <div class="ic-head"><span class="rank">{rank}</span><h3>{self.text(card["title"], sec)}</h3>\n'
-                f'      <p class="ic-tags"><span class="conf {CHIP_CLASS[card["sure"]]}">{card["sure"]}</span> {esc(", ".join(card["apps"]))}</p></div>\n'
+                f'      <p class="ic-tags"><span class="conf {CHIP_CLASS[card["sure"]]}">{card["sure"]}</span> {CARRIED if card.get("from_last_review") else ""}{esc(", ".join(card["apps"]))}</p></div>\n'
                 f'    <p class="ic-summary">{self.text(card["summary"], sec)}</p>\n'
                 f'{folds}'
                 f'    <section class="try" id="{try_id}" aria-labelledby="{try_id}-h" data-app="{rec["app"]}" data-app-name="{attr(self.app_name(rec))}">\n'

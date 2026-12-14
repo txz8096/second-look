@@ -56,7 +56,7 @@ The review window, app, model and effort come from the candidate record. Locally
 | `state` | `full`; `sparse` when there are too few sessions (set `recommendations.state` to `sparse` too); `sampled` only on claude.ai read from a sample with no export |
 | `left_out` | The one sentence naming a project, app or kind of session the user left out, or `null` |
 | `summary` | `{"lead", "body"}` |
-| `follow_up` | `null` on a first review. Otherwise `{"keep": [...], "revise": [...], "drop": [...]}`, each item `{"name", "result", "detail"}`. Leave a group with nothing out, or empty |
+| `follow_up` | `null` on a first review. Otherwise `{"keep": [...], "revise": [...], "drop": [...]}`, each item `{"name", "result", "detail"}`. Leave a group with nothing out, or empty. A `revise` item also has `card`: the id of its card in this report, marked `from_last_review`. The script ends its detail with "See card N", so the detail doesn't name the card. `keep` and `drop` items have no `card` |
 | `explore` | For `full`: `{"recommendations", "skills", "habits"}`, the line under each row of "Explore your report". For `sampled`: `{"recommendations", "skills"}`, since the Habits row there is fixed |
 | `includes` | For `sparse` and `sampled`: `{"line", "rows": [{"kind", "sessions"}], "note"}`, the "What this review includes" card. `note` may be `null` |
 
@@ -79,6 +79,7 @@ A card:
 | `id` | `p-` and a short name, such as `p-brief`. The candidate record's `card` for each kept candidate |
 | `title` | The finding |
 | `sure` | `Sure`, `Likely` or `Hunch` |
+| `from_last_review` | `true` on a card the last review made that comes back because its row is in `follow_up.revise`; left out otherwise. The card shows the "From your last review" pill, comes after every new card and before `p-retro`, and is never set on `p-retro` or in a first review |
 | `apps` | Every app its evidence names, such as `["Claude Code", "Codex"]` |
 | `summary` | The two sentences under the title |
 | `evidence` | `{"text", "quote", "quote_note"}`. `quote` is one of their own messages, without quote marks, a list of two when a correction needs both, or left out; `quote_note` says what the quote shows |
