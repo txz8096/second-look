@@ -1,7 +1,7 @@
 # Unslop pass state
 
-last_release_covered: v0.18.0
-rotation_index: 2
+last_release_covered: v0.19.0
+rotation_index: 3
 
 ## Keep as is
 
