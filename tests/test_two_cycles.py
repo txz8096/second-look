@@ -3,6 +3,7 @@ what it needs to show the followed recommendation, and two_cycle_checks.py reads
 import datetime as dt
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -21,21 +22,48 @@ SKILL = HERE.parent / "plugins/second-look/skills/second-look"
 COLLECT = SKILL / "scripts/collect.py"
 
 
+# Python loads a sitecustomize.py on its path at startup: this one starts a child process's clock at CLOCK_AT
+CLOCK = """import datetime as m, os, time
+real, now = m.datetime, time.time
+off = float(os.environ["CLOCK_AT"]) - now()
+class datetime(real):
+    @classmethod
+    def now(cls, tz=None):
+        return cls.fromtimestamp(now() + off, tz)
+m.datetime, time.time = datetime, lambda: now() + off
+"""
+
+
+def build(tmp, env=None):
+    """The two-cycle history in tmp/home and the second review's window run, as SKILL.md gives it: the days since the last review."""
+    home = tmp / "home"
+    subprocess.run([sys.executable, str(HERE / "two_cycle_fixture.py"), "all", str(home), "--truth", str(tmp / "truth.json")],
+                   check=True, capture_output=True, env=env)
+    subprocess.run([sys.executable, str(COLLECT), "--days", str(fixture.FIRST_REVIEW_DAYS), "--home", str(home),
+                    "--out", str(tmp / "window.json")], check=True, capture_output=True, env=env)
+    return home, json.loads((tmp / "truth.json").read_text()), json.loads((tmp / "window.json").read_text())
+
+
+def window_ids(window):
+    return {f"{app}:{i}" for app, listed in window["session_ids"].items() for i in listed.split()}
+
+
+def before_the_first_review(truth):
+    """The first cycle's planted sessions, without those from the first review's own day. The window starts 14 days ago at
+    this time of day, so it can hold a session from later on that day."""
+    fixture.reset()
+    fixture.ef.plan()
+    on_the_day = {fixture.ef.ident_of(s["app"], s["name"]) for s in fixture.ef.SESSIONS if s["days"] == 0}
+    fixture.reset()
+    return {i for p in truth["first_planted"].values() for i in p.get("sessions", [])} - on_the_day
+
+
 class TwoCycleHistoryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         tmp = Path(cls.tmp.name)
-        cls.home = tmp / "home"
-        subprocess.run([sys.executable, str(HERE / "two_cycle_fixture.py"), "all", str(cls.home), "--truth", str(tmp / "truth.json")],
-                       check=True, capture_output=True)
-        cls.truth = json.loads((tmp / "truth.json").read_text())
-        cls.saved_sessions = None
-        # the second review's two collector runs, as SKILL.md gives them: the window since the last review, then all history
-        days = (fixture.ef.TODAY.date() - dt.date.fromisoformat(cls.truth["first_review"])).days
-        subprocess.run([sys.executable, str(COLLECT), "--days", str(days), "--home", str(cls.home), "--out", str(tmp / "window.json")],
-                       check=True, capture_output=True)
-        cls.window = json.loads((tmp / "window.json").read_text())
+        cls.home, cls.truth, cls.window = build(tmp)
         cls.history = fixture.collect(cls.home, tmp / "history.json", review_from=cls.truth["first_review"])
         cls.window_text = (tmp / "window.json").read_text()
         cls.history_text = (tmp / "history.json").read_text()
@@ -45,12 +73,13 @@ class TwoCycleHistoryTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_the_window_holds_only_the_second_cycle(self):
-        ids = {f"{app}:{i}" for app, listed in self.window["session_ids"].items() for i in listed.split()}
+        ids = window_ids(self.window)
         second = {i for k in self.truth["planted"] for i in self.truth["planted"][k]["sessions"]}
         second |= {i for v in self.truth["tried_sessions"].values() for i in v}
         self.assertLessEqual(second, ids)
-        first = {i for p in self.truth["first_planted"].values() for i in p.get("sessions", [])}
-        self.assertFalse(first & ids)
+        before = before_the_first_review(self.truth)
+        self.assertTrue(before)
+        self.assertFalse(before & ids)
 
     def test_retyped_rules_go_down_after_the_first_review(self):
         # the before and after a follow-up needs are in the saved daily totals: 7 sessions with the rules before, none after
@@ -93,6 +122,26 @@ class TwoCycleHistoryTests(unittest.TestCase):
         self.assertIn("[ ] Save your three style rules", log)
         self.assertIn(f"check {fixture.ef.TODAY.date().isoformat()}", log)
         self.assertEqual(json.loads((sl / "schedule.json").read_text())["last_review"], self.truth["first_review"])
+
+
+class MondayMorningTests(unittest.TestCase):
+    """The weekly summary is typed on Mondays at 9:00. On a Monday before 9:00, the one from the first review's day is
+    less than 14 days old, so the window holds it, and test_the_window_holds_only_the_second_cycle used to fail."""
+
+    def test_only_the_first_reviews_own_day_reaches_the_window(self):
+        today = fixture.ef.TODAY
+        monday = (today - dt.timedelta(days=today.weekday())).replace(hour=7, minute=30)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "clock").mkdir()
+            (tmp / "clock/sitecustomize.py").write_text(CLOCK)
+            _, truth, window = build(tmp, {**os.environ, "PYTHONPATH": str(tmp / "clock"), "CLOCK_AT": str(monday.timestamp())})
+        ids = window_ids(window)
+        self.assertIn(fixture.ef.ident_of("claude", "weekly-summary-1"), ids)
+        with mock.patch.object(fixture.ef, "TODAY", monday):
+            before = before_the_first_review(truth)
+        self.assertTrue(before)
+        self.assertFalse(before & ids)
 
 
 class SavedRulesClockTests(unittest.TestCase):
