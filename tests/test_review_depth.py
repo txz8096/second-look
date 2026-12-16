@@ -478,6 +478,93 @@ class CandidateGateTests(unittest.TestCase):
         self.path.write_text(json.dumps(self.record))
         return check.candidate_problems(self.html, self.path, [str(p) for p in evidence])
 
+    def history_with(self, window_blocks=None, **apps):
+        """The two saved runs, the all-history one with a cube of these per-app counts, each split over two weeks."""
+        window, history = self.evidence_file(), self.evidence_file("history.json", **{"from": "1969-12-31", "all_history": True})
+        window.write_text(json.dumps({**json.loads(window.read_text()), **(window_blocks or {})}))
+        rows = [{"week": week, "source": app, "category": "coding", "project": "",
+                 **{key: value - value // 2 if week == "2026-11-16" else value // 2 for key, value in counts.items()}}
+                for app, counts in apps.items() for week in ("2026-11-16", "2026-11-23")]
+        history.write_text(json.dumps({**json.loads(history.read_text()), "cube": rows}))
+        return window, history
+
+    def name_apps(self, card, apps):
+        self.html, n = re.subn(rf'(<article id="{card}" class="icard">.*?<p class="ic-tags"><span class="conf \w+">\w+</span> )[^<]*',
+                               rf"\g<1>{apps}", self.html, count=1, flags=re.S)
+        self.assertEqual(n, 1)
+
+    def app_problems(self, card, *paths):
+        return [p for p in self.problems_with(*paths) if p.startswith(f"{card} names ") and "don't show the habit" in p]
+
+    BRIEFS = {"claude_code": {"sessions": 60, "briefable": 50, "briefed": 12}, "cursor": {"sessions": 36, "briefable": 36, "briefed": 5},
+              "antigravity": {"sessions": 2, "briefable": 2, "briefed": 2}}
+    CHECKS = {"claude_code": {"sessions": 60, "build": 40, "checked": 6, "logged": 60}, "cursor": {"sessions": 36, "build": 23, "checked": 0},
+              "codex": {"sessions": 5, "build": 1, "checked": 1, "logged": 5}, "antigravity": {"sessions": 2, "build": 0, "checked": 0}}
+
+    def carry_nothing(self):
+        """Make the sample's carried briefing card a new one."""
+        self.html = self.html.replace('<span class="pill ok carried">From your last review</span> ', "")
+
+    def test_a_briefing_card_names_only_apps_with_unbriefed_sessions(self):
+        self.carry_nothing()
+        paths = self.history_with(**self.BRIEFS)
+        self.name_apps("p-brief", "Claude Code, Grok Build, Antigravity")
+        self.assertEqual(self.app_problems("p-brief", *paths), [
+            "p-brief names Antigravity, but its sessions don't show the habit: 2 of 2 new-work sessions started with a brief. "
+            "Take Antigravity off the card's apps; a card names only the apps its evidence comes from"])
+        self.name_apps("p-brief", "Claude Code, Grok Build")
+        self.assertEqual(self.app_problems("p-brief", *paths), [])
+
+    def test_an_output_checking_card_names_only_apps_with_unchecked_build_sessions(self):
+        paths = self.history_with({"agent_checks": {"agent_checked": 30, "sessions_with_edits": 36, "shipped_checked": 6, "sessions_shipped": 16}}, **self.CHECKS)
+        self.record["candidates"][2].update(evidence=["claude_code:00000001", "claude_code:00000003"], already_done=[7, 64])
+        self.name_apps("p-trust", "Claude Code, Codex, Grok Build, Antigravity")
+        found = self.app_problems("p-trust", *paths)
+        self.assertEqual([p.split(". Take")[0] for p in found], [
+            "p-trust names Codex, but its sessions don't show the habit: 1 of 1 build session asked for a check",
+            "p-trust names Antigravity, but its sessions don't show the habit: 0 of 0 build sessions asked for a check"])
+        self.name_apps("p-trust", "Claude Code, Grok Build")
+        self.assertEqual(self.app_problems("p-trust", *paths), [])
+
+    def test_a_card_on_the_agents_own_checks_is_held_to_those(self):
+        apps = {"claude_code": {"logged": 60, "edited": 40, "agent_checked": 40, "unchecked_ships": 3, "build": 40, "checked": 40},
+                "codex": {"logged": 5, "edited": 4, "agent_checked": 4, "unchecked_ships": 0, "build": 4, "checked": 0},
+                "cursor": {"sessions": 36, "build": 23, "checked": 0}}
+        paths = self.history_with({"agent_checks": {"shipped_checked": 6, "sessions_shipped": 16}}, **apps)
+        # Claude Code shipped unchecked work; Grok Build logs no tool calls, so nothing counts its ships
+        self.name_apps("p-trust", "Claude Code, Codex, Grok Build")
+        wanted = ["p-trust names Codex, but its sessions don't show the habit: 4 of 4 sessions with edits ran a check"]
+        self.assertEqual([p.split(". Take")[0] for p in self.app_problems("p-trust", *paths)], wanted)
+        # the same card citing its sessions is known by the ships it gives as already_done
+        self.record["candidates"][2].update(evidence=["claude_code:00000001", "claude_code:00000003"], already_done=[6, 16])
+        self.assertEqual([p.split(". Take")[0] for p in self.app_problems("p-trust", *paths)], wanted)
+
+    def test_habits_with_no_count_per_app_are_left_alone(self):
+        self.carry_nothing()
+        everyone = "Claude Code, Codex, Grok Build, Antigravity"
+        for card in ("p-rules", "p-long", "p-model", "p-retry"):
+            self.name_apps(card, everyone)
+        self.name_apps("p-brief", "Claude Code, Grok Build")
+        self.name_apps("p-trust", "Claude Code")
+        paths = self.history_with(**{**self.BRIEFS, "codex": {"sessions": 5, "briefable": 0, "briefed": 0}})
+        self.assertFalse(any("don't show the habit" in p for p in self.problems_with(*paths)))
+        # an app the run has no rows for has no count either
+        self.name_apps("p-brief", "Claude Code, ChatGPT")
+        self.assertEqual(self.app_problems("p-brief", *paths), [])
+        # one card for two habits: the one with no count may be where the app's evidence is
+        self.name_apps("p-brief", everyone)
+        self.assertEqual(len(self.app_problems("p-brief", *paths)), 2)
+        self.record["candidates"].append({**self.record["candidates"][1], "id": "c9", "area": "corrections"})
+        self.assertEqual(self.app_problems("p-brief", *paths), [])
+
+    def test_a_card_with_last_reviews_evidence_keeps_its_apps(self):
+        # the sample's p-brief has the "From your last review" pill
+        self.html = self.html.replace("Claude Code, Codex, Grok Build, claude.ai</p></div>", "Claude Code, Antigravity</p></div>")
+        paths = self.history_with(**self.BRIEFS)
+        self.assertEqual(len(self.app_problems("p-brief", *paths)), 1)
+        self.record["candidates"][1]["from_last_review"] = "2026-11-15"
+        self.assertEqual(self.app_problems("p-brief", *paths), [])
+
     def test_cited_sessions_are_ones_the_collector_listed(self):
         self.assertEqual(self.problems_with(self.evidence_file()), [])
         self.record["candidates"][1]["evidence"] = ["claude_code:00000001", "codex:0badc0de", "claude_code:deadbeef"]
@@ -771,7 +858,7 @@ class StrongSignalTests(unittest.TestCase):
 
     def test_sample_record_considers_every_signal_in_the_sample_output(self):
         self.assertEqual(self.problems(), [])
-        self.assertEqual(check.evidence_problems(self.record, [self.files()[0]]), [])
+        self.assertEqual(check.evidence_problems("", self.record, [self.files()[0]]), [])
 
     def test_each_strong_signal_needs_a_candidate(self):
         cases = [
