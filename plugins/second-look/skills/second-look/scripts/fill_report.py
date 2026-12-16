@@ -23,7 +23,7 @@ Afterwards it runs the usual last steps: report_menu.py for a dated report in a 
 reports, prerender.py locally, and check_report.py. --no-finish skips them. It exits 1 when
 the content check or the design check fails. Standard library only, no network calls.
 """
-import argparse, datetime as dt, html, json, os, re, subprocess, sys
+import argparse, datetime as dt, html, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -769,6 +769,23 @@ def load_schedule(path, state):
     return schedule.status(schedule.load())
 
 
+def save_drafts(out, content, candidates):
+    """Keep the content file and candidate record beside a report saved in reports/.
+
+    The next review reads them there. An app that asks before its file tool writes to
+    ~/.second-look can draft them in its own folder, and this build files them.
+    """
+    folder = os.path.dirname(os.path.abspath(out))
+    if os.path.basename(folder) != "reports":
+        return
+    name = os.path.splitext(os.path.basename(out))[0]
+    for draft, kind in ((content, "content"), (candidates, "candidates")):
+        saved = os.path.join(folder, f"{name}.{kind}.json")
+        if os.path.realpath(draft) != os.path.realpath(saved):
+            shutil.copyfile(draft, saved)
+            print(f"Saved {saved}")
+
+
 def finish(out, args, local):
     """report_menu, prerender and the design check, as SKILL.md runs them after a hand-filled report."""
     py = sys.executable
@@ -840,6 +857,8 @@ def main():
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(out)
     print(f"Wrote {a.out}")
+    if local and not a.data_check:
+        save_drafts(a.out, a.content, a.candidates)
     if not a.no_finish:
         sys.exit(finish(a.out, a, local))
 
