@@ -1,4 +1,4 @@
 {
-  "revision": 152,
-  "benefit": "Habits pages keep their written summary and comparison when you start or stop using an app, and say how many of its sessions are counted."
+  "revision": 153,
+  "benefit": "Tested by the AI and Untested changes shipped now count code changed in a worktree, such as the ones Claude Code creates."
 }
