@@ -1,4 +1,4 @@
 {
-  "revision": 154,
-  "benefit": "A helper-agent card no longer appears when the long-session card already covers its saving, so the page keeps to the changes that help most."
+  "revision": 155,
+  "benefit": "Your recommendations are saved as soon as a report is built, so the next review can follow up on them even if this one stops early."
 }
