@@ -1,4 +1,4 @@
 {
-  "revision": 149,
-  "benefit": "In Antigravity, a review no longer stops to ask before it writes its draft files or rebuilds a finished report."
+  "revision": 150,
+  "benefit": "Untested changes shipped no longer counts helper scripts in temp folders, patch text quoted in a file, or edits in a different repository from the commit."
 }
