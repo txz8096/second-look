@@ -1,4 +1,4 @@
 {
-  "revision": 157,
-  "benefit": "When a review stops after its report is built, the next one you ask for starts from that day and doesn't read the same sessions again."
+  "revision": 158,
+  "benefit": "A review ends once your report is ready. It no longer asks you to choose which recommendations to try."
 }
