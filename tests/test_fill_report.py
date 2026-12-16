@@ -410,6 +410,35 @@ class Text(unittest.TestCase):
         self.assertIn('<a href="https://example.com/a?b=1&amp;c=2" target="_blank" rel="noopener">the docs</a>', out)
         self.assertIn("<code>pr-review</code> &lt; 3 times.", out)
 
+    def test_habit_notes_show_no_marks(self):
+        """The charts draw these notes as plain text, so a mark left in one would print as characters."""
+        c = sample()
+        c["habits"]["notes"] = {
+            "clear": {"lead": "Both `atlas-web` and `field_notes` grew busy.", "body": "You {{restarts|started over}} less in `atlas-web`."},
+            "check": {"lead": "See [the first card](#p-rules).", "body": "{{checking}} rose in your `unrecorded-name` project."}}
+        notes = json.loads(script_value(build(c), "HABIT_NOTES"))
+        self.assertEqual(notes, {
+            "clear": {"lead": "Both atlas-web and field_notes grew busy.", "body": "You started over less in atlas-web."},
+            "check": {"lead": "See the first card.", "body": "output checking rose in your unrecorded-name project."}})
+
+    def test_project_names_are_plain_text(self):
+        """GLOSSARY.md, Project: a report writes a project's name in plain text. Other names keep code style."""
+        c = sample()
+        c["overview"]["summary"]["body"] = "Your `atlas-web` project grew, and `pr-review` ran twice."
+        c["recommendations"]["headline"]["body"] = "Most come from your `field_notes` project."
+        c["recommendations"]["cards"][0]["evidence"]["text"] = "6 sessions in `atlas-web` in the last 4 weeks."
+        c["skills"]["look"][0]["issue"] = "`atlas-web` and `pr-review` overlap."
+        history = {**HISTORY, "projects": {"s1": "atlas-web", "s2": "chat demo"}}
+        out = build(c, history, window={**WINDOW, "projects": {"s3": "field_notes"}})
+        self.assertIn("Your atlas-web project grew, and <code>pr-review</code> ran twice.", out)
+        self.assertIn("Most come from your field_notes project.", out)
+        self.assertIn("6 sessions in atlas-web in the last 4 weeks.", out)
+        # the Skills page names skills, and a skill can share a project's name
+        self.assertIn("<code>atlas-web</code> and <code>pr-review</code> overlap.", out)
+        # a name the word check would flag stays in code style, which the check leaves alone
+        c["overview"]["summary"]["body"] = "Your `chat demo` project grew."
+        self.assertIn("<code>chat demo</code>", build(c, history))
+
     def test_every_habit_has_its_definition(self):
         defs = fill_report.habit_definitions(TEMPLATE, (SKILL / "references/design-system.md").read_text())
         self.assertEqual(set(defs), set(fill_report.report_content.HABITS))

@@ -209,17 +209,23 @@ def wording_problems(html):
 PROJECT_NOUN = r"\s+(?:sessions?|work|project)\b"
 
 
+def recorded_projects(run):
+    """The project names in one collect.py run, as it wrote them."""
+    projects = run.get("projects") if isinstance(run, dict) else None
+    if not isinstance(projects, dict):
+        return set()
+    return {n for n in projects.values() if isinstance(n, str) and n.strip() and n.lower() != "unknown"}
+
+
 def project_names(paths):
-    """The project names collect.py recorded, as it wrote them."""
+    """The project names in collect.py's saved runs."""
     names = set()
     for path in paths:
         try:
             with open(path, encoding="utf-8") as f:
-                projects = json.load(f).get("projects")
-        except (OSError, ValueError, UnicodeError, AttributeError):
+                names |= recorded_projects(json.load(f))
+        except (OSError, ValueError, UnicodeError):
             continue
-        if isinstance(projects, dict):
-            names |= {n for n in projects.values() if isinstance(n, str) and n.strip() and n.lower() != "unknown"}
     return sorted(names)
 
 
