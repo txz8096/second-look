@@ -132,7 +132,7 @@ try {
   assert.deepEqual(page.errors, []);
   await page.locator('#grp-usage').screenshot({path: path.join(output, 'few-sessions-history-note.png')});
   await page.close();
-  // ---- a chart with no change figure because an app came or went says which app, in plain words (MEL-200) ----
+  // ---- an app with sessions in only one 4-week window is counted, and one sentence names it (MEL-200, MEL-212) ----
   const leads = async name => {
     const page = await open(scenario(name)), out = {};
     for (const g of await page.locator('#habit-questions a').evaluateAll(a => a.map(x => x.dataset.g))) {
@@ -145,18 +145,60 @@ try {
   // a first review over a year: Codex began in the last 4 weeks, and the history note starts where the Overview does
   let lead;
   [page, lead] = await leads('first-review-year');
-  assert.equal(lead.clear, 'Codex sessions start on Nov 9, so the last 4 weeks aren’t compared with the 4 weeks before.');
+  assert.match(lead.clear, / Codex has saved sessions only in the last 4 weeks \(\d+ of \d+\), and they’re counted here\./);
+  assert.match(lead.clear, /^(You’ve been|Clearer|You’re about)/, 'the comparison still answers the question');
   await range(page, '12 months');
   assert.match(await page.locator('#f-history').innerText(), /^Your saved history starts on Jun 22, 2026, so 12 months shows/);
   await page.close();
   // a later review where an app stopped
   [page, lead] = await leads('app-gone');
-  assert.equal(lead.clear, 'Grok Build has no sessions in the last 4 weeks, so they aren’t compared with the 4 weeks before.');
-  assert.match(lead.check, / Grok Build has no sessions in the last 4 weeks, so some of this isn’t compared with the 4 weeks before\.$/);
+  assert.match(lead.clear, / Grok Build has saved sessions only in the 4 weeks before \(\d+ of \d+\), and they’re counted here\./);
+  // the chart on this page counts Claude Code and Codex only, so Grok Build changes nothing on it
+  assert.doesNotMatch(lead.delegate, /Grok Build/);
+  await page.locator('#f-source').selectOption('claude_code');
+  assert.doesNotMatch((await page.locator('#groups .grp-sum').allTextContents()).join(' '), /Grok Build/, 'a filter that leaves the app out says nothing about it');
   await page.close();
   // a later review with the same apps in both windows says nothing about apps
   [page, lead] = await leads('full');
-  for (const [g, text] of Object.entries(lead)) assert.doesNotMatch(text, /coverage|no sessions in the|sessions start on/i, `${g}: ${text}`);
+  for (const [g, text] of Object.entries(lead)) assert.doesNotMatch(text, /coverage|no sessions in the|sessions start on|saved sessions only/i, `${g}: ${text}`);
+  await page.close();
+  // one session of a second app in only one window leaves every written summary in place
+  for (const [name, when] of [['one-session-now', 'the last 4 weeks'], ['one-session-before', 'the 4 weeks before']]) {
+    [page, lead] = await leads(name);
+    assert.deepEqual(Object.keys(lead), ['clear', 'check', 'delegate', 'automate', 'usage'], name);
+    for (const [g, text] of Object.entries(lead)) {
+      assert.ok(text.startsWith(`Written lead for ${g}. Written body for ${g}.`), `${name} ${g}: ${text}`);
+      assert.match(text, new RegExp(` Codex has saved sessions only in ${when} \\(1 of \\d+\\), and it’s counted here\\.`), `${name} ${g}`);
+    }
+    // the sentence's total is the chart's own count for that window, so both cover the same apps
+    const total = Number(lead.usage.match(/1 of ([\d,]+)/)[1].replace(/,/g, ''));
+    assert.equal(Number((await table(page, 'sessions')).at(name === 'one-session-now' ? -1 : -5)[2].replace(/,/g, '')), total, name);
+    if (name === 'one-session-now') {
+      await page.locator('#grp-usage').screenshot({path: path.join(output, 'one-session-now.png')});
+      // a filtered view drops the written summary and counts only its own sessions
+      await page.locator('#f-source').selectOption('codex');
+      const filtered = (await page.locator('#groups .grp-sum').allTextContents()).join(' ');
+      assert.doesNotMatch(filtered, /Written lead/);
+      assert.match(filtered, /Codex sessions start on Nov 16, so the last 4 weeks aren’t compared with the 4 weeks before\./);
+    }
+    await page.close();
+  }
+  // Claude Code deleted its logs from the 4 weeks before: a gap in the data isn't a change, so nothing is compared
+  [page, lead] = await leads('claude-30-days');
+  for (const [g, text] of Object.entries(lead)) assert.match(text, /Claude Code sessions start on Nov 2, so the last 4 weeks aren’t compared with the 4 weeks before\.$/, `${g}: ${text}`);
+  await page.close();
+  // no app in both windows: nothing to compare, and the reason is given
+  [page, lead] = await leads('apps-swapped');
+  for (const [g, text] of Object.entries(lead)) {
+    assert.doesNotMatch(text, /Written lead/, `${g}: ${text}`);
+    assert.match(text, /Codex has no sessions in the 4 weeks before and Claude Code none in the last 4 weeks, so the two aren’t compared\./, `${g}: ${text}`);
+  }
+  assert.equal(await page.locator('#groups svg text.pt.then').count(), 0, 'no chart marks an earlier number');
+  await page.close();
+  // sessions that start on their own went up and skill use held: fewer new schedules alone isn't "more by hand"
+  [page, lead] = await leads('more-unattended');
+  assert.match(lead.automate, /^Automating more in some ways lately, less in others\./);
+  assert.doesNotMatch(lead.automate, /by hand/);
   await page.close();
   console.log('Chart checks passed. Screenshots: ' + output);
 } finally {
