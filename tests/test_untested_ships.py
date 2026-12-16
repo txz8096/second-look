@@ -125,6 +125,26 @@ class UntestedShips(unittest.TestCase):
         self.assertShips(claude(write("/tmp/app/a.py"), bash("git commit -am x"), cwd="/tmp/app"), ["a.py"])
         self.assertShips(claude(write("/tmp/clone/a.py"), bash("cd /tmp/clone && git commit -am x")), ["a.py"])
 
+    # worktrees an app keeps inside its own settings folder
+
+    def test_code_in_an_app_worktree_counts(self):
+        for tree in (f"{APP}/.claude/worktrees/fix-1", "/home/pat/.codex/worktrees/ab12/app", "/home/pat/.cursor/worktrees/app/ab12"):
+            with self.subTest(tree):
+                row = claude(write(f"{tree}/src/a.py"), bash("git commit -am x"), cwd=tree)
+                self.assertShips(row, ["a.py"])
+                self.assertTrue(row["shipped"])
+                row = claude(write(f"{tree}/src/a.py"), bash("npm test"), bash("git commit -am x"), cwd=tree)
+                self.assertShips(row)
+                self.assertTrue(row["agent_checked"])
+
+    def test_prose_and_settings_still_do_not_count(self):
+        for path in (f"{APP}/.claude/settings.json", "/home/pat/.codex/config.toml", f"{APP}/.claude/worktrees/fix-1/README.md",
+                     f"{APP}/.claude/worktrees/fix-1/.claude/settings.json"):
+            with self.subTest(path):
+                row = claude(write(path), bash("git commit -am x"))
+                self.assertShips(row)
+                self.assertFalse(row["edited"])
+
     # patch text quoted in a file or a command
 
     def test_a_patch_quoted_in_a_file_is_not_a_second_edit(self):
