@@ -90,6 +90,21 @@ def mark_opened(report):
         save(s)
 
 
+def stopped_review(log, before="9999"):
+    """The date of the newest full review that stopped after its report was built, or None.
+
+    log_entry.py leaves such a review's entry with an "Unfinished:" line, and marks it (scoped) when it left
+    anything unread. `before` skips entries from that day on.
+    """
+    try:
+        with open(log, encoding="utf-8") as f:
+            entries = re.split(r"^(?=## \d{4}-\d{2}-\d{2}\b)", f.read(), flags=re.M)[1:]
+    except OSError:
+        return None
+    return max((e[3:13] for e in entries if re.search(r"^Unfinished:", e, re.M)
+                and "(scoped)" not in e.split("\n", 1)[0] and e[3:13] < before), default=None)
+
+
 def every(days):
     return "every day" if days == 1 else "every %d days" % days
 
@@ -336,8 +351,11 @@ def run_headless(s, dry):
 
 def status(s):
     due = next_due(s)
+    stopped = stopped_review(os.path.join(DIR, "log.md"))
     return {"enabled": bool(s.get("enabled")), "every_days": s["every_days"], "method": s.get("method"),
             "app": s.get("app"), "agent": s.get("agent"), "last_review": s.get("last_review"),
+            # only where the next review's window starts: the due day and the daily job go by last_review
+            "stopped_review": stopped if stopped and stopped > (s.get("last_review") or "") else None,
             "next_due": due.isoformat() if due else None, "unopened_report": unopened_report(s)}
 
 

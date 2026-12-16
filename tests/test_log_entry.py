@@ -62,11 +62,11 @@ class LogEntry(unittest.TestCase):
         return subprocess.run([sys.executable, *map(str, args)], capture_output=True, text=True,
                               env={**os.environ, "HOME": str(self.home), "SECOND_LOOK_CHROME": str(self.shared / "chrome")})
 
-    def fill(self, content=None, *extra, candidates=CANDIDATES, out=None):
+    def fill(self, content=None, *extra, candidates=CANDIDATES, out=None, window=FIXTURES / "sample-collector.json"):
         (self.scratch / "c.json").write_text(json.dumps(content or passing_content()))
         (self.scratch / "k.json").write_text(json.dumps(candidates))
         return self.run_script(SCRIPTS / "fill_report.py", self.scratch / "c.json", "--candidates", self.scratch / "k.json",
-                               "--evidence", FIXTURES / "sample-collector.json", "--evidence", self.shared / "history.json",
+                               "--evidence", window, "--evidence", self.shared / "history.json",
                                "--out", out or self.report, *extra)
 
     def passes(self, r):
@@ -84,6 +84,7 @@ class LogEntry(unittest.TestCase):
         return re.search(r"^Recommendations: (.*)$", self.log.read_text(), re.M)[1].count("[ ]")
 
     def test_a_review_that_stops_after_the_build_leaves_its_entry(self):
+        self.reviewed("2026-11-16")
         r = self.fill()
         self.passes(r)
         self.assertIn("Finish it with log_entry.py", r.stdout)
@@ -189,6 +190,63 @@ class LogEntry(unittest.TestCase):
         for draft in ("", "Recommendations: [ ] Brief first\n", FULL + "\n" + FULL):
             self.assertEqual(self.save(draft).returncode, 1, draft)
             self.assertEqual(self.log.read_text(), before)
+
+    def reviewed(self, day):
+        self.state.mkdir(exist_ok=True)
+        (self.state / "schedule.json").write_text(json.dumps({"enabled": True, "every_days": 14, "method": "notify",
+                                                              "last_review": day, "start": "2026-11-01", "last_attempt": None}))
+
+    def status(self):
+        r = self.run_script(SCRIPTS / "schedule.py", "status")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return json.loads(r.stdout)
+
+    def test_the_next_review_starts_where_a_stopped_one_ended(self):
+        self.reviewed("2026-11-16")   # the sample's window starts that day
+        self.assertIsNone(self.status()["stopped_review"])
+        self.passes(self.fill())
+        self.passes(self.fill())      # building again reads the same as the first time
+        s = self.status()
+        self.assertEqual(s["stopped_review"], DAY)
+        # the background job reads last_review to tell whether its run finished, and the next due day stays with it
+        self.assertEqual((s["last_review"], s["next_due"]), ("2026-11-16", "2026-11-30"))
+        self.reviewed(DAY)            # recorded after all
+        self.assertIsNone(self.status()["stopped_review"])
+
+    def test_a_finished_entry_is_no_stopped_review(self):
+        self.reviewed("2026-11-16")
+        self.passes(self.fill())
+        self.save()
+        self.assertIsNone(self.status()["stopped_review"])
+
+    def test_a_stopped_review_that_left_days_unread_doesnt_count(self):
+        self.reviewed("2026-11-10")   # the window starts Nov 16: six days were never read
+        self.passes(self.fill())
+        self.assertIsNone(self.status()["stopped_review"])
+        self.assertEqual(self.entries(), ["## 2026-11-29 (covers Nov 16 – Nov 29) (scoped)"])
+
+    def test_a_stopped_review_that_left_out_an_app_doesnt_count(self):
+        self.reviewed("2026-11-16")
+        c = passing_content()
+        c["overview"]["left_out"] = "You left out your Codex sessions."
+        self.passes(self.fill(c))
+        self.assertIsNone(self.status()["stopped_review"])
+
+    def test_a_stopped_first_review_counts_when_it_read_the_first_window(self):
+        self.passes(self.fill())      # no review before it, and only two weeks read: a scoped one
+        self.assertIsNone(self.status()["stopped_review"])
+        run = json.loads((FIXTURES / "sample-collector.json").read_text())
+        (self.scratch / "w.json").write_text(json.dumps({**run, "first_review": {"staged": False, "from": "2026-11-16", "sessions_read": 1}}))
+        self.passes(self.fill(window=self.scratch / "w.json"))
+        self.assertEqual(self.status()["stopped_review"], DAY)
+
+    def test_a_second_stopped_review_continues_from_the_first(self):
+        self.reviewed("2026-11-02")
+        (self.state / "log.md").write_text("# Second Look log\n\n## 2026-11-16 (covers Nov 2 – Nov 16)\n"
+                                           "Report: ~/.second-look/reports/2026-11-16.html\nUnfinished: stopped\n")
+        self.assertEqual(self.status()["stopped_review"], "2026-11-16")
+        self.passes(self.fill())
+        self.assertEqual(self.status()["stopped_review"], DAY)
 
     def test_a_log_that_cant_be_written_doesnt_fail_the_report(self):
         self.log.mkdir(parents=True)

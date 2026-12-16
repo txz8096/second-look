@@ -812,14 +812,14 @@ def finish(out, args, local):
     return subprocess.run(cmd).returncode
 
 
-def save_log(out, content, candidates, given):
+def save_log(out, content, candidates, window, given):
     """The report passed: leave its Log entry. A log that can't be written never fails the report."""
     state = log_entry.state_dir(out, given)
     if not state:
         print("No Log entry saved: the report isn't in a Second Look reports/ folder. Pass --state-dir to save one.")
         return
     try:
-        unfinished = log_entry.save_build(content, candidates, out, state)
+        unfinished = log_entry.save_build(content, candidates, out, state, window)
     except OSError as e:
         print(f"Couldn't save the Log entry in {os.path.join(state, 'log.md')}: {e}")
         return
@@ -887,7 +887,7 @@ def main():
     if not a.no_finish:
         failed = finish(a.out, a, local)
         if not failed and local and not a.data_check:
-            save_log(a.out, content, candidates, a.state_dir)
+            save_log(a.out, content, candidates, window, a.state_dir)
         sys.exit(failed)
 
 

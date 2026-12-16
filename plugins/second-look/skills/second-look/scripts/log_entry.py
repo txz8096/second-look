@@ -15,6 +15,9 @@ already covers. Standard library only, no network calls.
 """
 import argparse, datetime as dt, json, os, re, sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import schedule  # noqa: E402
+
 UNFINISHED = ("Unfinished: the build saved this entry and the review stopped before writing the rest. "
               "The report's content file and candidate record hold each recommendation's evidence.")
 HEADING = re.compile(r"^## \d{4}-\d{2}-\d{2}\b", re.M)
@@ -103,12 +106,27 @@ def covers(window):
     return f"{first:%b} {first.day}{year} – {last:%b} {last.day}"
 
 
-def build_entry(content, candidates, report):
+def read_everything(content, candidates, window_run, state):
+    """True when the review read every app and every day since the one before it, so the next can start at its date."""
+    if content["overview"].get("left_out"):
+        return False
+    review, run = candidates["review"], window_run or {}
+    try:
+        with open(os.path.join(state, "schedule.json"), encoding="utf-8") as f:
+            last = json.load(f).get("last_review")
+    except (OSError, ValueError):
+        last = None
+    since = max(last or "", schedule.stopped_review(os.path.join(state, "log.md"), before=review["date"]) or "")
+    if since:
+        return review["window"][0] <= since
+    return bool(run.get("first_review")) or (run.get("window_days") or 0) >= 365
+
+
+def build_entry(content, candidates, report, scoped):
     review, cards = candidates["review"], followed_up(content)
-    scoped = " (scoped)" if content["overview"].get("left_out") else ""
     run = " · ".join([review.get("app") or "unknown", review.get("model") or "unknown", f"effort {review.get('effort') or 'unknown'}"])
     return "\n".join([
-        f"## {review['date']} (covers {covers(review['window'])}){scoped}",
+        f"## {review['date']} (covers {covers(review['window'])})" + (" (scoped)" if scoped else ""),
         f"Run: {run}",
         f"Report: {report}",
         f"Cards: {' '.join(c['id'] for c in cards) or 'none'}",
@@ -116,13 +134,13 @@ def build_entry(content, candidates, report):
         UNFINISHED])
 
 
-def save_build(content, candidates, report, state):
+def save_build(content, candidates, report, state, window_run=None):
     """The entry a passing build leaves. True when the review still has to write the rest of it."""
     report = os.path.abspath(report)
 
     def make(entry):
         if entry is None or line(entry, "Unfinished") is not None:
-            return build_entry(content, candidates, report)
+            return build_entry(content, candidates, report, scoped=not read_everything(content, candidates, window_run, state))
         logged, boxes = line(entry, "Cards"), line(entry, "Recommendations")
         if logged is None or boxes is None:   # written by hand: nothing says which cards it covers
             return entry
