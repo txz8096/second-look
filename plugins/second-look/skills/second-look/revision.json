@@ -1,4 +1,4 @@
 {
-  "revision": 150,
-  "benefit": "Briefing and checking recommendations no longer name an app where every counted session already has the habit."
+  "revision": 151,
+  "benefit": "Habits pages keep their written summary and comparison when you start or stop using an app, and say how many of its sessions are counted."
 }
