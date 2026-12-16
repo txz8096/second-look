@@ -162,6 +162,8 @@ READ_TOOLS = {"Read", "Grep", "Glob", "LS", "WebSearch", "WebFetch"}
 RESEARCH = re.compile(r"\b(find|search|look (up|for|into)|explore|investigate|read|survey|research|where (is|are)|locate)\b", re.I)
 READ_HEAVY = 25       # reads in one main session before it counts as read-heavy. A chosen line, not a measured limit
 PROSE = re.compile(r"\.(md|mdx|txt|rst)$|/\.(claude|codex|cursor|gemini|agents)/", re.I)
+# a checkout an app keeps inside its settings folder: the files under it are the project's own, not settings
+APP_WORKTREE = re.compile(r"/\.(claude|codex|cursor|gemini|agents)/worktrees/[^/]+(?=/)", re.I)
 ACCEPT = re.compile(r"^\s*(lgtm|ship it|looks good|perfect|((ok(ay)?|yes|great|good|perfect)[,.! ]+)?"
                     r"(commit|push|merge|deploy|publish|ship)( it| this| that)?)\b", re.I)
 # Of the go-aheads ACCEPT matches, the ones that ship: "looks good" or "perfect" alone moves on, but it isn't a commit
@@ -513,7 +515,7 @@ class Agg:
         elif edit:
             paths = edited_paths(name, blob)
             # prose and the tools' own settings and memory have nothing to run, so they don't need an agent check
-            for path in (p for p in paths if not PROSE.search(p)):
+            for path in (p for p in paths if not PROSE.search(APP_WORKTREE.sub("", p))):
                 self.timeline[session].append(("edit", os.path.basename(path), located(path, folder)))
             if not paths:
                 self.timeline[session].append(("edit", name, None))
