@@ -30,7 +30,7 @@ A review runs in four steps, then the report:
 - **Change or stand in for a script.** Run each script in `scripts/` as shipped, with the commands
   this file gives. Never rewrite, patch or wrap one, never run a changed copy, and never put your
   own code in place of `collect.py`, `skill_copies.py`, `skill_sources.py`, `fill_report.py`, `report_content.py`,
-  `prerender.py`, `check_report.py`, `report_menu.py` or `open_report.py`. If one fails, say which one and what the report will miss,
+  `prerender.py`, `check_report.py`, `report_menu.py`, `log_entry.py` or `open_report.py`. If one fails, say which one and what the report will miss,
   or stop. A script that is still running hasn't failed: wait for it. `collect.py` takes minutes
   on a large history (see "Waiting for the collector").
 - **Leave out sessions, projects or apps on its own.** Only the user narrows a review (see
@@ -121,11 +121,12 @@ Files that ship with this skill:
 | `references/design-system.md` | Both | Tokens, type, layout and allowed labels. Read it; don't rebuild from it |
 | `references/report-content.md` | Both | The report content file, field by field: what you write so `fill_report.py` can build the report |
 | `scripts/collect.py` | Local | Reads Claude Code, Codex, Grok Build and Antigravity logs and the three data exports |
-| `scripts/fill_report.py` | Both | Builds the report from the content file, the template and the collector's saved runs, then runs `report_menu.py`, `prerender.py` and `check_report.py` |
+| `scripts/fill_report.py` | Both | Builds the report from the content file, the template and the collector's saved runs, then runs `report_menu.py`, `prerender.py` and `check_report.py`. When a local report passes, it leaves the report's Log entry |
 | `scripts/report_content.py` | Both | Checks a content file field by field. `fill_report.py` runs it first |
 | `scripts/prerender.py` | Local | Draws the year charts and the data coverage card into the report so they show where scripts are blocked. `fill_report.py` runs it |
 | `scripts/check_report.py` | Both | Checks the report design, its wording, the counts and dates that have to agree, and its candidate record against the collector's saved output. `fill_report.py` runs it, and it must print "Design check passed." before you publish |
 | `scripts/report_menu.py` | Local | Lists every saved report in each report's "Latest report" menu. `fill_report.py` runs it |
+| `scripts/log_entry.py` | Local | Saves the review's full Log entry in place of the one the build left |
 | `scripts/open_report.py` | Local | Opens a finished report in the user's own browser |
 | `scripts/add_export.py` | Local | Finds a claude.ai, ChatGPT or Gemini export and files it in `~/.second-look/exports` |
 | `scripts/schedule.py` | Local | Sets up, changes or stops recurring reviews, and records each full review |
@@ -163,7 +164,8 @@ Antigravity only:
   `report_content.py` and `fill_report.py`. With `--out` in `~/.second-look/reports/`, the build
   saves both next to the report under the report's name.
 - **`profile.md` and `log.md`.** Draft the text in the same `scratch` folder, then save it with a
-  sandboxed command: `cp` for `profile.md`, `cat <draft> >> ~/.second-look/log.md` for the Log entry.
+  sandboxed command: `cp` for `profile.md`, `python3 scripts/log_entry.py <draft> --report <report.html>`
+  for the Log entry.
   Read the current `profile.md` first and keep what it holds.
 - **Copies for "Reading the older sessions".** Make them with `cp`, and edit drafts in `scratch`.
 
@@ -542,8 +544,8 @@ read them.
    for when they ask. Post one line with the path and the command to open it: "Your full-year
    report is ready: 2 more recommendations and a year of trends. Your first 5 recommendations
    are unchanged."
-10. **Record it.** Add a Log entry marked `(older sessions added)` and run
-    `python3 scripts/schedule.py reviewed`. Ask nothing afterwards.
+10. **Record it.** Save the Log entry marked `(older sessions added)`, with a box for every card in
+    the report, the first report's included, and run `python3 scripts/schedule.py reviewed`. Ask nothing afterwards.
 
 If the collector or the build fails, the first report is still there. Say what failed and that
 their first report is unchanged.
@@ -782,7 +784,9 @@ and still works on current models.
    "add my <app> export". Gemini's export has no session IDs, so the collector
    groups prompts less than 30 minutes apart into one session: call its session-based
    numbers (restarts, briefed starts) estimates.
-5. Read `~/.second-look/log.md` for the recommendations from the last review. Its `Report:` line names
+5. Read `~/.second-look/log.md` for the recommendations from the last review. An entry with an
+   `Unfinished:` line counts: that review stopped after its report was built, so follow up on its boxes
+   as on any other, and take what its missing `Bets:` would say from that report's files. The `Report:` line names
    that report; its content file (`<report name>.content.json`) and candidate record sit beside it and
    hold each card's evidence, prompt and session IDs, which a card brought back from the last review reuses.
 6. Read the `corrections` block from the review-window run. See "What they keep correcting".
@@ -1818,8 +1822,14 @@ Reviews saved before Nov 2026 used other names; the collector renames them when 
 
 ## Log
 
-Locally, append to `~/.second-look/log.md` after each review (in Antigravity, see "Saving in
-Antigravity").
+Locally, `fill_report.py` saves a short entry in `~/.second-look/log.md` when the report passes its
+check, with an `Unfinished:` line, so a review that stops there is still followed up. Finish it after
+each review: write the whole entry below in a draft file, such as `<report name>.log.md` in `reports/`
+(in Antigravity, see "Saving in Antigravity"), and run `python3 scripts/log_entry.py <draft> --report
+<report.html>`. It puts your entry in the short one's place. Never append to `log.md` yourself: one
+report has one entry. The script keeps the `Report:` line and adds a `Cards:` line, so write no
+`Cards:` line. If you build the report again and a recommendation changed, update the draft and run
+the command again.
 
 On claude.ai there's no folder to save to, so the report carries the notes for the next
 review: write the profile, then the same entry, in `notes_for_next_review`. The script puts

@@ -51,7 +51,7 @@ HEADLESS_PROMPT = (
     "Run a full Second Look review using the skill at ~/.agents/skills/second-look (read its "
     "SKILL.md first). Nobody is watching this run, so don't ask questions, and end without one. Use available evidence "
     "for any missing profile details. Build and "
-    "check the report, save it to ~/.second-look/reports/, append the log entry, and run "
+    "check the report, save it to ~/.second-look/reports/, save the full log entry, and run "
     "`python3 ~/.agents/skills/second-look/scripts/schedule.py reviewed`. Don't edit any file "
     "outside ~/.second-look."
 )

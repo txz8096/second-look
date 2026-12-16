@@ -21,12 +21,15 @@ give the same file.
 
 Afterwards it runs the usual last steps: report_menu.py for a dated report in a folder of
 reports, prerender.py locally, and check_report.py. --no-finish skips them. It exits 1 when
-the content check or the design check fails. Standard library only, no network calls.
+the content check or the design check fails. A local report that passes gets its entry in the
+state folder's log.md (log_entry.py), one per report, so a review that stops here is still
+followed up. Standard library only, no network calls.
 """
 import argparse, datetime as dt, html, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import log_entry  # noqa: E402
 import report_content  # noqa: E402
 
 SKILL_DIR = os.path.dirname(HERE)
@@ -802,6 +805,21 @@ def finish(out, args, local):
     return subprocess.run(cmd).returncode
 
 
+def save_log(out, content, candidates, given):
+    """The report passed: leave its Log entry. A log that can't be written never fails the report."""
+    state = log_entry.state_dir(out, given)
+    if not state:
+        print("No Log entry saved: the report isn't in a Second Look reports/ folder. Pass --state-dir to save one.")
+        return
+    try:
+        unfinished = log_entry.save_build(content, candidates, out, state)
+    except OSError as e:
+        print(f"Couldn't save the Log entry in {os.path.join(state, 'log.md')}: {e}")
+        return
+    print(f"Saved a short Log entry in {os.path.join(state, 'log.md')}. Finish it with log_entry.py (SKILL.md, \"Log\")."
+          if unfinished else f"The Log already has this report's full entry: {os.path.join(state, 'log.md')}")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Build a Second Look report from its content file.")
     ap.add_argument("content", nargs="?", help="the review's content file; leave it out with --data-check")
@@ -860,7 +878,10 @@ def main():
     if local and not a.data_check:
         save_drafts(a.out, a.content, a.candidates)
     if not a.no_finish:
-        sys.exit(finish(a.out, a, local))
+        failed = finish(a.out, a, local)
+        if not failed and local and not a.data_check:
+            save_log(a.out, content, candidates, a.state_dir)
+        sys.exit(failed)
 
 
 if __name__ == "__main__":
