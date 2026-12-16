@@ -1,4 +1,4 @@
 {
-  "revision": 152,
-  "benefit": "Habits pages keep their written summary and comparison when you start or stop using an app, and say how many of its sessions are counted."
+  "revision": 153,
+  "benefit": "A helper-agent card no longer appears when the long-session card already covers its saving, so the page keeps to the changes that help most."
 }

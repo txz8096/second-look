@@ -1219,9 +1219,15 @@ def saving_percent(markup):
     return int(m[1][:-1]) if m[1].endswith("%") else words[m[1].lower()]
 
 
+def whole_percent(share):
+    """A collector share (3 decimals) as a whole percent, half up, so 0.5% is 1% and not Python's round-to-even 0%."""
+    return (round(share * 1000) + 5) // 10
+
+
 def usage_saving_problems(html, record, paths):
     """The helper-agent card's saving is the collector's lookup carry, never the crowded sessions' whole usage, and two
-    cards that share sessions don't claim more of those sessions' usage than they used ("Delegation" in SKILL.md)."""
+    cards that share sessions don't claim more of those sessions' usage than they used. Beside the long-session card, it
+    stands only when it saves something of its own ("Delegation" in SKILL.md)."""
     data = None
     for path in paths:
         try:
@@ -1249,7 +1255,13 @@ def usage_saving_problems(html, record, paths):
     helper_cards = {c.get("card") for c in kept if c.get("area") == "delegation"}
     long_cards = {c.get("card") for c in kept if block_of(c["evidence"], ("usage.long_share", "usage.long_sessions"))} - helper_cards
     whole = deleg.get("read_heavy_usage_share")
+    own = deleg.get("lookup_carry_share_without_long")
     for card in sorted(helper_cards):
+        if long_cards and isinstance(own, (int, float)) and whole_percent(own) == 0:
+            problems.append(f"{card}: the long-session card ({', '.join(sorted(long_cards))}) already covers this helper-agent card's saving: "
+                            f"delegation.lookup_carry_share_without_long is {own:.1%}, which rounds to 0%. Drop the delegation candidate "
+                            "with that reason (see \"Delegation\" in SKILL.md)")
+            continue
         pct = saving_percent(lines.get(card, ""))
         if pct is None:
             continue
@@ -1262,7 +1274,7 @@ def usage_saving_problems(html, record, paths):
         beside_long = any(saving_percent(lines.get(other, "")) is not None for other in long_cards)
         key = "lookup_carry_share_without_long" if beside_long else "lookup_carry_share"
         want = deleg.get(key)
-        if isinstance(want, (int, float)) and pct != round(want * 100):
+        if isinstance(want, (int, float)) and pct != whole_percent(want):
             problems.append(f"{card}: the helper-agent saving is about {pct}%, but delegation.{key} is {want:.1%}; "
                             f"give that number, rounded to a whole percent")
         reread = deleg.get("read_heavy_reread_share")
