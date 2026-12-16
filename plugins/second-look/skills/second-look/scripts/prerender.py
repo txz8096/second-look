@@ -108,7 +108,8 @@ def main():
             capture_output=True, text=True, timeout=120)
     drawn = element_by_id(run.stdout, "trends", "section")
     if run.returncode != 0 or not drawn:
-        print("The browser couldn't draw the charts. Charts will draw only when scripts run.")
+        print("The browser couldn't draw the charts here, which is usual in an app's sandbox. The report is "
+              "complete: its charts draw when it opens in a browser. Don't run this again outside the sandbox.")
         return
     start, end = drawn
     rendered = run.stdout[start:end]

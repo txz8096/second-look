@@ -2,7 +2,7 @@
 
 The review writes the report as data: one JSON file holding every piece of text the reader sees. A script places it in `report-template.html`, so every app builds the same report from the same content. You never open or edit the template.
 
-Locally, save it as `~/.second-look/reports/<report name>.content.json`, next to the candidate record. On claude.ai, save `content.json` next to `candidates.json` in the sandbox. Keep it private, like the candidate record.
+Locally, save it as `~/.second-look/reports/<report name>.content.json`, next to the candidate record. In Antigravity, follow "Saving in Antigravity" in `SKILL.md`. On claude.ai, save `content.json` next to `candidates.json` in the sandbox. Keep it private, like the candidate record.
 
 Check it with:
 

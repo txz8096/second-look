@@ -4,7 +4,7 @@ The round trip fills the template's own sample, written as content, and expects 
 back, region by region. The other tests cover each report state, the text marks and the
 command line.
 """
-import copy, json, re, shutil, subprocess, sys, tempfile, unittest
+import copy, json, os, re, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -476,6 +476,54 @@ class CommandLine(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("all-history run", r.stderr)
+
+    def test_drafts_from_another_folder_are_saved_beside_the_report(self):
+        """Antigravity drafts in its own scratch folder; the next review reads both files next to the report."""
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        scratch, reports = d / "scratch", d / ".second-look/reports"
+        scratch.mkdir()
+        (d / "h.json").write_text(json.dumps(HISTORY))
+        (d / "s.json").write_text(json.dumps(SCHEDULE_ON))
+        (scratch / "k.json").write_text(json.dumps(CANDIDATES))
+
+        def fill(content, candidates):
+            return subprocess.run([sys.executable, str(FILL), str(content), "--candidates", str(candidates), "--evidence", str(d / "h.json"),
+                                   "--schedule", str(d / "s.json"), "--out", str(reports / "2026-11-29.html"), "--no-finish"],
+                                  capture_output=True, text=True)
+
+        bad = sample()
+        bad["recommendations"]["cards"][0]["title"] = "Has <b>HTML</b>"
+        (scratch / "c.json").write_text(json.dumps(bad))
+        self.assertEqual(fill(scratch / "c.json", scratch / "k.json").returncode, 1)
+        self.assertFalse(reports.exists())  # a draft that fails its check is never saved
+
+        (scratch / "c.json").write_text(json.dumps(sample()))
+        r = fill(scratch / "c.json", scratch / "k.json")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        saved = reports / "2026-11-29.content.json", reports / "2026-11-29.candidates.json"
+        self.assertEqual([json.loads(f.read_text()) for f in saved], [sample(), CANDIDATES])
+        # other apps write them there to begin with, and the build leaves them as they are
+        before = [f.read_bytes() for f in saved]
+        r = fill(*saved)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("Saved", r.stdout)
+        self.assertEqual([f.read_bytes() for f in saved], before)
+
+    def test_blocked_browser_says_the_report_is_complete(self):
+        """A sandbox that stops Chrome must not send the app back for a run outside it."""
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        blocked = d / "chrome"
+        blocked.write_text("#!/bin/sh\nexit 1\n")
+        blocked.chmod(0o755)
+        (d / "r.html").write_text(TEMPLATE)
+        r = subprocess.run([sys.executable, str(SKILL / "scripts/prerender.py"), str(d / "r.html")], capture_output=True, text=True,
+                           env=dict(os.environ, SECOND_LOOK_CHROME=str(blocked)))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("The report is complete", r.stdout)
+        self.assertIn("Don't run this again outside the sandbox", r.stdout)
+        self.assertEqual((d / "r.html").read_text(), TEMPLATE)
 
 
 NO_SESSIONS = {"preflight": {"status": "no_session_evidence", "from": "2026-11-16", "to": "2026-11-29", "all_history": False},
