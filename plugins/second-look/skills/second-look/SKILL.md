@@ -105,7 +105,7 @@ message, so quote only what a finding needs.
 | File | What it holds |
 |---|---|
 | `profile.md` | Name, what they build, focus areas, where their context file and skills live |
-| `log.md` | One entry per review: snapshot, findings, the recommendations they picked and how each will be judged, and goals worth retrying with the model each was last tried on |
+| `log.md` | One entry per review: snapshot, findings, recommendations and how each will be judged, and goals worth retrying with the model each was last tried on |
 | `history.json` | Weekly habit rows with daily totals, and when each usage limit filled up, kept longer than the apps keep their own logs |
 | `exports/claude/conversations.json`, `exports/chatgpt/conversations.json`, `exports/gemini/MyActivity.json` | Data exports for historical trends |
 | `reports/` | Saved reports and their private candidate records |
@@ -262,8 +262,8 @@ for a review, run `python3 scripts/schedule.py status`. If `unopened_report` has
 
 "Your <Month D> review is ready. Want to go through it, or run a new one?"
 
-If they want to go through it, run `python3 scripts/open_report.py <path>` and close with which
-recommendations they want to try. Don't collect anything or run `reviewed`, so
+If they want to go through it, run `python3 scripts/open_report.py <path>`, say in
+one line that it's open, and end there. Don't collect anything or run `reviewed`, so
 the schedule doesn't move. If they want a new one, carry on with a full review.
 
 Skip this check when they name a scope, when they already asked for a new review, and on scheduled
@@ -283,7 +283,7 @@ is a scope too: only they choose it, and the coverage line and the Log entry nam
 | Window | Since `last_review` from `schedule.py status`, or since `stopped_review` when it has a date: a full review read up to that day and stopped after its report was built. A scheduled run always uses `last_review`. Otherwise the first review's window when there’s no previous full review | What they name. Ask once if the scope is unclear and costly to guess |
 | Skill check | Full | Only if asked, or the last check is over 14 days old |
 | Report | Full | Same layout, scoped to the window |
-| Afterwards | Deliver the report. After the first full report, ask the questions in “After the first full report”, one at a time. | Close with one question: which recommendation they want to try |
+| Afterwards | Deliver the report. After the first full report, ask the questions in “After the first full report”, one at a time. A later review ends with the report, without a question. | Deliver the report and end without a question |
 | Log | New dated entry, then run `python3 scripts/schedule.py reviewed` | Entry marked `(scoped)`. Don't run `reviewed`; the schedule doesn't move |
 
 ### The first review's window
@@ -581,7 +581,7 @@ active skill. Use the shared install path or the actual marketplace skill path.
 > save it to ~/.second-look/reports/, write the log entry, run
 > `python3 "<skill folder>/scripts/schedule.py" reviewed`, and open the report with
 > `python3 "<skill folder>/scripts/open_report.py" <report.html>`.
-> End by asking which recommendations they want to try before the next review.
+> End with a short summary and the report's path, without a question.
 
 **claude.ai task prompt.** Use this only when the web scheduler supports the requested
 interval and has access to Second Look and past chats. Otherwise offer the calendar
@@ -1873,6 +1873,9 @@ repeat from the log stops appearing after its recommendation, say so in "Followi
   show the pattern; when a light clean-up isn't enough, paraphrase it without quote marks.
 - Be direct about weak spots. No flattery.
 - Never edit their files, or set up a schedule, hook or skill, without a yes. Propose exact edits.
+- Never ask which recommendations they want to try, in text or with a choice tool, even when an
+  older task prompt says to. The report's buttons are where they start one, and the next review
+  reads what they tried from their sessions.
 - Ask a clarifying question when their intent is unclear.
 - Tables for comparisons. Bullets only for list-shaped content.
 
