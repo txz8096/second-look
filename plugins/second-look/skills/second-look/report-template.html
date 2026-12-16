@@ -2483,6 +2483,7 @@ stackTables();
   }
 
   const METERED = new Set(["claude_code", "codex"]);
+  const countsMeteredOnly = m => !!(m.logs || m.den === "usage" || m.den === "metered");
   const EXPORT_STEPS = {
     claude_ai: ["Settings → Privacy → Export data. Request the export on the web or desktop app, then download it from the email."],
     chatgpt: ["Settings → Data controls → Export data. Confirm the export, then download it when it is ready. Availability depends on your account or workspace."],
@@ -2794,26 +2795,46 @@ stackTables();
     groupsEl.innerHTML = GROUPS.map(g => `<div class="grp-panel" id="grp-${g.id}" role="region" aria-label="${g.title}"><h3 class="grp-title">${g.title}</h3><p class="grp-sum" aria-live="polite"></p><p class="def grp-note" hidden></p><div class="multiples" id="g-${g.id}"></div></div>`).join("");
     if (autoNext) document.getElementById("grp-automate").appendChild(autoNext);
   }
-  // why a chart has no change figure: an app has sessions in only one of the two 4-week windows. One app that began
-  // in the last 4 weeks gets its first day ("Codex sessions start on Nov 10, so ..."); otherwise the apps are named by window
-  function appsChanged(results, some) {
-    const name = id => (SOURCES.find(s => s[0] === id) || [id, id])[1];
-    const firstOf = id => (SCOPE.sources.find(s => s.id === id) || {}).first_session;
-    const order = ids => SOURCES.map(s => s[0]).filter(id => ids.has(id));
-    const came = new Set(), went = new Set();
-    results.forEach(r => {
-      r.shift.now.forEach(id => { if (!r.shift.then.includes(id)) came.add(id); });
-      r.shift.then.forEach(id => { if (!r.shift.now.includes(id)) went.add(id); });
+  // each app's sessions in the two 4-week windows, under the current filters
+  function appWindows() {
+    const now = new Map(), then = new Map();
+    selectedRows().forEach(r => {
+      if (!srcOk(r) || !catOk(r) || !(r.sessions > 0) || r.w < viewEnd - 8 || r.w >= viewEnd) return;
+      const side = r.w >= viewEnd - 4 ? now : then;
+      side.set(r.s, (side.get(r.s) || 0) + r.sessions);
     });
-    const [only] = came.size === 1 && !went.size ? [...came] : [];
-    const isnt = some ? "some of this isn’t" : "the last 4 weeks aren’t";
-    if (only && firstOf(only) && firstOf(only) >= isoDay(weeks[viewEnd - 4])) return `${name(only)} sessions start on ${dayLabel(firstOf(only))}, so ${isnt} compared with the 4 weeks before.`;
-    const now = order(came).map(name), then = order(went).map(name);
-    const has = n => `${listed(n)} ${n.length > 1 ? "have" : "has"}`;
-    if (now.length && then.length) return `${has(now)} no sessions in the 4 weeks before and ${listed(then)} none in the last 4 weeks, so ${some ? "some of this isn’t" : "the two aren’t"} compared.`;
-    if (now.length) return `${has(now)} no sessions in the 4 weeks before, so ${isnt} compared with them.`;
-    if (then.length) return `${has(then)} no sessions in the last 4 weeks, so ${some ? "some of this isn’t" : "they aren’t"} compared with the 4 weeks before.`;
-    return `The apps changed between the two 4-week windows, so ${isnt} compared with the 4 weeks before.`;
+    return {now, then};
+  }
+  // an app that deleted its earlier sessions, or whose older ones weren't read, has a gap there, not a quiet month
+  const historyMissing = (id, m) => { const c = cutIdx(id, m.den === "usage" || m.den === "metered"); return c != null && c > viewEnd - 8; };
+  const appNames = ids => listed(SOURCES.filter(([id]) => ids.includes(id)).map(([, label]) => label));
+  const viewPrefix = () => state.custom || state.cat !== "all" || state.project !== null ? "In this view, " : "";
+  // the apps a comparison counts that have sessions in only one of its two windows, and how many. counted: the apps the group's charts count
+  function appsInOneWindow(counted) {
+    const {now, then} = appWindows();
+    const say = (side, other, when) => {
+      const ids = [...side.keys()].filter(id => !other.has(id) && counted(id));
+      if (!ids.length) return "";
+      const n = ids.reduce((a, id) => a + side.get(id), 0), all = [...side.values()].reduce((a, v) => a + v, 0);
+      return `${viewPrefix()}${appNames(ids)} ${ids.length > 1 ? "have" : "has"} saved sessions only in ${when} (${n.toLocaleString()} of ${all.toLocaleString()}), and ${n === 1 ? "it’s" : "they’re"} counted here.`;
+    };
+    return [say(now, then, "the last 4 weeks"), say(then, now, "the 4 weeks before")].filter(Boolean);
+  }
+  // why a chart has no change figure: no app has sessions in both 4-week windows. One app that began
+  // in the last 4 weeks gets its first day ("Codex sessions start on Nov 10, so ..."); otherwise the apps are named by window
+  // an app whose earlier sessions are gone gets the same line, since the apps left can't stand in for it
+  function notCompared(charts, some) {
+    const {now, then} = appWindows(), cut = [...new Set(charts.flatMap(r => r.cut))];
+    const came = cut.length ? cut : [...now.keys()], went = cut.length ? [] : [...then.keys()];
+    if (!cut.length && came.some(id => then.has(id))) return `No app has the sessions ${some ? "some of this" : "this"} needs in both 4-week windows, so ${some ? "that part" : "it"} isn’t compared.`;
+    const firstOf = id => (SCOPE.sources.find(s => s.id === id) || {}).first_session;
+    const isnt = some ? "some of this isn’t" : "the last 4 weeks aren’t", noUsage = cut.filter(id => then.has(id));
+    if (noUsage.length) return `${appNames(noUsage)} sessions in the 4 weeks before have no usage data, so ${isnt} compared with them.`;
+    const first = came.length === 1 && !went.length && firstOf(came[0]);
+    if (first && first >= isoDay(weeks[viewEnd - 4])) return `${appNames(came)} sessions start on ${dayLabel(first)}, so ${isnt} compared with the 4 weeks before.`;
+    const has = `${viewPrefix()}${appNames(came)} ${came.length > 1 ? "have" : "has"} no sessions in the 4 weeks before`;
+    if (went.length) return `${has} and ${appNames(went)} none in the last 4 weeks, so ${some ? "some of this isn’t" : "the two aren’t"} compared.`;
+    return `${has}, so ${isnt} compared with them.`;
   }
   // what changed in one group over the last 4 weeks, and how to read each chart
   function groupSummary(g, results, none, i0) {
@@ -2830,7 +2851,10 @@ stackTables();
     bad.sort((a, b) => size(b) - size(a));
     // answer the group's question first, then name at most two changes in plain words. Metric names stay on the charts
     const compared = rs.filter(r => r.dlt);
-    const verdict = !g.say || !compared.length ? "" : g.say[good.length && bad.length ? 2 : good.length ? 0 : bad.length ? 1 : 3];
+    // more sessions starting on their own, with skill use holding, is never "more by hand"
+    const went = (id, way) => rs.some(r => r.m.id === id && moved(r) && r.dlt.v * way > 0);
+    const handsOff = g.id === "automate" && went("unattended", 1) && !went("skilled", -1);
+    const verdict = !g.say || !compared.length ? "" : g.say[bad.length && (good.length || handsOff) ? 2 : good.length ? 0 : bad.length ? 1 : 3];
     const alreadySaid = r => g.id === "usage" && r.m.id === "longshare" && !r.empty && !r.unmeasured;
     const named = g.noDetail ? [] : [...bad, ...good, ...context].filter(r => !alreadySaid(r)).slice(0, 2);
     const brief = rs.find(r => r.m.id === "briefed" && r.briefRead);
@@ -2842,14 +2866,15 @@ stackTables();
     const only = !said.length && [young, fewNow, fewThen].filter(a => a.length).length === 1;
     const extra = [], also = t => extra.push(t);
     let bold = "";
-    if (!none && noCmp("coverage").length) also(appsChanged(noCmp("coverage"), compared.length > 0));
+    if (!none && noCmp("coverage").length) also(notCompared(noCmp("coverage"), compared.length > 0));
+    if (!none && compared.some(r => !r.empty && !r.unmeasured)) appsInOneWindow(id => METERED.has(id) || compared.some(r => !countsMeteredOnly(r.m))).forEach(also);
     if (!none && noCmp("custom").length) also("Comparisons need at least eight complete weeks in the custom range.");
     if (!none && young.some(r => r !== brief)) also(only ? "A trend needs 8 weeks of data, and there isn’t that much here yet." : "Some of this needs more weeks of data.");
     if (!none && fewNow.length) also(only ? "Too few sessions in the last 4 weeks to compare." : "Some of this has too few recent sessions to compare.");
     if (!none && fewThen.some(r => r !== brief)) also(only ? "Too few sessions in the 4 weeks before to compare." : "Some of this has too few earlier sessions to compare.");
     if (unlogged.length && !none) also("Some of this needs Claude Code or Codex.");
     const defaultView = !state.custom && state.range === DEFAULT_RANGE && state.source === "all" && state.cat === "all" && state.project === null;
-    const hasComparison = compared.some(r => !r.empty && !r.unmeasured) && !noCmp("coverage").length;
+    const hasComparison = compared.some(r => !r.empty && !r.unmeasured) && !noCmp("coverage").some(r => r.cut.length);
     if (!none && hasComparison) {
       const trial = bad.find(r => !r.empty && !r.unmeasured && HABIT_TRIALS[r.m.id]);
       const improved = id => good.some(r => r.m.id === id && !r.empty && !r.unmeasured);
@@ -3262,16 +3287,17 @@ stackTables();
     const first = firstWeek(m, totals);
     const customComparable = !state.custom || (viewEnd - viewStart >= 8 && state.custom.from === isoDay(weeks[viewStart]) && state.custom.to === isoDay(sunOf(weeks[viewEnd - 1])));
     const sourceSet = (a, b) => [...new Set(selectedRows().filter(r => srcOk(r) && catOk(r) && r.w >= Math.max(0, a) && r.w <= b &&
-      (!(m.logs || m.den === "usage" || m.den === "metered") || METERED.has(r.s)) && (m.den ? r[m.den] > 0 : r.sessions > 0)).map(r => r.s))].sort().join(",");
-    const sameScope = sourceSet(viewEnd - 4, viewEnd - 1) === sourceSet(viewEnd - 8, viewEnd - 5);
-    const cmpA = sameScope && customComparable && first >= 0 && first <= viewEnd - 8 ? windowVal(m, totals, viewEnd - 8, viewEnd - 5) : null;
+      (!countsMeteredOnly(m) || METERED.has(r.s)) && (m.den ? r[m.den] > 0 : r.sessions > 0)).map(r => r.s))];
+    // a comparison counts every app, as the collector's last_4_weeks does. Only two windows with no app in common have nothing to compare
+    const appsNow = sourceSet(viewEnd - 4, viewEnd - 1), appsThen = sourceSet(viewEnd - 8, viewEnd - 5), seenIn = appWindows();
+    const apart = !appsNow.some(id => appsThen.includes(id)) && (appsNow.length > 0 && appsThen.length > 0 || ![...seenIn.now.keys()].some(id => seenIn.then.has(id)));
+    const cut = appsNow.filter(id => !appsThen.includes(id) && historyMissing(id, m)), cantCompare = apart || cut.length > 0;
+    const cmpA = !cantCompare && customComparable && first >= 0 && first <= viewEnd - 8 ? windowVal(m, totals, viewEnd - 8, viewEnd - 5) : null;
     const sample = sampleOf(m), sampleIn = (a, b) => sample ? sumRows(totals.slice(Math.max(0, a), Math.max(0, b + 1)), [sample])[sample] : Infinity;
     const nowSample = sampleIn(viewEnd - 4, viewEnd - 1), thenSample = sampleIn(viewEnd - 8, viewEnd - 5);
     const enoughNow = nowSample >= MIN_CHANGE, enoughThen = thenSample >= MIN_CHANGE;
     const dlt = enoughNow && enoughThen ? deltaText(m, cmpA, lastA) : null;
-    const noCmp = dlt ? null : lastA == null ? "few_now" : !customComparable ? "custom" : !sameScope ? "coverage" : first > viewEnd - 8 ? "young" : !enoughNow ? "few_now" : "few_then";
-    // the apps in each of the two windows, so the page can say which one came or went
-    const shift = noCmp === "coverage" ? {now: sourceSet(viewEnd - 4, viewEnd - 1).split(",").filter(Boolean), then: sourceSet(viewEnd - 8, viewEnd - 5).split(",").filter(Boolean)} : null;
+    const noCmp = dlt ? null : lastA == null ? "few_now" : !customComparable ? "custom" : cantCompare ? "coverage" : first > viewEnd - 8 ? "young" : !enoughNow ? "few_now" : "few_then";
     const card = document.createElement("div"); card.className = "chart"; card.dataset.id = m.id;
     const title = m.card ? `<span class="term" tabindex="0" aria-describedby="def-chart-${m.id}">${m.title}<span class="term-card" role="tooltip" id="def-chart-${m.id}">${m.card}</span></span>` : m.title;
     // a count is drawn as a 4-week average, and says so: one week's own total is a different number
@@ -3286,7 +3312,7 @@ stackTables();
     const usageMetric = m.den === "usage" || m.den === "metered";
     const chosen = (state.source !== "all" ? [state.source] : SOURCES.map(([id]) => id));
     // usage and agent-side metrics come only from Claude Code and Codex
-    const logged = m.logs || usageMetric;
+    const logged = countsMeteredOnly(m);
     const inWindow = id => selectedRows().some(r => r.s === id && r.w >= i0 && r.w < viewEnd && catOk(r) && r.sessions > 0);
     const unmeasured = logged && !chosen.some(id => METERED.has(id) && inWindow(id));
     const anySessions = idx.some(i => totals[i].sessions > 0);
@@ -3296,7 +3322,7 @@ stackTables();
       const canPick = [...METERED].some(id => !chosen.includes(id) && inWindow(id));
       const box = document.createElement("div"); box.className = "scope-out";
       box.textContent = canPick ? "Needs Claude Code or Codex" : "Needs Claude Code or Codex, and neither has sessions in this view";
-      card.appendChild(box); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, shift, unmeasured: true, why: "tools"};
+      card.appendChild(box); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, cut, unmeasured: true, why: "tools"};
     }
     // the chosen apps it leaves out; the group says this once
     const leftOut = logged && firstData !== -1 && chosen.some(id => !METERED.has(id) && inWindow(id));
@@ -3316,13 +3342,13 @@ stackTables();
         : usageMetric && !denTotal ? ["few", "These sessions were saved without usage data"]
         : ["few", "Too few sessions in this view to show a line"];
       g.textContent = text;
-      card.appendChild(g); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, shift, empty: true, why};
+      card.appendChild(g); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, cut, empty: true, why};
     }
     // a share tops out at 100%, so its axis never rounds up past it
     // the two marked numbers are the table's windows, so they show even when that one week has no point on the line
     const kThen = viewEnd - 5 - i0, kNow = viewEnd - 1 - i0, vThen = kThen >= 0 && dlt ? cmpA : null, vNow = lastA;
     const rateFloor = m.floor || (m.den && !["usage", "prompts"].includes(m.den) ? m.den : null);
-    const earlierGap = rateFloor && vNow != null && sameScope && customComparable && thenSample > 0 && thenSample < MIN_DEN;
+    const earlierGap = rateFloor && vNow != null && !cantCompare && customComparable && thenSample > 0 && thenSample < MIN_DEN;
     const app = state.source === "all" ? "" : name(SOURCES, state.source) + " ";
     const briefRead = m.id === "briefed" && earlierGap && !state.custom
       ? `You opened ${Math.round(vNow * nowSample).toLocaleString()} of your last ${nowSample.toLocaleString()} qualifying ${app}sessions with a brief. It’s too early to say whether that’s up or down.`
@@ -3476,7 +3502,7 @@ stackTables();
     card.appendChild(chartData(`${m.title}, ${ROLL} weeks at a time`, ["Weeks", m.den ? "Value over those weeks" : "Average per week", "Sessions in those weeks"],
       idx.map((wi, k) => [`${mon(weeks[windowFrom(wi)])} – ${mon(sunOf(weeks[wi]))}`, raw[k] == null ? gapText(wi, sessionsIn[k]) : m.fmt(raw[k]) + (m.unit || ""), sessionsIn[k]])));
     document.getElementById(m.el).appendChild(card);
-    return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, shift, leftOut, briefRead};
+    return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, cut, leftOut, briefRead};
   }
 
   // share bars; a picked row stays bright and the others dim
