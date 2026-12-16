@@ -1,4 +1,4 @@
 {
-  "revision": 155,
-  "benefit": "Your recommendations are saved as soon as a report is built, so the next review can follow up on them even if this one stops early."
+  "revision": 156,
+  "benefit": "Your project names read as plain text in the report: no stray backticks in the Habits summaries, and the same style on the Overview and Recommendations pages."
 }

@@ -21,7 +21,7 @@ Every field the reader sees is plain text. Never write HTML: the script does the
 | Mark | Example | Shows as |
 |---|---|---|
 | Habit term | `{{restarts}}` or `{{restarts\|started over}}` | The words, underlined, with the habit's fixed definition on hover. `{{restarts}}` shows the habit's own name. Habits: `briefed`, `corrections`, `restarts`, `rules-retyped`, `long-session`, `checking`, `helper` |
-| Name | `` `second-look` `` | Code style, for a skill or project name the design check flags |
+| Name | `` `second-look` `` | Code style, for a skill or project name the design check flags. A project name it wouldn't flag shows as plain text, except on the Skills page |
 | Link | `[Recommendation 1](#p-rules)` or `[release notes](https://…)` | A link to a card id, one of `#overview`, `#part-1`, `#part-2`, `#part-3`, `#settings`, `#fix-first`, `#review-schedule`, `#scope-details`, `#trends`, `#limits`, `#automate-next`, or an `https://` page |
 
 Type curly quotes and dashes as characters. A `lead` field is the bold first sentence of a summary or headline; never mark bold yourself.

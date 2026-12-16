@@ -29,6 +29,7 @@ import argparse, datetime as dt, html, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import check_report  # noqa: E402
 import log_entry  # noqa: E402
 import report_content  # noqa: E402
 
@@ -147,6 +148,9 @@ class Report:
         self.history = history
         self.window = window
         self.schedule = schedule
+        # shown as plain text, except a name the word check would flag: code style keeps that one out of the check
+        self.plain_names = {n for n in check_report.recorded_projects(window) | check_report.recorded_projects(history)
+                            if not check_report.lint_words(n)}
         self.local = content["review"]["platform"] == "local"
         self.used_ids = set(re.findall(r'\bid="([^"]+)"', template))
         self.terms_shown = set()  # (habit, section): one card per habit per section
@@ -194,6 +198,8 @@ class Report:
                 target = m.group(4)
                 ext = ' target="_blank" rel="noopener"' if target.startswith("https://") else ""
                 out.append(f'<a href="{attr(target)}"{ext}>{esc(m.group(3))}</a>')
+            elif m.group(5) in self.plain_names and section != "part3":  # the Skills page names skills, which can share a project's name
+                out.append(esc(m.group(5)))
             else:
                 out.append(f"<code>{esc(m.group(5))}</code>")
         out.append(esc(value[pos:]))
@@ -597,8 +603,9 @@ class Report:
         else:
             self.drop(r'  <!-- What you could automate next: [^\n]*-->\n  <div class="auto-next" id="automate-next">.*?\n  </div>\n\n(?=  <div class="split">)',
                       label="automate block")
+        # the charts draw a note as plain text, so its marks become their words here
         notes = h.get("notes") or {}
-        body = ",\n".join(f"    {json.dumps(k)}: {js({'lead': v['lead'], 'body': v['body']})}" for k, v in notes.items())
+        body = ",\n".join(f"    {json.dumps(k)}: {js({'lead': plain(v['lead']), 'body': plain(v['body'])})}" for k, v in notes.items())
         self.sub(r"const HABIT_NOTES = \{.*?\n  \};", "const HABIT_NOTES = {" + (f"\n{body}\n  " if body else "") + "};", label="HABIT_NOTES")
         self.sub(r"const MILESTONES = [^\n]*;", f"const MILESTONES = {js(h.get('milestones') or [])};", flags=0, label="MILESTONES")
         self.sub(r"const LIMIT_RECS = [^\n]*;", f"const LIMIT_RECS = {js(h.get('limit_recs') or {})};", flags=0, label="LIMIT_RECS")
