@@ -1,4 +1,4 @@
 {
-  "revision": 153,
-  "benefit": "Tested by the AI and Untested changes shipped now count code changed in a worktree, such as the ones Claude Code creates."
+  "revision": 154,
+  "benefit": "A helper-agent card no longer appears when the long-session card already covers its saving, so the page keeps to the changes that help most."
 }

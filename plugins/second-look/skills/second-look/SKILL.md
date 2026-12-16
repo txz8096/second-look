@@ -1470,7 +1470,8 @@ points to the shared card; a dropped one gives its reason.
   mostly argues against it (most sessions already do the thing): when the evidence has that
   rate, record it in the candidate's `already_done`, and the design check fails a kept
   candidate where it is more than half. Drop a usage card under a
-  tenth of usage once three cards with a clear saving are kept. A Hunch card stays only when
+  tenth of usage once three cards with a clear saving are kept. Drop the delegation
+  card when the long-session card already covers its saving (see "Delegation"). A Hunch card stays only when
   its recommendation is quick to try and the risk reaches work other people see; it goes after
   the Sure and Likely cards with a saving.
 - **Never fill the page.** Someone who already works well with AI has little to change, and a
@@ -1495,8 +1496,8 @@ points to the shared card; a dropped one gives its reason.
 - **Long sessions.** When long sessions take a large share of usage, fold that into a
   long-session card (see "Usage").
 - **Delegation.** When "Sessions crowded with lookups" take a tenth of usage or more, add a
-  delegation card: the recommendation hands wide reading to a helper agent that returns a short answer,
-  and hands checks to a fresh helper agent that gets the claim and where to verify it, never
+  delegation card, unless the long-session card already covers its saving (below). The recommendation
+  hands wide reading to a helper agent that returns a short answer, and hands checks to a fresh helper agent that gets the claim and where to verify it, never
   the reasoning behind it. Keep building, taste and anything that needs their own facts in the
   main session. Its saving is what the helper keeps out of the main session: the lookup results
   that stay in its context and are read again on every later reply. The collector computes it:
@@ -1507,8 +1508,13 @@ points to the shared card; a dropped one gives its reason.
 
   Use `delegation.lookup_carry_share` as the collector gives it. When the page also has the
   long-session card, use `delegation.lookup_carry_share_without_long` instead, since that card's
-  re-reading already counts the rest. Round it to the nearest whole percent and name the apps ("Saves
-  about 3% of your Claude Code and Codex usage"); when it rounds to 0%, give no number and say it in words. Never
+  re-reading already counts the rest. When the long-session card is kept and that number rounds to 0%
+  (under 0.5%), drop the delegation candidate: record it as `dropped` with that number in its reason,
+  and keep the `delegation` area `checked`. The long-session card's prompt may then add one line that
+  hands wide reading to a helper agent. With no long-session card, or at 0.5% or more, the card stands.
+
+  Round the saving to the nearest whole percent and name the apps ("Saves about 3% of your Claude Code
+  and Codex usage"). When there is no long-session card and it rounds to 0%, give no number and say it in words. Never
   give `read_heavy_usage_share` as the saving: it is all the usage of those sessions, and their
   building stays in the main session. The tooltip gives both: "The 37 sessions crowded with
   lookups took about 38% of your Claude Code and Codex usage. Re-reading their lookup results on
