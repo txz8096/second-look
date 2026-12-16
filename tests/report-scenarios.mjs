@@ -142,7 +142,7 @@ function firstReviewRecent() {
 }
 
 // A first review over a year when the apps kept only six months (MEL-200): the coverage line starts on the first saved
-// session, as the Habits page does, and Codex, which began in the last 4 weeks, is named as the reason for no comparison.
+// session, as the Habits page does, and Codex, which began in the last 4 weeks, is counted and named.
 function firstReviewYear() {
   const content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY);
   asFirstReview(content);
@@ -157,13 +157,39 @@ function firstReviewYear() {
   return out;
 }
 
-// A later review where Grok Build has no sessions in the last 4 weeks: the Habits page names it as the reason for no comparison.
+// A later review where Grok Build has no sessions in the last 4 weeks: the comparison still counts it, and the Habits page says so.
 const appGone = () => {
   const content = clone(SAMPLE), history = clone(HISTORY);
   content.habits.notes = {};
   history.cube = history.cube.filter(row => row.source !== 'cursor' || row.week < '2026-11-02');
   return fill('app-gone', {content, history});
 };
+
+// One main app in both 4-week windows, plus whatever the scenario adds, with a written summary for all five questions (MEL-212).
+const FIVE_NOTES = Object.fromEntries(['clear', 'check', 'delegate', 'automate', 'usage']
+  .map(id => [id, {lead: `Written lead for ${id}.`, body: `Written body for ${id}.`}]));
+const NOW_WEEKS = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'];
+function mainApp(name, change, notes = FIVE_NOTES) {
+  const content = clone(SAMPLE), history = clone(HISTORY);
+  content.habits.notes = clone(notes);
+  history.cube = history.cube.filter(row => row.source === 'claude_code');
+  change(history);
+  return fill(name, {content, history});
+}
+// Codex's one session counts in every chart, so it reaches all five pages
+const oneSession = (source, week) => ({week, source, category: 'coding', project: '', sessions: 1, prompts: 4, briefable: 1, build: 1, edited: 1,
+  logged: 1, metered: 1, usage: 1000, start_tokens: 20000});
+const oneSessionNow = () => mainApp('one-session-now', h => h.cube.push(oneSession('codex', '2026-11-16')));
+const oneSessionBefore = () => mainApp('one-session-before', h => h.cube.push(oneSession('codex', '2026-10-19')));
+// the main app changed: Claude Code stops where Codex begins, so no app is in both windows
+const appsSwapped = () => mainApp('apps-swapped', h => {
+  h.cube.forEach(row => { if (NOW_WEEKS.includes(row.week)) row.source = 'codex'; });
+});
+// fewer repeating jobs set up, but more sessions started on their own and skill use held: not "more by hand"
+const moreUnattended = () => mainApp('more-unattended', h => h.cube.forEach(row => {
+  const now = NOW_WEEKS.includes(row.week);
+  Object.assign(row, {repeats: 0, setups: now ? 0 : row.sessions, unattended: now ? row.logged : 0, skilled: 0});
+}), {});
 
 // The review ran in Antigravity, which has no sessions of its own yet: the report says why it shows none.
 const reviewAppEmpty = () => withHistory('review-app-empty', history => {
@@ -420,6 +446,10 @@ const scenarios = {
   'first-review-recent': firstReviewRecent,
   'first-review-year': firstReviewYear,
   'app-gone': appGone,
+  'one-session-now': oneSessionNow,
+  'one-session-before': oneSessionBefore,
+  'apps-swapped': appsSwapped,
+  'more-unattended': moreUnattended,
   'review-app-empty': reviewAppEmpty,
   'late-sources': lateSources,
   'retention-unknown': retentionUnknown,

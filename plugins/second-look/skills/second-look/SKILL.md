@@ -1584,7 +1584,10 @@ and say it once. Link dated sources beside the finding they support.
   distinguish session counts from usage and name the apps behind claims when needed.
   Ground each note in evidence elsewhere in the report. Leave unsupported groups out and use
   `{}` when there are no notes to write. The authored notes show only in the default view with comparable chart
-  evidence. Filtered views use the script’s observations and experiments tied to the selected
+  evidence. The comparison counts every app, as `last_4_weeks` does: when an app has sessions in only
+  one of the two windows, the note still shows and the script adds a sentence naming the app and its
+  session count, so don't repeat that. The note doesn't show when no app has sessions in both windows,
+  or when an app's sessions from the 4 weeks before were deleted. Filtered views use the script’s observations and experiments tied to the selected
   data. "How each app's use is changing" uses the same two windows.
 - **What you could automate next** (`habits.automate`). The report shows it under the
   automation group's charts. One row per repeat you kept from "3. Repeat work", most repeated
