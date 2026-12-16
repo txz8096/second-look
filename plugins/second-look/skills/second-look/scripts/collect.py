@@ -11,7 +11,7 @@ Usage: python3 collect.py [--days 7] [--home ~] [--out summary.json]
 from statistics import median
 from contextlib import closing
 from pathlib import Path
-import argparse, array, collections, datetime as dt, functools, glob, hashlib, json, os, re, sqlite3, sys
+import argparse, array, collections, datetime as dt, functools, glob, hashlib, json, os, re, shlex, sqlite3, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from projects import ProjectStore, lock_state
 from history import HistoryStore
@@ -19,15 +19,15 @@ from urllib.parse import urlparse, unquote
 
 
 @functools.lru_cache(maxsize=4096)
-def project_name(cwd):
-    """Resolve a recorded folder to its repository name, including linked worktrees."""
+def repo_root(cwd):
+    """The repository a recorded folder is in, or "". A linked worktree resolves to the repository it belongs to."""
     if not isinstance(cwd, str) or not os.path.isabs(cwd):
         return ""
     folder = os.path.realpath(cwd)
     while True:
         marker = os.path.join(folder, ".git")
         if os.path.isdir(marker):
-            return os.path.basename(folder)
+            return folder
         if os.path.isfile(marker):
             try:
                 with open(marker, encoding="utf-8") as f:
@@ -42,14 +42,19 @@ def project_name(cwd):
                     with open(common, encoding="utf-8") as f:
                         shared = os.path.realpath(os.path.join(gitdir, f.read().strip()))
                     if os.path.basename(shared) == ".git":
-                        return os.path.basename(os.path.dirname(shared))
-                return os.path.basename(folder)
+                        return os.path.dirname(shared)
+                return folder
             except OSError:
                 return ""
         parent = os.path.dirname(folder)
         if parent == folder:
             return ""
         folder = parent
+
+
+def project_name(cwd):
+    """Resolve a recorded folder to its repository name, including linked worktrees."""
+    return os.path.basename(repo_root(cwd))
 
 
 def either_apostrophe(pattern):
@@ -336,6 +341,88 @@ READER_LIMITS = {
 }
 
 
+# Where an edit landed and where a commit ran. A commit, push or deploy ships the edits in its own repository, and a
+# helper script in a temp or scratchpad folder isn't a code change, so both need the folder as well as the file name.
+SCRATCH = re.compile(r"^(/private)?/(tmp|var/tmp|var/folders)/|/scratchpad/", re.I)
+PATCH_START = re.compile(r"\*\*\* Begin Patch\s*?(\n|\\r|\\n)")
+PATCH_FILE = re.compile(r"^\*\*\* (?:Update|Add) File: (.+?)\s*$", re.M)
+HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?.*?\n\1\b", re.S)
+SHELL_PART = re.compile(r"""(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^"'\\;|&\n])+""", re.S)
+
+
+def located(path, folder):
+    """A path from a log as an absolute one, read from the folder it was used in. None when the log doesn't settle it."""
+    path = os.path.expanduser(path)
+    if "$" in path or "`" in path or not (os.path.isabs(path) or folder):
+        return None
+    return os.path.normpath(os.path.join(folder or "/", path))
+
+
+def within(path, folder):
+    return path == folder or path.startswith(folder.rstrip("/") + "/")
+
+
+def same_repo(path, folder, opened=None):
+    """Whether a commit run in folder can hold the file at path. The repositories on disk answer it. When one is gone or
+    can't be read, the file has to sit under that folder, or both under the folder the session was opened in. A place
+    the log doesn't settle counts, so a real edit is never dropped on a guess."""
+    if not path or not folder:
+        return True
+    ours, theirs = repo_root(os.path.dirname(path)), repo_root(folder)
+    if ours and theirs:
+        return ours == theirs
+    return within(path, folder) or bool(opened) and within(path, opened) and within(folder, opened)
+
+
+def ship_folders(blob, folder):
+    """The folders the commits, pushes and deploys in one shell call ran in, following cd and git -C from the folder it started in."""
+    found, names = [], {"HOME": os.path.expanduser("~")}
+    for part in SHELL_PART.findall(HEREDOC.sub(" ", blob)):
+        part = re.sub(r"^[\s({]*((do|then|else)\s+)?", "", part)
+        try:
+            words = shlex.split(part)
+        except ValueError:
+            words = part.split()
+        words = [re.sub(r"\$(?:\{(\w+)\}|(\w+))", lambda m: names.get(m[1] or m[2]) or m[0], w) for w in words]
+        while words and re.match(r"\w+=", words[0]):
+            name, value = words.pop(0).split("=", 1)
+            names[name] = value
+        if words and words[0] in ("cd", "pushd"):
+            folder = located(words[1], folder) if len(words) > 1 and words[1] != "-" else None
+        elif any(SHIP_CMD.search(p) and not READ_ONLY.match(p) for p in shell_segments(part)):
+            at = words.index("-C") + 1 if "git" in words[:1] and "-C" in words else len(words)
+            found.append(located(words[at], folder) if at < len(words) else folder)
+    return tuple(dict.fromkeys(found)) or (folder,)
+
+
+def is_patch(blob, shell=False):
+    """A call that applies a patch. A command or a file that only quotes one edits nothing in it."""
+    if not PATCH_START.search(blob):
+        return False
+    if blob.lstrip().startswith("*** Begin Patch"):
+        return True
+    return any(re.match(r"\s*apply_?patch\b", p) for p in shell_segments(blob)) if shell else "apply_patch" in blob
+
+
+def edited_paths(name, blob):
+    """The files an edit call changed, as logged: the tool's own path field, or the file lines of a patch. Text inside
+    the file being written is never read as a path."""
+    if name in EDIT_TOOLS:
+        try:
+            call = json.loads(blob)
+        except ValueError:
+            call = None
+        path = isinstance(call, dict) and (call.get("file_path") or call.get("notebook_path"))
+        if path:
+            return [str(path)]
+    start = PATCH_START.search(blob)
+    if not start:
+        return []
+    if start.group(1) != "\n":   # the patch is a quoted string inside the call, so its line breaks are still escaped
+        blob = JSON_ESCAPE.sub(lambda m: json.loads(f'"{m.group()}"'), blob)
+    return PATCH_FILE.findall(blob)
+
+
 def shell_segments(blob):
     """The commands in one shell call, without cd. Commit messages, heredocs and grep patterns aren't commands."""
     bare = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?.*?\n\1\b|\"(\\.|[^\"\\])*\"|'[^']*'", " ", blob, flags=re.S)
@@ -357,6 +444,12 @@ def codex_commands(blob):
     """The shell commands inside a Codex tool call: {"command": ["bash", "-lc", "..."]} or exec_command({cmd: "..."})."""
     cmds = [unescaped(s) for s in re.findall(r'\bcmd"?\s*:\s*"((?:\\.|[^"\\])*)"', blob)]
     return cmds + [unescaped(s) for s in re.findall(r'"command":\s*\[[^\]]*?"((?:\\.|[^"\\])*)"\s*\]', blob)]
+
+
+def codex_folder(blob, folder):
+    """Where a Codex tool call ran: the folder it names, or the turn's own. None when it names several."""
+    named = {unescaped(s) for s in re.findall(r'\b(?:workdir|working_directory)"?\s*:\s*"((?:\\.|[^"\\])*)"', blob)}
+    return folder if not named else located(named.pop(), folder) if len(named) == 1 else None
 
 
 def codex_lookup(p):
@@ -391,10 +484,11 @@ class Agg:
         self.projects = {}
         self.project_metadata = {}
 
-    def add_action(self, session, name, blob, shell=False, background=False):
+    def add_action(self, session, name, blob, shell=False, background=False, folder=None):
         """Record what an agent tool call did: edit, check, ship, read, delegate, set up a recurring
-        job or start work in parallel. Others are ignored."""
-        edit = name in EDIT_TOOLS or "*** Begin Patch" in blob
+        job or start work in parallel. Others are ignored. folder is where the call ran. An edit also keeps
+        the file's path and a ship the folders it ran in, so agent_checks() can tell which edits went out."""
+        edit = name in EDIT_TOOLS and not shell or is_patch(blob, shell)
         runs = []
         if name in DELEGATE_TOOLS:
             self.timeline[session].append(("delegate", "check" if CHECK.search(blob) else
@@ -415,13 +509,14 @@ class Agg:
             self.timeline[session].append(("parallel", name))
         ship = next((m for m in map(SHIP_CMD.search, runs) if m), None)
         if ship:
-            self.timeline[session].append(("ship", clean(ship.group(0), 80)))
+            self.timeline[session].append(("ship", clean(ship.group(0), 80), ship_folders(blob, folder)))
         elif edit:
-            paths = [a or b for a, b in re.findall(r'"file_path": "([^"]+)"|\*\*\* (?:Update|Add) File: (\S+)', blob)]
+            paths = edited_paths(name, blob)
             # prose and the tools' own settings and memory have nothing to run, so they don't need an agent check
-            code = [p for p in paths if not PROSE.search(p)]
-            if code or not paths:
-                self.timeline[session].append(("edit", os.path.basename(code[0]) if code else name))
+            for path in (p for p in paths if not PROSE.search(p)):
+                self.timeline[session].append(("edit", os.path.basename(path), located(path, folder)))
+            if not paths:
+                self.timeline[session].append(("edit", name, None))
 
     def add_command(self, ts, session, text):
         m = SLASH.search(text or "")
@@ -466,7 +561,18 @@ class Agg:
             self.days, self.hours = set(), collections.Counter()
             for ts, _, _ in self.prompts:
                 self._clock(ts)
+        for session, steps in self.timeline.items():
+            self.timeline[session] = self._without_scratch(session, steps)
         return self
+
+    def _without_scratch(self, session, steps):
+        """Leave out edits to files in a temp or scratchpad folder, unless that folder holds the project itself:
+        the session was opened there, or a commit ran there."""
+        opened = self.project_metadata.get(session, {}).get("cwd")
+        shipped = [f for s in steps if s[0] == "ship" for f in s[2] if f]
+        return [s for s in steps if s[0] != "edit" or not s[2] or not SCRATCH.search(s[2])
+                or opened and SCRATCH.search(opened + "/") and within(s[2], opened)
+                or any(SCRATCH.search(f + "/") and same_repo(s[2], f) for f in shipped)]
 
     def _clock(self, ts):
         if ts:
@@ -533,7 +639,8 @@ def claude_code(home, since):
                         a.add_action(session, c.get("name", "?"),
                                      inp.get("command", "") if c.get("name") == "Bash" else json.dumps(inp),
                                      shell=c.get("name") == "Bash",
-                                     background=c.get("name") == "Bash" and bool(inp.get("run_in_background")))
+                                     background=c.get("name") == "Bash" and bool(inp.get("run_in_background")),
+                                     folder=e.get("cwd"))
                         if c.get("name") == "Skill":
                             sk = (c.get("input") or {}).get("skill", "?")
                             a.skills[sk] += 1
@@ -579,8 +686,11 @@ def codex(home, since):
         if codex_helper_run(path):
             a.helper_run(session)
             continue
+        folder = None
         for e in iter_jsonl(path, a.read_issues):
             p = e.get("payload") if isinstance(e.get("payload"), dict) else e
+            if e.get("type") in ("session_meta", "turn_context") and isinstance(p.get("cwd"), str):
+                folder = p["cwd"]
             if session not in a.projects and isinstance(p.get("cwd"), str):
                 a.projects[session] = project_name(p["cwd"])
                 a.project_metadata[session] = {"cwd": p["cwd"]}
@@ -603,10 +713,11 @@ def codex(home, since):
                 a.add_tool(ts, session, p.get("name") or kind)
                 blob = " ".join(str(p.get(k) or "") for k in ("arguments", "input", "action"))
                 cmds = codex_commands(blob)
-                if "*** Begin Patch" in blob or not cmds:
-                    a.add_action(session, p.get("name") or kind, blob)
+                at = codex_folder(blob, folder)
+                if is_patch(blob) or not cmds:
+                    a.add_action(session, p.get("name") or kind, blob, folder=at)
                 for cmd in cmds:
-                    a.add_action(session, p.get("name") or kind, cmd, shell=True)
+                    a.add_action(session, p.get("name") or kind, cmd, shell=True, folder=at)
     # de-duplicate, part of reading the format: codex logs a user turn as both message and user_message
     seen, uniq = set(), []
     for t in a.prompts:
@@ -1651,29 +1762,37 @@ def content_words(text):
     return {w for w in re.findall(r"[a-z]{4,}", text.lower())}
 
 
-def agent_checks(steps):
+def agent_checks(steps, opened=None):
     """Walk one session's log: did a check run after the last edit, did it ship code (a commit, push or deploy
     the agent ran, or the user asking for one after an edit), and was anything shipped or accepted while edits
-    were still unchecked?"""
+    were still unchecked? A commit, push or deploy ships the edits in its own repository; an edit in another one
+    stays pending until that one ships. opened is the folder the session was opened in."""
     last_edit = last_check = -1
-    pending, ships, samples, shipped = [], 0, [], False
-    for i, (kind, detail) in enumerate(steps):
+    edits, pending, ships, samples, shipped = set(), [], 0, [], False
+    for i, (kind, detail, *place) in enumerate(steps):
         if kind == "edit":
             last_edit = i
-            pending.append(detail)
+            path = place[0] if place else None
+            edits.add(path)
+            pending.append((detail, path))
         elif kind == "check":
             last_check = i
             pending = []
         elif kind == "ship" or (kind == "prompt" and len(detail) < 80 and ACCEPT.match(detail)):
-            if last_edit >= 0 and (kind == "ship" or SHIP_WORD.search(detail)):
+            folders = place[0] if place else (None,)   # the user's own "ship it" names no folder, so it covers every edit
+
+            def sent(path):
+                return any(same_repo(path, f, opened) for f in folders)
+            if (kind == "ship" or SHIP_WORD.search(detail)) and any(map(sent, edits)):
                 shipped = True
-            if pending:
+            out = {name for name, path in pending if sent(path)}
+            if out:
                 ships += 1
                 samples.append({"shipped": clean(detail, 80) if kind == "prompt" else f"agent ran: {detail}",
-                                "unchecked_edits": sorted(set(pending))[:5]})
-                pending = []
-    delegated = collections.Counter(d for k, d in steps if k == "delegate")
-    reads = sum(k == "read" for k, _ in steps)
+                                "unchecked_edits": sorted(out)[:5]})
+                pending = [(name, path) for name, path in pending if not sent(path)]
+    delegated = collections.Counter(d for k, d, *_ in steps if k == "delegate")
+    reads = sum(s[0] == "read" for s in steps)
     return {"edited": last_edit >= 0, "agent_checked": last_edit >= 0 and last_check > last_edit,
             "unchecked_ships": ships, "unchecked_samples": samples, "shipped": shipped,
             "delegations": dict(delegated), "reads": reads,
@@ -1732,7 +1851,7 @@ def sessions_of(aggs, metered=None, scheduled=()):
             steps = a.timeline.get(session, [])
             # a schedule's message is all wrapper, so read the words inside it for the kind of work
             basis = typed if typed[0] else [re.sub(r"<[^>]+>", " ", texts[0])] + typed[1:]
-            category = classify(basis, any(k == "edit" for k, _ in steps), texts[0])
+            category = classify(basis, any(s[0] == "edit" for s in steps), texts[0])
             opener = content_words(texts[0])
             out.append({
                 "source": a.name, "session": session, "start": start, "category": category,
@@ -1753,10 +1872,10 @@ def sessions_of(aggs, metered=None, scheduled=()):
                 # started by a headless run, a loop or a scheduled job instead of by hand
                 "unattended": session in a.unattended or bool(UNATTENDED_OPENER.match(texts[0]))
                               or any(len(opener & w) / len(opener | w) >= 0.6 for w in scheduled if opener),
-                "setups": [d for k, d in steps if k == "setup"],
-                "parallel": any(k == "parallel" for k, _ in steps),
+                "setups": [d for k, d, *_ in steps if k == "setup"],
+                "parallel": any(s[0] == "parallel" for s in steps),
                 "repeat_of": 0,
-                **agent_checks(steps),
+                **agent_checks(steps, a.project_metadata.get(session, {}).get("cwd")),
                 **_usage_fields(metered.get((a.name, session))),
             })
     # nobody typed an unattended run's messages, so it says nothing about the user's habits
