@@ -1,4 +1,4 @@
 {
-  "revision": 156,
-  "benefit": "Your project names read as plain text in the report: no stray backticks in the Habits summaries, and the same style on the Overview and Recommendations pages."
+  "revision": 157,
+  "benefit": "When a review stops after its report is built, the next one you ask for starts from that day and doesn't read the same sessions again."
 }

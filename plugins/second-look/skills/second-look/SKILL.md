@@ -280,7 +280,7 @@ is a scope too: only they choose it, and the coverage line and the Log entry nam
 
 | | Full review (default) | Scoped review (only when they ask) |
 |---|---|---|
-| Window | Since `last_review` from `schedule.py status`, or the first review's window when there’s no previous full review | What they name. Ask once if the scope is unclear and costly to guess |
+| Window | Since `last_review` from `schedule.py status`, or since `stopped_review` when it has a date: a full review read up to that day and stopped after its report was built. A scheduled run always uses `last_review`. Otherwise the first review's window when there’s no previous full review | What they name. Ask once if the scope is unclear and costly to guess |
 | Skill check | Full | Only if asked, or the last check is over 14 days old |
 | Report | Full | Same layout, scoped to the window |
 | Afterwards | Deliver the report. After the first full report, ask the questions in “After the first full report”, one at a time. | Close with one question: which recommendation they want to try |
