@@ -470,7 +470,7 @@ A dismissal skips that question. If the user leaves, their report is already ava
    Before asking, choose a supported runner, reminder, or guided setup for that interval.
    Ask “Would you like to run Second Look every two weeks?” Show **Yes, every two weeks**,
    **Choose another interval**, and **No, thanks**. Name the runner and explain that an
-   automatic review reads their sessions and uses their quota while they're away. For a
+   automatic review reads their sessions and counts toward their usage while they're away. For a
    reminder, say they'll get a notification and start the review themselves. For a
    background CLI run, mention its preapproved file access and web search for release notes. If the host only supports
    guided setup, tell them before asking.
