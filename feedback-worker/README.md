@@ -26,7 +26,7 @@ Run these from this folder, signed in to Cloudflare (`npx wrangler login`).
 npm install
 npm run db:local
 printf 'DEV_INBOX=1\n' > .dev.vars   # opens /inbox on localhost only
-npx wrangler dev --port 8787 --test-scheduled
+npx wrangler dev --host localhost --port 8787 --test-scheduled
 ```
 
 Then run `node tests/report-feedback.mjs` from the repo root. `curl "http://localhost:8787/__scheduled?cron=0+16+*+*+1"` runs the digest; without the email secrets it prints the digest to the log instead.

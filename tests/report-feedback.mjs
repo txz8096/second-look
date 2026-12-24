@@ -1,6 +1,6 @@
 // The feedback popover against a running inbox. Start it first:
 //   cd feedback-worker && npx wrangler d1 execute second-look-feedback --local --file=schema.sql
-//   printf 'DEV_INBOX=1\n' > .dev.vars && npx wrangler dev --port 8787
+//   printf 'DEV_INBOX=1\n' > .dev.vars && npx wrangler dev --host localhost --port 8787
 // Run with the same Playwright and Chrome overrides as report-designs.mjs. SECOND_LOOK_FEEDBACK_URL picks another inbox.
 // One run sends five entries; the inbox allows ten a minute, so wait a minute between runs.
 import assert from 'node:assert/strict';
