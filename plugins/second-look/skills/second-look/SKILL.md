@@ -756,6 +756,17 @@ and still works on current models.
    for any app, in this run or the `--state-dir` run in step 4: the sandbox refused the folders
    those sessions worked in (often under `~/Documents`), so they would show no project and the
    Project filter would put most of the work under Unknown.
+
+   **Codex compressed older session logs.** Codex compresses a session log about a week after
+   its last use. `collect.py` opens those with Python 3.14 or a `zstd` command already on the
+   computer, and installs nothing. When the computer has neither, the Codex row in
+   `scope.sources` carries `compressed_unread`, the number of compressed logs in the window that
+   it left out, next to `read_issue: partial` or `unreadable`. Don't rerun outside the sandbox for this.
+   Tell the user in one line, with that number: “Codex compressed 138 older session logs and
+   this computer has nothing to open them, so the Codex numbers leave those sessions out.
+   Install `zstd` and run the review again to include them.” Install nothing yourself.
+   Quote the number from the run whose window you are describing. When you open a session whose
+   log ends in `.jsonl.zst`, read it with `zstd -dc <path>`.
 2. If you can also search their past Claude chats, open the real work chats in the window.
    Note restarts, corrections, restated preferences, and polished output accepted without a
    check.

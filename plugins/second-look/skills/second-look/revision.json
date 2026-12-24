@@ -1,4 +1,4 @@
 {
-  "revision": 163,
-  "benefit": "The routines recommendation now starts from an example or a few, then asks your app to look for more in your sessions. You sort the list and choose which ones become routines."
+  "revision": 164,
+  "benefit": "Reviews now read the Codex sessions that Codex compressed, so a review of more than a week no longer leaves most Codex work out."
 }

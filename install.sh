@@ -41,8 +41,8 @@ report() {
 import datetime as dt, glob, json, os, sys
 home, retention = sys.argv[1], int(sys.argv[2])
 
-def sessions(pattern):
-    files = glob.glob(os.path.join(home, pattern), recursive=True)
+def sessions(*patterns):
+    files = [f for pattern in patterns for f in glob.glob(os.path.join(home, pattern), recursive=True)]
     if not files:
         return "no sessions yet"
     oldest = dt.date.fromtimestamp(min(os.path.getmtime(f) for f in files))
@@ -53,7 +53,8 @@ cursor_db = [p for p in (
     ".config/Cursor/User/globalStorage/state.vscdb") if os.path.exists(os.path.join(home, p))]
 apps = [
     ("Claude Code", os.path.isdir(os.path.join(home, ".claude")), "~/.claude/projects", lambda: sessions(".claude/projects/*/*.jsonl")),
-    ("Codex", os.path.isdir(os.path.join(home, ".codex")), "~/.codex/sessions", lambda: sessions(".codex/sessions/**/*.jsonl")),
+    ("Codex", os.path.isdir(os.path.join(home, ".codex")), "~/.codex/sessions", # Codex compresses older logs and adds ".zst" to their names
+     lambda: sessions(".codex/sessions/**/*.jsonl", ".codex/sessions/**/*.jsonl.zst")),
     ("Grok Build", os.path.isdir(os.path.join(home, ".cursor")) or bool(cursor_db), "Grok Build's local database",
      lambda: "chat database found" if cursor_db else "no chat database yet"),
     ("Antigravity", any(os.path.isdir(os.path.join(home, ".gemini", d)) for d in ("antigravity-cli", "antigravity", "antigravity-ide")),
