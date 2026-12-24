@@ -238,7 +238,7 @@ review reads your most recent 1,000 sessions, and at least the last 8 weeks, fro
 session history Second Look can access. If the past year holds older sessions, it offers
 to read them after the report, which adds a year of trends and older patterns. With
 1,000 sessions or fewer in the past year, it reads the whole year at once. You can narrow the scope by
-asking for “just my Grok Build sessions” or “since Oct 1.” Reviews use your existing AI quota.
+asking for “just my Grok Build sessions” or “since Oct 1.” Reviews count toward your usage in the app that runs them.
 
 Before each report, Second Look checks for an available skill update. When it finds one, it explains what changed and asks whether to use it for this review. Scheduled reviews install the update first without asking, then run. On claude.ai, the plugin updates itself through Auto-sync; an uploaded ZIP needs a new upload, so scheduled reviews run with the installed version and mention the update.
 
@@ -347,7 +347,7 @@ background job can run the full review on your computer. Ask for a Second Look t
 finished report. In Grok Build and Antigravity you get a reminder to start the review. Local
 reviews include every local app's sessions and your exports. The local job’s notification tells you when an export
 is over 90 days old. Each automatic local run
-uses your quota and needs your computer on. Ask your assistant to change the cadence ("make
+counts toward your usage and needs your computer on. Ask your assistant to change the cadence ("make
 it monthly") or stop it ("stop the reviews").
 </details>
 
