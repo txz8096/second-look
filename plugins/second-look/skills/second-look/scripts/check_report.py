@@ -10,6 +10,7 @@ from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import routines
 from prerender import element_by_id
 
 DEFAULT_TEMPLATE = os.path.join(os.path.dirname(HERE), "report-template.html")
@@ -808,16 +809,16 @@ def routines_problems(html, record):
     return problems
 
 
-def routine_block(paths):
-    """The history run's routines block, or None when no run has one."""
+def routine_run(paths):
+    """The history run, the one with a routines block, or None when no run has one."""
     for path in paths:
         try:
             with open(path, encoding="utf-8") as f:
-                block = json.load(f).get("routines")
-        except (OSError, ValueError, AttributeError):
+                run = json.load(f)
+        except (OSError, ValueError):
             continue
-        if isinstance(block, dict):
-            return block
+        if isinstance(run, dict) and isinstance(run.get("routines"), dict):
+            return run
     return None
 
 
@@ -830,13 +831,17 @@ def routine_saving(requests, days):
 def routine_request_problems(html, record, paths):
     """The whole request list was read, each request a suggested routine cites is on it, there are enough of them to show
     a rhythm, and the saving follows from their number."""
-    block = routine_block(paths)
-    if block is None:
+    run = routine_run(paths)
+    if run is None:
         return []
+    block = run["routines"]
     typed, problems = typed_openers(paths), []
-    if record.get("routines_read") != block.get("openers_listed"):
-        problems.append(f"routines_read is {json.dumps(record.get('routines_read'))}, but routines.py lists {block.get('openers_listed')} requests. "
-                        "Read every part it prints, look for routines, then record the number its last line gives")
+    marks = list(routines.marks(run).values())
+    said = record.get("routines_read")
+    if said != marks:
+        right = len([m for m in said if m in marks]) if isinstance(said, list) else 0
+        problems.append(f"routines_read has {right} of the {len(marks)} read marks in the list routines.py prints, or has them out of order. "
+                        "Read every part from start to end, look for routines again, then record each READ MARK in order")
     for c in record["candidates"]:
         if not isinstance(c, dict) or c.get("decision") != "kept" or c.get("card") != ROUTINES_CARD:
             continue

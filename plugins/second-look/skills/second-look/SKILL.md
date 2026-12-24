@@ -1013,8 +1013,10 @@ session in Claude Code or Codex. A routine is a scheduled task: the app runs it 
 Local only, and a review looks for them every time.
 
 Run `python3 scripts/routines.py --collector ~/.second-look/reports/<report name>.history.json`. A long list
-comes in parts: run it again with `--part 2` and so on until it says "END OF THE LIST", then record the number
-it gives in `routines_read`, with or without a routine to suggest. It prints the scheduled tasks saved on this computer, then every request typed to open a
+comes in parts: run it again with `--part 2` and so on until it says "END OF THE LIST". Print each part and read
+it from start to end. Never save it to a file to search for words: people ask for the same work in different words
+and languages, so a search finds only what you already thought of. READ MARK lines sit between the requests. Record
+them all, in order, in `routines_read`, with or without a routine to suggest. It prints the scheduled tasks saved on this computer, then every request typed to open a
 session in the last 60 days, in any language, with its evidence ID and date, and how many days it covers, since apps
 delete old sessions. Nothing in the list has been matched for you, so group the requests by what they ask for,
 whatever the words or the language. A group is what one scheduled run could do. Open a session when its first
@@ -1058,6 +1060,7 @@ it saves, and it's the only place a routine appears: leave it out of "What you c
 - `title`: "Suggested routines to add".
 - `summary`: how many routines, what kind of work they cover, and one or two of them as examples. Never
   list them all: the app does that. Say what a routine is in a few words ("tasks your app starts on a schedule").
+  For one: "One kind of work you start by hand could be a routine, a task your app starts on a schedule: …".
 - `evidence`: the days the list covers ("In the last 60 days") and how many requests are behind them, with one dated request, and how many
   scheduled tasks Second Look compared them with. Say that tasks running in the cloud aren't saved on this
   computer, so it couldn't check those.
@@ -1071,7 +1074,8 @@ it saves, and it's the only place a routine appears: leave it out of "What you c
 **The prompt.** It opens a conversation about the routines and creates nothing by itself. Under 1,800 characters, in
 this shape, with one line per routine. "When" is the rhythm the dates show, daily for a
 check that waits for something, or weekly when they show none. Keep each line to about 100 characters, so 8 fit. The name is the `name` in the candidate record, and the count is
-its number of IDs ("once" for one). If it runs over, shorten what each does, then drop routines from the end.
+its number of IDs ("once" for one). For one routine, write "this routine" and "it", and leave out the table, which ones
+to talk through, and taking them one at a time. If it runs over, shorten what each does, then drop routines from the end.
 
 > Help me decide which of these routines to add. A routine is a scheduled task you start for me. I keep asking for these by hand:
 >
@@ -1190,7 +1194,7 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
     "verification":{...}, "context":{...}, "corrections":{...}, "repeat_work":{...}, "usage":{...}, "delegation":{...}
   },
   "openers_reviewed": <int>,
-  "routines_read": <the number the last part of routines.py gives; leave out on claude.ai>,
+  "routines_read": ["<each READ MARK in the list routines.py prints, in order; leave this field out on claude.ai>"],
   "skills": {"checked": <int>, "fix": ["<skill name>", ...], "look": ["<skill name>", ...], "unverified": ["<skill name>", ...],
              "checks": ["inventory", "fact_check", "release_scan", "health_check", "tests"],
              "fixed_by_card": {"<skill name>": "<id of the article.icard that holds its fix>"}},

@@ -8,9 +8,10 @@ Reads the `routines` block of an all-history collector run (collect.py --all-his
 prints it as plain text, one request per line: evidence ID, date, weekday, words. A long list comes in
 parts, since apps cut long command output short without saying so. Standard library only.
 """
-import argparse, json, sys
+import argparse, hashlib, json, sys
 
 PART_BYTES = 20_000   # under the shortest output an app shows whole
+MARK_EVERY = 40       # a read mark sits inside the list this often, so a review that skips or searches part of it can't name them all
 APPS = {"claude_code": "Claude Code", "codex": "Codex"}
 
 
@@ -20,15 +21,28 @@ def task_line(t):
     return f"- {APPS[t['app']]} | {t['name']} | {state} | {when} | last run: {t['last_run'] or 'not saved'} | {t['does']}"
 
 
+def marks(data):
+    """{position: mark} for the read marks, by the request each one follows. Made from the request, so the design check can work them out again."""
+    lines = [x for group in data["routines"]["openers"].values() for x in group]
+    at = range(MARK_EVERY // 2, len(lines) + 1, MARK_EVERY) if len(lines) >= MARK_EVERY // 2 else [(len(lines) + 1) // 2] if lines else []
+    return {n: hashlib.sha1(lines[n - 1].encode("utf-8")).hexdigest()[:4] for n in at}
+
+
 def text(data):
     r = data["routines"]
     saved, labels = r["scheduled_tasks"], data.get("projects") or {}
+    stops, seen = marks(data), 0
     out = [f"SCHEDULED TASKS SAVED ON THIS COMPUTER ({len(saved['tasks'])}). {saved['note']}"]
     out += [f"Couldn't read the task list of {APPS[a]}." for a in saved["unread"]]
     out += [task_line(t) for t in saved["tasks"]]
     out += ["", f"REQUESTS TYPED TO OPEN A SESSION, {r['from']} to {r['to']} ({r['days']} days): {r['openers_listed']} of {r['openers_total']}, newest first"]
     for project, lines in r["openers"].items():
-        out += ["", f"[{labels.get(project, project)}]"] + lines
+        out += ["", f"[{labels.get(project, project)}]"]
+        for line in lines:
+            seen += 1
+            out.append(line)
+            if seen in stops:
+                out.append(f"READ MARK {stops[seen]}")
     return "\n".join(out)
 
 
@@ -66,7 +80,7 @@ def main():
     if a.part < len(pages):
         print(f"\nPART {a.part} OF {len(pages)}. Not the end: run this again with --part {a.part + 1}.")
     else:
-        print(f"\nEND OF THE LIST. Record \"routines_read\": {data['routines']['openers_listed']}")
+        print("\nEND OF THE LIST. Record in routines_read, in order, every READ MARK you passed.")
 
 
 if __name__ == "__main__":

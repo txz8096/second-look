@@ -127,9 +127,23 @@ class PrintTests(unittest.TestCase):
         self.assertTrue(all(p.startswith("[one]\n") for p in pages[1:]))
         self.assertEqual("\n".join([pages[0]] + [p[len("[one]\n"):] for p in pages[1:]]), whole)
 
-    def test_the_last_part_gives_the_number_to_record(self):
+    def test_read_marks_sit_inside_the_list_and_not_at_its_end(self):
+        # a real review searched two of four parts for keywords, then copied the count off the last line
+        data = {"routines": {"from": "a", "to": "b", "days": 60, "openers_listed": 90, "openers_total": 90, "scheduled_tasks": {"tasks": [], "unread": [], "note": ""},
+                             "openers": {"p": [f"codex:{i:08x} request" for i in range(50)], "q": [f"codex:{i:08x} more" for i in range(40)]}}}
+        self.assertEqual(list(routines.marks(data)), [20, 60])
+        lines = routines.text(data).split("\n")
+        self.assertEqual([lines[i - 1].split()[0] for i, x in enumerate(lines) if x.startswith("READ MARK")], ["codex:00000013", "codex:00000009"])
+        self.assertEqual([x.split()[-1] for x in lines if x.startswith("READ MARK")], list(routines.marks(data).values()))
+        self.assertNotIn("READ MARK", "\n".join(lines[-20:]))
+        data["routines"]["openers"] = {"p": ["codex:1 a"]}
+        self.assertEqual(list(routines.marks(data)), [1])
+        data["routines"]["openers"] = {}
+        self.assertEqual(routines.marks(data), {})
+
+    def test_the_last_part_ends_the_list(self):
         run = lambda n: subprocess.run([sys.executable, str(SCRIPTS / "routines.py"), "--collector", str(WINDOW), "--part", n], capture_output=True, text=True, encoding="utf-8")
-        self.assertTrue(run("1").stdout.rstrip().endswith('END OF THE LIST. Record "routines_read": 13'))
+        self.assertIn("END OF THE LIST", run("1").stdout.splitlines()[-1])
         self.assertNotEqual(run("2").returncode, 0)
 
 
@@ -170,10 +184,9 @@ class CardTests(unittest.TestCase):
     def test_a_review_with_no_routine_still_read_the_whole_list(self):
         self.record["candidates"].remove(self.c)
         self.assertEqual(self.problems(), [])
-        self.record["routines_read"] = 9
-        self.found("routines_read is 9, but routines.py lists 13 requests")
-        del self.record["routines_read"]
-        self.found("routines_read is null")
+        for skipped in ([], ["0000"], 13, None):
+            self.record["routines_read"] = skipped
+            self.found("routines_read has 0 of the 1 read marks")
 
     def test_the_saving_follows_from_the_count_and_the_days_covered(self):
         self.found("should say about 7 requests a month (13 requests in 60 days)", TEMPLATE.replace("starting about 7 requests", "starting about 6 requests"))
