@@ -11,6 +11,9 @@ from html.parser import HTMLParser
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import routines
+from card_rules import (APP_NAMES, BRIEFED_MAX, BRIEFED_SESSIONS_MIN, FLAGGED_MIN, FLAGGED_SESSIONS_MIN, LIGHT_SHARE_MIN,   # noqa: F401
+                        LIMIT_HITS_MIN, LONG_SHARE_MIN, RATE_BLOCKS, READ_HEAVY_MIN, app_shows_habit, block_of, habit_count,
+                        helper_covered_by_long, helper_saving_field, mostly_done, number, strong_signals, whole_percent)
 from prerender import element_by_id
 
 DEFAULT_TEMPLATE = os.path.join(os.path.dirname(HERE), "report-template.html")
@@ -347,8 +350,6 @@ def cube_problems(cube, end):
     return problems
 
 
-APP_NAMES = {"claude_ai": "Claude", "claude_code": "Claude Code", "codex": "Codex", "cursor": "Grok Build",
-             "antigravity": "Antigravity", "chatgpt": "ChatGPT", "gemini_web": "Gemini"}
 # id, what the report calls it, the count, what it's divided by
 APP_MEASURES = (("restarts", "restarted sessions", "restarts", "sessions"),
                 ("briefed", "briefed starts", "briefed", "briefable"),
@@ -653,36 +654,10 @@ ROUTINES_MAX = 8               # as many as the card's prompt has room for
 ROUTINE_TIMES = 3               # a routine rests on requests from this many different days
 ROUTINE_PROMISES = ("Don't create or change anything yet", "Create it only after I say yes")   # the prompt opens a conversation
 RETRO_AREA = "retro"   # the project retro card's candidate; not an evidence area, so the record's areas don't list it
-# metric blocks that carry their own rate: how many sessions already do the thing, out of those where it applies
-RATE_BLOCKS = {
-    "agent_checks": "sessions with edits where the agent ran a check, or for an unchecked-ship card, sessions that shipped and checked first",
-    "last_4_weeks.briefed": "new-work sessions that started with a brief",
-    "last_4_weeks.checked": "build sessions where you asked for a check",
-}
 # an evidence ID names one session: <source>:<id>. A date in the id's place names no session
 DATED_ID = re.compile(r"^[a-z_]+:\d{4}-\d{2}-\d{2}$")
 # the steps of "1. Skill freshness" in SKILL.md
 SKILL_CHECKS = ("inventory", "fact_check", "release_scan", "health_check", "tests")
-
-# Strong signals in the collector's output. Each needs a candidate, kept or dropped with its reason.
-LONG_SHARE_MIN = 0.5      # very long sessions take most of usage (a line we chose; SKILL.md says "a large share")
-LIMIT_HITS_MIN = 3        # an app's 5-hour and weekly limits filled this many times in the review period (a line we chose)
-FLAGGED_MIN = 3           # flagged corrections in one project, across FLAGGED_SESSIONS_MIN sessions (SKILL.md: 3 or more times across at least 2 sessions)
-FLAGGED_SESSIONS_MIN = 2
-BRIEFED_MAX = 0.5         # under half of new work starts with a brief (a line we chose), with BRIEFED_SESSIONS_MIN sessions behind it
-BRIEFED_SESSIONS_MIN = 10
-READ_HEAVY_MIN = 0.1      # SKILL.md: sessions crowded with lookups take a tenth of usage or more
-LIGHT_SHARE_MIN = 0.05    # SKILL.md: light sessions on one model take at least 5% of usage
-
-
-def block_of(evidence, names):
-    """The first of names an evidence item cites, as the block itself or a field inside it."""
-    for item in evidence:
-        for name in names:
-            if isinstance(item, str) and (item == name or item.startswith(name + ".")):
-                return name
-    return None
-
 
 class PatternCards(HTMLParser):
     def __init__(self, html):
@@ -910,23 +885,6 @@ CARD_APPS = re.compile(r'<article id="([^"]+)" class="icard\b[^"]*">.*?<p class=
 APP_IDS = {**{name.lower(): app for app, name in APP_NAMES.items()}, "claude.ai": "claude_ai"}
 
 
-def habit_count(candidate, agent_checks):
-    """The cube fields that count a candidate's habit for each app, as (sessions that already do it, sessions where it
-    applies, what those sessions are, what they already do), or None when nothing counts it. A verification candidate
-    is about the user's own checks or the agent's, and its already_done says which."""
-    if candidate.get("area") == "briefing":
-        return "briefed", "briefable", "new-work session", "started with a brief"
-    done = candidate.get("already_done")
-    if candidate.get("area") != "verification" or not isinstance(done, list):
-        return None
-    evidence = candidate.get("evidence") if isinstance(candidate.get("evidence"), list) else []
-    agent_rates = [[agent_checks.get("agent_checked"), agent_checks.get("sessions_with_edits")],
-                   [agent_checks.get("shipped_checked"), agent_checks.get("sessions_shipped")]]
-    if block_of(evidence, ("agent_checks",)) or done in agent_rates:
-        return "agent_checked", "edited", "session with edits", "ran a check"
-    return "checked", "build", "build session", "asked for a check"
-
-
 def card_app_problems(html, record, paths):
     """A card names an app only when that app's sessions show the habit, by the all-history run's own counts.
     Habits and apps the run has no count for are left alone, and so is a card that keeps the last review's evidence."""
@@ -960,9 +918,7 @@ def card_app_problems(html, record, paths):
                 continue   # no session of this app in the run, so nothing counts it
             said = []
             for done, of, sessions, did in counts[card]:
-                # rows from before a count existed lack it; the agent's checks are counted only in apps that log its tool calls
-                uncounted = of not in n or (done == "agent_checked" and not n.get("logged"))
-                if uncounted or n.get(of, 0) > n.get(done, 0) or (done == "agent_checked" and n.get("unchecked_ships")):
+                if app_shows_habit(n, done, of):
                     break
                 total = n.get(of, 0)
                 said.append(f"{n.get(done, 0)} of {total} {sessions.replace('session', 'sessions', 1) if total != 1 else sessions} {did}")
@@ -1141,7 +1097,7 @@ def candidate_problems(html, path, evidence_paths=()):
                         and all(type(n) is int for n in done) and 0 <= done[0] <= done[1] and done[1] > 0):
                     problems.append(f"kept candidate {i} needs already_done as [sessions that already do it, "
                                     "sessions where it applies], or null")
-                elif done[0] * 2 > done[1]:
+                elif mostly_done(done):
                     problems.append(f"kept candidate {i}: {done[0]} of {done[1]} sessions already do this, "
                                     "so its evidence argues against a card. Drop it")
             if nonblank(card) and card in cards:
@@ -1243,52 +1199,6 @@ def coverage_problems(html, record):
     return problems
 
 
-def number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def strong_signals(data):
-    """What the collector's own numbers say is worth a look: (what it is, the area it belongs to or None,
-    the metric blocks a candidate would cite). A candidate in the area, or one citing a block, covers it."""
-    block = lambda name: data.get(name) if isinstance(data.get(name), dict) else {}
-    usage, signals = block("usage"), []
-    share = usage.get("long_share")
-    if number(share) and share >= LONG_SHARE_MIN:
-        signals.append((f"very long sessions took {share:.0%} of usage (usage.long_share)", None,
-                        ("usage.long_share", "usage.long_sessions", "usage.biggest", "last_4_weeks.long_session_share")))
-    apps = block("limits").get("apps")
-    full = []
-    for app in apps if isinstance(apps, list) else []:
-        if not isinstance(app, dict):
-            continue
-        weekly = app.get("weekly") if isinstance(app.get("weekly"), dict) else {}
-        five, week = (n if number(n) else 0 for n in (app.get("since_review"), weekly.get("since_review")))
-        if five + week >= LIMIT_HITS_MIN:
-            full.append(f"{APP_NAMES.get(app.get('id'), app.get('id'))} filled its 5-hour limit {five} times and its weekly limit {week} times")
-    if full:
-        signals.append((" and ".join(full) + " in the period this review covers (limits)", None, ("limits", "usage.limit_hits")))
-    projects = block("corrections").get("by_project")
-    busy = [p for p in projects if isinstance(p, dict) and number(p.get("flagged")) and p["flagged"] >= FLAGGED_MIN
-            and number(p.get("flagged_sessions")) and p["flagged_sessions"] >= FLAGGED_SESSIONS_MIN] if isinstance(projects, list) else []
-    if busy:
-        signals.append((f"{sum(p['flagged'] for p in busy)} flagged corrections in {len(busy)} project{'s' if len(busy) > 1 else ''} "
-                        "with 3 or more across at least 2 sessions (corrections.by_project)", "corrections", ("corrections",)))
-    briefed = block("last_4_weeks").get("briefed")
-    if isinstance(briefed, dict) and number(briefed.get("now")) and briefed["now"] < BRIEFED_MAX \
-            and number(briefed.get("sessions_now")) and briefed["sessions_now"] >= BRIEFED_SESSIONS_MIN:
-        signals.append((f"{briefed['now']:.0%} of {briefed['sessions_now']} new-work sessions started with a brief in the last 4 weeks "
-                        "(last_4_weeks.briefed)", "briefing", ("last_4_weeks.briefed",)))
-    heavy = block("delegation").get("read_heavy_usage_share")
-    if number(heavy) and heavy >= READ_HEAVY_MIN:
-        signals.append((f"sessions crowded with lookups took {heavy:.0%} of usage (delegation.read_heavy_usage_share)",
-                        "delegation", ("delegation",)))
-    models = usage.get("models")
-    light = max([m["light_share"] for m in models if isinstance(m, dict) and number(m.get("light_share"))] or [0]) if isinstance(models, list) else 0
-    if light >= LIGHT_SHARE_MIN:
-        signals.append((f"light sessions on one model took {light:.0%} of usage (usage.models)", None, ("usage.models",)))
-    return signals
-
-
 def area_data(data):
     """The areas a collector run has something to read for: {area: what it holds and where}."""
     block = lambda name: data.get(name) if isinstance(data.get(name), dict) else {}
@@ -1357,11 +1267,6 @@ def saving_percent(markup):
     return int(m[1][:-1]) if m[1].endswith("%") else words[m[1].lower()]
 
 
-def whole_percent(share):
-    """A collector share (3 decimals) as a whole percent, half up, so 0.5% is 1% and not Python's round-to-even 0%."""
-    return (round(share * 1000) + 5) // 10
-
-
 def usage_saving_problems(html, record, paths):
     """The helper-agent card's saving is the collector's lookup carry, never the crowded sessions' whole usage, and two
     cards that share sessions don't claim more of those sessions' usage than they used. Beside the long-session card, it
@@ -1395,7 +1300,7 @@ def usage_saving_problems(html, record, paths):
     whole = deleg.get("read_heavy_usage_share")
     own = deleg.get("lookup_carry_share_without_long")
     for card in sorted(helper_cards):
-        if long_cards and isinstance(own, (int, float)) and whole_percent(own) == 0:
+        if helper_covered_by_long(own, long_cards):
             problems.append(f"{card}: the long-session card ({', '.join(sorted(long_cards))}) already covers this helper-agent card's saving: "
                             f"delegation.lookup_carry_share_without_long is {own:.1%}, which rounds to 0%. Drop the delegation candidate "
                             "with that reason (see \"Delegation\" in SKILL.md)")
@@ -1410,7 +1315,7 @@ def usage_saving_problems(html, record, paths):
             continue
         # the long-session card's re-reading already counts the lookups carried past the long line
         beside_long = any(saving_percent(lines.get(other, "")) is not None for other in long_cards)
-        key = "lookup_carry_share_without_long" if beside_long else "lookup_carry_share"
+        key = helper_saving_field(beside_long)
         want = deleg.get(key)
         if isinstance(want, (int, float)) and pct != whole_percent(want):
             problems.append(f"{card}: the helper-agent saving is about {pct}%, but delegation.{key} is {want:.1%}; "
