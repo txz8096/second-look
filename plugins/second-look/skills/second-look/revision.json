@@ -1,4 +1,4 @@
 {
-  "revision": 161,
-  "benefit": "Nothing changes in your report. The lines that decide which recommendations hold up now sit in one place, so a fix to one reaches every check that uses it."
+  "revision": 162,
+  "benefit": "Recommendations that rest on your numbers now follow the same lines in every app, including two new ones: starting work without a brief, and rarely asking for output to be checked. A review can leave one out only for a reason it can show."
 }

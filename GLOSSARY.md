@@ -55,7 +55,7 @@ The person's own median session in a review period. "High" and "low" in a report
 _Avoid_: Average user, benchmark, norm
 
 **Usage finding**:
-A finding backed by usage evidence, placed inside the report part it belongs to. Usage has no section of its own. It shows only when there is a change the person can make, the next review can check it, and the thing involved accounts for at least a tenth of their usage.
+A finding backed by usage evidence, placed inside the report part it belongs to. Usage has no section of its own. It shows only when there is a change the person can make, the next review can check it, and the thing involved accounts for at least a tenth of their usage, or 5% for light sessions on the strongest model.
 _Avoid_: Token report, token effectiveness, usage section
 
 **Long-session share**:

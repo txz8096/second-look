@@ -36,6 +36,17 @@
       "claude_code": {
         "five_hour": 1
       }
+    },
+    "strongest_light": {
+      "models": [
+        "model-large"
+      ],
+      "level": "strongest",
+      "light_sessions": 12,
+      "light_share": 0.11,
+      "line": 0.05,
+      "over_line": true,
+      "unranked": []
     }
   },
   "agent_checks": {

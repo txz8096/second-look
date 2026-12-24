@@ -40,7 +40,9 @@
     }
   },
   "openers_reviewed": 5,
-  "routines_read": ["3ffd"],
+  "routines_read": [
+    "3ffd"
+  ],
   "skills": {
     "checked": 24,
     "fix": [
@@ -91,7 +93,8 @@
       "reason": "Supports the matching sample report card.",
       "card": "p-brief",
       "already_done": null,
-      "existing_rule": null
+      "existing_rule": null,
+      "line": "briefing"
     },
     {
       "id": "c3",
@@ -107,7 +110,8 @@
         6,
         16
       ],
-      "existing_rule": null
+      "existing_rule": null,
+      "line": "unchecked_ships"
     },
     {
       "id": "c4",
@@ -120,7 +124,8 @@
       "reason": "Supports the matching sample report card.",
       "card": "p-long",
       "already_done": null,
-      "existing_rule": null
+      "existing_rule": null,
+      "line": "long_sessions"
     },
     {
       "id": "c5",
@@ -133,7 +138,8 @@
       "reason": "Supports the matching sample report card.",
       "card": "p-model",
       "already_done": null,
-      "existing_rule": null
+      "existing_rule": null,
+      "line": "model_mix"
     },
     {
       "id": "c6",
@@ -217,6 +223,43 @@
           ]
         }
       ]
+    },
+    {
+      "id": "c14",
+      "area": "delegation",
+      "pattern": "Considered, no card.",
+      "evidence": [
+        "delegation"
+      ],
+      "decision": "dropped",
+      "reason": "sessions crowded with lookups took 4% of usage: the line is a tenth",
+      "line": "helper_agent",
+      "already_done": null
+    },
+    {
+      "id": "c15",
+      "area": "verification",
+      "pattern": "Considered, no card.",
+      "evidence": [
+        "cube.checked"
+      ],
+      "decision": "dropped",
+      "reason": "19 of 66 build sessions asked for a check (28.8%): the line is under a quarter",
+      "line": "output_checks",
+      "already_done": [
+        19,
+        66
+      ]
+    },
+    {
+      "id": "c16",
+      "area": "usage",
+      "pattern": "Considered, no card.",
+      "evidence": [
+        "limits"
+      ],
+      "decision": "dropped",
+      "reason": "The one limit that filled sits inside the very long sessions, so recommendation 4 acts on it."
     }
   ]
 }
