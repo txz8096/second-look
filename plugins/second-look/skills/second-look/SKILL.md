@@ -1011,8 +1011,8 @@ P1 habit: give it a card in "Recommendations based on your AI sessions" so its r
 
 ### Suggested routines
 
-Goal: point out work that could start without them, then leave the choosing and the details to a
-session in Claude Code or Codex. A routine is a scheduled task: the app runs it at a set time.
+Goal: show with an example or a few that some of their work could start without them, then send them to a
+session in Claude Code or Codex that looks for more. They decide there what becomes a routine. A routine is a scheduled task: the app runs it at a set time.
 Local only, and a review looks for them every time.
 
 Run `python3 scripts/routines.py --collector ~/.second-look/reports/<report name>.history.json`. A long list
@@ -1047,52 +1047,61 @@ line doesn't say what the work was; leave it out when you still can't tell.
 4. **Count.** A routine's count is the number of evidence IDs in its group. A request counts toward one
    routine, once, and requests for the same thing on one day count once: list the earliest. List every other ID,
    since the design check counts them. Rank by that count, the most recently asked first when two are
-   equal, and keep the top 8.
+   equal, and keep the top 3. They're examples for the card, so one is enough.
 
 **On a later review**, build the card again from the whole list. Never copy the last one.
-- Nothing from the card was set up: it goes under `revise`, the one card carries `from_last_review: true`, and new
+- Find the session the card opened: its first request starts like the prompt below. Read how they sorted the list. A
+  routine they called "not a routine" stays off the card. One they left for later can come back. This comes before the rules below.
+- A routine they set up from that session counts as set up, on the card or not.
+- Nothing was set up: it goes under `revise`, the one card carries `from_last_review: true`, and new
   routines join it. Its candidate has no `from_last_review`, since its requests come from this list.
-- Some were set up: it goes under `keep`. They chose against the others, so suggest one of those again only when they've
-  asked for it on 3 more days since that review (the `Routines:` line in the log names them).
+- Some were set up: it goes under `keep`. Suggest a routine from the card that they neither set up nor left for later only when they've
+  asked for it on 3 more days since that review. The `Routines:` line in the log names them all, with how they sorted them.
 - Nothing qualifies any more: it goes under `drop`, with no card.
 
-**The card.** All of it goes on one card, `p-routines`, however many routines there are, so the page stays the
-same length for one routine or eight. With none, there is no card. It's ranked among the other new cards by what
+**The card.** All of it goes on one card, `p-routines`, and the routines on it are examples: the
+session it opens looks for more. With none, there is no card. It's ranked among the other new cards by what
 it saves, and it's the only place a routine appears: leave it out of "What you could automate next".
 
-- `title`: "Suggested routines to add".
-- `summary`: how many routines, what kind of work they cover, and one or two of them as examples. Never
-  list them all: the app does that. Say what a routine is in a few words ("tasks your app starts on a schedule").
-  For one: "One kind of work you start by hand could be a routine, a task your app starts on a schedule: …".
+- `title`: "Some of your work could start on its own".
+- `summary`: how many examples you found and what they are, with what a routine is in a few words ("tasks your
+  app starts on a schedule"), then that the app looks for more and they choose. For one: "Take one example: …".
+  Never write as if the examples were the whole answer.
 - `evidence`: the days the list covers ("In the last 60 days") and how many requests are behind them, with one dated request, and how many
   scheduled tasks Second Look compared them with. Say that tasks running in the cloud aren't saved on this
   computer, so it couldn't check those.
-- `action`: "Ask Claude Code to go through these 3 routines with you and set up the ones you choose.", with
-  their number and app, or "this routine" and "set it up if you want it" for one.
-- `saves`: from the count ("Saves you starting about 9 requests a month by hand"), with the working in `how`:
+- `action`: "Ask Claude Code to look for more routines and set up the ones you choose.", with their app.
+- `saves`: from the examples' count ("Saves you starting about 9 requests a month with these examples alone", or
+  "this example alone"), with the working in `how`:
   requests × 30 ÷ the days the list covers, a half rounded up. Count at least 30 days, so a short history is never
   scaled up, and leave out `names_period` routines, since one request shows no rhythm. With only those, say the saving in words.
 - `app`: `claude-desktop` or `codex`, whichever they typed most of these requests in.
 
-**The prompt.** It opens a conversation about the routines and creates nothing by itself. Under 1,800 characters, in
-this shape, with one line per routine. "When" is the rhythm the dates show, daily for a
-check that waits for something, or weekly when they show none. Keep each line to about 100 characters, so 8 fit. The name is the `name` in the candidate record, and the count is
-its number of IDs ("once" for one). For one routine, write "this routine" and "it", and leave out the table, which ones
-to talk through, and taking them one at a time. If it runs over, shorten what each does, then drop routines from the end.
+**The prompt.** It asks the app to look for more routines and lets them sort what it finds. It creates nothing by itself.
+Under 1,800 characters, in this shape, with one line per example. "When" is the rhythm the dates show, daily for a
+check that waits for something, or weekly when they show none. Keep each line to about 100 characters. The name is the
+`name` in the candidate record, and the count is its number of IDs ("once" for one). For one example, write "One example
+I keep starting by hand:" and "with the one above". If it runs over, shorten what each does, then drop
+examples from the end.
 
-> Help me decide which of these routines to add. A routine is a scheduled task you start for me. I keep asking for these by hand:
+> Help me find work that could be a routine, a scheduled task you start for me. Some examples I keep starting by hand:
 >
 > 1. [name], [when]: [what it would do]. Asked [N] times, last on [date].
 >
 > [Also look at a task I already have: [name] is off, and I've asked for the same thing [N] times since it last ran. *Or:* [name] is still on, and [what it was for] has passed.]
 >
-> Go through them with me first. Don't create or change anything yet.
+> This is only a start. Look for more before we choose, of any kind. Don't create or change anything yet.
 >
-> Start with the scheduled tasks I already have, cloud ones too if you can see them, and take out what they cover. Show the rest in a short table: what it does, when it runs, what access it needs, and which you'd start with. Ask which ones I want to talk through.
+> - Read how I opened my Claude Code and Codex sessions in the last 60 days: the `routines` part of ~/.second-look/reports/[report name].history.json. Read all of it, in parts if it's long, and open a session when its first line isn't clear.
+> - Leave out what my scheduled tasks that are on already cover, cloud ones too.
+> - Look past exact repeats: things I check on, updates I put together, follow-ups I forget, prep before a date, upkeep I put off.
+> - Ask before you open my calendar, email or other connected apps.
 >
-> Take those one at a time. Look at the sessions where I asked for it, then ask what's unclear, one question at a time: when to run, what's worth telling me, what it may do without asking. I may change, combine or skip any.
+> Show me up to 10 in one numbered table, with the ones above: what it does, when it runs, what access it needs, and why (my requests with dates, or "idea"). Say which you'd start with.
 >
-> When one is clear, show me its schedule and instructions. It stays quiet with nothing to report, and asks before it sends, publishes, buys or deletes. Create it only after I say yes, then move on.
+> Then ask me to sort them: set up now, maybe later, or not a routine. I may change, combine or add some.
+>
+> Take my picks one at a time, in my order. Ask what's unclear, one question at a time: when to run, what's worth telling me, what it may do without asking. Show me its schedule and instructions. It stays quiet with nothing to report, and asks before it sends, publishes, buys or deletes. Create it only after I say yes.
 
 In the candidate record it's one candidate, area `repeat_work`, whose `routines` lists each routine with its IDs, and
 whose `evidence` is all of those IDs. They can be older than the review window, since a rhythm takes
@@ -2000,7 +2009,7 @@ Sessions: 203 listed from summaries · 24 opened in full      ← claude.ai only
 Skills: 1 stale · 3 review · 3 current                        ← add "· 2 unchecked" when a check couldn't run
 Snapshot (last 4 weeks): 41 sessions a week · 52% briefed · 1.2 corrections/10 · 15% restarts · 7 rules retyped a week · 61% long-session usage
 Repeats: 2 kept (voice rewrite ×5, report checker ×4) · 2 dropped
-Routines: 2 suggested (job tracker summary ×6, weekly repo tidy-up ×4) · or "none"
+Routines: 2 suggested (job tracker summary ×6, weekly repo tidy-up ×4) · since the last card: set up <names>, later <names>, not a routine <names, carried over from every earlier entry> · or "none"
 Corrections: 2 kept (deck "links" means the contents menu ×4, slide copy back to own words ×5) · 1 dropped
 Report: <link or path>
 Findings: P1 <one-liners> · P2 <count> · P3 <count>

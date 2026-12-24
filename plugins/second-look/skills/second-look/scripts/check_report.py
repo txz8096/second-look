@@ -651,9 +651,10 @@ def style_of(html):
 
 AREAS = ("briefing", "verification", "context", "corrections", "repeat_work", "usage", "delegation")
 ROUTINES_CARD = "p-routines"   # the one card that holds every suggested routine
-ROUTINES_MAX = 8               # as many as the card's prompt has room for
+ROUTINES_MAX = 3               # examples: the session the card opens looks for more
 ROUTINE_TIMES = 3               # a routine rests on requests from this many different days
-ROUTINE_PROMISES = ("Don't create or change anything yet", "Create it only after I say yes")   # the prompt opens a conversation
+# the prompt looks for more routines, lets the person sort them, and creates none before they say yes
+ROUTINE_PROMISES = ("Look for more before we choose", "Don't create or change anything yet", "ask me to sort them", "Create it only after I say yes")
 RETRO_AREA = "retro"   # the project retro card's candidate; not an evidence area, so the record's areas don't list it
 # an evidence ID names one session: <source>:<id>. A date in the id's place names no session
 DATED_ID = re.compile(r"^[a-z_]+:\d{4}-\d{2}-\d{2}$")
@@ -780,7 +781,7 @@ def routines_problems(html, record):
         problems.append(f"{ROUTINES_CARD}: the action says {wrong[0]} routines, but the card suggests {len(rows)}")
     if article:
         said = " ".join("\n".join(lines).replace("\u2019", "'").split())
-        problems += [f'{ROUTINES_CARD}: the prompt must say "{words}", since it goes through the routines before it creates any'
+        problems += [f'{ROUTINES_CARD}: the prompt must say "{words}", since it looks for more routines and lets them choose before it creates any'
                      for words in ROUTINE_PROMISES if words not in said]
     return problems
 
