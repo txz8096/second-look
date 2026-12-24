@@ -25,6 +25,8 @@ The product is the source of truth: `SKILL.md`, the scripts and `report-template
 
 Scenario previews live only in `tests/report-scenarios.mjs`. Run `node tests/report-scenarios.mjs` to generate them in a temp folder. Never move the previews into `src/`, `public/`, or the skill folder. The live sample report stays the single full-history sample.
 
+The `tests/*.mjs` checks drive a browser through Playwright, which `npm ci` installs as a dev dependency. They launch the Google Chrome already installed on the machine, so `npx playwright install` isn't needed; set `SECOND_LOOK_CHROME` to use another Chrome binary. `SECOND_LOOK_PLAYWRIGHT` still points the checks at a Playwright module somewhere else.
+
 To check a generated report without opening it by hand, run `node tests/report-render-check.mjs <report.html>` (no path checks every scenario): it screenshots each page to a temp folder, fails on browser errors, empty charts or tables and a date in the tab title, and says whether the installed skill in `~/.agents/skills/second-look` is behind the repo.
 
 To check "Same evidence, same numbers" across apps, run `node tests/report-compare.mjs <folder>` on one report from each app: it lists numbers that differ for the same app and days, sources the reports covered differently, model-decided counts that differ, and text out of place. `docs/cross-app-reports.md` says where to keep the reports and how to get one out of each app. `tests/cross-platform-eval.mjs` holds a batch with runs from two apps to the same rule as acceptance scenario S3 and exits 1 when it breaks; the rule and the comparison live in `tests/same-numbers.mjs`, and `tests/report-same-numbers.mjs` tests them.
