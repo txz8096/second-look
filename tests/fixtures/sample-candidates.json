@@ -40,6 +40,7 @@
     }
   },
   "openers_reviewed": 5,
+  "routines_read": ["3ffd"],
   "skills": {
     "checked": 24,
     "fix": [
@@ -161,6 +162,61 @@
       "card": "p-retro",
       "already_done": null,
       "existing_rule": null
+    },
+    {
+      "id": "c13",
+      "area": "repeat_work",
+      "pattern": "Three kinds of work are asked for by hand on a rhythm.",
+      "evidence": [
+        "claude_code:00000100",
+        "claude_code:00000101",
+        "claude_code:00000102",
+        "claude_code:00000103",
+        "claude_code:00000104",
+        "codex:00000105",
+        "codex:00000106",
+        "codex:00000107",
+        "codex:00000108",
+        "codex:00000109",
+        "codex:0000010a",
+        "codex:0000010b",
+        "codex:0000010c"
+      ],
+      "decision": "kept",
+      "reason": "Supports the matching sample report card.",
+      "card": "p-routines",
+      "already_done": null,
+      "existing_rule": null,
+      "routines": [
+        {
+          "name": "Job tracker summary",
+          "evidence": [
+            "claude_code:00000100",
+            "claude_code:00000101",
+            "claude_code:00000102",
+            "claude_code:00000103",
+            "claude_code:00000104",
+            "codex:00000105"
+          ]
+        },
+        {
+          "name": "Beta feedback roundup",
+          "evidence": [
+            "codex:00000106",
+            "codex:00000107",
+            "codex:00000108",
+            "codex:00000109"
+          ]
+        },
+        {
+          "name": "Branch tidy-up",
+          "evidence": [
+            "codex:0000010a",
+            "codex:0000010b",
+            "codex:0000010c"
+          ]
+        }
+      ]
     }
   ]
 }

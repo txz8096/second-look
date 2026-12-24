@@ -72,6 +72,7 @@ function sparseReport(c) {
     areas: Object.fromEntries(['briefing', 'verification', 'context', 'corrections', 'repeat_work', 'usage', 'delegation']
       .map(a => [a, {status: 'checked', note: `${n} sessions: too few to see a pattern.`}])),
     openers_reviewed: n,
+    routines_read: [...py([path.join(SCRIPTS, 'routines.py'), '--collector', c.history], 'routines.py').matchAll(/^READ MARK (\w+)$/gm)].map(m => m[1]),
     skills: {checked: 0, fix: [], look: [], unverified: [], checks: []},
     candidates: [],
   };

@@ -163,7 +163,7 @@ class LogEntry(unittest.TestCase):
     def test_a_card_added_later_joins_the_full_entry(self):
         """Reading the older sessions on the same day rebuilds the same report with more cards."""
         c, k = passing_content(), copy.deepcopy(CANDIDATES)
-        dropped = c["recommendations"]["cards"].pop(4)
+        dropped = c["recommendations"]["cards"].pop(5)
         self.assertEqual(dropped["id"], "p-retry")
         self.passes(self.fill(c, candidates={**k, "candidates": [x for x in k["candidates"] if x.get("card") != "p-retry"]}))
         self.save()

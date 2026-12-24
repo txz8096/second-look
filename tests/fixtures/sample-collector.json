@@ -6,8 +6,8 @@
     "all_history": false
   },
   "session_ids": {
-    "claude_code": "00000001 00000003 00000004 00000005 00000006",
-    "codex": "00000002"
+    "claude_code": "00000001 00000003 00000004 00000005 00000006 00000100 00000101 00000102 00000103 00000104",
+    "codex": "00000002 00000105 00000106 00000107 00000108 00000109 0000010a 0000010b 0000010c"
   },
   "window_days": 14,
   "generated": "2026-11-29T09:00",
@@ -139,5 +139,53 @@
         }
       }
     ]
+  },
+  "routines": {
+    "from": "2026-09-30",
+    "to": "2026-11-29",
+    "days": 60,
+    "openers_total": 13,
+    "openers_listed": 13,
+    "openers": {
+      "project-atlas": [
+        "claude_code:00000100 2026-10-05 Mon check the job tracker and summarize what changed",
+        "claude_code:00000101 2026-10-19 Mon check the job tracker and summarize what changed",
+        "claude_code:00000102 2026-10-29 Thu check the job tracker and summarize what changed",
+        "claude_code:00000103 2026-11-09 Mon check the job tracker and summarize what changed",
+        "claude_code:00000104 2026-11-18 Wed check the job tracker and summarize what changed",
+        "codex:00000105 2026-11-23 Mon check the job tracker and summarize what changed",
+        "codex:00000106 2026-10-09 Fri Group this week's beta feedback by theme and list what's urgent",
+        "codex:00000107 2026-10-23 Fri Group this week's beta feedback by theme and list what's urgent",
+        "codex:00000108 2026-11-13 Fri Group this week's beta feedback by theme and list what's urgent",
+        "codex:00000109 2026-11-27 Fri Group this week's beta feedback by theme and list what's urgent",
+        "codex:0000010a 2026-10-15 Thu Which Atlas branches are merged and can go?",
+        "codex:0000010b 2026-11-05 Thu Which Atlas branches are merged and can go?",
+        "codex:0000010c 2026-11-19 Thu Which Atlas branches are merged and can go?"
+      ]
+    },
+    "scheduled_tasks": {
+      "tasks": [
+        {
+          "app": "claude_code",
+          "name": "Morning calendar brief",
+          "does": "Summarizes today's meetings.",
+          "schedule": "0 8 * * *",
+          "once_at": null,
+          "on": true,
+          "last_run": "2026-11-29 08:02"
+        },
+        {
+          "app": "codex",
+          "name": "Dependency check",
+          "does": "Lists outdated packages.",
+          "schedule": "FREQ=WEEKLY;BYDAY=TU",
+          "once_at": null,
+          "on": true,
+          "last_run": null
+        }
+      ],
+      "unread": [],
+      "note": "Scheduled tasks saved on this computer by Claude desktop and Codex. Cloud tasks aren't here."
+    }
   }
 }
