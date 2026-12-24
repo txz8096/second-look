@@ -30,7 +30,7 @@ A review runs in four steps, then the report:
 - **Change or stand in for a script.** Run each script in `scripts/` as shipped, with the commands
   this file gives. Never rewrite, patch or wrap one, never run a changed copy, and never put your
   own code in place of `collect.py`, `skill_copies.py`, `skill_sources.py`, `fill_report.py`, `report_content.py`,
-  `prerender.py`, `check_report.py`, `report_menu.py`, `log_entry.py` or `open_report.py`. If one fails, say which one and what the report will miss,
+  `select_cards.py`, `prerender.py`, `check_report.py`, `report_menu.py`, `log_entry.py` or `open_report.py`. If one fails, say which one and what the report will miss,
   or stop. A script that is still running hasn't failed: wait for it. `collect.py` takes minutes
   on a large history (see "Waiting for the collector").
 - **Leave out sessions, projects or apps on its own.** Only the user narrows a review (see
@@ -121,6 +121,8 @@ Files that ship with this skill:
 | `references/design-system.md` | Both | Tokens, type, layout and allowed labels. Read it; don't rebuild from it |
 | `references/report-content.md` | Both | The report content file, field by field: what you write so `fill_report.py` can build the report |
 | `scripts/collect.py` | Local | Reads Claude Code, Codex, Grok Build and Antigravity logs and the three data exports |
+| `scripts/select_cards.py` | Local | Decides the cards that counts can decide, from the collector's saved runs (see "Cards the numbers decide") |
+| `scripts/card_rules.py` | Local | The lines those cards have to pass, in one place. `select_cards.py` and `check_report.py` read it |
 | `scripts/fill_report.py` | Both | Builds the report from the content file, the template and the collector's saved runs, then runs `report_menu.py`, `prerender.py` and `check_report.py`. When a local report passes, it leaves the report's Log entry |
 | `scripts/report_content.py` | Both | Checks a content file field by field. `fill_report.py` runs it first |
 | `scripts/prerender.py` | Local | Draws the year charts and the data coverage card into the report so they show where scripts are blocked. `fill_report.py` runs it |
@@ -526,7 +528,8 @@ read them.
 5. **Leave the skill check as it is** when the first report is under 14 days old: keep `skills`
    in the content file and the record. Otherwise run "1. Skill freshness" again.
 6. **Add candidates, never change one.** Every candidate in the copied record keeps its decision,
-   its card and its numbers. Add a candidate for each strong signal in the year's run that none
+   its card and its numbers; mark each with `"from_first_report": true`. Run `select_cards.py` on
+   the year's two runs and add the rows none of them covers. Add a candidate for each strong signal in the year's run that none
    of them covers, and for each pattern whose evidence is dated before the first report's first
    day. Evidence for a new card may be dated anywhere in the year. When a new candidate is the
    same finding as a card they already have, drop it with that reason. Never fold it into the
@@ -881,10 +884,10 @@ result before wiring it in. The next review checks whether the same correction c
 
 Rank findings. P1: a wrong fact in a skill, a broken skill, or a habit that recurred 3+
 times and cost real time. P2: an available update or a smaller habit. P3: housekeeping.
-Drop findings with weak evidence. Record every finding you considered as a candidate. Each of
-these in the collector output gets one, kept or dropped with a reason that gives the number:
-`usage.long_share` of a tenth or more, any `usage.limit_hits`, flagged `corrections`, briefed
-starts under half, and `agent_checks.unchecked_ships` above 0. Use the
+Drop findings with weak evidence. Record every finding you considered as a candidate. Locally,
+`select_cards.py` decides the ones that rest on a count alone (see "Cards the numbers decide");
+the rest are yours. Any `usage.limit_hits` and flagged `corrections` also get a candidate, kept
+or dropped with a reason that gives the number. Use the
 collector's evidence IDs: copy them as written from its samples, or from `session_ids` for a
 session you opened yourself, and never build one from an app name and a date. The checker fails
 a kept candidate that cites an ID the collector didn't list.
@@ -1174,6 +1177,53 @@ The retro card isn't tracked like the other recommendations: each retro is a fre
 project has become, so it has no box in `Recommendations:`, no `Bets:` line, and the next review doesn't follow
 it up. The `Retro:` line is its only record.
 
+## Cards the numbers decide
+
+Local only. Some cards rest on a count the collector already made, so a script decides them and
+every app keeps the same ones. Run it once both collector runs are saved, before you write the
+candidate record:
+
+`python3 scripts/select_cards.py --evidence ~/.second-look/reports/<report name>.evidence.json --evidence ~/.second-look/reports/<report name>.history.json`
+
+| `line` | Kept when, in the review window |
+|---|---|
+| `long_sessions` | Very long sessions took a tenth of usage or more |
+| `model_mix` | Light sessions on the strongest model took 5% of usage or more |
+| `helper_agent` | Sessions crowded with lookups took a tenth of usage or more, and a helper agent saves something the long-session card doesn't |
+| `briefing` | Under half of new-work sessions started with a brief, with at least 10 of those sessions |
+| `output_checks` | Under a quarter of build sessions asked for sources, what could break or a critique, with at least 10 of those sessions |
+| `unchecked_ships` | Never by the script alone: `dropped` when more than half of the sessions that shipped code checked it first, `open` otherwise |
+
+Each row it prints becomes one candidate. Copy its `line`, `area`, `decision`, `reason` and
+`already_done` as printed, add the `id` and the sessions you opened to its `evidence`, and for a
+card that rests only on these rows, name exactly the apps in `apps`.
+
+- **`kept`:** write the card. Drop it only for something the numbers can't show, and say which in
+  `dropped_because`:
+  - `sessions_dont_show_it`: cite at least two sessions you opened.
+  - `rule_already_saved`: an instruction file already holds the rule and no other form fits. Give
+    the file and the line in `existing_rule`.
+  - `too_few_sessions`: the history is too short for any card, the "sparse" state.
+  - `settled_last_review`: the recommendation is under "Keep doing these" or "You can stop these".
+    Give its name there in `settled_as`.
+
+  A number that moved lately, few corrections, or enough other cards is no reason to drop it: say
+  how sure you are with the how-sure chip.
+- **`dropped`:** write no card for it, in any wording. A card brought back from the last review
+  is the exception (see "From your last review").
+- **`open`:** the numbers raise the question. Open the sessions and decide.
+
+A `helper_agent` row with `covered_by` follows the page: drop it when a long-session card is there,
+including one brought back or kept from the first report, and decide it yourself when none is.
+When they narrowed the review to some apps, projects or kinds of work, skip this step and write
+what they named in `review.only`, since the counts cover everything; decide those cards from the
+same lines, on the sessions in scope. A review narrowed only by dates runs it as usual.
+
+The design check works the rows out again and fails a record that disagrees. Merging still
+applies: two kept rows with one cause and one fix can share a card (see "Choose the cards before
+you write them"). Corrections, repeat work, routines, goals and the project retro aren't in the
+table; decide them from what you read.
+
 ## 4. The report
 
 After the evidence passes, before writing the report, write the candidate record next to
@@ -1188,7 +1238,7 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
 ```json
 {
   "review": {"date": "YYYY-MM-DD", "window": ["YYYY-MM-DD", "YYYY-MM-DD"], "app": "Claude Code | Codex | Grok Build | Antigravity | claude.ai", "model": "<model id or 'unknown'>", "effort": "<reasoning effort or 'unknown'>",
-             "sessions": {"listed": <int>, "opened": <int>}},
+             "sessions": {"listed": <int>, "opened": <int>}, "only": "<what they named, only for a review narrowed to some apps, projects or work>"},
   "areas": {
     "briefing":    {"status": "checked | not_available", "note": "<what was read and how many, or why it's not available>"},
     "verification":{...}, "context":{...}, "corrections":{...}, "repeat_work":{...}, "usage":{...}, "delegation":{...}
@@ -1202,6 +1252,10 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
     {"id": "c1", "area": "<one of the seven areas, or retro for the project retro card>", "pattern": "<one line>", "evidence": ["<evidence id>", ...],
      "decision": "kept | dropped", "reason": "<one line>", "card": "<id of the article.icard in the report, only when kept>",
      "already_done": [<sessions that already do what the recommendation asks>, <sessions where it applies>],
+     "line": "<the row's line, only for a candidate select_cards.py printed>",
+     "settled_as": "<only with settled_last_review: the recommendation's name on the Overview>",
+     "dropped_because": "<only when you drop a row the script keeps: sessions_dont_show_it | rule_already_saved | too_few_sessions | settled_last_review>",
+     "from_first_report": "<true, only on candidates copied from the first report when the older sessions are added>",
      "from_last_review": "<the last review's date, only for a card brought back with that review's evidence>",
      "existing_rule": {"file": "<the instruction file that already holds it, such as ~/.claude/CLAUDE.md>", "rule": "<that line, trimmed>"},
      "routines": [{"name": "<as in the prompt>", "evidence": ["<ID of each request>", ...], "names_period": <true, or left out>}]}
@@ -1571,9 +1625,8 @@ points to the shared card; a dropped one gives its reason.
   attention from the strong ones. Drop a card when its own evidence
   mostly argues against it (most sessions already do the thing): when the evidence has that
   rate, record it in the candidate's `already_done`, and the design check fails a kept
-  candidate where it is more than half. Drop a usage card under a
-  tenth of usage once three cards with a clear saving are kept. Drop the delegation
-  card when the long-session card already covers its saving (see "Delegation"). A Hunch card stays only when
+  candidate where it is more than half. The lines in "Cards the numbers decide" hold however
+  many cards the page has. A Hunch card you decided yourself stays only when
   its recommendation is quick to try and the risk reaches work other people see; it goes after
   the Sure and Likely cards with a saving.
 - **Never fill the page.** Someone who already works well with AI has little to change, and a
@@ -1590,12 +1643,15 @@ points to the shared card; a dropped one gives its reason.
   of the part headline when it explains the others; it gets no card.
 
 - **Over-trust.** If they ship what they build with AI, include an over-trust pattern when the
-  evidence supports it. Build it from both sides: checks they asked for (Output checking) and
+  `output_checks` row is kept, or when the `unchecked_ships` row is `open` and the sessions bear it
+  out, or when half or fewer of the sessions with edits ran a check (no row counts that one, so its candidate
+  has no `line`). When more than one holds, they share one card that cites the sessions they share. On claude.ai, use the
+  chats you opened. Build it from both sides: checks they asked for (Output checking) and
   checks the AI ran (Tested by the AI, Untested changes shipped). Name which side is weak, since the
   recommendations differ: asking better questions, or a saved rule that runs the check before anything
   ships. The logs can't see checks they did themselves in a browser or in their head, so say
   "no check in the session", never "you didn't check".
-- **Long sessions.** When long sessions take a large share of usage, fold that into a
+- **Long sessions.** When the `long_sessions` row is kept, fold that into a
   long-session card (see "Usage").
 - **Delegation.** When "Sessions crowded with lookups" take a tenth of usage or more, add a
   delegation card, unless the long-session card already covers its saving (below). The recommendation
@@ -1729,7 +1785,8 @@ Say "usage", never "cost" or "spend": most people are on a plan and don't pay pe
 - **Compare only with themselves.** "Typical" is their own median session or request; later
   reviews also compare with the last one. Never compare with other people or a fixed number.
 - **Show a usage finding only when** there is a change they can make, the next review can check
-  it, and the thing involved is at least a tenth of their usage. Otherwise leave it out.
+  it, and the thing involved is at least a tenth of their usage (5% for light sessions on the
+  strongest model). Otherwise leave it out.
 - **Long sessions** (Recommendations based on your AI sessions). Sessions past `long_line` (150k tokens,
   a line we chose); on the page, call them "very long sessions". Give the
   share of usage they took, how a message there compares with a typical message, and the

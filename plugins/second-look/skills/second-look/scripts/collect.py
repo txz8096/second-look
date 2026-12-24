@@ -13,6 +13,7 @@ from contextlib import closing
 from pathlib import Path
 import argparse, array, collections, datetime as dt, functools, glob, hashlib, json, os, re, shlex, sqlite3, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from card_rules import LIGHT_SHARE_MIN as MODEL_CARD_LINE
 from projects import ProjectStore, lock_state
 from history import HistoryStore
 from urllib.parse import urlparse, unquote
@@ -1520,7 +1521,6 @@ def evidence_id(row):
 # makes no claim about which of them is strongest.
 MODEL_LEVELS = ((re.compile(r"opus", re.I), "strongest"), (re.compile(r"sonnet", re.I), "middle"),
                 (re.compile(r"haiku", re.I), "cheapest"))
-MODEL_CARD_LINE = 0.05   # SKILL.md: a model card when light sessions on the strongest model take 5%+ of usage
 
 
 def model_level(name):

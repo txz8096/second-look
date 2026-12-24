@@ -679,7 +679,7 @@ class CandidateGateTests(unittest.TestCase):
 
     def test_one_card_with_dropped_candidates_passes(self):
         for candidate in self.record["candidates"][1:]:
-            card = candidate.pop("card")
+            card = candidate.pop("card", None)
             candidate.update(decision="dropped", reason="Evidence was thin.")
             self.html = re.sub(rf'<article id="{card}" class="icard">.*?</article>',
                                "", self.html, flags=re.S)
@@ -701,7 +701,7 @@ class CandidateGateTests(unittest.TestCase):
     def one_card(self):
         """The sample cut down to its first card, with the other candidates dropped."""
         for candidate in self.record["candidates"][1:]:
-            card = candidate.pop("card")
+            card = candidate.pop("card", None)
             candidate.update(decision="dropped", reason="Evidence was thin.")
             self.html = re.sub(rf'<article id="{card}" class="icard">.*?</article>', "", self.html, flags=re.S)
 
@@ -874,7 +874,9 @@ class StrongSignalTests(unittest.TestCase):
         for area, change, what, evidence in cases:
             with self.subTest(signal=what):
                 self.record = json.loads(SAMPLE_CANDIDATES.read_text())
+                self.record["candidates"] = [c for c in self.record["candidates"] if c["evidence"][0] not in ("delegation", "limits")]
                 self.data = json.loads(SAMPLE_COLLECTOR.read_text())
+                self.data["limits"]["apps"][0]["since_review"] = 0
                 change(self.data)
                 self.assertEqual(self.problems(), [f"no candidate considers a strong signal: {what}. Record one "
                                                    + (f"in the {area} area, or one citing {evidence[0].split('.')[0]}" if area else f"citing {evidence[0]}")
@@ -908,18 +910,19 @@ class StrongSignalTests(unittest.TestCase):
         del self.record["candidates"][1]     # briefing
         signals = [p.split(": ", 1)[1].split(" (")[0] for p in self.problems()]
         self.assertEqual(signals, ["very long sessions took 62% of usage", "40% of 40 new-work sessions started with a brief in the last 4 weeks",
-                                   "light sessions on one model took 11% of usage"])
+                                   "light sessions on the strongest model took 11% of usage"])
 
     def test_quiet_numbers_ask_for_nothing_and_a_history_run_adds_only_four_week_numbers(self):
         self.record["candidates"] = []
         loud = self.problems()
-        self.assertEqual(len(loud), 3)
+        self.assertEqual(len(loud), 4)
         self.data["preflight"]["all_history"] = True
         self.assertEqual([p.split(": ", 1)[1].split(" (")[0] for p in self.problems()],
                          ["40% of 40 new-work sessions started with a brief in the last 4 weeks"])
         self.data["preflight"]["all_history"] = False
-        self.data["usage"].update(long_share=0.49)
-        self.data["usage"]["models"][0]["light_share"] = 0.04
+        self.data["usage"].update(long_share=0.09)
+        self.data["usage"]["strongest_light"]["light_share"] = 0.04
+        self.data["limits"]["apps"][0]["since_review"] = 0
         self.data["last_4_weeks"]["briefed"].update(now=0.2, sessions_now=9)
         self.assertEqual(self.problems(), [])
         self.data = {"preflight": self.data["preflight"], "session_ids": self.data["session_ids"]}

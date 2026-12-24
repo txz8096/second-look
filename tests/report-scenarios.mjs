@@ -62,6 +62,9 @@ function withoutRecommendations(state) {
   Object.assign(content.habits, {notes: {}, automate: [], limit_recs: {}});
   for (const c of candidates.candidates) {
     c.decision = 'dropped';
+    if (c.line && state === 'sparse') c.dropped_because = 'too_few_sessions';
+    else if (c.line) Object.assign(c, {dropped_because: 'rule_already_saved',
+      existing_rule: {file: 'AGENTS.md', rule: 'Start a new session when the project changes.'}});
     delete c.card;
   }
   return {content, candidates};

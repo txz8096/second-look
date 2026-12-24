@@ -11,7 +11,8 @@ from html.parser import HTMLParser
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import routines
-from card_rules import (APP_NAMES, BRIEFED_MAX, BRIEFED_SESSIONS_MIN, FLAGGED_MIN, FLAGGED_SESSIONS_MIN, LIGHT_SHARE_MIN,   # noqa: F401
+import select_cards
+from card_rules import (APP_NAMES, BRIEFED_MAX, HABIT_SESSIONS_MIN, FLAGGED_MIN, FLAGGED_SESSIONS_MIN, LIGHT_SHARE_MIN,   # noqa: F401
                         LIMIT_HITS_MIN, LONG_SHARE_MIN, RATE_BLOCKS, READ_HEAVY_MIN, app_shows_habit, block_of, habit_count,
                         helper_covered_by_long, helper_saving_field, mostly_done, number, strong_signals, whole_percent)
 from prerender import element_by_id
@@ -878,7 +879,30 @@ def evidence_problems(html, record, paths):
         read = " or ".join(f"{a} to {b}" for a, b in windows)
         problems.append(f"review.window is {json.dumps(window)}, but the collector read {read}. Use the collector's dates "
                         "(preflight.from and preflight.to) in the record and in the report's coverage line")
-    return problems + routine_request_problems(html, record, paths) + signal_problems(record, paths) + card_app_problems(html, record, paths)
+    return problems + routine_request_problems(html, record, paths) + signal_problems(record, paths) + selection_problems(html, record, paths) \
+        + card_app_problems(html, record, paths)
+
+
+def selection_problems(html, record, paths):
+    """The record follows select_cards.py's rows, worked out again from the same two runs."""
+    window_run, history = select_cards.runs_of(paths)
+    if window_run is None or history is None:
+        return []
+    overview = re.search(r'<\w+\b[^>]*\bid="overview"[^>]*>', html)
+    settled = set()
+    for heading, group in re.findall(r'<div class="last-group">\s*<h4>(.*?)</h4>(.*?)</div>', html, re.S):
+        if heading in ("Keep doing these", "You can stop these"):
+            settled |= {plain(name) for name in re.findall(r'<span class="fix-name">(.*?)</span><span class="fix-result">', group, re.S)}
+    checks = window_run.get("agent_checks") if isinstance(window_run.get("agent_checks"), dict) else {}
+    edits = [checks.get("agent_checked"), checks.get("sessions_with_edits")]
+    apps = {}
+    for card, tags in CARD_APPS.findall(html):
+        names = [name.strip().lower() for name in plain(re.sub(r"<span\b.*?</span>", "", tags, flags=re.S)).split(",")]
+        apps[card] = {APP_IDS.get(name, name) for name in names if name}
+    return select_cards.record_problems(record, select_cards.select(window_run, history), {
+        "carried": carried_cards(html), "sparse": bool(overview and 'data-history="sparse"' in overview[0]),
+        "settled": settled, "ids": collector_evidence(paths)[0], "apps": apps, "full_year": window_run.get("window_days") == 365,
+        "edits_checked": edits if all(map(select_cards.number, edits)) else None})
 
 
 CARD_APPS = re.compile(r'<article id="([^"]+)" class="icard\b[^"]*">.*?<p class="ic-tags">(.*?)</p>', re.S)

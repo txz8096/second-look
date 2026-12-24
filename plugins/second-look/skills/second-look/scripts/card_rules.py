@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The card rules a script can decide from the collector's numbers, in one place.
 
-Each line here exists once. check_report.py imports them to check a finished report, so a line changed here
-changes every check that uses it. Nothing in this file reads a report or a session: it takes the collector's
-saved output and a candidate's fields, and answers with a number or a yes or no.
+Each line here exists once. select_cards.py decides cards with them and check_report.py checks a finished
+report with them, so a line changed here changes both. Nothing in this file reads a report or a session: it
+takes the collector's saved output and a candidate's fields, and answers with a number or a yes or no.
 
     strong_signals          what the collector's numbers say needs a candidate
     mostly_done             most sessions already do the thing, so the evidence argues against a card
@@ -23,19 +23,22 @@ APP_NAMES = {"claude_ai": "Claude", "claude_code": "Claude Code", "codex": "Code
 # metric blocks that carry their own rate: how many sessions already do the thing, out of those where it applies
 RATE_BLOCKS = {
     "agent_checks": "sessions with edits where the agent ran a check, or for an unchecked-ship card, sessions that shipped and checked first",
+    "cube.briefed": "new-work sessions that started with a brief",
+    "cube.checked": "build sessions where you asked for a check",
     "last_4_weeks.briefed": "new-work sessions that started with a brief",
     "last_4_weeks.checked": "build sessions where you asked for a check",
 }
 
 # Strong signals in the collector's output. Each needs a candidate, kept or dropped with its reason.
-LONG_SHARE_MIN = 0.5      # very long sessions take most of usage (a line we chose; SKILL.md says "a large share")
-LIMIT_HITS_MIN = 3        # an app's 5-hour and weekly limits filled this many times in the review period (a line we chose)
+LONG_SHARE_MIN = 0.1      # very long sessions take a tenth of usage or more
+LIMIT_HITS_MIN = 1        # any 5-hour or weekly limit filled in the review period
 FLAGGED_MIN = 3           # flagged corrections in one project, across FLAGGED_SESSIONS_MIN sessions (SKILL.md: 3 or more times across at least 2 sessions)
 FLAGGED_SESSIONS_MIN = 2
-BRIEFED_MAX = 0.5         # under half of new work starts with a brief (a line we chose), with BRIEFED_SESSIONS_MIN sessions behind it
-BRIEFED_SESSIONS_MIN = 10
-READ_HEAVY_MIN = 0.1      # SKILL.md: sessions crowded with lookups take a tenth of usage or more
-LIGHT_SHARE_MIN = 0.05    # SKILL.md: light sessions on one model take at least 5% of usage
+BRIEFED_MAX = 0.5         # under half of new-work sessions started with a brief (a line we chose)
+ASKED_CHECK_MAX = 0.25    # under a quarter of build sessions asked for a check (a line we chose)
+HABIT_SESSIONS_MIN = 10   # sessions a habit's rate needs behind it (a line we chose)
+READ_HEAVY_MIN = 0.1      # sessions crowded with lookups take a tenth of usage or more
+LIGHT_SHARE_MIN = 0.05    # light sessions on the strongest model take 5% of usage or more
 
 
 def block_of(evidence, names):
@@ -64,7 +67,7 @@ def strong_signals(data):
         weekly = app.get("weekly") if isinstance(app.get("weekly"), dict) else {}
         five, week = (n if number(n) else 0 for n in (app.get("since_review"), weekly.get("since_review")))
         if five + week >= LIMIT_HITS_MIN:
-            full.append(f"{APP_NAMES.get(app.get('id'), app.get('id'))} filled its 5-hour limit {five} times and its weekly limit {week} times")
+            full.append(f"{APP_NAMES.get(app.get('id'), app.get('id'))} filled its 5-hour limit {five} time{'s' * (five != 1)} and its weekly limit {week} time{'s' * (week != 1)}")
     if full:
         signals.append((" and ".join(full) + " in the period this review covers (limits)", None, ("limits", "usage.limit_hits")))
     projects = block("corrections").get("by_project")
@@ -75,17 +78,18 @@ def strong_signals(data):
                         "with 3 or more across at least 2 sessions (corrections.by_project)", "corrections", ("corrections",)))
     briefed = block("last_4_weeks").get("briefed")
     if isinstance(briefed, dict) and number(briefed.get("now")) and briefed["now"] < BRIEFED_MAX \
-            and number(briefed.get("sessions_now")) and briefed["sessions_now"] >= BRIEFED_SESSIONS_MIN:
+            and number(briefed.get("sessions_now")) and briefed["sessions_now"] >= HABIT_SESSIONS_MIN:
         signals.append((f"{briefed['now']:.0%} of {briefed['sessions_now']} new-work sessions started with a brief in the last 4 weeks "
                         "(last_4_weeks.briefed)", "briefing", ("last_4_weeks.briefed",)))
     heavy = block("delegation").get("read_heavy_usage_share")
     if number(heavy) and heavy >= READ_HEAVY_MIN:
         signals.append((f"sessions crowded with lookups took {heavy:.0%} of usage (delegation.read_heavy_usage_share)",
                         "delegation", ("delegation",)))
-    models = usage.get("models")
-    light = max([m["light_share"] for m in models if isinstance(m, dict) and number(m.get("light_share"))] or [0]) if isinstance(models, list) else 0
-    if light >= LIGHT_SHARE_MIN:
-        signals.append((f"light sessions on one model took {light:.0%} of usage (usage.models)", None, ("usage.models",)))
+    strongest = block("usage").get("strongest_light")
+    light = strongest.get("light_share") if isinstance(strongest, dict) else None
+    if number(light) and light >= LIGHT_SHARE_MIN and strongest.get("level") != "cheapest":
+        signals.append((f"light sessions on the strongest model took {light:.0%} of usage (usage.strongest_light)", None,
+                        ("usage.strongest_light", "usage.models")))
     return signals
 
 

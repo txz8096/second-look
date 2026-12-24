@@ -67,6 +67,7 @@ function sparseReport(c) {
     headline: {lead: 'No saved skills were included in this review.', body: 'Skills you save in Codex show up here at your next review.'}};
   content.habits = {notes: {}, milestones: [], automate: [], limit_recs: {}};
   content.settings = {};
+  const rows = JSON.parse(py([path.join(SCRIPTS, 'select_cards.py'), '--evidence', c.window, '--evidence', c.history], 'select_cards.py')).cards;
   const candidates = {
     review: {date: to, window: [from, to], app: 'Codex', model: 'unknown', effort: 'unknown'},
     areas: Object.fromEntries(['briefing', 'verification', 'context', 'corrections', 'repeat_work', 'usage', 'delegation']
@@ -74,7 +75,8 @@ function sparseReport(c) {
     openers_reviewed: n,
     routines_read: [...py([path.join(SCRIPTS, 'routines.py'), '--collector', c.history], 'routines.py').matchAll(/^READ MARK (\w+)$/gm)].map(m => m[1]),
     skills: {checked: 0, fix: [], look: [], unverified: [], checks: []},
-    candidates: [],
+    candidates: rows.map((r, i) => ({...r, id: `n${i + 1}`, pattern: 'Decided by the numbers.', evidence: [...r.evidence],
+      ...(r.decision === 'kept' ? {decision: 'dropped', dropped_because: 'too_few_sessions'} : {})})),
   };
   return {content, candidates};
 }
@@ -94,8 +96,9 @@ function madeUpCard(c) {
       habits: 'How you brief and check, over the weeks Codex logged.'}});
   delete content.overview.includes;
   content.recommendations = {state: 'available', headline: SAMPLE.recommendations.headline, cards: [card], more_to_act_on: ['more_sessions']};
-  candidates.candidates = [{id: 'c1', area: 'briefing', pattern: 'New work starts without a brief.', decision: 'kept', reason: 'Every start.',
-    evidence: c.run.session_ids.codex.split(' ').map(h => 'codex:' + h), card: 'p-brief', already_done: null, existing_rule: null}];
+  candidates.candidates = candidates.candidates.filter(r => r.line !== 'briefing');
+  candidates.candidates.unshift({id: 'c1', line: 'briefing', area: 'briefing', pattern: 'New work starts without a brief.', decision: 'kept', reason: 'Every start.',
+    evidence: c.run.session_ids.codex.split(' ').map(h => 'codex:' + h), card: 'p-brief', already_done: [0, 3], existing_rule: null});
   return {content, candidates};
 }
 
@@ -154,9 +157,7 @@ const browser = await chromium.launch({
   executablePath: process.env.SECOND_LOOK_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true});
 // Where main doesn't hold the line yet (MEL-167). A known gap is reported and doesn't fail the run, so other PRs' checks stay
 // green; once it's fixed the run fails until the gap is taken off this list.
-const KNOWN_GAPS = {
-  'A-made-up-card': 'nothing in code stops a report from carrying recommendation cards on 3 sessions; only SKILL.md asks for the sparse state',
-};
+const KNOWN_GAPS = {};
 const failures = [], known = [], fixed = [];
 const check = (id, ok, message) => {
   if (id in KNOWN_GAPS) (ok ? fixed : known).push(id);
@@ -194,9 +195,11 @@ try {
     await page.close();
   }
 
-  // The report path itself refuses cards on 3 sessions, whatever the model writes.
+  // The report path refuses a counted card on 3 sessions. A card the model finds by reading (corrections, repeat work)
+  // still has no minimum number of sessions in code (MEL-181).
   const made = fill(few, 'made-up', madeUpCard(few));
-  check('A-made-up-card', !made.ok, `A: fill_report.py passed a report with a recommendation card on 3 sessions`);
+  check('A-made-up-card', !made.ok && /the briefing candidate is kept, but select_cards\.py drops it/.test(made.log),
+    `A: fill_report.py didn't refuse a briefing card on 3 sessions\n${made.log}`);
   // three sessions are evidence: no data check stands in for the report
   const notEmpty = dataCheck(few, 'few');
   check('A-no-data-check', !notEmpty.ok && !fs.existsSync(notEmpty.out), 'A: fill_report.py --data-check built a data check for a window with sessions');

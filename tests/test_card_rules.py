@@ -12,7 +12,7 @@ sys.path.insert(0, str(SCRIPTS))
 import card_rules as rules  # noqa: E402
 import check_report as check  # noqa: E402
 
-LINES = ("LONG_SHARE_MIN", "LIMIT_HITS_MIN", "FLAGGED_MIN", "FLAGGED_SESSIONS_MIN", "BRIEFED_MAX", "BRIEFED_SESSIONS_MIN",
+LINES = ("LONG_SHARE_MIN", "LIMIT_HITS_MIN", "FLAGGED_MIN", "FLAGGED_SESSIONS_MIN", "BRIEFED_MAX", "HABIT_SESSIONS_MIN",
          "READ_HEAVY_MIN", "LIGHT_SHARE_MIN", "RATE_BLOCKS", "APP_NAMES")
 DECISIONS = ("strong_signals", "mostly_done", "habit_count", "app_shows_habit", "helper_covered_by_long",
              "helper_saving_field", "whole_percent", "block_of", "number")
@@ -122,20 +122,20 @@ class UnderTheLineTests(unittest.TestCase):
         self.assertEqual(len(self.signals(corrections=at)), 1)
 
     def test_each_line_sits_where_it_was_set(self):
-        self.assertEqual(self.signals(usage={"long_share": 0.49}), [])
-        self.assertEqual(len(self.signals(usage={"long_share": 0.5})), 1)
+        self.assertEqual(self.signals(usage={"long_share": 0.09}), [])
+        self.assertEqual(len(self.signals(usage={"long_share": 0.1})), 1)
         self.assertEqual(self.signals(delegation={"read_heavy_usage_share": 0.09}), [])
         self.assertEqual(len(self.signals(delegation={"read_heavy_usage_share": 0.1})), 1)
-        self.assertEqual(self.signals(usage={"models": [{"light_share": 0.04}]}), [])
-        self.assertEqual(len(self.signals(usage={"models": [{"light_share": 0.05}]})), 1)
+        self.assertEqual(self.signals(usage={"strongest_light": {"level": "strongest", "light_share": 0.04}}), [])
+        self.assertEqual(len(self.signals(usage={"strongest_light": {"level": "strongest", "light_share": 0.05}})), 1)
         few = {"briefed": {"now": 0.2, "sessions_now": 9}}
         self.assertEqual(self.signals(last_4_weeks=few), [])
         enough = {"briefed": {"now": 0.49, "sessions_now": 10}}
         self.assertEqual(len(self.signals(last_4_weeks=enough)), 1)
-        two = {"apps": [{"id": "codex", "since_review": 1, "weekly": {"since_review": 1}}]}
-        self.assertEqual(self.signals(limits=two), [])
-        three = {"apps": [{"id": "codex", "since_review": 2, "weekly": {"since_review": 1}}]}
-        self.assertEqual(len(self.signals(limits=three)), 1)
+        none = {"apps": [{"id": "codex", "since_review": 0, "weekly": {"since_review": 0}}]}
+        self.assertEqual(self.signals(limits=none), [])
+        one = {"apps": [{"id": "codex", "since_review": 0, "weekly": {"since_review": 1}}]}
+        self.assertEqual(len(self.signals(limits=one)), 1)
 
 
 if __name__ == "__main__":
