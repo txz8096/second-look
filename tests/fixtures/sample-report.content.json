@@ -216,13 +216,13 @@
       },
       {
         "id": "p-routines",
-        "title": "Suggested routines to add",
+        "title": "Some of your work could start on its own",
         "sure": "Likely",
         "apps": [
           "Claude Code",
           "Codex"
         ],
-        "summary": "Three kinds of work you start by hand could be routines, tasks your app starts on a schedule. They include your job tracker summary and your roundup of beta feedback.",
+        "summary": "Three examples from your sessions could be routines, tasks your app starts on a schedule: your job tracker summary, your roundup of beta feedback and your branch tidy-up. Claude Code can look for more, and you choose which ones to set up.",
         "evidence": {
           "text": "In the last 60 days, you asked for these 13 times in Claude Code and Codex, most recently the beta feedback roundup on Nov 27. None of the 2 scheduled tasks saved on this computer covers them. Tasks that run in the cloud aren’t saved here, so Second Look couldn’t check those.",
           "quote": "check the job tracker and summarize what changed",
@@ -231,12 +231,12 @@
         "rule_comparison": null,
         "recommendation": {
           "app": "claude-desktop",
-          "action": "Ask Claude Code to go through these 3 routines with you and set up the ones you choose.",
+          "action": "Ask Claude Code to look for more routines and set up the ones you choose.",
           "saves": {
-            "text": "Saves you starting about 7 requests a month by hand",
+            "text": "Saves you starting about 7 requests a month with these examples alone",
             "how": "You asked for these 13 times in 60 days, so 13 × 30 ÷ 60. The estimate assumes you add all three."
           },
-          "prompt": "Help me decide which of these routines to add. A routine is a scheduled task you start for me. I keep asking for these by hand:\n\n1. Job tracker summary, Mondays: check the job tracker and summarize what changed. Asked 6 times, last on Nov 23.\n2. Beta feedback roundup, Fridays: group the week's new feedback by theme and list what's urgent. Asked 4 times, last on Nov 27.\n3. Branch tidy-up, weekly: list merged branches and stray files in Atlas. Asked 3 times, last on Nov 19.\n\nGo through them with me first. Don't create or change anything yet.\n\nStart with the scheduled tasks I already have, cloud ones too if you can see them, and take out what they cover. Show the rest in a short table: what it does, when it runs, what access it needs, and which you'd start with. Ask which ones I want to talk through.\n\nTake those one at a time. Look at the sessions where I asked for it, then ask what's unclear, one question at a time: when to run, what's worth telling me, what it may do without asking. I may change, combine or skip any.\n\nWhen one is clear, show me its schedule and instructions. It stays quiet with nothing to report, and asks before it sends, publishes, buys or deletes. Create it only after I say yes, then move on."
+          "prompt": "Help me find work that could be a routine, a scheduled task you start for me. Some examples I keep starting by hand:\n\n1. Job tracker summary, Mondays: check the job tracker and summarize what changed. Asked 6 times, last on Nov 23.\n2. Beta feedback roundup, Fridays: group the week's new feedback by theme and list what's urgent. Asked 4 times, last on Nov 27.\n3. Branch tidy-up, weekly: list merged branches and stray files in Atlas. Asked 3 times, last on Nov 19.\n\nThis is only a start. Look for more before we choose, of any kind. Don't create or change anything yet.\n\n- Read how I opened my Claude Code and Codex sessions in the last 60 days: the `routines` part of ~/.second-look/reports/2026-11-29.history.json. Read all of it, in parts if it's long, and open a session when its first line isn't clear.\n- Leave out what my scheduled tasks that are on already cover, cloud ones too.\n- Look past exact repeats: things I check on, updates I put together, follow-ups I forget, prep before a date, upkeep I put off.\n- Ask before you open my calendar, email or other connected apps.\n\nShow me up to 10 in one numbered table, with the ones above: what it does, when it runs, what access it needs, and why (my requests with dates, or \"idea\"). Say which you'd start with.\n\nThen ask me to sort them: set up now, maybe later, or not a routine. I may change, combine or add some.\n\nTake my picks one at a time, in my order. Ask what's unclear, one question at a time: when to run, what's worth telling me, what it may do without asking. Show me its schedule and instructions. It stays quiet with nothing to report, and asks before it sends, publishes, buys or deletes. Create it only after I say yes."
         }
       },
       {

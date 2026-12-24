@@ -154,7 +154,7 @@ An opening request that matches 3 or more earlier ones and was still typed by ha
 _Avoid_: Duplicate, restart
 
 **Suggested routine**:
-Work the person keeps starting by hand that a scheduled task could start for them: asked for on 3 or more different days in the last 60 days, or once in words that name a repeating period. A routine is a scheduled task in Claude Code or Codex. All of a review's suggested routines share one recommendation card, and the app goes through them with the person before it creates any.
+Work the person keeps starting by hand that a scheduled task could start for them: asked for on 3 or more different days in the last 60 days, or once in words that name a repeating period. A routine is a scheduled task in Claude Code or Codex. A review shows up to three as examples on one recommendation card. The app looks for more from there, and the person decides which become routines before it creates any.
 _Avoid_: Automation, cron job, bot, one card per routine
 
 **Goal worth retrying**:

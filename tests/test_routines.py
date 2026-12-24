@@ -166,10 +166,13 @@ class CardTests(unittest.TestCase):
         self.found('"Job tracker summary" and how often they asked for it (6 times)', TEMPLATE.replace("Asked 6 times", "Asked 9 times"))
 
     def test_the_card_says_how_many_routines(self):
-        html = re.sub(r"Three kinds of work you start", "Some work you start", TEMPLATE).replace("these 3 routines", "these routines")
-        self.found("the summary says how many routines the card suggests (3)", html)
-        self.found("the summary says how many", TEMPLATE.replace("Three kinds of work you start", "Five kinds of work you start"))
-        self.found("the action says 4 routines", TEMPLATE.replace("these 3 routines", "these 4 routines"))
+        self.found("the summary says how many routines the card suggests (3)", TEMPLATE.replace("Three examples from your sessions", "Some of your work"))
+        self.found("the summary says how many", TEMPLATE.replace("Three examples from your sessions", "Five examples from your sessions"))
+        self.found("the action says 4 routines", TEMPLATE.replace("look for more routines and", "go through these 4 routines and"))
+
+    def test_the_prompt_looks_for_more_and_lets_them_choose(self):
+        self.found('must say "Look for more before we choose"', TEMPLATE.replace("Look for more before we choose", "Go through these with me"))
+        self.found('must say "ask me to sort them"', TEMPLATE.replace("ask me to sort them", "pick the best ones"))
 
     def test_the_prompt_never_creates_a_routine_before_talking_it_through(self):
         self.found('must say "Don\'t create or change anything yet"', TEMPLATE.replace("Don't create or change anything yet", "Create all of these now"))
@@ -223,9 +226,9 @@ class CardTests(unittest.TestCase):
         self.record["candidates"][0].update(card="p-routines")
         self.found("has 2 kept candidates")
 
-    def test_no_more_routines_than_the_prompt_holds(self):
-        self.c["routines"] += [{"name": f"r{i}", "evidence": [f"codex:{i:08x}"]} for i in range(6)]
-        self.found("suggests 9 routines; keep the 8")
+    def test_a_few_examples_at_most(self):
+        self.c["routines"] += [{"name": f"r{i}", "evidence": [f"codex:{i:08x}"]} for i in range(2)]
+        self.found("suggests 5 routines; keep the 3")
 
     def test_requests_from_before_the_window_can_be_cited_on_this_card_only(self):
         with tempfile.TemporaryDirectory() as tmp:
