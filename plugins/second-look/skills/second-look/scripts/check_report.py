@@ -68,7 +68,7 @@ SAMPLE = {
     "report-opt-sample": "the report menu still holds the template's sample dates; run report_menu.py, or on claude.ai use a plain label",
     "you’ve gotten better at explaining what you want": "the summary is still the template's sample text",
     "New work is where things go wrong": "the summary is still the template's sample text",
-    "Check the job tracker and summarize what changed": "the automation list still holds the template's sample rows",
+    "Rewrite this in my voice, no em dashes": "the automation list still holds the template's sample rows",
 }
 WEEK = re.compile(r"\d{4}-\d{2}-\d{2}$")
 # the source ids the template's script can draw; any other id stops every chart
@@ -647,6 +647,10 @@ def style_of(html):
 
 
 AREAS = ("briefing", "verification", "context", "corrections", "repeat_work", "usage", "delegation")
+ROUTINES_CARD = "p-routines"   # the one card that holds every suggested routine
+ROUTINES_MAX = 8               # as many as the card's prompt has room for
+ROUTINE_TIMES = 3               # a routine rests on requests from this many different days
+ROUTINE_PROMISES = ("Don't create or change anything yet", "Create it only after I say yes")   # the prompt opens a conversation
 RETRO_AREA = "retro"   # the project retro card's candidate; not an evidence area, so the record's areas don't list it
 # metric blocks that carry their own rate: how many sessions already do the thing, out of those where it applies
 RATE_BLOCKS = {
@@ -742,6 +746,127 @@ def collector_evidence(paths):
     return ids, windows, problems, older - ids
 
 
+def typed_openers(paths):
+    """{evidence ID: day} for every request the history run lists as typed by hand (routines.openers)."""
+    out = {}
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as f:
+                block = json.load(f).get("routines")
+        except (OSError, ValueError, AttributeError):
+            continue   # collector_evidence reports a file it can't read
+        openers = block.get("openers") if isinstance(block, dict) else None
+        for lines in openers.values() if isinstance(openers, dict) else []:
+            out.update(line.split(" ", 2)[:2] for line in lines)
+    return out
+
+
+def routines_problems(html, record):
+    """One card holds every suggested routine. Each routine's count is the number of requests it cites, and the card's
+    prompt carries every routine with that count."""
+    problems = []
+    kept = [(i, c) for i, c in enumerate(record["candidates"], 1) if isinstance(c, dict) and c.get("decision") == "kept"]
+    for i, c in kept:
+        if "routines" in c and c.get("card") != ROUTINES_CARD:
+            problems.append(f"kept candidate {i} lists routines, so its card is {ROUTINES_CARD}: every suggested routine goes on that one card")
+    ours = [(i, c) for i, c in kept if c.get("card") == ROUTINES_CARD]
+    if not ours:
+        return problems
+    if len(ours) > 1:
+        return problems + [f"{ROUTINES_CARD} has {len(ours)} kept candidates; record one, with every suggested routine in its routines list"]
+    i, c = ours[0]
+    rows = c.get("routines")
+    if not isinstance(rows, list) or not rows or not all(
+            isinstance(r, dict) and nonblank(r.get("name")) and isinstance(r.get("evidence"), list)
+            and r["evidence"] and all(map(nonblank, r["evidence"])) for r in rows):
+        return problems + [f'kept candidate {i} needs routines: [{{"name": <its name in the prompt>, "evidence": [<ID of each request>]}}]']
+    if len(rows) > ROUTINES_MAX:
+        problems.append(f"{ROUTINES_CARD} suggests {len(rows)} routines; keep the {ROUTINES_MAX} with the most behind them")
+    cited = [e for r in rows for e in r["evidence"]]
+    for e in sorted({e for e in cited if cited.count(e) > 1}):
+        problems.append(f"{ROUTINES_CARD}: {e} is counted more than once; a request counts toward one routine, once")
+    if set(cited) != set(c["evidence"] if isinstance(c.get("evidence"), list) else []):
+        problems.append(f"kept candidate {i}: its evidence is the IDs its routines cite, no more and no fewer")
+    article = re.search(rf'<article\b[^>]*\bid="{ROUTINES_CARD}"[\s\S]*?</article>', html)
+    prompt = re.search(r"<pre>([\s\S]*?)</pre>", article[0]) if article else None
+    lines = htmllib.unescape(prompt[1]).splitlines() if prompt else []
+    for r in rows:
+        name, n = r["name"], len(r["evidence"])
+        if article and not any(name in line and re.search(rf"\b{n} times?\b" if n > 1 else r"\b(?:once|1 time)\b", line) for line in lines):
+            problems.append(f'{ROUTINES_CARD}: the prompt needs a line with "{name}" and how often they asked for it ({"once" if n == 1 else f"{n} times"})')
+    summary = re.search(r'<p class="ic-summary">([\s\S]*?)</p>', article[0]) if article else None
+    if article and not (summary and says_count(plain(summary[1]), len(rows))):
+        problems.append(f"{ROUTINES_CARD}: the summary says how many routines the card suggests ({len(rows)})")
+    action = re.search(r"<h4[^>]*>([\s\S]*?)</h4>", article[0]) if article else None
+    wrong = [n for n in re.findall(r"\b(\d+) routines?\b", plain(action[1]) if action else "") if int(n) != len(rows)]
+    if wrong:
+        problems.append(f"{ROUTINES_CARD}: the action says {wrong[0]} routines, but the card suggests {len(rows)}")
+    if article:
+        said = " ".join("\n".join(lines).replace("\u2019", "'").split())
+        problems += [f'{ROUTINES_CARD}: the prompt must say "{words}", since it goes through the routines before it creates any'
+                     for words in ROUTINE_PROMISES if words not in said]
+    return problems
+
+
+def routine_block(paths):
+    """The history run's routines block, or None when no run has one."""
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as f:
+                block = json.load(f).get("routines")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(block, dict):
+            return block
+    return None
+
+
+def routine_saving(requests, days):
+    """Requests a month: per 30 days covered, a half rounded up. Under 30 days covered is never scaled up."""
+    days = max(days, 30)
+    return (requests * 60 + days) // (2 * days)
+
+
+def routine_request_problems(html, record, paths):
+    """The whole request list was read, each request a suggested routine cites is on it, there are enough of them to show
+    a rhythm, and the saving follows from their number."""
+    block = routine_block(paths)
+    if block is None:
+        return []
+    typed, problems = typed_openers(paths), []
+    if record.get("routines_read") != block.get("openers_listed"):
+        problems.append(f"routines_read is {json.dumps(record.get('routines_read'))}, but routines.py lists {block.get('openers_listed')} requests. "
+                        "Read every part it prints, look for routines, then record the number its last line gives")
+    for c in record["candidates"]:
+        if not isinstance(c, dict) or c.get("decision") != "kept" or c.get("card") != ROUTINES_CARD:
+            continue
+        monthly = 0
+        for r in c["routines"] if isinstance(c.get("routines"), list) else []:
+            if not isinstance(r, dict) or not isinstance(r.get("evidence"), list):
+                continue   # routines_problems reports the shape
+            cited = set(map(str, r["evidence"]))
+            unknown = sorted(cited - typed.keys())
+            if unknown:
+                problems.append(f'{ROUTINES_CARD}: "{r.get("name")}" cites {", ".join(unknown)}, which routines.openers doesn\'t list as typed by hand')
+                continue
+            days = {typed[e] for e in cited}
+            if len(days) < len(cited):
+                problems.append(f'{ROUTINES_CARD}: "{r.get("name")}" cites more than one request from the same day; a day counts once')
+            if r.get("names_period") is True:
+                continue   # one request shows no rhythm to count a saving from
+            monthly += len(cited)
+            if len(days) < ROUTINE_TIMES:
+                problems.append(f'{ROUTINES_CARD}: "{r.get("name")}" rests on requests from {len(days)} day{"s" if len(days) != 1 else ""}; a routine needs '
+                                f"{ROUTINE_TIMES}, or names_period when the request itself names a repeating period")
+        article = re.search(rf'<article\b[^>]*\bid="{ROUTINES_CARD}"[\s\S]*?</article>', html)
+        saves = re.search(r'<p class="try-saves">([\s\S]*?)(?:<span class="term-card"|</p>)', article[0]) if article else None
+        if monthly and saves and isinstance(block.get("days"), int):
+            due = routine_saving(monthly, block["days"])
+            if not says_count(plain(saves[1]), due):
+                problems.append(f"{ROUTINES_CARD}: the saving should say about {due} requests a month ({monthly} requests in {block['days']} days)")
+    return problems
+
+
 def evidence_problems(html, record, paths):
     """Cited session IDs exist in the collector's output, and review.window is the dates the collector read.
     This shows a session exists, never that it supports the claim."""
@@ -757,6 +882,8 @@ def evidence_problems(html, record, paths):
         unknown = [e for e in evidence if isinstance(e, str) and EVIDENCE_ID.fullmatch(e) and e not in ids]
         early = [e for e in unknown if e in older]
         unknown = [e for e in unknown if e not in older]
+        if candidate.get("card") == ROUTINES_CARD:
+            early = []   # a rhythm needs 60 days to show; routines_problems holds each ID to the history run's list
         if early:
             problems.append(f"kept candidate {i} cites {len(early)} session{'s' if len(early) > 1 else ''} from before the review window: "
                             f"{', '.join(early)}. Dated evidence stays inside the window, so cite sessions the review-window run lists, or drop the candidate")
@@ -771,7 +898,7 @@ def evidence_problems(html, record, paths):
         read = " or ".join(f"{a} to {b}" for a, b in windows)
         problems.append(f"review.window is {json.dumps(window)}, but the collector read {read}. Use the collector's dates "
                         "(preflight.from and preflight.to) in the record and in the report's coverage line")
-    return problems + signal_problems(record, paths) + card_app_problems(html, record, paths)
+    return problems + routine_request_problems(html, record, paths) + signal_problems(record, paths) + card_app_problems(html, record, paths)
 
 
 CARD_APPS = re.compile(r'<article id="([^"]+)" class="icard\b[^"]*">.*?<p class="ic-tags">(.*?)</p>', re.S)
@@ -1014,13 +1141,13 @@ def candidate_problems(html, path, evidence_paths=()):
                                     "so its evidence argues against a card. Drop it")
             if nonblank(card) and card in cards:
                 problems += existing_rule_problems(html, i, card, candidate.get("existing_rule"))
-            if valid_evidence and len(evidence) < 2 and not (evidence and ":" not in evidence[0]):
+            if valid_evidence and len(evidence) < 2 and card != ROUTINES_CARD and not (evidence and ":" not in evidence[0]):
                 problems.append(f"kept candidate {i} needs at least two evidence IDs or one metric block")
     if len(cards) >= 3 and re.search(r'<section class="explore briefs-more"(?![^>]*\shidden\b)', html):
         problems.append("More to act on in this report is for a page with one or two cards: hide it")
     for card in sorted(cards - linked):
         problems.append(f"pattern card {card or '(missing id)'} has no kept candidate")
-    problems += merged_card_problems(kept)
+    problems += merged_card_problems(kept) + routines_problems(html, record)
     problems += more_to_act_on_problems(html, record, cards) + coverage_problems(html, record)
     problems += skills_problems(html, record) + sample_problems(html, record)
     problems += usage_saving_problems(html, record, evidence_paths)

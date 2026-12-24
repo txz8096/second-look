@@ -86,6 +86,8 @@ A card:
 | `rule_comparison` | For a rule shared by two or more apps: `{"apps": [...], "rows": [{"rule", "has": ["yes" \| "no" \| "unknown", ...]}]}`, one value per app. Otherwise `null` |
 | `recommendation` | `{"app", "app_name", "action", "saves", "table", "prompt"}` |
 
+Every suggested routine goes on one card, `p-routines`, titled "Suggested routines to add". The card says how many there are and names one or two; its `prompt` lists them all, one line each (SKILL.md, "Suggested routines").
+
 In `recommendation`: `app` is `codex`, `claude-desktop` or `copy`, and `app_name` is needed only for `copy` (`claude.ai`, `AI chat`). `action` is the one sentence saying what the app will set up. `saves` is `{"text", "how"}`, with `how` the estimate's working, or `null` for a saving given in words. On the project retro card, `p-retro`, `saves` itself is `null`: that card shows no saving and always comes last (SKILL.md, "Project retro"). `table`, rarely needed, is `{"head": [...], "rows": [[...], ...]}` shown above the prompt, or left out.
 
 ### skills
@@ -113,7 +115,7 @@ An inline recommendation is `{"app", "app_name", "line", "minutes", "prompt"}`: 
 |---|---|
 | `notes` | The Habits notes, from group id (`clear`, `check`, `delegate`, `automate`, `usage`) to `{"lead", "body"}`. Leave out a group with no note |
 | `milestones` | `[{"week": "<a Monday, YYYY-MM-DD>", "label": "<under 25 characters>"}]`, or `[]` |
-| `automate` | "What you could automate next": `[{"ask", "count", "recommendation"}]`, with `ask` their request without quote marks, `count` such as "6 times in 4 weeks", and an inline recommendation. `[]` deletes the block. Always `[]` on claude.ai |
+| `automate` | "What you could automate next": `[{"ask", "count", "recommendation"}]`, with `ask` their request without quote marks, `count` such as "6 times in 4 weeks", and an inline recommendation. Leave out what the `p-routines` card holds. `[]` deletes the block. Always `[]` on claude.ai |
 | `limit_recs` | The cards that act on each app's limits: `{"claude_code": [["p-long", "long sessions"]], "codex": []}`. `{}` on claude.ai |
 | `scope` | claude.ai only: the sources, as "Data scope" describes |
 

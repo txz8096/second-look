@@ -36,7 +36,7 @@
       "drop": []
     },
     "explore": {
-      "recommendations": "Seven recommendations, led by your rules, final checks and long sessions, plus four more.",
+      "recommendations": "Eight recommendations, led by your rules, final checks and long sessions, plus five more.",
       "skills": "Five need a fix, and two affect work other people see.",
       "habits": "How you brief, check, refine and use your apps over time."
     }
@@ -212,6 +212,31 @@
             ]
           },
           "prompt": "Help me set up Claude Code so simple work runs on a cheaper model without me choosing each time.\n\nFirst read ~/.claude/settings.json and my helper agent files, and tell me what's already set. Then propose only what's missing:\n- Default model for new sessions: Sonnet. I'll switch up with /model opus for hard bugs and big design decisions. If I usually plan first, offer opusplan instead.\n- Helper agents that only read or search: model: haiku in their files.\n- Effort: leave it at the default, since it already adjusts to each step.\n\nShow me each change and the file it goes in, and wait for my yes before changing anything. Then read back what changed. If I correct a cheaper model twice, I'll move up a level."
+        }
+      },
+      {
+        "id": "p-routines",
+        "title": "Suggested routines to add",
+        "sure": "Likely",
+        "apps": [
+          "Claude Code",
+          "Codex"
+        ],
+        "summary": "Three kinds of work you start by hand could be routines, tasks your app starts on a schedule. They include your job tracker summary and your roundup of beta feedback.",
+        "evidence": {
+          "text": "In the last 60 days, you asked for these 13 times in Claude Code and Codex, most recently the beta feedback roundup on Nov 27. None of the 2 scheduled tasks saved on this computer covers them. Tasks that run in the cloud aren’t saved here, so Second Look couldn’t check those.",
+          "quote": "check the job tracker and summarize what changed",
+          "quote_note": "You typed this 6 times, 4 of them on a Monday."
+        },
+        "rule_comparison": null,
+        "recommendation": {
+          "app": "claude-desktop",
+          "action": "Ask Claude Code to go through these 3 routines with you and set up the ones you choose.",
+          "saves": {
+            "text": "Saves you starting about 7 requests a month by hand",
+            "how": "You asked for these 13 times in 60 days, so 13 × 30 ÷ 60. The estimate assumes you add all three."
+          },
+          "prompt": "Help me decide which of these routines to add. A routine is a scheduled task you start for me. I keep asking for these by hand:\n\n1. Job tracker summary, Mondays: check the job tracker and summarize what changed. Asked 6 times, last on Nov 23.\n2. Beta feedback roundup, Fridays: group the week's new feedback by theme and list what's urgent. Asked 4 times, last on Nov 27.\n3. Branch tidy-up, weekly: list merged branches and stray files in Atlas. Asked 3 times, last on Nov 19.\n\nGo through them with me first. Don't create or change anything yet.\n\nStart with the scheduled tasks I already have, cloud ones too if you can see them, and take out what they cover. Show the rest in a short table: what it does, when it runs, what access it needs, and which you'd start with. Ask which ones I want to talk through.\n\nTake those one at a time. Look at the sessions where I asked for it, then ask what's unclear, one question at a time: when to run, what's worth telling me, what it may do without asking. I may change, combine or skip any.\n\nWhen one is clear, show me its schedule and instructions. It stays quiet with nothing to report, and asks before it sends, publishes, buys or deletes. Create it only after I say yes, then move on."
         }
       },
       {
@@ -467,15 +492,6 @@
       }
     ],
     "automate": [
-      {
-        "ask": "Check the job tracker and summarize what changed",
-        "count": "6 times in 4 weeks",
-        "recommendation": {
-          "app": "claude-desktop",
-          "line": "Ask Claude Code to check the job tracker every Monday as a scheduled task.",
-          "prompt": "Every Monday, check the job tracker and summarize what changed. Set that up as a scheduled task.\nShow me the task and its schedule, and wait for my yes before you save it."
-        }
-      },
       {
         "ask": "Rewrite this in my voice, no em dashes",
         "count": "5 times in 4 weeks",

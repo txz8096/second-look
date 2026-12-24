@@ -460,18 +460,20 @@ class CandidateGateTests(unittest.TestCase):
         self.assertTrue(any(p.startswith('"read from summaries" blurs what was read') for p in problems))
         self.assertTrue(any(p.startswith('the log says "Sessions: 203 listed from summaries · 80 opened in full"') for p in problems))
         self.record["review"]["sessions"] = {"listed": 203, "opened": 3}
-        self.assertIn("kept candidates cite 5 sessions but only 3 were opened; a finding rests on sessions opened in full", self.problems())
+        self.assertIn("kept candidates cite 18 sessions but only 3 were opened; a finding rests on sessions opened in full", self.problems())
 
     def evidence_file(self, name="collect.json", ids=("claude_code:00000001", "codex:00000002", "claude_code:00000003",
                                                       "claude_code:00000004", "claude_code:00000005"), **preflight):
         """A saved collect.py output holding only what the checker reads: the session list and the dates."""
+        sample = json.loads((Path(__file__).parent / "fixtures/sample-collector.json").read_text())["routines"]
+        requests = [line.split(" ")[0] for lines in sample["openers"].values() for line in lines]   # what the sample's routines card cites
         listed = {}
-        for evidence in ids:
+        for evidence in (*ids, *requests):
             source, short = evidence.split(":")
             listed[source] = (listed.get(source, "") + " " + short).strip()
         dates = dict(zip(("from", "to"), self.record["review"]["window"]), all_history=False)
         path = self.folder / name
-        path.write_text(json.dumps({"preflight": {**dates, **preflight}, "session_ids": listed}))
+        path.write_text(json.dumps({"preflight": {**dates, **preflight}, "session_ids": listed, "routines": sample}))
         return path
 
     def problems_with(self, *evidence):
@@ -671,7 +673,7 @@ class CandidateGateTests(unittest.TestCase):
         self.record["review"]["window"] = [data["preflight"]["from"], data["preflight"]["to"]]
         self.record["candidates"][1]["evidence"] = [f"claude_code:{ids[0]}", f"codex:{ids[1]}"]
         self.record["candidates"][5]["evidence"] = [f"claude_code:{ids[0]}", f"claude_code:{ids[2]}"]
-        self.assertEqual([p for p in self.problems_with(out) if p.startswith("kept candidate")], [
+        self.assertEqual([p for p in self.problems_with(out) if p.startswith("kept candidate 6")], [
             f"kept candidate 6 cites 1 session ID the collector didn't list for this review: claude_code:{ids[2]}. "
             "Copy IDs from the collector's output (its samples or session_ids), or drop the candidate"])
 

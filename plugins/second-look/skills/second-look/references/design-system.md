@@ -159,7 +159,7 @@ Decided Oct 30, 2026 from three prototypes. The automation group was added Nov 1
 - "Am I automating repeat work?" ends with "What you could automate next" (`#automate-next`):
   one row per repeated request, most repeated first, with the request in quotes, the count in
   plain text ("6 times in 4 weeks") and the recommendation as an inline recommendation (see "Pattern card"). The script moves the block into
-  that group. Delete it when there are no repeats.
+  that group. Delete it when there are no repeats. Requests on the suggested routines card (`#p-routines`) have no row here.
 - "Where does my usage go?" is followed by "5-hour limits in the last week" (`#limits`). See "5-hour limits".
 - Without scripts (prerendered), every group shows in turn with its question as a heading.
 - Phones: the questions sit in the sidebar drawer with the rest of the navigation.

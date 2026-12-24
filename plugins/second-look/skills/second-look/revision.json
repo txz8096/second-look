@@ -1,4 +1,4 @@
 {
-  "revision": 158,
-  "benefit": "A review ends once your report is ready. It no longer asks you to choose which recommendations to try."
+  "revision": 159,
+  "benefit": "Your report can suggest routines: work you keep starting by hand that Claude Code or Codex could start on a schedule. They share one card, and the app goes through them with you before it creates any."
 }

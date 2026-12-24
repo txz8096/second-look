@@ -23,6 +23,7 @@ The sample report uses fictional sessions.
 - **Restarting work after the first try?** See where missing details led to corrections or restarts. For new work, the report might suggest agreeing on who it's for and what done looks like before the assistant builds. [See the prototype brief recommendation](https://txz8096.github.io/second-look/sample-report.html#p-brief).
 - **Why do a few sessions eat up so much usage?** See how much of your estimated Claude Code and Codex usage comes from long sessions. The report might suggest a short handoff and a fresh session when you switch projects. [See the long-session recommendation](https://txz8096.github.io/second-look/sample-report.html#p-long).
 - **Are your skills current?** Find stale facts, outdated tool instructions, and copies of a skill that no longer match. The report points you to the skill and suggests what to change. [See the skills check](https://txz8096.github.io/second-look/sample-report.html#fix-first).
+- **Starting the same work by hand every week?** See how many of your requests could be routines, tasks Claude Code or Codex starts on a schedule. The prompt goes through each one with you, asks what's unclear, and adds only the ones you choose. [See the suggested routines](https://txz8096.github.io/second-look/sample-report.html#p-routines).
 - **Is an old goal worth another try?** When a new model ships in an app you used for that goal, get a prompt that starts from the work you've already done. [See the page-speed recommendation](https://txz8096.github.io/second-look/sample-report.html#p-retry).
 - **Where did a project's back-and-forth come from?** Get a prompt that lists your recent projects, most recent first, so you can pick one to look back at with the AI. It shows you the evidence from that project, asks you one question at a time, and ends with changes you approve. [See the project retro recommendation](https://txz8096.github.io/second-look/sample-report.html#p-retro).
 
@@ -191,7 +192,7 @@ use Python's standard library and make no network calls.
 python3 ~/.agents/skills/second-look/scripts/collect.py --days 14
 ```
 
-Besides the session logs listed under [Coverage](#coverage), the collector reads the exports you added in `~/.second-look/exports`, each app's skill folders and global instruction files, and the descriptions of your Claude scheduled tasks in `~/.claude/scheduled-tasks`. It compares those descriptions with how your sessions open, to tell which sessions a schedule started, and never runs a task. Asking for a review is the go-ahead for these reads, so the review starts without a confirmation question.
+Besides the session logs listed under [Coverage](#coverage), the collector reads the exports you added in `~/.second-look/exports`, each app's skill folders and global instruction files, and the scheduled tasks Claude desktop and Codex saved on this computer: their descriptions, schedules, whether they're on and when they last ran. It uses them to tell which sessions a schedule started and to avoid suggesting a routine you already have. It never runs or changes a task, and it can't see tasks that run in the cloud. Asking for a review is the go-ahead for these reads, so the review starts without a confirmation question.
 
 You can limit a review to an app, project, or date range. Using AI apps at work? Check your company's AI policy before reviewing work sessions.
 
@@ -290,8 +291,8 @@ from your phone with Remote Control runs on your computer, so it is.
 <summary><b>What data does it read?</b></summary>
 
 Only what's on your computer or what you hand it: local Claude Code, Codex, Grok Build and
-Antigravity logs, the claude.ai, ChatGPT and Gemini exports you download yourself, and your
-skill and config files for the skills check. The report names sources it couldn't read.
+Antigravity logs, the claude.ai, ChatGPT and Gemini exports you download yourself, your
+skill and config files for the skills check, and the scheduled tasks saved on your computer. The report names sources it couldn't read.
 </details>
 
 <details>

@@ -91,7 +91,7 @@ class ContentTests(unittest.TestCase):
         c = sample()
         c["review"]["first_review"] = True
         c["overview"]["follow_up"] = None
-        self.assertTrue(any(p.startswith("recommendations.cards[5].from_last_review: is for a later review") for p in problems(c)), problems(c))
+        self.assertTrue(any(p.startswith("recommendations.cards[6].from_last_review: is for a later review") for p in problems(c)), problems(c))
 
     def test_carried_card_needs_its_row(self):
         c = sample()
@@ -114,9 +114,9 @@ class FilledReportTests(unittest.TestCase):
         out = build(sample())
         head = out[out.index('<article id="p-brief"'):]
         head = head[:head.index("</div>")]
-        self.assertIn('<span class="rank">6</span>', head)
+        self.assertIn('<span class="rank">7</span>', head)
         self.assertIn('<span class="pill ok carried">From your last review</span>', head)
-        self.assertIn('It’s only for longer sessions on new work now. <a href="#p-brief">See card 6</a></p>', out)
+        self.assertIn('It’s only for longer sessions on new work now. <a href="#p-brief">See card 7</a></p>', out)
         self.assertEqual(check_report.carried_problems(out), [])
 
     def test_new_cards_have_no_pill(self):
@@ -129,12 +129,12 @@ class FilledReportTests(unittest.TestCase):
         moved = out[:trust] + out[trust:].replace(
             '<p class="ic-tags">', '<p class="ic-tags"><span class="pill ok carried">From your last review</span> ', 1)
         found = check_report.carried_problems(moved)
-        self.assertTrue(any("p-long, p-model, p-retry come after p-trust" in p for p in found), found)
+        self.assertTrue(any("p-long, p-model, p-routines, p-retry come after p-trust" in p for p in found), found)
         self.assertTrue(any("p-trust is from your last review, but no row" in p for p in found), found)
 
     def test_check_finds_a_stale_card_number(self):
-        out = build(sample()).replace("See card 6", "See card 2")
-        self.assertIn('"Try more" says "See card 2" for p-brief, which is card 6', check_report.carried_problems(out))
+        out = build(sample()).replace("See card 7", "See card 2")
+        self.assertIn('"Try more" says "See card 2" for p-brief, which is card 7', check_report.carried_problems(out))
 
     def test_check_finds_a_link_to_a_card_without_the_pill(self):
         out = build(sample()).replace('<span class="pill ok carried">From your last review</span> ', "")

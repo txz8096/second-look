@@ -282,7 +282,8 @@ function repeatedBug() {
   assert.equal((html.match(/<article id="p-bug"/g) || []).length, 1, 'one repeated-bug card');
   assert.ok(!html.includes('id="p-brief"'), 'the briefing card is merged into the repeated-bug card');
   assert.match(html, /<section class="try" id="try-bug"[^>]*data-app="claude-desktop"/, 'the card opens in Claude Code');
-  assert.equal((html.match(/<blockquote>/g) || []).length, 2, 'both corrections are quoted');
+  const bug = html.match(/<article id="p-bug"[\s\S]*?<\/article>/)[0];
+  assert.equal((bug.match(/<blockquote>/g) || []).length, 2, 'both corrections are quoted');
   assert.equal((html.match(/<article id="p-/g) || []).length, SAMPLE.recommendations.cards.length, 'merging keeps the card count');
   return out;
 }
@@ -420,11 +421,11 @@ function carriedCard() {
   const ids = [...html.matchAll(/<article id="(p-[a-z-]+)" class="icard">/g)].map(m => m[1]);
   assert.deepEqual(ids.slice(-2), ['p-brief', 'p-retro'], 'the card from the last review follows the new cards, before the retro card');
   const article = html.match(/<article id="p-brief"[\s\S]*?<\/article>/)[0];
-  assert.match(article, /<span class="rank">6<\/span>/, 'it is card 6');
+  assert.match(article, /<span class="rank">7<\/span>/, 'it is card 7');
   assert.equal((html.match(/From your last review<\/span>/g) || []).length, 1, 'only that card has the pill');
   assert.match(article, /<span class="pill ok carried">From your last review<\/span>/, 'it is marked as from the last review');
   assert.ok(article.includes('From your last review on Nov 15') && article.includes('Nov 4–5'), 'it keeps the last review’s evidence and dates');
-  assert.match(html, /no chance to try it\. <a href="#p-brief">See card 6<\/a><\/p>/, 'Try more links to the card by number');
+  assert.match(html, /no chance to try it\. <a href="#p-brief">See card 7<\/a><\/p>/, 'Try more links to the card by number');
   return out;
 }
 

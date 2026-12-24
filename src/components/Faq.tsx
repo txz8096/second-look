@@ -9,7 +9,7 @@ const faqs = [
   },
   {
     q: "What does it read?",
-    a: "Local session logs, the data exports you add, and your skill and config files. Cloud sessions aren’t included. The review runs inside your assistant, so your model provider sees what it reads under your existing account settings.",
+    a: "Local session logs, the data exports you add, your skill and config files, and the scheduled tasks saved on your computer. Cloud sessions aren’t included. The review runs inside your assistant, so your model provider sees what it reads under your existing account settings.",
   },
   {
     q: "Does it run automatically?",

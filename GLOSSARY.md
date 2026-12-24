@@ -150,8 +150,12 @@ Starting the same topic over in a new session within 2 days. A restart is an eve
 _Avoid_: Retry, abandoned session
 
 **Repeat request**:
-An opening request that matches 3 or more earlier ones and was still typed by hand: no skill ran and no schedule started it. A candidate for a skill, a hook or a scheduled task.
+An opening request that matches 3 or more earlier ones and was still typed by hand: no skill ran and no schedule started it. A candidate for a skill, a hook or a suggested routine.
 _Avoid_: Duplicate, restart
+
+**Suggested routine**:
+Work the person keeps starting by hand that a scheduled task could start for them: asked for on 3 or more different days in the last 60 days, or once in words that name a repeating period. A routine is a scheduled task in Claude Code or Codex. All of a review's suggested routines share one recommendation card, and the app goes through them with the person before it creates any.
+_Avoid_: Automation, cron job, bot, one card per routine
 
 **Goal worth retrying**:
 A measurable result that 3 or more sessions across at least 2 weeks worked toward in one project, with different requests each time. A review proposes a retry only after a newer model comes out in an app the person used for it.

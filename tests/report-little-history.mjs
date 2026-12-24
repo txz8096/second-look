@@ -72,6 +72,7 @@ function sparseReport(c) {
     areas: Object.fromEntries(['briefing', 'verification', 'context', 'corrections', 'repeat_work', 'usage', 'delegation']
       .map(a => [a, {status: 'checked', note: `${n} sessions: too few to see a pattern.`}])),
     openers_reviewed: n,
+    routines_read: c.all.routines.openers_listed,
     skills: {checked: 0, fix: [], look: [], unverified: [], checks: []},
     candidates: [],
   };
