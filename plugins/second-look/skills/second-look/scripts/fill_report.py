@@ -21,12 +21,16 @@ give the same file.
 
 Afterwards it runs the usual last steps: report_menu.py for a dated report in a folder of
 reports, prerender.py locally, and check_report.py. --no-finish skips them. It exits 1 when
-the content check or the design check fails. Standard library only, no network calls.
+the content check or the design check fails. A local report that passes gets its entry in the
+state folder's log.md (log_entry.py), one per report, so a review that stops here is still
+followed up. Standard library only, no network calls.
 """
-import argparse, datetime as dt, html, json, os, re, subprocess, sys
+import argparse, datetime as dt, html, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import check_report  # noqa: E402
+import log_entry  # noqa: E402
 import report_content  # noqa: E402
 
 SKILL_DIR = os.path.dirname(HERE)
@@ -144,6 +148,9 @@ class Report:
         self.history = history
         self.window = window
         self.schedule = schedule
+        # shown as plain text, except a name the word check would flag: code style keeps that one out of the check
+        self.plain_names = {n for n in check_report.recorded_projects(window) | check_report.recorded_projects(history)
+                            if not check_report.lint_words(n)}
         self.local = content["review"]["platform"] == "local"
         self.used_ids = set(re.findall(r'\bid="([^"]+)"', template))
         self.terms_shown = set()  # (habit, section): one card per habit per section
@@ -191,6 +198,8 @@ class Report:
                 target = m.group(4)
                 ext = ' target="_blank" rel="noopener"' if target.startswith("https://") else ""
                 out.append(f'<a href="{attr(target)}"{ext}>{esc(m.group(3))}</a>')
+            elif m.group(5) in self.plain_names and section != "part3":  # the Skills page names skills, which can share a project's name
+                out.append(esc(m.group(5)))
             else:
                 out.append(f"<code>{esc(m.group(5))}</code>")
         out.append(esc(value[pos:]))
@@ -594,8 +603,9 @@ class Report:
         else:
             self.drop(r'  <!-- What you could automate next: [^\n]*-->\n  <div class="auto-next" id="automate-next">.*?\n  </div>\n\n(?=  <div class="split">)',
                       label="automate block")
+        # the charts draw a note as plain text, so its marks become their words here
         notes = h.get("notes") or {}
-        body = ",\n".join(f"    {json.dumps(k)}: {js({'lead': v['lead'], 'body': v['body']})}" for k, v in notes.items())
+        body = ",\n".join(f"    {json.dumps(k)}: {js({'lead': plain(v['lead']), 'body': plain(v['body'])})}" for k, v in notes.items())
         self.sub(r"const HABIT_NOTES = \{.*?\n  \};", "const HABIT_NOTES = {" + (f"\n{body}\n  " if body else "") + "};", label="HABIT_NOTES")
         self.sub(r"const MILESTONES = [^\n]*;", f"const MILESTONES = {js(h.get('milestones') or [])};", flags=0, label="MILESTONES")
         self.sub(r"const LIMIT_RECS = [^\n]*;", f"const LIMIT_RECS = {js(h.get('limit_recs') or {})};", flags=0, label="LIMIT_RECS")
@@ -769,6 +779,23 @@ def load_schedule(path, state):
     return schedule.status(schedule.load())
 
 
+def save_drafts(out, content, candidates):
+    """Keep the content file and candidate record beside a report saved in reports/.
+
+    The next review reads them there. An app that asks before its file tool writes to
+    ~/.second-look can draft them in its own folder, and this build files them.
+    """
+    folder = os.path.dirname(os.path.abspath(out))
+    if os.path.basename(folder) != "reports":
+        return
+    name = os.path.splitext(os.path.basename(out))[0]
+    for draft, kind in ((content, "content"), (candidates, "candidates")):
+        saved = os.path.join(folder, f"{name}.{kind}.json")
+        if os.path.realpath(draft) != os.path.realpath(saved):
+            shutil.copyfile(draft, saved)
+            print(f"Saved {saved}")
+
+
 def finish(out, args, local):
     """report_menu, prerender and the design check, as SKILL.md runs them after a hand-filled report."""
     py = sys.executable
@@ -783,6 +810,21 @@ def finish(out, args, local):
     for e in args.evidence:
         cmd += ["--evidence", e]
     return subprocess.run(cmd).returncode
+
+
+def save_log(out, content, candidates, window, given):
+    """The report passed: leave its Log entry. A log that can't be written never fails the report."""
+    state = log_entry.state_dir(out, given)
+    if not state:
+        print("No Log entry saved: the report isn't in a Second Look reports/ folder. Pass --state-dir to save one.")
+        return
+    try:
+        unfinished = log_entry.save_build(content, candidates, out, state, window)
+    except OSError as e:
+        print(f"Couldn't save the Log entry in {os.path.join(state, 'log.md')}: {e}")
+        return
+    print(f"Saved a short Log entry in {os.path.join(state, 'log.md')}. Finish it with log_entry.py (SKILL.md, \"Log\")."
+          if unfinished else f"The Log already has this report's full entry: {os.path.join(state, 'log.md')}")
 
 
 def main():
@@ -840,8 +882,13 @@ def main():
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(out)
     print(f"Wrote {a.out}")
+    if local and not a.data_check:
+        save_drafts(a.out, a.content, a.candidates)
     if not a.no_finish:
-        sys.exit(finish(a.out, a, local))
+        failed = finish(a.out, a, local)
+        if not failed and local and not a.data_check:
+            save_log(a.out, content, candidates, window, a.state_dir)
+        sys.exit(failed)
 
 
 if __name__ == "__main__":

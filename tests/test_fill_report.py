@@ -4,7 +4,7 @@ The round trip fills the template's own sample, written as content, and expects 
 back, region by region. The other tests cover each report state, the text marks and the
 command line.
 """
-import copy, json, re, shutil, subprocess, sys, tempfile, unittest
+import copy, json, os, re, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -410,6 +410,35 @@ class Text(unittest.TestCase):
         self.assertIn('<a href="https://example.com/a?b=1&amp;c=2" target="_blank" rel="noopener">the docs</a>', out)
         self.assertIn("<code>pr-review</code> &lt; 3 times.", out)
 
+    def test_habit_notes_show_no_marks(self):
+        """The charts draw these notes as plain text, so a mark left in one would print as characters."""
+        c = sample()
+        c["habits"]["notes"] = {
+            "clear": {"lead": "Both `atlas-web` and `field_notes` grew busy.", "body": "You {{restarts|started over}} less in `atlas-web`."},
+            "check": {"lead": "See [the first card](#p-rules).", "body": "{{checking}} rose in your `unrecorded-name` project."}}
+        notes = json.loads(script_value(build(c), "HABIT_NOTES"))
+        self.assertEqual(notes, {
+            "clear": {"lead": "Both atlas-web and field_notes grew busy.", "body": "You started over less in atlas-web."},
+            "check": {"lead": "See the first card.", "body": "output checking rose in your unrecorded-name project."}})
+
+    def test_project_names_are_plain_text(self):
+        """GLOSSARY.md, Project: a report writes a project's name in plain text. Other names keep code style."""
+        c = sample()
+        c["overview"]["summary"]["body"] = "Your `atlas-web` project grew, and `pr-review` ran twice."
+        c["recommendations"]["headline"]["body"] = "Most come from your `field_notes` project."
+        c["recommendations"]["cards"][0]["evidence"]["text"] = "6 sessions in `atlas-web` in the last 4 weeks."
+        c["skills"]["look"][0]["issue"] = "`atlas-web` and `pr-review` overlap."
+        history = {**HISTORY, "projects": {"s1": "atlas-web", "s2": "chat demo"}}
+        out = build(c, history, window={**WINDOW, "projects": {"s3": "field_notes"}})
+        self.assertIn("Your atlas-web project grew, and <code>pr-review</code> ran twice.", out)
+        self.assertIn("Most come from your field_notes project.", out)
+        self.assertIn("6 sessions in atlas-web in the last 4 weeks.", out)
+        # the Skills page names skills, and a skill can share a project's name
+        self.assertIn("<code>atlas-web</code> and <code>pr-review</code> overlap.", out)
+        # a name the word check would flag stays in code style, which the check leaves alone
+        c["overview"]["summary"]["body"] = "Your `chat demo` project grew."
+        self.assertIn("<code>chat demo</code>", build(c, history))
+
     def test_every_habit_has_its_definition(self):
         defs = fill_report.habit_definitions(TEMPLATE, (SKILL / "references/design-system.md").read_text())
         self.assertEqual(set(defs), set(fill_report.report_content.HABITS))
@@ -476,6 +505,54 @@ class CommandLine(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("all-history run", r.stderr)
+
+    def test_drafts_from_another_folder_are_saved_beside_the_report(self):
+        """Antigravity drafts in its own scratch folder; the next review reads both files next to the report."""
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        scratch, reports = d / "scratch", d / ".second-look/reports"
+        scratch.mkdir()
+        (d / "h.json").write_text(json.dumps(HISTORY))
+        (d / "s.json").write_text(json.dumps(SCHEDULE_ON))
+        (scratch / "k.json").write_text(json.dumps(CANDIDATES))
+
+        def fill(content, candidates):
+            return subprocess.run([sys.executable, str(FILL), str(content), "--candidates", str(candidates), "--evidence", str(d / "h.json"),
+                                   "--schedule", str(d / "s.json"), "--out", str(reports / "2026-11-29.html"), "--no-finish"],
+                                  capture_output=True, text=True)
+
+        bad = sample()
+        bad["recommendations"]["cards"][0]["title"] = "Has <b>HTML</b>"
+        (scratch / "c.json").write_text(json.dumps(bad))
+        self.assertEqual(fill(scratch / "c.json", scratch / "k.json").returncode, 1)
+        self.assertFalse(reports.exists())  # a draft that fails its check is never saved
+
+        (scratch / "c.json").write_text(json.dumps(sample()))
+        r = fill(scratch / "c.json", scratch / "k.json")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        saved = reports / "2026-11-29.content.json", reports / "2026-11-29.candidates.json"
+        self.assertEqual([json.loads(f.read_text()) for f in saved], [sample(), CANDIDATES])
+        # other apps write them there to begin with, and the build leaves them as they are
+        before = [f.read_bytes() for f in saved]
+        r = fill(*saved)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("Saved", r.stdout)
+        self.assertEqual([f.read_bytes() for f in saved], before)
+
+    def test_blocked_browser_says_the_report_is_complete(self):
+        """A sandbox that stops Chrome must not send the app back for a run outside it."""
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        blocked = d / "chrome"
+        blocked.write_text("#!/bin/sh\nexit 1\n")
+        blocked.chmod(0o755)
+        (d / "r.html").write_text(TEMPLATE)
+        r = subprocess.run([sys.executable, str(SKILL / "scripts/prerender.py"), str(d / "r.html")], capture_output=True, text=True,
+                           env=dict(os.environ, SECOND_LOOK_CHROME=str(blocked)))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("The report is complete", r.stdout)
+        self.assertIn("Don't run this again outside the sandbox", r.stdout)
+        self.assertEqual((d / "r.html").read_text(), TEMPLATE)
 
 
 NO_SESSIONS = {"preflight": {"status": "no_session_evidence", "from": "2026-11-16", "to": "2026-11-29", "all_history": False},

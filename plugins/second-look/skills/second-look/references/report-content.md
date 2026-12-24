@@ -2,7 +2,7 @@
 
 The review writes the report as data: one JSON file holding every piece of text the reader sees. A script places it in `report-template.html`, so every app builds the same report from the same content. You never open or edit the template.
 
-Locally, save it as `~/.second-look/reports/<report name>.content.json`, next to the candidate record. On claude.ai, save `content.json` next to `candidates.json` in the sandbox. Keep it private, like the candidate record.
+Locally, save it as `~/.second-look/reports/<report name>.content.json`, next to the candidate record. In Antigravity, follow "Saving in Antigravity" in `SKILL.md`. On claude.ai, save `content.json` next to `candidates.json` in the sandbox. Keep it private, like the candidate record.
 
 Check it with:
 
@@ -21,7 +21,7 @@ Every field the reader sees is plain text. Never write HTML: the script does the
 | Mark | Example | Shows as |
 |---|---|---|
 | Habit term | `{{restarts}}` or `{{restarts\|started over}}` | The words, underlined, with the habit's fixed definition on hover. `{{restarts}}` shows the habit's own name. Habits: `briefed`, `corrections`, `restarts`, `rules-retyped`, `long-session`, `checking`, `helper` |
-| Name | `` `second-look` `` | Code style, for a skill or project name the design check flags |
+| Name | `` `second-look` `` | Code style, for a skill or project name the design check flags. A project name it wouldn't flag shows as plain text, except on the Skills page |
 | Link | `[Recommendation 1](#p-rules)` or `[release notes](https://…)` | A link to a card id, one of `#overview`, `#part-1`, `#part-2`, `#part-3`, `#settings`, `#fix-first`, `#review-schedule`, `#scope-details`, `#trends`, `#limits`, `#automate-next`, or an `https://` page |
 
 Type curly quotes and dashes as characters. A `lead` field is the bold first sentence of a summary or headline; never mark bold yourself.

@@ -1,4 +1,4 @@
 {
-  "revision": 148,
-  "benefit": "A recommendation from your last review that you haven't tried yet, or should try more, comes back as a card marked \"From your last review\", after the new ones, and its row under \"Try more\" links to it."
+  "revision": 158,
+  "benefit": "A review ends once your report is ready. It no longer asks you to choose which recommendations to try."
 }

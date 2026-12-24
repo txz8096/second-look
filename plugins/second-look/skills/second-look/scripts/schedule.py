@@ -51,7 +51,7 @@ HEADLESS_PROMPT = (
     "Run a full Second Look review using the skill at ~/.agents/skills/second-look (read its "
     "SKILL.md first). Nobody is watching this run, so don't ask questions, and end without one. Use available evidence "
     "for any missing profile details. Build and "
-    "check the report, save it to ~/.second-look/reports/, append the log entry, and run "
+    "check the report, save it to ~/.second-look/reports/, save the full log entry, and run "
     "`python3 ~/.agents/skills/second-look/scripts/schedule.py reviewed`. Don't edit any file "
     "outside ~/.second-look."
 )
@@ -88,6 +88,21 @@ def mark_opened(report):
     if m.group(1) > (s.get("report_opened") or ""):
         s["report_opened"] = m.group(1)
         save(s)
+
+
+def stopped_review(log, before="9999"):
+    """The date of the newest full review that stopped after its report was built, or None.
+
+    log_entry.py leaves such a review's entry with an "Unfinished:" line, and marks it (scoped) when it left
+    anything unread. `before` skips entries from that day on.
+    """
+    try:
+        with open(log, encoding="utf-8") as f:
+            entries = re.split(r"^(?=## \d{4}-\d{2}-\d{2}\b)", f.read(), flags=re.M)[1:]
+    except OSError:
+        return None
+    return max((e[3:13] for e in entries if re.search(r"^Unfinished:", e, re.M)
+                and "(scoped)" not in e.split("\n", 1)[0] and e[3:13] < before), default=None)
 
 
 def every(days):
@@ -336,8 +351,11 @@ def run_headless(s, dry):
 
 def status(s):
     due = next_due(s)
+    stopped = stopped_review(os.path.join(DIR, "log.md"))
     return {"enabled": bool(s.get("enabled")), "every_days": s["every_days"], "method": s.get("method"),
             "app": s.get("app"), "agent": s.get("agent"), "last_review": s.get("last_review"),
+            # only where the next review's window starts: the due day and the daily job go by last_review
+            "stopped_review": stopped if stopped and stopped > (s.get("last_review") or "") else None,
             "next_due": due.isoformat() if due else None, "unopened_report": unopened_report(s)}
 
 

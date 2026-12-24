@@ -30,7 +30,7 @@ A review runs in four steps, then the report:
 - **Change or stand in for a script.** Run each script in `scripts/` as shipped, with the commands
   this file gives. Never rewrite, patch or wrap one, never run a changed copy, and never put your
   own code in place of `collect.py`, `skill_copies.py`, `skill_sources.py`, `fill_report.py`, `report_content.py`,
-  `prerender.py`, `check_report.py`, `report_menu.py` or `open_report.py`. If one fails, say which one and what the report will miss,
+  `prerender.py`, `check_report.py`, `report_menu.py`, `log_entry.py` or `open_report.py`. If one fails, say which one and what the report will miss,
   or stop. A script that is still running hasn't failed: wait for it. `collect.py` takes minutes
   on a large history (see "Waiting for the collector").
 - **Leave out sessions, projects or apps on its own.** Only the user narrows a review (see
@@ -42,7 +42,8 @@ A review runs in four steps, then the report:
   this file gives for it ran. Evidence IDs are copied from the collector output.
 - **Finish without saving, or save somewhere else quietly.** A local review ends with
   `history.json` written by the `--state-dir` run, the report and its candidate record in
-  `~/.second-look/reports/`, `profile.md` and a `log.md` entry. If the app's sandbox blocks
+  `~/.second-look/reports/`, `profile.md` and a `log.md` entry. In Antigravity, save them as
+  "Saving in Antigravity" says. If the app's sandbox blocks
   writing to `~/.second-look`, ask for permission. If that fails, say exactly which of these
   weren't saved. Never fall back to another folder, such as Downloads, without saying so.
 
@@ -104,7 +105,7 @@ message, so quote only what a finding needs.
 | File | What it holds |
 |---|---|
 | `profile.md` | Name, what they build, focus areas, where their context file and skills live |
-| `log.md` | One entry per review: snapshot, findings, the recommendations they picked and how each will be judged, and goals worth retrying with the model each was last tried on |
+| `log.md` | One entry per review: snapshot, findings, recommendations and how each will be judged, and goals worth retrying with the model each was last tried on |
 | `history.json` | Weekly habit rows with daily totals, and when each usage limit filled up, kept longer than the apps keep their own logs |
 | `exports/claude/conversations.json`, `exports/chatgpt/conversations.json`, `exports/gemini/MyActivity.json` | Data exports for historical trends |
 | `reports/` | Saved reports and their private candidate records |
@@ -120,11 +121,12 @@ Files that ship with this skill:
 | `references/design-system.md` | Both | Tokens, type, layout and allowed labels. Read it; don't rebuild from it |
 | `references/report-content.md` | Both | The report content file, field by field: what you write so `fill_report.py` can build the report |
 | `scripts/collect.py` | Local | Reads Claude Code, Codex, Grok Build and Antigravity logs and the three data exports |
-| `scripts/fill_report.py` | Both | Builds the report from the content file, the template and the collector's saved runs, then runs `report_menu.py`, `prerender.py` and `check_report.py` |
+| `scripts/fill_report.py` | Both | Builds the report from the content file, the template and the collector's saved runs, then runs `report_menu.py`, `prerender.py` and `check_report.py`. When a local report passes, it leaves the report's Log entry |
 | `scripts/report_content.py` | Both | Checks a content file field by field. `fill_report.py` runs it first |
 | `scripts/prerender.py` | Local | Draws the year charts and the data coverage card into the report so they show where scripts are blocked. `fill_report.py` runs it |
 | `scripts/check_report.py` | Both | Checks the report design, its wording, the counts and dates that have to agree, and its candidate record against the collector's saved output. `fill_report.py` runs it, and it must print "Design check passed." before you publish |
 | `scripts/report_menu.py` | Local | Lists every saved report in each report's "Latest report" menu. `fill_report.py` runs it |
+| `scripts/log_entry.py` | Local | Saves the review's full Log entry in place of the one the build left |
 | `scripts/open_report.py` | Local | Opens a finished report in the user's own browser |
 | `scripts/add_export.py` | Local | Finds a claude.ai, ChatGPT or Gemini export and files it in `~/.second-look/exports` |
 | `scripts/schedule.py` | Local | Sets up, changes or stops recurring reviews, and records each full review |
@@ -150,6 +152,26 @@ Getting each export: claude.ai, Settings → Privacy → Export data. ChatGPT, S
 controls → Export data. Gemini, takeout.google.com → My Activity, filtered to Gemini Apps,
 format JSON (the "Gemini" option exports Gems only). Each arrives as a zip by email,
 usually within a day.
+
+## Saving in Antigravity
+
+Antigravity's file tool asks the user before it writes or edits anything in `~/.second-look`, and
+the review stops until they answer. Its terminal sandbox can write there without asking. So in
+Antigravity only:
+
+- **Content file and candidate record.** Write and edit both in this conversation's own `scratch`
+  folder (`~/.gemini/antigravity/brain/<conversation id>/scratch/`), and pass those paths to
+  `report_content.py` and `fill_report.py`. With `--out` in `~/.second-look/reports/`, the build
+  saves both next to the report under the report's name.
+- **`profile.md` and `log.md`.** Draft the text in the same `scratch` folder, then save it with a
+  sandboxed command: `cp` for `profile.md`, `python3 scripts/log_entry.py <draft> --report <report.html>`
+  for the Log entry.
+  Read the current `profile.md` first and keep what it holds.
+- **Copies for "Reading the older sessions".** Make them with `cp`, and edit drafts in `scratch`.
+
+Run `fill_report.py` inside the sandbox, and don't repeat a build that printed "Design check
+passed." outside it. If a sandboxed save is refused, use the file tool and let the app ask.
+Never change the user's permission settings to avoid a prompt.
 
 ## Checking Grok Build history access
 
@@ -240,8 +262,8 @@ for a review, run `python3 scripts/schedule.py status`. If `unopened_report` has
 
 "Your <Month D> review is ready. Want to go through it, or run a new one?"
 
-If they want to go through it, run `python3 scripts/open_report.py <path>` and close with which
-recommendations they want to try. Don't collect anything or run `reviewed`, so
+If they want to go through it, run `python3 scripts/open_report.py <path>`, say in
+one line that it's open, and end there. Don't collect anything or run `reviewed`, so
 the schedule doesn't move. If they want a new one, carry on with a full review.
 
 Skip this check when they name a scope, when they already asked for a new review, and on scheduled
@@ -258,10 +280,10 @@ is a scope too: only they choose it, and the coverage line and the Log entry nam
 
 | | Full review (default) | Scoped review (only when they ask) |
 |---|---|---|
-| Window | Since `last_review` from `schedule.py status`, or the first review's window when there’s no previous full review | What they name. Ask once if the scope is unclear and costly to guess |
+| Window | Since `last_review` from `schedule.py status`, or since `stopped_review` when it has a date: a full review read up to that day and stopped after its report was built. A scheduled run always uses `last_review`. Otherwise the first review's window when there’s no previous full review | What they name. Ask once if the scope is unclear and costly to guess |
 | Skill check | Full | Only if asked, or the last check is over 14 days old |
 | Report | Full | Same layout, scoped to the window |
-| Afterwards | Deliver the report. After the first full report, ask the questions in “After the first full report”, one at a time. | Close with one question: which recommendation they want to try |
+| Afterwards | Deliver the report. After the first full report, ask the questions in “After the first full report”, one at a time. A later review ends with the report, without a question. | Deliver the report and end without a question |
 | Log | New dated entry, then run `python3 scripts/schedule.py reviewed` | Entry marked `(scoped)`. Don't run `reviewed`; the schedule doesn't move |
 
 ### The first review's window
@@ -522,8 +544,8 @@ read them.
    for when they ask. Post one line with the path and the command to open it: "Your full-year
    report is ready: 2 more recommendations and a year of trends. Your first 5 recommendations
    are unchanged."
-10. **Record it.** Add a Log entry marked `(older sessions added)` and run
-    `python3 scripts/schedule.py reviewed`. Ask nothing afterwards.
+10. **Record it.** Save the Log entry marked `(older sessions added)`, with a box for every card in
+    the report, the first report's included, and run `python3 scripts/schedule.py reviewed`. Ask nothing afterwards.
 
 If the collector or the build fails, the first report is still there. Say what failed and that
 their first report is unchanged.
@@ -559,7 +581,7 @@ active skill. Use the shared install path or the actual marketplace skill path.
 > save it to ~/.second-look/reports/, write the log entry, run
 > `python3 "<skill folder>/scripts/schedule.py" reviewed`, and open the report with
 > `python3 "<skill folder>/scripts/open_report.py" <report.html>`.
-> End by asking which recommendations they want to try before the next review.
+> End with a short summary and the report's path, without a question.
 
 **claude.ai task prompt.** Use this only when the web scheduler supports the requested
 interval and has access to Second Look and past chats. Otherwise offer the calendar
@@ -762,7 +784,9 @@ and still works on current models.
    "add my <app> export". Gemini's export has no session IDs, so the collector
    groups prompts less than 30 minutes apart into one session: call its session-based
    numbers (restarts, briefed starts) estimates.
-5. Read `~/.second-look/log.md` for the recommendations from the last review. Its `Report:` line names
+5. Read `~/.second-look/log.md` for the recommendations from the last review. An entry with an
+   `Unfinished:` line counts: that review stopped after its report was built, so follow up on its boxes
+   as on any other, and take what its missing `Bets:` would say from that report's files. The `Report:` line names
    that report; its content file (`<report name>.content.json`) and candidate record sit beside it and
    hold each card's evidence, prompt and session IDs, which a card brought back from the last review reuses.
 6. Read the `corrections` block from the review-window run. See "What they keep correcting".
@@ -1057,7 +1081,8 @@ it up. The `Retro:` line is its only record.
 ## 4. The report
 
 After the evidence passes, before writing the report, write the candidate record next to
-the HTML. Locally, use `~/.second-look/reports/<report name>.candidates.json`. On claude.ai,
+the HTML. Locally, use `~/.second-look/reports/<report name>.candidates.json` (in Antigravity, see
+"Saving in Antigravity"). On claude.ai,
 write `candidates.json` next to the report in the sandbox. Keep the record private.
 
 On claude.ai, mark `repeat_work` and `usage` as `not_available`: claude.ai doesn't log how a
@@ -1210,7 +1235,8 @@ into it. `references/design-system.md` explains its tokens, type, radii, structu
 removed on purpose.
 
 - Write the content file as `references/report-content.md` describes: locally
-  `~/.second-look/reports/<report name>.content.json`, next to the candidate record; on claude.ai
+  `~/.second-look/reports/<report name>.content.json`, next to the candidate record (in Antigravity,
+  see "Saving in Antigravity"); on claude.ai
   `content.json` next to `candidates.json`. Every field is plain text with the three marks that
   file lists. Never write HTML. The sections below say what each field says, and the script does
   the rest: it keeps the template's styles, scripts, fonts and logo, places the text, and removes
@@ -1237,8 +1263,9 @@ removed on purpose.
 - It checks the content file first and names the field of each problem
   (`recommendations.cards[1].recommendation.prompt: 1,912 characters…`), then prints the design
   check. Fix the content file, never the report, and run it again. Publish only when it prints
-  "Design check passed." Without Chrome, the prerender says so and changes nothing. If it says the
-  chart script failed, say so in your closing message: the charts then draw only where scripts run.
+  "Design check passed." Without Chrome, or when a sandbox stops
+  Chrome, the prerender says so and changes nothing: the report is finished, so don't build it again
+  outside the sandbox. If it says the chart script failed, say so in your closing message: the charts then draw only where scripts run.
 - If the template is missing, say so and stop.
 - On claude.ai, publish the built report as an HTML artifact, from its first line
   through the closing `</script>`, in order.
@@ -1447,7 +1474,8 @@ points to the shared card; a dropped one gives its reason.
   mostly argues against it (most sessions already do the thing): when the evidence has that
   rate, record it in the candidate's `already_done`, and the design check fails a kept
   candidate where it is more than half. Drop a usage card under a
-  tenth of usage once three cards with a clear saving are kept. A Hunch card stays only when
+  tenth of usage once three cards with a clear saving are kept. Drop the delegation
+  card when the long-session card already covers its saving (see "Delegation"). A Hunch card stays only when
   its recommendation is quick to try and the risk reaches work other people see; it goes after
   the Sure and Likely cards with a saving.
 - **Never fill the page.** Someone who already works well with AI has little to change, and a
@@ -1472,8 +1500,8 @@ points to the shared card; a dropped one gives its reason.
 - **Long sessions.** When long sessions take a large share of usage, fold that into a
   long-session card (see "Usage").
 - **Delegation.** When "Sessions crowded with lookups" take a tenth of usage or more, add a
-  delegation card: the recommendation hands wide reading to a helper agent that returns a short answer,
-  and hands checks to a fresh helper agent that gets the claim and where to verify it, never
+  delegation card, unless the long-session card already covers its saving (below). The recommendation
+  hands wide reading to a helper agent that returns a short answer, and hands checks to a fresh helper agent that gets the claim and where to verify it, never
   the reasoning behind it. Keep building, taste and anything that needs their own facts in the
   main session. Its saving is what the helper keeps out of the main session: the lookup results
   that stay in its context and are read again on every later reply. The collector computes it:
@@ -1484,8 +1512,13 @@ points to the shared card; a dropped one gives its reason.
 
   Use `delegation.lookup_carry_share` as the collector gives it. When the page also has the
   long-session card, use `delegation.lookup_carry_share_without_long` instead, since that card's
-  re-reading already counts the rest. Round it to the nearest whole percent and name the apps ("Saves
-  about 3% of your Claude Code and Codex usage"); when it rounds to 0%, give no number and say it in words. Never
+  re-reading already counts the rest. When the long-session card is kept and that number rounds to 0%
+  (under 0.5%), drop the delegation candidate: record it as `dropped` with that number in its reason,
+  and keep the `delegation` area `checked`. The long-session card's prompt may then add one line that
+  hands wide reading to a helper agent. With no long-session card, or at 0.5% or more, the card stands.
+
+  Round the saving to the nearest whole percent and name the apps ("Saves about 3% of your Claude Code
+  and Codex usage"). When there is no long-session card and it rounds to 0%, give no number and say it in words. Never
   give `read_heavy_usage_share` as the saving: it is all the usage of those sessions, and their
   building stays in the main session. The tooltip gives both: "The 37 sessions crowded with
   lookups took about 38% of your Claude Code and Codex usage. Re-reading their lookup results on
@@ -1561,7 +1594,10 @@ and say it once. Link dated sources beside the finding they support.
   distinguish session counts from usage and name the apps behind claims when needed.
   Ground each note in evidence elsewhere in the report. Leave unsupported groups out and use
   `{}` when there are no notes to write. The authored notes show only in the default view with comparable chart
-  evidence. Filtered views use the script’s observations and experiments tied to the selected
+  evidence. The comparison counts every app, as `last_4_weeks` does: when an app has sessions in only
+  one of the two windows, the note still shows and the script adds a sentence naming the app and its
+  session count, so don't repeat that. The note doesn't show when no app has sessions in both windows,
+  or when an app's sessions from the 4 weeks before were deleted. Filtered views use the script’s observations and experiments tied to the selected
   data. "How each app's use is changing" uses the same two windows.
 - **What you could automate next** (`habits.automate`). The report shows it under the
   automation group's charts. One row per repeat you kept from "3. Repeat work", most repeated
@@ -1786,7 +1822,14 @@ Reviews saved before Nov 2026 used other names; the collector renames them when 
 
 ## Log
 
-Locally, append to `~/.second-look/log.md` after each review.
+Locally, `fill_report.py` saves a short entry in `~/.second-look/log.md` when the report passes its
+check, with an `Unfinished:` line, so a review that stops there is still followed up. Finish it after
+each review: write the whole entry below in a draft file, such as `<report name>.log.md` in `reports/`
+(in Antigravity, see "Saving in Antigravity"), and run `python3 scripts/log_entry.py <draft> --report
+<report.html>`. It puts your entry in the short one's place. Never append to `log.md` yourself: one
+report has one entry. The script keeps the `Report:` line and adds a `Cards:` line, so write no
+`Cards:` line. If you build the report again and a recommendation changed, update the draft and run
+the command again.
 
 On claude.ai there's no folder to save to, so the report carries the notes for the next
 review: write the profile, then the same entry, in `notes_for_next_review`. The script puts
@@ -1830,6 +1873,9 @@ repeat from the log stops appearing after its recommendation, say so in "Followi
   show the pattern; when a light clean-up isn't enough, paraphrase it without quote marks.
 - Be direct about weak spots. No flattery.
 - Never edit their files, or set up a schedule, hook or skill, without a yes. Propose exact edits.
+- Never ask which recommendations they want to try, in text or with a choice tool, even when an
+  older task prompt says to. The report's buttons are where they start one, and the next review
+  reads what they tried from their sessions.
 - Ask a clarifying question when their intent is unclear.
 - Tables for comparisons. Bullets only for list-shaped content.
 

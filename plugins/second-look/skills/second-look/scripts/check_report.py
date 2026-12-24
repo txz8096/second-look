@@ -209,17 +209,23 @@ def wording_problems(html):
 PROJECT_NOUN = r"\s+(?:sessions?|work|project)\b"
 
 
+def recorded_projects(run):
+    """The project names in one collect.py run, as it wrote them."""
+    projects = run.get("projects") if isinstance(run, dict) else None
+    if not isinstance(projects, dict):
+        return set()
+    return {n for n in projects.values() if isinstance(n, str) and n.strip() and n.lower() != "unknown"}
+
+
 def project_names(paths):
-    """The project names collect.py recorded, as it wrote them."""
+    """The project names in collect.py's saved runs."""
     names = set()
     for path in paths:
         try:
             with open(path, encoding="utf-8") as f:
-                projects = json.load(f).get("projects")
-        except (OSError, ValueError, UnicodeError, AttributeError):
+                names |= recorded_projects(json.load(f))
+        except (OSError, ValueError, UnicodeError):
             continue
-        if isinstance(projects, dict):
-            names |= {n for n in projects.values() if isinstance(n, str) and n.strip() and n.lower() != "unknown"}
     return sorted(names)
 
 
@@ -736,7 +742,7 @@ def collector_evidence(paths):
     return ids, windows, problems, older - ids
 
 
-def evidence_problems(record, paths):
+def evidence_problems(html, record, paths):
     """Cited session IDs exist in the collector's output, and review.window is the dates the collector read.
     This shows a session exists, never that it supports the claim."""
     ids, windows, problems, older = collector_evidence(paths)
@@ -765,7 +771,73 @@ def evidence_problems(record, paths):
         read = " or ".join(f"{a} to {b}" for a, b in windows)
         problems.append(f"review.window is {json.dumps(window)}, but the collector read {read}. Use the collector's dates "
                         "(preflight.from and preflight.to) in the record and in the report's coverage line")
-    return problems + signal_problems(record, paths)
+    return problems + signal_problems(record, paths) + card_app_problems(html, record, paths)
+
+
+CARD_APPS = re.compile(r'<article id="([^"]+)" class="icard\b[^"]*">.*?<p class="ic-tags">(.*?)</p>', re.S)
+APP_IDS = {**{name.lower(): app for app, name in APP_NAMES.items()}, "claude.ai": "claude_ai"}
+
+
+def habit_count(candidate, agent_checks):
+    """The cube fields that count a candidate's habit for each app, as (sessions that already do it, sessions where it
+    applies, what those sessions are, what they already do), or None when nothing counts it. A verification candidate
+    is about the user's own checks or the agent's, and its already_done says which."""
+    if candidate.get("area") == "briefing":
+        return "briefed", "briefable", "new-work session", "started with a brief"
+    done = candidate.get("already_done")
+    if candidate.get("area") != "verification" or not isinstance(done, list):
+        return None
+    evidence = candidate.get("evidence") if isinstance(candidate.get("evidence"), list) else []
+    agent_rates = [[agent_checks.get("agent_checked"), agent_checks.get("sessions_with_edits")],
+                   [agent_checks.get("shipped_checked"), agent_checks.get("sessions_shipped")]]
+    if block_of(evidence, ("agent_checks",)) or done in agent_rates:
+        return "agent_checked", "edited", "session with edits", "ran a check"
+    return "checked", "build", "build session", "asked for a check"
+
+
+def card_app_problems(html, record, paths):
+    """A card names an app only when that app's sessions show the habit, by the all-history run's own counts.
+    Habits and apps the run has no count for are left alone, and so is a card that keeps the last review's evidence."""
+    totals, agent_checks = {}, {}
+    for path in paths:
+        with open(path, encoding="utf-8") as f:   # collector_evidence already read it as JSON with a preflight block
+            data = json.load(f)
+        if not data["preflight"].get("all_history"):
+            agent_checks = data.get("agent_checks") or {}
+            continue
+        for row in data.get("cube") or []:
+            app = totals.setdefault(row["source"], {})
+            for key, value in row.items():
+                if number(value):
+                    app[key] = app.get(key, 0) + value
+    if not totals:
+        return []
+    counts = {}
+    for candidate in record["candidates"]:
+        if isinstance(candidate, dict) and candidate.get("decision") == "kept":
+            counts.setdefault(candidate.get("card"), []).append(
+                None if candidate.get("from_last_review") else habit_count(candidate, agent_checks))
+    problems = []
+    for card, tags in CARD_APPS.findall(html):
+        if not counts.get(card) or None in counts[card]:
+            continue
+        for name in plain(re.sub(r"<span\b.*?</span>", "", tags, flags=re.S)).split(","):
+            name = name.strip()
+            n = totals.get(APP_IDS.get(name.lower()))
+            if not n:
+                continue   # no session of this app in the run, so nothing counts it
+            said = []
+            for done, of, sessions, did in counts[card]:
+                # rows from before a count existed lack it; the agent's checks are counted only in apps that log its tool calls
+                uncounted = of not in n or (done == "agent_checked" and not n.get("logged"))
+                if uncounted or n.get(of, 0) > n.get(done, 0) or (done == "agent_checked" and n.get("unchecked_ships")):
+                    break
+                total = n.get(of, 0)
+                said.append(f"{n.get(done, 0)} of {total} {sessions.replace('session', 'sessions', 1) if total != 1 else sessions} {did}")
+            else:
+                problems.append(f"{card} names {name}, but its sessions don't show the habit: {' and '.join(said)}. "
+                                f"Take {name} off the card's apps; a card names only the apps its evidence comes from")
+    return problems
 
 
 def first_review_problems(html, paths):
@@ -953,7 +1025,7 @@ def candidate_problems(html, path, evidence_paths=()):
     problems += skills_problems(html, record) + sample_problems(html, record)
     problems += usage_saving_problems(html, record, evidence_paths)
     if evidence_paths:
-        problems += evidence_problems(record, evidence_paths)
+        problems += evidence_problems(html, record, evidence_paths)
         problems += first_review_problems(html, evidence_paths)
     return problems
 
@@ -1153,9 +1225,15 @@ def saving_percent(markup):
     return int(m[1][:-1]) if m[1].endswith("%") else words[m[1].lower()]
 
 
+def whole_percent(share):
+    """A collector share (3 decimals) as a whole percent, half up, so 0.5% is 1% and not Python's round-to-even 0%."""
+    return (round(share * 1000) + 5) // 10
+
+
 def usage_saving_problems(html, record, paths):
     """The helper-agent card's saving is the collector's lookup carry, never the crowded sessions' whole usage, and two
-    cards that share sessions don't claim more of those sessions' usage than they used ("Delegation" in SKILL.md)."""
+    cards that share sessions don't claim more of those sessions' usage than they used. Beside the long-session card, it
+    stands only when it saves something of its own ("Delegation" in SKILL.md)."""
     data = None
     for path in paths:
         try:
@@ -1183,7 +1261,13 @@ def usage_saving_problems(html, record, paths):
     helper_cards = {c.get("card") for c in kept if c.get("area") == "delegation"}
     long_cards = {c.get("card") for c in kept if block_of(c["evidence"], ("usage.long_share", "usage.long_sessions"))} - helper_cards
     whole = deleg.get("read_heavy_usage_share")
+    own = deleg.get("lookup_carry_share_without_long")
     for card in sorted(helper_cards):
+        if long_cards and isinstance(own, (int, float)) and whole_percent(own) == 0:
+            problems.append(f"{card}: the long-session card ({', '.join(sorted(long_cards))}) already covers this helper-agent card's saving: "
+                            f"delegation.lookup_carry_share_without_long is {own:.1%}, which rounds to 0%. Drop the delegation candidate "
+                            "with that reason (see \"Delegation\" in SKILL.md)")
+            continue
         pct = saving_percent(lines.get(card, ""))
         if pct is None:
             continue
@@ -1196,7 +1280,7 @@ def usage_saving_problems(html, record, paths):
         beside_long = any(saving_percent(lines.get(other, "")) is not None for other in long_cards)
         key = "lookup_carry_share_without_long" if beside_long else "lookup_carry_share"
         want = deleg.get(key)
-        if isinstance(want, (int, float)) and pct != round(want * 100):
+        if isinstance(want, (int, float)) and pct != whole_percent(want):
             problems.append(f"{card}: the helper-agent saving is about {pct}%, but delegation.{key} is {want:.1%}; "
                             f"give that number, rounded to a whole percent")
         reread = deleg.get("read_heavy_reread_share")

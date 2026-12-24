@@ -640,6 +640,42 @@ class ReportDataTests(unittest.TestCase):
                        lookup_carry_share_without_long=None, read_heavy_reread_share=None)
         self.assertEqual(len(old), 1)
 
+    def test_helper_agent_card_goes_when_the_long_session_card_covers_its_saving(self):
+        def card(cid, saves):
+            return f'<article id="{cid}" class="icard"><section class="try"><p class="try-saves">{saves}</p></section></article>'
+        long = {"card": "p-long", "area": "usage", "decision": "kept", "evidence": ["usage.long_share", "claude_code:aaaaaaaa"]}
+        reads = {"card": "p-reads", "area": "delegation", "decision": "kept", "evidence": ["claude_code:aaaaaaaa", "claude_code:bbbbbbbb"]}
+        def problems(*candidates, without_long=0.004, saves="Fewer lookups re-read in your main session", long_saves="About 20% of your Claude Code usage"):
+            deleg = {"sessions": 60, "read_heavy_usage_share": 0.35, "lookup_carry_share": 0.03,
+                     "lookup_carry_share_without_long": without_long, "read_heavy_reread_share": 0.12}
+            record = {"areas": {"delegation": {"status": "checked", "note": "Read the crowded sessions."}}, "candidates": list(candidates)}
+            html = "".join(card(c["card"], long_saves if c["card"] == "p-long" else saves) for c in candidates if c["decision"] == "kept")
+            with tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp)/"run.json"
+                path.write_text(json.dumps({"preflight": {"all_history": False}, "delegation": deleg}))
+                return check.usage_saving_problems(html, record, [str(path)]) + check.signal_problems(record, [str(path)])
+        covered = problems(long, reads)
+        self.assertEqual(len(covered), 1)
+        self.assertIn("p-reads", covered[0])
+        self.assertIn("p-long", covered[0])
+        self.assertIn("lookup_carry_share_without_long is 0.4%", covered[0])
+        # the long-session card covers it whether or not its own saving line has a number
+        self.assertEqual(len(problems(long, reads, long_saves="Fewer limits")), 1)
+        # dropped with its reason, the delegation area stays checked and the strong signal stays considered
+        dropped = {"area": "delegation", "decision": "dropped", "evidence": reads["evidence"],
+                   "reason": "The long-session card covers it: delegation.lookup_carry_share_without_long is 0.4%."}
+        self.assertEqual(problems(long, dropped), [])
+        self.assertEqual(len(problems(long)), 1)   # leaving the candidate out is not dropping it
+        # it stands with no long-session card, kept or merged into one card, and when its own saving rounds to 1% or more
+        self.assertEqual(problems(reads), [])
+        self.assertEqual(problems(dict(long, decision="dropped", card=None), reads), [])
+        self.assertEqual(problems(dict(long, card="p-reads"), reads), [])
+        self.assertEqual(problems(long, reads, without_long=0.012, saves="About 1% of your Claude Code and Codex usage"), [])
+        # 0.5% rounds up, for the card and for its saving line
+        self.assertEqual(problems(long, reads, without_long=0.005, saves="About 1% of your Claude Code and Codex usage"), [])
+        # a collector run from before this number says nothing about it
+        self.assertEqual(problems(long, reads, without_long=None), [])
+
     def test_review_notes_stay_folded_in_settings_without_copy_or_sidebar_link(self):
         template = (SCRIPTS.parent / "report-template.html").read_text(encoding="utf-8")
         self.assertEqual(check.review_log_problems(template), [])
