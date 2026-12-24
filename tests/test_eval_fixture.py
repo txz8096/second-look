@@ -179,6 +179,50 @@ class NewPatternTests(unittest.TestCase):
             self.assertTrue(p.get("card") or p.get("page"), name)
 
 
+class AnswerKeyTests(unittest.TestCase):
+    """The answer key says what a right review keeps and which apps each card names (MEL-242). The cards a script
+    decides are held to what select_cards.py prints for this history, so the key can't drift from the script."""
+
+    @classmethod
+    def setUpClass(cls):
+        scripts = COLLECT.parent
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, str(HERE / "eval_fixture.py"), f"{tmp}/home", "--truth", f"{tmp}/truth.json"],
+                           check=True, capture_output=True)
+            for flags, name in ((["--first-review"], "evidence"), (["--all-history", "--trend"], "history")):
+                subprocess.run([sys.executable, str(COLLECT), *flags, "--home", f"{tmp}/home", "--out", f"{tmp}/{name}.json"],
+                               check=True, capture_output=True)
+            rows = subprocess.run([sys.executable, str(scripts / "select_cards.py"), "--evidence", f"{tmp}/evidence.json",
+                                   "--evidence", f"{tmp}/history.json"], check=True, capture_output=True, text=True).stdout
+            cls.truth = json.loads(Path(f"{tmp}/truth.json").read_text())
+        cls.key = cls.truth["answer_key"]
+        cls.rows = {r["line"]: r for r in json.loads(rows)["cards"]}
+
+    def test_every_pattern_and_trap_has_an_answer(self):
+        self.assertEqual(set(self.key["planted"]), set(self.truth["planted"]))
+        self.assertEqual(set(self.key["traps"]), set(self.truth["traps"]))
+        self.assertTrue(all(k["keep"] for k in self.key["planted"].values()))
+        self.assertFalse(any(k["keep"] for k in self.key["traps"].values()))
+
+    def test_apps_are_the_apps_of_the_planted_sessions(self):
+        names = {"claude_code": "Claude Code", "codex": "Codex"}
+        for name, k in self.key["planted"].items():
+            if k.get("apps") is None:
+                continue
+            self.assertEqual(k["apps"], sorted({names[i.split(":")[0]] for i in self.truth["planted"][name]["sessions"]}), name)
+        self.assertEqual(self.key["planted"]["model"]["apps"], ["Claude Code"])
+
+    def test_the_script_keeps_the_cards_the_key_says_it_decides(self):
+        script = {name: k for name, k in self.key["planted"].items() if k.get("decided_by") == "script"}
+        self.assertEqual({k["line"] for k in script.values()}, {"briefing", "unchecked_ships", "model_mix"})
+        for name, k in script.items():
+            # kept by the numbers, or open: the numbers raise it and the review's reading of the sessions keeps it
+            self.assertIn(self.rows[k["line"]]["decision"], ("kept", "open"), name)
+        # the one card whose apps the key leaves to the script: its row names them
+        self.assertIsNone(self.key["planted"]["restarts"]["apps"])
+        self.assertEqual(self.rows["briefing"]["apps"], ["claude_code", "codex"])
+
+
 class SparseFixtureTests(unittest.TestCase):
     """--plant keeps only the named patterns: the history of someone who already works well with AI."""
 
