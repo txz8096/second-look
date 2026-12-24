@@ -11,7 +11,7 @@ Usage: python3 collect.py [--days 7] [--home ~] [--out summary.json]
 from statistics import median
 from contextlib import closing
 from pathlib import Path
-import argparse, array, collections, datetime as dt, functools, glob, hashlib, json, os, re, shlex, sqlite3, sys
+import argparse, array, collections, contextlib, datetime as dt, functools, glob, hashlib, io, json, os, re, shlex, shutil, sqlite3, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from card_rules import LIGHT_SHARE_MIN as MODEL_CARD_LINE
 from projects import ProjectStore, lock_state
@@ -244,9 +244,66 @@ def parse_ts(v):
         return None
 
 
+# Codex compresses a session log with zstd about a week after its last write and adds ".zst" to its name.
+LOG_ENDINGS = (".jsonl.zst", ".jsonl")
+
+
+def log_name(path):
+    """A log's file name without its ending: the session id the readers key on."""
+    name = os.path.basename(path)
+    return next((name[:-len(end)] for end in LOG_ENDINGS if name.endswith(end)), name)
+
+
+@functools.lru_cache(maxsize=None)
+def zstd_reader():
+    """What opens a compressed log on this computer: "python" for the module Python has from 3.14,
+    else the path of a zstd command already installed, else None. Second Look installs nothing for it."""
+    try:
+        from compression import zstd   # noqa: F401
+        return "python"
+    except ImportError:
+        # a scheduled run starts with a short PATH, so look where Homebrew and other installers put the command too
+        return shutil.which("zstd") or next((p for p in ("/opt/homebrew/bin/zstd", "/usr/local/bin/zstd", "/usr/bin/zstd")
+                                             if os.access(p, os.X_OK)), None)
+
+
+def readable_log(path):
+    return not path.endswith(".zst") or zstd_reader() is not None
+
+
+@contextlib.contextmanager
+def open_log(path):
+    """A session log's text, read the same way whether or not the app compressed the file."""
+    if not path.endswith(".zst"):
+        with open(path, encoding="utf-8", errors="ignore") as f:
+            yield f
+        return
+    reader = zstd_reader()
+    if reader is None:
+        raise OSError(f"nothing on this computer opens {path}")
+    if reader == "python":
+        from compression import zstd
+        try:
+            with zstd.open(path, "rt", encoding="utf-8", errors="ignore") as f:
+                yield f
+        except (EOFError, zstd.ZstdError) as error:   # a damaged file: the same read issue the command gives
+            raise OSError(f"could not read {path}") from error
+        return
+    proc = subprocess.Popen([reader, "-dc", "--", path], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    try:
+        with io.TextIOWrapper(proc.stdout, encoding="utf-8", errors="ignore") as f:
+            yield f
+    except BaseException:   # a reader that stops after a log's opening lines ends the command there
+        proc.kill()
+        proc.wait()
+        raise
+    if proc.wait():
+        raise OSError(f"zstd could not read {path}")
+
+
 def iter_jsonl(path, issues=None):
     try:
-        with open(path, encoding="utf-8", errors="ignore") as f:
+        with open_log(path) as f:
             for line in f:
                 line = line.strip()
                 if line:
@@ -268,7 +325,7 @@ def _lines_with(path, *needles):
     """Parsed log entries whose raw line mentions one of the needles. A pass that reads a few kinds of entry
     names what each must contain, so the rest of a large log is never parsed."""
     try:
-        with open(path, encoding="utf-8", errors="ignore") as f:
+        with open_log(path) as f:
             for line in f:
                 if any(needle in line for needle in needles):
                     try:
@@ -281,7 +338,7 @@ def _lines_with(path, *needles):
         return
 
 
-def transcript_files(root, issues, recursive=False):
+def transcript_files(root, issues, recursive=False, endings=(".jsonl",)):
     def onerror(error):
         if not isinstance(error, FileNotFoundError):
             issues.add("access")
@@ -294,8 +351,17 @@ def transcript_files(root, issues, recursive=False):
                 continue
             dirs.clear()
         for file in files:
-            if file.endswith(".jsonl") and not file.startswith("."):
-                yield os.path.join(folder, file)
+            if file.startswith(".") or not file.endswith(endings):
+                continue
+            if file.endswith(".zst") and file[:-4] in files:
+                continue   # the same log in both forms, while the app is compressing it
+            yield os.path.join(folder, file)
+
+
+def codex_logs(home):
+    """Every Codex session log this computer can open, compressed or not. codex() counts the ones it can't."""
+    return [path for path in transcript_files(os.path.join(home, ".codex/sessions"), set(), recursive=True, endings=LOG_ENDINGS)
+            if readable_log(path)]
 
 
 def log_mtime(path, issues=None):
@@ -470,6 +536,7 @@ class Agg:
         self.name = name
         self.since = since         # the cutoff; None keeps everything
         self.read_issues = set()
+        self.compressed_unread = 0   # logs in the window the app compressed and nothing here opens
         self.readable_source = False
         self.sessions = set()
         self.helper_runs = set()   # sessions the app started itself; saved history drops any counted before
@@ -615,7 +682,7 @@ def claude_code(home, since):
         mtime = log_mtime(path, a.read_issues)
         if mtime is None or mtime < since.timestamp():
             continue
-        session = os.path.basename(path)[:-6]
+        session = log_name(path)
         for e in iter_jsonl(path, a.read_issues):
             if session not in a.projects and isinstance(e.get("cwd"), str):
                 a.projects[session] = project_name(e["cwd"])
@@ -681,11 +748,15 @@ def codex_helper_run(path):
 
 def codex(home, since):
     a = Agg("codex", since)
-    for path in transcript_files(os.path.join(home, ".codex/sessions"), a.read_issues, recursive=True):
+    for path in transcript_files(os.path.join(home, ".codex/sessions"), a.read_issues, recursive=True, endings=LOG_ENDINGS):
         mtime = log_mtime(path, a.read_issues)
         if mtime is None or mtime < since.timestamp():
             continue
-        session = os.path.basename(path)[:-6]
+        if not readable_log(path):
+            a.compressed_unread += 1
+            a.read_issues.add("compressed")
+            continue
+        session = log_name(path)
         if codex_helper_run(path):
             a.helper_run(session)
             continue
@@ -1016,7 +1087,7 @@ def usage_by_session(home, since):
                     bash = c.get("name") == "Bash"
                     reply["calls"].append(is_lookup(c.get("name", "?"), str(inp.get("command", "")) if bash else json.dumps(inp), shell=bash))
         if replies:
-            key = ("claude_code", os.path.basename(path)[:-6])
+            key = ("claude_code", log_name(path))
             turns, steps = [], []
             for r in replies:
                 ctx, usage = claude_usage(r["u"])
@@ -1024,7 +1095,7 @@ def usage_by_session(home, since):
                 steps.append((ctx, r["u"].get("output_tokens", 0), r["calls"]))
             out[key], carries[key] = turns, lookup_carry("claude_code", steps)
             used_model[key] = models.most_common(1)[0][0] if models else None
-    for path in glob.glob(os.path.join(home, ".codex/sessions/**/*.jsonl"), recursive=True):
+    for path in codex_logs(home):
         if os.path.getmtime(path) < since.timestamp() or codex_helper_run(path):
             continue
         turns, steps, calls, last, model = [], [], [], None, None
@@ -1045,7 +1116,7 @@ def usage_by_session(home, since):
             steps.append((ctx, u.get("output_tokens", 0), calls))
             calls = []
         if turns:
-            key = ("codex", os.path.basename(path)[:-6])
+            key = ("codex", log_name(path))
             out[key], carries[key] = turns, lookup_carry("codex", steps)
             used_model[key] = model
     sessions = {k: {"usage": sum(t[1] for t in v), "reread": sum(t[2] for t in v), "turns": len(v),
@@ -1099,7 +1170,7 @@ def session_starts(home, now):
         mtime = log_mtime(path)
         if mtime is not None and mtime >= floor:
             starts["claude_code"].append(_first_day(_head(path), "timestamp", mtime))
-    for path in transcript_files(os.path.join(home, ".codex/sessions"), set(), recursive=True):
+    for path in codex_logs(home):
         mtime = log_mtime(path)
         if mtime is None or mtime < floor:
             continue
@@ -1208,14 +1279,14 @@ def claude_limit_hits(home, since):
     for path in glob.glob(os.path.join(home, ".claude/projects/**/*.jsonl"), recursive=True):
         if os.path.getmtime(path) >= since.timestamp():
             found = [h for h in map(claude_limit_hit, _lines_with(path, "isApiErrorMessage")) if h and h["at"] >= since.timestamp()]
-            hits += [{**h, "session": h["session"] or os.path.basename(path)[:-6]} for h in found]
+            hits += [{**h, "session": h["session"] or log_name(path)} for h in found]
     return hits
 
 
 def codex_limit_readings(home, since):
     """How full Codex said its 5-hour and weekly limits were, on every reply that recorded it."""
     out = []
-    for path in glob.glob(os.path.join(home, ".codex/sessions/**/*.jsonl"), recursive=True):
+    for path in codex_logs(home):
         if os.path.getmtime(path) < since.timestamp():
             continue
         for e in _lines_with(path, '"rate_limits"'):
@@ -1236,7 +1307,7 @@ def codex_limit_readings(home, since):
                 # a reading from before the reset says nothing about the window that follows
                 if kind and isinstance(reset, (int, float)) and reset > at.timestamp():
                     out.append({"kind": own + kind, "at": int(at.timestamp()), "reset": int(reset), "percent": w["used_percent"],
-                                "session": os.path.basename(path)[:-6]})
+                                "session": log_name(path)})
     return sorted(out, key=lambda r: r["at"])
 
 
@@ -1284,7 +1355,7 @@ def claude_turns(home, since):
     for path in sorted(glob.glob(os.path.join(home, ".claude/projects/**/*.jsonl"), recursive=True)):
         if os.path.getmtime(path) < since.timestamp():
             continue
-        replies, name = [], os.path.basename(path)[:-6]
+        replies, name = [], log_name(path)
         for e in iter_jsonl(path):
             msg = e.get("message") if isinstance(e.get("message"), dict) else {}
             content, side = msg.get("content"), bool(e.get("isSidechain"))
@@ -1314,7 +1385,7 @@ def claude_turns(home, since):
 def codex_turns(home, since):
     """Codex replies with their usage."""
     out = []
-    for path in glob.glob(os.path.join(home, ".codex/sessions/**/*.jsonl"), recursive=True):
+    for path in codex_logs(home):
         if os.path.getmtime(path) < since.timestamp():
             continue
         # a helper run's usage still counts toward the limit, like a Claude Code helper agent's
@@ -1337,7 +1408,7 @@ def codex_turns(home, since):
             ctx, usage = codex_usage(u)
             rows = []
             _turn("codex", ctx, usage, rows)
-            t = {"at": at.timestamp(), "session": os.path.basename(path)[:-6], "main": not helper, "ctx": ctx, "usage": usage,
+            t = {"at": at.timestamp(), "session": log_name(path), "main": not helper, "ctx": ctx, "usage": usage,
                  "reread": rows[0][2], "redo": False, "model": model}
             out.append(t)
             replies.append(t)
@@ -1454,7 +1525,7 @@ def starting_context(home, metered):
         if os.path.getmtime(path) < cutoff:
             continue
         oldest = min(oldest, os.path.getmtime(path), os.path.getctime(path))
-        in_window = os.path.basename(path)[:-6] in recent
+        in_window = log_name(path) in recent
         # a skill run, a slash command or the setup an attachment records: nothing else in the log is read here
         for e in _lines_with(path, '"Skill"', "command-name", '"attachment"'):
             for c in (e.get("message") or {}).get("content") or [] if e.get("type") == "assistant" else []:
@@ -1686,6 +1757,8 @@ def data_scope(home, aggs, export_paths, review_app=None):
         agg = by_source.get(row["id"])
         if agg and (issue := source_read_issue(agg)):
             row["read_issue"] = issue
+            if agg.compressed_unread:
+                row["compressed_unread"] = agg.compressed_unread
             if row["state"] == "not_found":   # a blocked folder looks absent, but the app is there
                 row["state"] = "logs"
     scope = {"through": now.date().isoformat(), "retention_days": retention,
