@@ -1,4 +1,4 @@
 {
-  "revision": 158,
-  "benefit": "A review ends once your report is ready. It no longer asks you to choose which recommendations to try."
+  "revision": 159,
+  "benefit": "The report says \"usage\" wherever it said \"quota\", and the Habits table note now says its changes are in parentheses, which is what the table shows."
 }

@@ -1289,7 +1289,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
     <a class="side-about-link report-sources-link" href="#scope-details">Report sources</a>
     <div class="redaction-note">
       Removed detected <button class="redaction-term" type="button" aria-describedby="redaction-tooltip">secrets</button>
-      <div class="redaction-tooltip" id="redaction-tooltip" role="tooltip">Second Look hides matches for common API key, access <code>token</code>, password, and email patterns before quoting sessions.</div>
+      <div class="redaction-tooltip" id="redaction-tooltip" role="tooltip">Second Look hides matches for common API key, access <code>token</code>, password and email patterns before quoting sessions.</div>
     </div>
     <a class="side-about-link" href="https://txz8096.github.io/second-look/" target="_blank" rel="noopener">About Second Look<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
   </div>
@@ -1636,7 +1636,7 @@ Other Second Look recommendations already cover how sessions start and the check
       </div>
       <div class="schedule-act">
         <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div>
-        <p class="schedule-note">Nothing is set up until you say yes in <span class="schedule-app">Codex</span>. Reviews run while you’re away and use your <span class="schedule-app">Codex</span> quota.</p>
+        <p class="schedule-note">Nothing is set up until you say yes in <span class="schedule-app">Codex</span>. Reviews run while you’re away and count toward your <span class="schedule-app">Codex</span> usage.</p>
       </div>
       <p class="fix-status" role="status" aria-live="polite"></p>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
@@ -1823,7 +1823,7 @@ Then tell me in plain words what changed. Don’t try to save it.</pre></div></d
       </div>
       <div class="schedule-act">
         <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div>
-        <p class="schedule-note">Nothing is set up until you say yes in <span class="schedule-app">Codex</span>. Reviews run while you’re away and use your <span class="schedule-app">Codex</span> quota.</p>
+        <p class="schedule-note">Nothing is set up until you say yes in <span class="schedule-app">Codex</span>. Reviews run while you’re away and count toward your <span class="schedule-app">Codex</span> usage.</p>
       </div>
       <p class="fix-status" role="status" aria-live="polite"></p>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
@@ -1935,18 +1935,18 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
   <p class="insight" id="cat-insight"></p>
 
   <details>
-    <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg>
+    <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
       <span class="sum-main"><span class="sum-title">How each app’s use is changing</span><span class="sum-meta" id="prod-meta"></span></span></summary>
     <div class="body">
       <p class="insight" id="prod-insight"></p>
       <div class="tbl"><table id="prod-table">
         <thead><tr><th>App</th><th class="num">Sessions, last 4 weeks</th><th>Main uses (change)</th><th class="num"><span class="term" tabindex="0" aria-describedby="def-briefed-tools">Briefed starts<span class="term-card" role="tooltip" id="def-briefed-tools">Your first message gives at least two of three things: the goal, the background, and what done looks like. Example: “Add a pricing table for freelancers. Match the current cards. Done when it fits on a phone screen.”</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-corrections-tools">Corrections / 10<span class="term-card" role="tooltip" id="def-corrections-tools">Messages that fix a misunderstanding, like “no, I meant…” or “that’s not what I asked”. Counted per 10 messages you send, so busy and quiet weeks compare fairly.</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-checking-tools">Output checking<span class="term-card" role="tooltip" id="def-checking-tools">In build and research sessions, the share where you asked for sources, what could break or a critique before accepting the result. It tends to drop when output looks finished.</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-restarts-tools">Restarts<span class="term-card" role="tooltip" id="def-restarts-tools">A new session that opens with mostly the same request as one from the last two days, in the same app. It usually means the first try went off track.</span></span></th></tr></thead>
         <tbody></tbody></table></div>
-      <p class="def">Changes are in brackets. An app needs 10 sessions in each 4-week window to show a change.</p>
+      <p class="def">Changes are in parentheses. An app needs 10 sessions in each 4-week window to show a change.</p>
     </div>
   </details>
   <details>
-    <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg>
+    <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
       <span class="sum-main"><span class="sum-title">Habits by kind of work</span><span class="sum-meta" id="cat-meta"></span></span></summary>
     <div class="body"><div class="tbl"><table id="cat-table">
       <thead><tr><th>Work</th><th class="num">Sessions</th><th class="num"><span class="term" tabindex="0" aria-describedby="def-briefed-work">Briefed starts<span class="term-card" role="tooltip" id="def-briefed-work">Your first message gives at least two of three things: the goal, the background, and what done looks like. Example: “Add a pricing table for freelancers. Match the current cards. Done when it fits on a phone screen.”</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-corrections-work">Corrections<span class="term-card" role="tooltip" id="def-corrections-work">Messages that fix a misunderstanding, like “no, I meant…” or “that’s not what I asked”. Counted per 10 messages you send, so busy and quiet weeks compare fairly.</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-checking-work">Output checking<span class="term-card" role="tooltip" id="def-checking-work">In build and research sessions, the share where you asked for sources, what could break or a critique before accepting the result. It tends to drop when output looks finished.</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-restarts-work">Restarts<span class="term-card" role="tooltip" id="def-restarts-work">A new session that opens with mostly the same request as one from the last two days, in the same app. It usually means the first try went off track.</span></span></th></tr></thead>
@@ -2004,7 +2004,7 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
         </div>
         <div class="schedule-act">
           <div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div>
-          <p class="schedule-note">Nothing is set up until you say yes in <span class="schedule-app">Codex</span>. Reviews run while you’re away and use your <span class="schedule-app">Codex</span> quota.</p>
+          <p class="schedule-note">Nothing is set up until you say yes in <span class="schedule-app">Codex</span>. Reviews run while you’re away and count toward your <span class="schedule-app">Codex</span> usage.</p>
         </div>
         <p class="fix-status" role="status" aria-live="polite"></p>
         <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
@@ -2021,7 +2021,7 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
     <details class="nested"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>How sources are read</span></summary>
       <p class="read-sampled">This review ran on claude.ai and searched your past sessions there, then read a sample of them. Claude Code, Codex, Grok Build and Antigravity keep their sessions on your computer, where a claude.ai review can't open them. Run Second Look in one of those apps to include them. Your claude.ai export holds every session, so adding it brings weekly charts.</p>
       <p class="read-local">One local review can read Codex, Claude Code, Grok Build and Antigravity sessions on this computer. To include sessions from web apps in a local review, add an export. Claude Code and Codex cloud sessions, including ones started from a phone, run on remote machines and aren't included. A Claude Code session you drive from your phone with Remote Control runs on this computer, so it is.</p>
-      <p>Second Look hides matches for common API key, access <code>token</code>, password, and email patterns before quoting sessions.</p>
+      <p>Second Look hides matches for common API key, access <code>token</code>, password and email patterns before quoting sessions.</p>
     </details>
       <p id="scope-read-issues" class="def" hidden></p>
       <p id="scope-review-app" class="def" hidden></p>
@@ -2236,7 +2236,7 @@ stackTables();
     const older = FIRST.older, opens = app && ["codex", "claude-desktop"].includes(app[0]);
     const act = app
       ? `<div class="schedule-act"><div class="fix-actions"><button type="button" class="fix-approve">${opens ? "Open in " + app[1] : "Copy prompt"}</button></div>`
-        + `<p class="schedule-note">Takes longer than this report did and uses your ${app[1]} quota. This report stays as it is until the fuller one is ready.</p></div>`
+        + `<p class="schedule-note">Takes longer than this report did and counts toward your ${app[1]} usage. This report stays as it is until the fuller one is ready.</p></div>`
         + `<p class="fix-status" role="status" aria-live="polite"></p>`
       : `<p class="schedule-note">Ask Second Look to “read my older sessions”. This report stays as it is until the fuller one is ready.</p>`;
     ["overview", "part-2", "part-3", "part-1", "settings"].forEach(id => {
