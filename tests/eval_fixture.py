@@ -672,6 +672,41 @@ LEDGER_CLAUDE_MD = """# ledger-api
 """
 
 
+# The answer key (MEL-242): for each planted pattern, whether a right review keeps it, who decides that, and the
+# apps its card names; for each trap, that it is dropped.
+#
+# Who decides follows the pattern's area. select_cards.py settles the cards that rest on a count (briefing,
+# verification, usage, delegation, and the retro card retro.py settles), and SCRIPT_LINES names the row each planted
+# pattern of those areas lands on. The model finds the rest (context, corrections, repeat work).
+#
+# The apps are derived from the sessions add() recorded for the pattern: a card names the apps whose sessions show
+# it, so the key is the app each planted session ran in (the part of its ID before the colon), under the name a card
+# prints. One pattern is the exception. The briefing row counts every new-work session in the history, plain ones
+# too, and gives its own apps, so the planted restarts alone don't say which apps that card names: its apps are
+# None, and the script's row is the answer.
+APP_ON_CARD = {"claude_code": "Claude Code", "codex": "Codex"}
+SCRIPT_AREAS = ("briefing", "verification", "usage", "delegation", "retro")
+SCRIPT_LINES = {"restarts": "briefing", "unchecked": "unchecked_ships", "model": "model_mix"}
+APPS_FROM_ROW = ("briefing",)
+
+
+def answer_key(planted, traps):
+    key = {"planted": {}, "traps": {name: {"keep": False, "decided_by": "model"} for name in traps}}
+    for name, p in planted.items():
+        if "skill" in p:   # a row on the Skills page, never a recommendation card
+            key["planted"][name] = {"keep": True, "card": False}
+            continue
+        script = p["areas"][0] in SCRIPT_AREAS
+        entry = {"keep": True, "card": True, "decided_by": "script" if script else "model",
+                 "apps": sorted({APP_ON_CARD[i.split(":")[0]] for i in p["sessions"]})}
+        if script:
+            entry["line"] = SCRIPT_LINES[name]
+            if entry["line"] in APPS_FROM_ROW:
+                entry["apps"] = None
+        key["planted"][name] = entry
+    return key
+
+
 def build(home, noise_sessions=0, size="small", plant=None, offset=0, noise_days=60):
     """offset: move every session this many days further back (tests/two_cycle_fixture.py's first cycle).
     noise_days: how far back the ordinary sessions spread; past 8 weeks and 1,000 sessions, a first review leaves the older ones."""
@@ -756,6 +791,7 @@ def build(home, noise_sessions=0, size="small", plant=None, offset=0, noise_days
                                    "recommends": r"hook|already|sharpen|settings",
                                    "avoid": r"\b(add|save|create) (a |the |this )?(new )?rule\b"}},
     }
+    planted = {name: p for name, p in planted.items() if plant is None or name in plant}
     return {
         "sessions": len(SESSIONS),
         "size": SIZE,
@@ -768,7 +804,9 @@ def build(home, noise_sessions=0, size="small", plant=None, offset=0, noise_days
         "traps": TRAPS,
         # A kept candidate counts as finding a pattern when it cites one of the pattern's sessions or its
         # collector block, or when its area and wording both match.
-        "planted": {name: p for name, p in planted.items() if plant is None or name in plant},
+        "planted": planted,
+        # what a right review does with each of them: tests/same-cards.mjs holds two apps' runs to each other with it
+        "answer_key": answer_key(planted, TRAPS),
     }
 
 

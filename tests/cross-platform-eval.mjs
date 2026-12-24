@@ -26,6 +26,7 @@
 //                                                           review on history that ends 14 days ago, then the user saves
 //                                                           the rules it recommended and two weeks of sessions follow, then
 //                                                           a second review. tests/two_cycle_checks.py scores the pass line
+//   node tests/cross-platform-eval.mjs --card-line 11/11     the line for model-found cards in the card gate below
 //   node tests/cross-platform-eval.mjs --manual cursor:default --out DIR
 //                                                           for an app with no command line: sets up one run and prints
 //                                                           the prompt to paste into the app; --score DIR picks it up after
@@ -34,6 +35,11 @@
 // (tests/same-numbers.mjs): every number the scripts compute matches between the apps' reports, each report says
 // what it covers, number labels match, and the apps share at least 8 of the 11 planted patterns. A batch that
 // fails it exits 1 and names each number and the runs it differs between; summary.md lists them too.
+//
+// The same batch must pass "Same evidence, same cards" (tests/same-cards.mjs, MEL-242): for each pair of runs from
+// different apps, the cards a script decides are the same and name the same apps, and the runs agree on enough of
+// the cards the model finds. That second line is 8 of 11 until the author decides it; --card-line 11/11 sets another.
+// A batch that fails it exits 1 and names the card and the two runs; summary.md lists them too.
 //
 // How each run built its report is scored too (tests/eval-scores.mjs): whether it saved a content file that
 // fill_report.py rebuilds into the same report, how often it opened report-template.html, whether it wrote its own
@@ -53,6 +59,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildScores, fill, offSample, rebuildScores, skeleton, toolCalls} from './eval-scores.mjs';
 import {sampleHistory} from './sample-history.mjs';
+import {MODEL_CARD_LINE, cardApps, keptCards, matchesPlanted as matches, parseLine, sameCardsGate} from './same-cards.mjs';
 import {sameNumbersGate} from './same-numbers.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -303,6 +310,7 @@ function score(dir, truth, batch) {
     fs.writeFileSync(path.join(dir, 'render_check.txt'), `${render.stdout}${render.stderr}`);
     out.renderCheck = render.status === 0;
     const html = fs.readFileSync(report, 'utf8');
+    out.cardApps = cardApps(html);
     const ownFill = path.join(dir, 'skill/scripts/fill_report.py');
     Object.assign(out, rebuildScores({report, candidates, home, work: path.join(dir, 'rebuild'),
       fillScript: fs.existsSync(ownFill) ? ownFill : path.join(skillSource, 'scripts/fill_report.py')}));
@@ -378,8 +386,6 @@ function score(dir, truth, batch) {
       out.traps[name] = cited.some(([all, hit]) => all && hit > all / 2) ? 'kept' : cited.some(([, hit]) => hit) ? 'mixed in' : 'dropped';
     }
     out.trapsKept = Object.values(out.traps).filter(v => v === 'kept').length;
-    const matches = (c, p) => evidence(c).some(e => p.sessions.includes(e) || p.blocks.some(b => e.includes(b)))
-      || (p.areas.includes(c.area) && new RegExp(p.words, 'i').test(`${c.pattern} ${c.reason}`));
     out.planted = {};
     for (const [name, p] of Object.entries(truth.planted)) {
       if (p.skill) {
@@ -399,6 +405,8 @@ function score(dir, truth, batch) {
     out.extraKept = extra.length;
     out.extra = extra.map(c => ({area: c.area, pattern: String(c.pattern || '').slice(0, 140),
       noiseCited: evidence(c).filter(e => noise.has(e)).length}));
+    // the cards this run kept, keyed so another app's run can be held to them (tests/same-cards.mjs)
+    out.keptCards = keptCards(record, truth, out.cardApps || {});
   }
   fs.writeFileSync(path.join(dir, 'result.json'), JSON.stringify(out, null, 2));
   return out;
@@ -458,6 +466,32 @@ function gateLines(gate) {
   return lines;
 }
 
+// "Same evidence, same cards" in summary.md: the verdict, what failed, each pair's count, and where a run differs
+// from the fixture's answer key.
+function cardGateLines(gate) {
+  const lines = ['## Same evidence, same cards (MEL-242)', ''];
+  if (!gate.judged) return [...lines, `Not judged. ${gate.notes.join(' ')}`, ''];
+  const custom = gate.line.need !== MODEL_CARD_LINE.need || gate.line.of !== MODEL_CARD_LINE.of;
+  lines.push(`**${gate.passed ? 'Pass' : 'Fail'}** across ${gate.apps.join(', ')}.`, '',
+    'Two lines. Cards a script decides (briefing, verification, usage, delegation and the retro card): each pair of runs from different apps keeps the same ones and names the same apps on each. ' +
+    `Cards the model finds (corrections, repeat work, retyped rules): each pair agrees on at least ${gate.line.need} of ${gate.line.of}, ` +
+    (custom ? 'set with --card-line.' : 'today\'s line for planted patterns, **open for the author to decide** (decision 6 in docs/proposals/card-selection-scope.md).'), '');
+  if (gate.pairs.length) {
+    lines.push('| Runs | Cards a script decides | Model-found cards the runs agree on | Line |', '|---|---|---|---|');
+    for (const p of gate.pairs) lines.push(`| ${p.runs.join(' vs ')} | ${p.script} | ${p.agree} of ${p.total} | ${p.need} |`);
+    lines.push('');
+  }
+  const list = (title, items, cap = 40) => {
+    if (!items.length) return;
+    lines.push(`${title}:`, '', ...items.slice(0, cap).map(x => `- ${x}`), ...(items.length > cap ? [`- … and ${items.length - cap} more`] : []), '');
+  };
+  list('Fails', gate.failures);
+  list('Model-found cards that differ inside the line', gate.pairs.filter(p => p.agree >= p.need).flatMap(p => p.differ.map(d => `${p.runs.join(' vs ')}: ${d}`)));
+  list('Against the answer key in tests/eval_fixture.py (not part of the pass line)', gate.key);
+  list('Notes', gate.notes);
+  return lines;
+}
+
 // --first-thousand's pass line: every run read the most recent sessions only, and finished within 8 minutes
 function firstThousandGate(results) {
   const failures = [];
@@ -471,7 +505,7 @@ function firstThousandGate(results) {
   return {judged: results.some(r => !r.dryRun), passed: !failures.length, failures};
 }
 
-function summarize(batch, results, note, order, {noise, size, plant, twoCycles, firstThousand}, gate) {
+function summarize(batch, results, note, order, {noise, size, plant, twoCycles, firstThousand}, gate, cardGate) {
   const planted = plant ? `only the ${plant.split(',').join(' and ')} patterns planted (--plant ${plant}), with the plain sessions and traps`
     : 'the planted sessions';
   const noiseNote = twoCycles ? 'two review cycles (--two-cycles, tests/two_cycle_fixture.py); the scores below are the second review\'s' : (firstThousand ? `${planted} plus ${noise} ordinary ones over ${FIRST_THOUSAND.days} days (--first-thousand), so a first review reads the most recent 1,000 or so` : noise ? `${planted} plus ${noise} ordinary ones (--noise ${noise})` : plant ? planted : 'the planted sessions only')
@@ -488,6 +522,7 @@ function summarize(batch, results, note, order, {noise, size, plant, twoCycles, 
   const lines = ['# Second Look across apps and models', '', note, '',
     `Runs: ${configs.map(c => `${c} × ${of(c).length}`).join(', ')}. History: ${noiseNote}. Batch folder: \`${batch}\`.`, '',
     ...gateLines(gate),
+    ...cardGateLines(cardGate),
     'Each table is one criterion. "Spread" is the largest value minus the smallest across that row\'s repeats: the run-to-run noise.', ''];
 
   for (const [key, label, kind] of METRICS) {
@@ -625,6 +660,8 @@ function summarize(batch, results, note, order, {noise, size, plant, twoCycles, 
 }
 
 const scoreOnly = option('--score');
+let cardLine = MODEL_CARD_LINE;
+try { if (option('--card-line')) cardLine = parseLine(option('--card-line')); } catch (e) { console.error(e.message); process.exit(2); }
 const batch = path.resolve(scoreOnly || option('--out') || process.env.SECOND_LOOK_EVAL_DIR
   || fs.mkdtempSync(path.join(os.tmpdir(), 'second-look-eval-')));
 if (batch.startsWith(root + path.sep)) { console.error('Keep the batch folder outside the repo.'); process.exit(2); }
@@ -699,7 +736,9 @@ const results = fs.readdirSync(runsDir).filter(d => fs.existsSync(path.join(runs
 const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
 const gate = await sameNumbersGate(results.map(r => ({app: PLATFORMS[(r.config || '').split(':')[0]]?.label || r.config || r.run,
   run: r.run, report: r.report, planted: r.planted, dryRun: r.dryRun})));
-summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small', plant: saved.plant || null, twoCycles: !!saved.twoCycles, firstThousand: !!saved.firstThousand}, gate);
+const cardGate = sameCardsGate(results.map(r => ({app: PLATFORMS[(r.config || '').split(':')[0]]?.label || r.config || r.run,
+  run: r.run, cards: r.keptCards || null, dryRun: r.dryRun})), truth, {line: cardLine});
+summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small', plant: saved.plant || null, twoCycles: !!saved.twoCycles, firstThousand: !!saved.firstThousand}, gate, cardGate);
 console.log(`Summary: ${path.join(batch, 'summary.md')}`);
 if (saved.firstThousand) {
   const line = firstThousandGate(results);
@@ -720,3 +759,12 @@ if (gate.judged) {
     process.exitCode = 1;
   }
 } else console.log(`S3 same evidence, same numbers: not judged. ${gate.notes.join(' ')}`);
+if (cardGate.judged) {
+  if (cardGate.passed) console.log(`Same evidence, same cards: pass across ${cardGate.apps.join(', ')}.`);
+  else {
+    console.error(`Same evidence, same cards: FAIL across ${cardGate.apps.join(', ')} (${cardGate.failures.length}):`);
+    for (const f of cardGate.failures.slice(0, 20)) console.error(`  ${f}`);
+    if (cardGate.failures.length > 20) console.error(`  … and ${cardGate.failures.length - 20} more in summary.md`);
+    process.exitCode = 1;
+  }
+} else console.log(`Same evidence, same cards: not judged. ${cardGate.notes.join(' ')}`);
