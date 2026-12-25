@@ -1570,7 +1570,7 @@ should act differently every time; a skill, hook or schedule for steps that repe
 change when the app already has a setting for it (default model, a helper agent's or skill's
 `model:`, a skill's `disable-model-invocation`); a one-time prompt or a habit when only the user
 can do it, such as briefing or opening a fresh session. When the AI should do something every
-time, such as a check before shipping, the prompt saves the rule; it never covers one coming
+time, such as a check before shipping, the prompt saves the rule or skill; it never covers one coming
 task ("For my next deck edit…"). A settings prompt asks the agent to read
 the current settings first, skip what's already set, show the exact change and the file it goes
 in, and wait for the user's yes before changing anything; after the change, it reads back what
@@ -1677,9 +1677,54 @@ points to the shared card; a dropped one gives its reason.
   has no `line`). When more than one holds, they share one card that cites the sessions they share. On claude.ai, use the
   chats you opened. Build it from both sides: checks they asked for (Output checking) and
   checks the AI ran (Tested by the AI, Untested changes shipped). Name which side is weak, since the
-  recommendations differ: asking better questions, or a saved rule that runs the check before anything
-  ships. The logs can't see checks they did themselves in a browser or in their head, so say
+  recommendations differ. When it's their questions (few asked for sources, what could go wrong or a
+  critique), recommend asking better questions. When it's the AI's checks, recommend a `verify` skill in the
+  project (see "The verify skill" below). When both are weak, the card recommends the `verify` skill and its
+  evidence gives both. The logs can't see checks they did themselves in a browser or in their head, so say
   "no check in the session", never "you didn't check".
+- **The verify skill.** A skill called `verify`, saved in the project, that says how to start that project,
+  what to test end to end and what counts as a pass. The Over-trust card recommends it when the AI's
+  checks are the weak side.
+  - **Which project.** One card covers one project: the one with the most of the cited sessions, at least
+    two, or the most recent of them in a tie. Name it in the action and the prompt, and name the other
+    projects in the evidence only. When no project has two, or the sessions name none, recommend a saved
+    rule instead: run the project's own check before anything ships, and say so when it has none.
+  - **A check already exists.** Look for one in the skills inventory, `context_files` and the project's own
+    files. What the prompt does depends on what you find, and it never adds a second check:
+    - A skill that already tests the project: the action says to improve it, by name. The prompt opens with
+      "Improve [its name] in [project]" in place of "Set up a skill called verify in [project]", step 2 says "improve the
+      skill" in place of "write the skill", and the last paragraph names the file it's already in.
+    - A `verify` skill in the home folder: improve that one the same way, since Claude Code uses it over a
+      project skill of the same name. Have it read this project's steps from a file in the project.
+    - A rule: fill `existing_rule` and quote the line in the evidence (see "Check the rules they already
+      have"). The skill holds the steps, and the prompt changes that line to point to the skill.
+    - A skill, script or CI step that covers one part, such as a visual review: the `verify` skill runs it.
+      Name it at the end of step 1.
+  - **Nothing to run.** In a project of documents or data, the skill checks the files themselves. The
+    action says what it checks ("checks every link and number in the handbook") and never "tests" or "starts".
+  - **claude.ai.** Its tool calls aren't measured, so its chats never show that the AI skipped a check. A
+    card that rests on them recommends asking better questions. On any other card, leave claude.ai out of
+    the prompt, and out of `apps` unless the evidence also covers the questions they asked there.
+  - **Where it's saved.** Claude Code reads `.claude/skills/verify/` in the project, and a skill there replaces its
+    built-in `/verify`. Codex, Cursor and Antigravity read `.agents/skills/verify/`. For any other app, write
+    "the project skill folder [app]'s docs name". Name only the apps in the card's `apps`. With two folders,
+    the prompt keeps one copy and links the other to it.
+
+  The prompt, under 1,800 characters, in this shape. When there is nothing to add in a slot, leave it out:
+
+  > Set up a skill called verify in [project], so changes get checked there before they ship. Second Look found [what went out with no check in the session, with its count and dates].
+  >
+  > 1. Look for anything that already checks this project: a skill (mine or the project's), a rule, a script or a CI step. If a skill already tests it, improve that one and don't add a second one. If a rule asks for a check, have it point to the skill. If something covers only part, have the skill run it. [The check you found, by name, and the part it covers.]
+  > 2. Read the project and write the skill:
+  > - When to use it: after changing the project and before a commit, push, deploy or share.
+  > - How to start it.
+  > - What to test end to end, the way a real user would go through it.
+  > - What counts as a pass. It never says the work is ready while something failed or wasn't checked.
+  > If the project has nothing to start, such as a folder of documents, check the files instead: open the links and trace the numbers to their source.
+  > 3. Run it once on the project as it is now and show me what passed, what failed and what you couldn't check. Don't fix anything yet.
+  > 4. Show me the full skill and where you'll save it, and wait for my yes before you save it.
+  >
+  > Save it in [folder for each app]. After saving, read back what changed and tell me which apps to test in a fresh session.
 - **Long sessions.** When the `long_sessions` row is kept, fold that into a
   long-session card (see "Usage").
 - **Delegation.** When "Sessions crowded with lookups" take a tenth of usage or more, add a

@@ -131,8 +131,7 @@
         "sure": "Likely",
         "apps": [
           "Claude Code",
-          "Codex",
-          "claude.ai"
+          "Codex"
         ],
         "summary": "Some Atlas beta work is shared once the screen looks finished, without a critique or test recorded in the session. The session doesn’t say which behavior was checked or which assumptions still need review before other people use it.",
         "evidence": {
@@ -141,12 +140,12 @@
         "rule_comparison": null,
         "recommendation": {
           "app": "codex",
-          "action": "Ask Codex to set up a skill that checks beta work whenever you say “ship it”.",
+          "action": "Ask Codex to set up a verify skill that tests Atlas the way a user would, before anything ships.",
           "saves": {
-            "text": "Means fewer fixes after launch, because the check runs on its own in Codex and Claude Code before you share.",
+            "text": "Means fewer fixes after launch, because Codex and Claude Code test Atlas before you share it.",
             "how": null
           },
-          "prompt": "Set up a skill called ship-checks in Codex and Claude Code. It should run when I say “ship it”, “share this with beta” or ask whether work is ready for others.\n\nWhen it runs:\n- Name the type of work, then run the checks that fit it:\n  - Anything beta users will see: list the 3 most likely ways it breaks for a real user, then check each. Use my pr-review skill if it works.\n  - Facts for decisions or docs: cite sources and spot-check one.\n  - Code changes: run it and say what it assumed.\n  - Routine writing and formatting: no check.\n- End with what passed, what failed and what is still unverified. Don’t say the work is ready while something failed.\n\nBefore saving, check whether I already have a skill or rule that does this. Show me the full skill and where you’ll save it in each app, and wait for my yes. After saving, read back what changed. For any app you can’t update, give me the exact text and where to paste it. Tell me which apps to test in a fresh session."
+          "prompt": "Set up a skill called verify in Atlas, so changes get checked there before they ship. Second Look found 3 new versions that went into the beta with no check in the session, Nov 16–24.\n\n1. Look for anything that already checks this project: a skill (mine or the project’s), a rule, a script or a CI step. If a skill already tests it, improve that one and don’t add a second one. If a rule asks for a check, have it point to the skill. If something covers only part, have the skill run it. My pr-review skill covers the visual review.\n2. Read the project and write the skill:\n- When to use it: after changing the project and before a commit, push, deploy or share.\n- How to start it.\n- What to test end to end, the way a real user would go through it.\n- What counts as a pass. It never says the work is ready while something failed or wasn’t checked.\nIf the project has nothing to start, such as a folder of documents, check the files instead: open the links and trace the numbers to their source.\n3. Run it once on the project as it is now and show me what passed, what failed and what you couldn’t check. Don’t fix anything yet.\n4. Show me the full skill and where you’ll save it, and wait for my yes before you save it.\n\nSave it in .agents/skills/verify for Codex, and link .claude/skills/verify to it for Claude Code, so there’s one copy. After saving, read back what changed and tell me which apps to test in a fresh session."
         }
       },
       {
@@ -341,7 +340,7 @@
           "pr-review"
         ],
         "issue": "names a tool that doesn’t exist, so the visual check can get skipped",
-        "why": "Recommendation 3, checking beta work before it ships, works better with it.",
+        "why": "Recommendation 2, checking beta work before it ships, works better with it.",
         "fix": {
           "app": "claude-desktop",
           "minutes": 5,

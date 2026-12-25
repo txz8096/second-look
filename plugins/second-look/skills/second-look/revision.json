@@ -1,4 +1,4 @@
 {
-  "revision": 166,
-  "benefit": "Habits now shows what differs since your last report, with the numbers before and since side by side, then an overview of each habit."
+  "revision": 167,
+  "benefit": "When changes keep going out untested, your report now recommends a verify skill for that project: how to start it, what to test and what counts as a pass."
 }
