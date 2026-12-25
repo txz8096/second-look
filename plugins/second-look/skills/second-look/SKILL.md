@@ -1332,10 +1332,10 @@ charts draw: for each habit, the number `since` and the number `before`, the ses
 work out none of their own. Never compare the last 4 weeks with the 4 before, in a card, a
 summary, a note or the chat, and never work out a change yourself. To say a habit differs since
 the last report, quote `since` and `before` from that block, name both sides ("since your last
-report on Nov 16" and "before"), and only when `direction` isn't `same`. Each side needs 10
-sessions: when `status` is `few_since` or `few_before` the block has no numbers, and on a first
-review it's `first_review`. Then say nothing about what changed, in the report or the chat, and
-describe the habit as it stands. `apps_only_since` and `apps_only_before` name apps with sessions
+report on Nov 16" and "before"), and only when `direction` isn't `same`. The comparison needs 7
+days since the last report and 10 sessions on each side: when `status` is `too_soon`, `few_since`
+or `few_before` the block has no numbers, and on a first review it's `first_review`. Then say
+nothing about what changed, in the report or the chat, and describe the habit as it stands. `apps_only_since` and `apps_only_before` name apps with sessions
 on one side only; the report says so itself.
 
 A card may still quote how often something happened: a 4-week number from the collector's
@@ -1766,8 +1766,8 @@ and say it once. Link dated sources beside the finding they support.
   fills it from the collector's `since_last_report` and it never changes with the Time filter. It
   shows only with All apps, All work and All projects, because the collector compared every
   session. A habit with fewer than 10 sessions under it on either side has no row. On a first
-  review, or with fewer than 10 sessions on either side, this part doesn't show and the summary is
-  the overview alone. "Overall, <dates in view>" follows: the overview of the habit. Each line is
+  review, fewer than 7 days after the last report, or with fewer than 10 sessions on either side,
+  this part doesn't show and the summary is the overview alone. "Overall, <dates in view>" follows: the overview of the habit. Each line is
   a 4-week running value with its latest value marked; a chart carries no earlier value and no
   change. Milestones are labelled on the group's first chart. Habits that differ since the last
   report have their charts first; the rest wait behind "Show more charts". The view opens on the

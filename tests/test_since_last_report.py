@@ -77,6 +77,17 @@ class SinceLastReport(unittest.TestCase):
         self.assertEqual((out["status"], out["sessions_since"], out["sessions_before"]), ("few_before", 42, 8))
         self.assertNotIn("metrics", out)
 
+    def test_a_report_made_less_than_7_days_after_the_last_one_compares_nothing(self):
+        # 6 days after the last report, with 21 sessions since it: plenty of sessions, still too soon
+        soon = (TODAY - dt.timedelta(days=6)).isoformat()
+        out = collect.since_last_report(NORMAL, soon, TODAY)
+        self.assertEqual(out, {"status": "too_soon", "from": soon, "to": TODAY.isoformat(), "days_since": 6})
+
+    def test_7_days_after_the_last_report_is_enough(self):
+        out = collect.since_last_report(NORMAL, (TODAY - dt.timedelta(days=7)).isoformat(), TODAY)
+        self.assertEqual((out["status"], out["sessions_since"]), ("ok", 24))
+        self.assertIn("metrics", out)
+
     def test_ten_sessions_on_each_side_is_enough(self):
         rows = cube({**every_day(START - dt.timedelta(days=5), START - dt.timedelta(days=1), **BEFORE),   # 10 before
                      **every_day(START, START + dt.timedelta(days=3), **SINCE)})                          # 12 since

@@ -1,4 +1,4 @@
 {
-  "revision": 167,
-  "benefit": "The project retro card now names the same apps whichever app runs the review: the ones that project's sessions ran in."
+  "revision": 168,
+  "benefit": "Habits now waits until 7 days after your last report before comparing, so a report made a day or two later no longer reads a few sessions as a change."
 }

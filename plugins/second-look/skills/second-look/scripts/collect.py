@@ -1680,6 +1680,7 @@ WINDOW_METRICS = (("sessions_per_week", "sessions", None, "sessions"), ("briefed
                   ("retyped_per_week", "retyped", None, "sessions"), ("checked", "checked", "build", "build"),
                   ("long_session_share", "long_usage", "usage", "metered"))
 MIN_CHANGE = 10   # sessions needed on each side before since_last_report() compares them
+MIN_DAYS = 7      # full days since the last report before since_last_report() compares anything
 
 
 def last_4_weeks(cube, last_week):
@@ -1722,10 +1723,13 @@ def differs(kind, since, before):
 
 def since_last_report(cube, review_from, today):
     """The Habits page's "since your last report": the sessions from review_from on, beside every earlier session in the cube.
-    The one place these numbers are worked out; the report only shows them. A first review has no last report, and a side with
-    fewer than MIN_CHANGE sessions is too thin to conclude from; `status` says which, and the report then shows its overview alone."""
+    The one place these numbers are worked out; the report only shows them. A first review has no last report, fewer than
+    MIN_DAYS days since the last one is too soon, and a side with fewer than MIN_CHANGE sessions is too thin to conclude from;
+    `status` says which, and the report then shows its overview alone."""
     if not review_from:
         return {"status": "first_review"}
+    if (today - dt.date.fromisoformat(review_from)).days < MIN_DAYS:
+        return {"status": "too_soon", "from": review_from, "to": today.isoformat(), "days_since": (today - dt.date.fromisoformat(review_from)).days}
     # a row saved before daily totals existed counts whole, on its Monday
     days = [dict(d, source=row["source"]) for row in cube for d in (row.get("days") or [{**row, "date": row["week"]}])]
     days = [d for d in days if d["date"] <= today.isoformat()]

@@ -193,8 +193,8 @@ const oneSessionBefore = () => mainApp('one-session-before', h => h.cube.push(on
 const appsSwapped = () => mainApp('apps-swapped', h => {
   h.cube.forEach(row => { if (NOW_WEEKS.includes(row.week)) row.source = 'codex'; });
 });
-// The last report was two days ago: 5 sessions since then are too few to compare, so Habits shows the overview alone.
-const fewSinceLastReport = () => fill('few-since-last-report', {reviewFrom: '2026-11-27'});
+// The last report was two days ago, under the 7 days a comparison needs, so Habits shows the overview alone.
+const soonAfterLastReport = () => fill('soon-after-last-report', {reviewFrom: '2026-11-27'});
 
 // The review ran in Antigravity, which has no sessions of its own yet: the report says why it shows none.
 const reviewAppEmpty = () => withHistory('review-app-empty', history => {
@@ -455,7 +455,7 @@ const scenarios = {
   'one-session-now': oneSessionNow,
   'one-session-before': oneSessionBefore,
   'apps-swapped': appsSwapped,
-  'few-since-last-report': fewSinceLastReport,
+  'soon-after-last-report': soonAfterLastReport,
   'review-app-empty': reviewAppEmpty,
   'late-sources': lateSources,
   'retention-unknown': retentionUnknown,

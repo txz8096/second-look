@@ -115,8 +115,8 @@ Decided Oct 30, 2026 from three prototypes. The automation group was added Nov 1
   first and in semibold, the Before column muted, dividers between rows and none after the last.
   The numbers are the collector's `since_last_report`; the page works out none. The Time filter
   doesn't change this part, and an App, Work or Project filter hides it. "Overall, <dates in
-  view>": the overview. On a first review, or with fewer than 10 sessions on either side, only
-  the overview shows, without a label. The report compares nothing else: no 4-week window
+  view>": the overview. On a first review, fewer than 7 days after the last report, or with fewer
+  than 10 sessions on either side, only the overview shows, without a label. The report compares nothing else: no 4-week window
   against another, on any page. "How you use each app" shows levels over the dates in view.
 - Each chart is a card: title (with its card), definition line, then the plot. Nothing under the
   plot says which way the line moved. A chart with no line has only its reason.
