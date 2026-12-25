@@ -1699,6 +1699,74 @@ def last_4_weeks(cube, last_week):
     return out
 
 
+# The Habits charts, for "since your last report": id (the template's METRICS id), cube count, what it's divided by
+# (None: a weekly average), the sessions a comparison rests on, and which rule in differs() says the two sides differ
+HABIT_METRICS = (("briefed", "briefed", "briefable", "briefable", "pts"), ("corrections", "corrections", "prompts", "sessions", "per10"),
+                 ("checked", "checked", "build", "build", "pts"), ("restarts", "restarts", "sessions", "sessions", "pts"),
+                 ("sessions", "sessions", None, "sessions", "rel"), ("skilled", "skilled", "sessions", "sessions", "pts"),
+                 ("retyped", "retyped", None, "sessions", "rel"), ("longshare", "long_usage", "usage", "metered", "pts"),
+                 ("starttokens", "start_tokens", "metered", "metered", "rel"), ("agentchecked", "agent_checked", "edited", "edited", "pts"),
+                 ("uncheckedships", "unchecked_ships", None, "edited", "rel"), ("readheavy", "read_heavy", "metered", "metered", "pts"),
+                 ("repeats", "repeats", None, "logged", "rel"), ("unattended", "unattended", "logged", "logged", "pts"),
+                 ("setups", "setups", None, "logged", "rel"), ("parallel", "parallel", "logged", "logged", "pts"),
+                 ("refinements", "refinements", "sessions", "sessions", "abs"))
+
+
+def differs(kind, since, before):
+    """"up", "down" or "same": whether a habit since the last report differs from before it by more than noise.
+    pts: 2 points of a share. per10: 0.1 per 10 messages. abs: 0.1. rel: 5%, or half a unit when the earlier number is under 10."""
+    if kind == "pts":
+        gap, moved = round(since * 100) - round(before * 100), 2
+    elif kind == "per10":
+        gap, moved = round(since * 10, 1) - round(before * 10, 1), 0.1
+    elif kind == "abs":
+        gap, moved = round(since, 1) - round(before, 1), 0.1
+    else:
+        gap, moved = since - before, 0.5 if before < 10 else before * 0.05
+    return "same" if abs(gap) < moved - 1e-9 else "up" if gap > 0 else "down"
+
+
+def since_last_report(cube, review_from, today):
+    """The Habits page's "since your last report": the sessions from review_from on, beside every earlier session in the cube.
+    The one place these numbers are worked out; the report only shows them. A first review has no last report, and a side with
+    fewer than MIN_CHANGE sessions is too thin to conclude from; `status` says which, and the report then shows its overview alone."""
+    if not review_from:
+        return {"status": "first_review"}
+    # a row saved before daily totals existed counts whole, on its Monday
+    days = [dict(d, source=row["source"]) for row in cube for d in (row.get("days") or [{**row, "date": row["week"]}])]
+    days = [d for d in days if d["date"] <= today.isoformat()]
+    since, before = [d for d in days if d["date"] >= review_from], [d for d in days if d["date"] < review_from]
+    total = lambda rows, key: sum(r.get(key) or 0 for r in rows)
+    apps = lambda rows: {r["source"] for r in rows if (r.get("sessions") or 0) > 0}
+    out = {"from": review_from, "to": today.isoformat(), "sessions_since": total(since, "sessions"), "sessions_before": total(before, "sessions"),
+           "before_from": min((d["date"] for d in before if (d.get("sessions") or 0) > 0), default=None),
+           "apps_only_since": sorted(apps(since) - apps(before)), "apps_only_before": sorted(apps(before) - apps(since))}
+    out["status"] = ("few_since" if out["sessions_since"] < MIN_CHANGE else "few_before" if out["sessions_before"] < MIN_CHANGE else "ok")
+    if out["status"] != "ok":
+        return out
+    start = dt.date.fromisoformat(review_from)
+    def value(rows, num, den, weeks):
+        if den:
+            return total(rows, num) / total(rows, den) if total(rows, den) else None
+        return total(rows, num) / weeks if weeks > 0 else None
+    out["metrics"] = {}
+    for name, num, den, base, kind in HABIT_METRICS:
+        # a weekly average counts weeks from the first day this habit had anything to count, as the charts do
+        first = min((d["date"] for d in before if (d.get(base) or 0) > 0), default=None)
+        weeks_since = ((today - start).days + 1) / 7
+        weeks_before = (start - dt.date.fromisoformat(first)).days / 7 if first else 0
+        n_since, n_before = total(since, base), total(before, base)
+        # a habit with no sessions under it on a side has no number there, not a zero
+        a = value(since, num, den, weeks_since) if n_since else None
+        b = value(before, num, den, weeks_before) if n_before else None
+        row = {"since": None if a is None else round(a, 4), "before": None if b is None else round(b, 4),
+               "sessions_since": n_since, "sessions_before": n_before,
+               "can_compare": a is not None and b is not None and n_since >= MIN_CHANGE and n_before >= MIN_CHANGE}
+        row["direction"] = differs(kind, a, b) if row["can_compare"] else None
+        out["metrics"][name] = row
+    return out
+
+
 def coverage(aggs):
     """Earliest and latest data per source, so the report can mark gaps honestly."""
     cov = {}
@@ -2714,6 +2782,7 @@ def main():
         # the week in progress would read as a quiet full week, so the report's charts stop before it
         result["last_complete_week"] = week = last_complete_week(result["cube"], week_of(now))
         result["last_4_weeks"] = last_4_weeks(result["cube"], result["last_complete_week"])
+        result["since_last_report"] = since_last_report(result["cube"], args.review_from, now.astimezone().date())
     result["limits"] = limit_report(args.home, week, hits, readings, args.review_from, window_from=since.astimezone().date())
     if result["usage"]:
         result["usage"]["limit_hits"] = limit_counts(hits, since)
