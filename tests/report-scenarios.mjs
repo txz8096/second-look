@@ -193,12 +193,6 @@ const oneSessionBefore = () => mainApp('one-session-before', h => h.cube.push(on
 const appsSwapped = () => mainApp('apps-swapped', h => {
   h.cube.forEach(row => { if (NOW_WEEKS.includes(row.week)) row.source = 'codex'; });
 });
-// since Nov 2, no new repeating jobs but every session started on its own; skill use held
-const moreUnattended = () => mainApp('more-unattended', h => h.cube.forEach(row => {
-  const now = NOW_WEEKS.includes(row.week);
-  Object.assign(row, {repeats: 0, setups: now ? 0 : row.sessions, unattended: now ? row.logged : 0, skilled: 0});
-}), {});
-
 // The last report was two days ago: 5 sessions since then are too few to compare, so Habits shows the overview alone.
 const fewSinceLastReport = () => fill('few-since-last-report', {reviewFrom: '2026-11-27'});
 
@@ -461,7 +455,6 @@ const scenarios = {
   'one-session-now': oneSessionNow,
   'one-session-before': oneSessionBefore,
   'apps-swapped': appsSwapped,
-  'more-unattended': moreUnattended,
   'few-since-last-report': fewSinceLastReport,
   'review-app-empty': reviewAppEmpty,
   'late-sources': lateSources,

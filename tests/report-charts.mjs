@@ -267,8 +267,8 @@ try {
   for (const [g, v] of Object.entries(lead)) { assert.equal(v.since, true, g); assert.equal(v.note, '', g); }
   await page.close();
   // the sentence names at most two habits that differ, the first two rows of the table, and says only what each measure did
-  [page, lead] = await habits('more-unattended');
-  since = sinceOf('more-unattended');
+  [page, lead] = await habits('full');
+  since = sinceOf('full');
   const top = lead.automate.rows.filter(r => r[1]).slice(0, 2).map(r => r[0]);
   assert.ok(top.length === 2 && top.every(id => since.metrics[id].direction !== 'same'), top.join());
   assert.equal(lead.automate.lead.split(' and ').length, 2, lead.automate.lead);
