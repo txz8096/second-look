@@ -1,4 +1,4 @@
 {
-  "revision": 164,
-  "benefit": "Reviews now read the Codex sessions that Codex compressed, so a review of more than a week no longer leaves most Codex work out."
+  "revision": 165,
+  "benefit": "When Codex compressed older sessions and your computer can't open them, the report now says how many were left out and how to include them."
 }

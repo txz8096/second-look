@@ -2113,6 +2113,7 @@ earlier window with fewer than five qualifying sessions and gives its dates and 
 Unsupported measures and absent fields
 stay unavailable, never 0%; another export with the same fields cannot restore them.
 Keep each collector-provided `read_issue` in `SCOPE`: `partial`, `unreadable` or `invalid_export`.
-Keep `retention_read_issue` there too.
+Keep `retention_read_issue` there too, and `compressed_unread` and `other_read_issue` on the Codex row when the collector gives them.
 Settings shows the affected source count, the data that was included and recovery steps on
-the affected rows. Missing session counts are unknown.
+the affected rows. Missing session counts are unknown, except the compressed Codex session logs
+that `compressed_unread` counts: Settings states that number and says to install `zstd`.

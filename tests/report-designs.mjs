@@ -192,6 +192,37 @@ const main = fixture('sample', source);
   assert.equal(await chatgptRow.getByRole('button',{name:'Copy'}).isVisible(),true);
   await page.locator('#scope-details').screenshot({path:path.join(output,'reading-issues.png')});
 
+  // Codex compressed its older logs and nothing on the computer opens them: the row says so, with the collector's count
+  const compressed = (rows, name) => {
+    const scope = JSON.parse(source.match(/const SCOPE = (\{[\s\S]*?\});/)[1]);
+    for (const [id, change] of Object.entries(rows)) Object.assign(scope.sources.find(s => s.id === id), change);
+    return fixture(name, source.replace(/const SCOPE = \{[\s\S]*?\};/, 'const SCOPE = '+JSON.stringify(scope)+';'))+'#scope-details';
+  };
+  const codexRow = page.locator('#tl-sources .tl-row').filter({has:page.getByText('Codex',{exact:true})});
+  await page.goto(compressed({codex:{read_issue:'partial', compressed_unread:138}}, 'compressed-partial'));
+  assert.equal(await page.locator('#scope-read-issues').innerText(), 'Second Look couldn’t fully read 1 source. This report includes the sessions it could read. 138 compressed Codex session logs were left out.');
+  assert.match(await codexRow.locator('.tl-status > span').innerText(), /Partly read/);
+  await page.locator('summary[aria-label="How to fix for Codex"]').press('Enter');
+  assert.equal((await codexRow.locator('details p').innerText()).replace(/\s+/g, ' '), 'Codex compressed 138 older session logs, and this computer has nothing to open them. Install zstd, then run another review to include them.');
+  await page.locator('#scope-details').screenshot({path:path.join(output,'compressed-partial.png')});
+  await page.goto(compressed({codex:{read_issue:'unreadable', compressed_unread:1380}}, 'compressed-alone'));
+  assert.match(await codexRow.locator('.tl-status > span').innerText(), /Compressed, not read/);
+  assert.equal(await page.locator('#scope-read-issues').innerText(), 'Second Look couldn’t fully read 1 source. This report includes the sessions it could read. 1,380 compressed Codex session logs were left out.');
+  await page.locator('summary[aria-label="How to fix for Codex"]').press('Enter');
+  assert.match(await codexRow.locator('details p').innerText(), /compressed 1,380 older session logs,/);
+  // the same row also had a log it couldn't open: the count isn't the whole gap, and the access advice stays
+  await page.goto(compressed({codex:{read_issue:'unreadable', compressed_unread:138, other_read_issue:true}}, 'compressed-and-blocked'));
+  assert.match(await codexRow.locator('.tl-status > span').innerText(), /Couldn’t open history/);
+  assert.equal(await page.locator('#scope-read-issues').innerText(), 'Second Look couldn’t fully read 1 source. This report includes the sessions it could read. 138 compressed Codex session logs were left out. The number of other missing sessions is unknown.');
+  await page.locator('summary[aria-label="How to fix for Codex"]').press('Enter');
+  assert.deepEqual((await codexRow.locator('details p').allInnerTexts()).map(t => t.replace(/\s+/g, ' ')), ['Codex compressed 138 older session logs, and this computer has nothing to open them. Install zstd, then run another review to include them.', 'Ask your assistant to check access to your Codex logs, then run another review once it can read them.']);
+  await page.goto(compressed({codex:{read_issue:'unreadable', compressed_unread:1}, cursor:{read_issue:'unreadable'}}, 'compressed-unreadable'));
+  assert.match(await codexRow.locator('.tl-status > span').innerText(), /Compressed, not read/);
+  assert.equal(await page.locator('#scope-read-issues').innerText(), 'Second Look couldn’t fully read 2 sources. This report includes the sessions it could read. 1 compressed Codex session log was left out. The number of other missing sessions is unknown.');
+  await page.locator('summary[aria-label="How to fix for Codex"]').press('Enter');
+  assert.equal((await codexRow.locator('details p').innerText()).replace(/\s+/g, ' '), 'Codex compressed 1 older session log, and this computer has nothing to open it. Install zstd, then run another review to include it.');
+  assert.match(await page.locator('#tl-sources .tl-row').filter({has:page.getByText('Grok Build',{exact:true})}).locator('.tl-status > span').innerText(), /Couldn’t open history/);
+
   await page.goto(main+'#part-3');
   assert.equal(await page.locator('#part-3 .skill-inventory').count(), 0, 'Skills page has no list of every skill');
   assert.equal(await page.locator('#part-3 > details').count(), 0, 'Skills page has no collapsed skill lists');

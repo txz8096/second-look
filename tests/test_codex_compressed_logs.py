@@ -136,6 +136,19 @@ class CompressedCodexLogTests(unittest.TestCase):
         row = next(s for s in scope["sources"] if s["id"] == "codex")
         self.assertEqual(row["read_issue"], "unreadable")
         self.assertEqual(row["compressed_unread"], agg.compressed_unread)
+        self.assertNotIn("other_read_issue", row)
+
+    def test_the_source_row_says_when_more_than_the_compressed_logs_is_missing(self):
+        with tempfile.TemporaryDirectory() as home:
+            history(home)
+            compress(home)
+            (Path(home) / ".codex/sessions/2026/10/12/broken.jsonl").write_text("not json\n")
+            with mock.patch.object(collect, "zstd_reader", return_value=None):
+                agg = collect.codex(home, fake.CUTOFF)
+                scope = collect.data_scope(home, [agg], {})
+        row = next(s for s in scope["sources"] if s["id"] == "codex")
+        self.assertGreater(row["compressed_unread"], 0)
+        self.assertIs(row["other_read_issue"], True)
 
     def test_skill_tells_the_model_what_to_say_and_not_to_blame_the_sandbox(self):
         part = SKILL.split("**Codex compressed older session logs.**")[1].split("**")[0]
