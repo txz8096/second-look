@@ -876,7 +876,7 @@ button:disabled { cursor: default; opacity: .5; }
 /* what differs since the last report sits above the overall line, each under a quiet label. The labels show only when both parts do */
 .grp-since { display: grid; gap: 12px; margin-bottom: 12px; }
 .grp-label { font-size: 14px; line-height: 1.5; font-weight: 500; color: var(--muted); }
-.since-table td.num, .since-table th.num { white-space: nowrap; }
+.since-table th.num { white-space: nowrap; }
 .since-table tr.differs td:not(.before) { font-weight: 600; }
 .since-table td.before { color: var(--muted); }
 /* Habits & usage has no headline in its part head: the open question's summary is the first thing under the title. It is its own section: 32px under the title, and 32px (the panel's 12px gap + 20px) above the filters.
@@ -1201,6 +1201,9 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   table.stack td:has(> .v > .conf:only-child), table.stack td:has(> .v > .pill:only-child) { grid-column: 2; grid-row: 1; display: block; padding: 0; }
   table.stack td:has(> .v > .conf:only-child)::before, table.stack td:has(> .v > .pill:only-child)::before { content: none; }
   table.stack td.num { text-align: left; }
+  /* the two sides keep their full labels, with the number at the right edge */
+  table.stack.since-table td { grid-template-columns: minmax(0, 1fr) auto; }
+  table.stack.since-table td > .v { text-align: right; }
   /* part 3's rows are words: run each label into its value */
   #part-3 > section table.stack td:not(:first-child) { display: block; padding: 2px 0; }
   #part-3 > section table.stack td:not(:first-child)::before { display: inline; margin-right: 8px; }

@@ -208,6 +208,14 @@ try {
   assert.equal(await page.locator('#groups .grp-since:not([hidden])').count(), 0, 'a filtered view shows no since-your-last-report numbers');
   assert.equal(await page.locator('#groups .overall-label:not([hidden])').count(), 0);
   await page.close();
+  // on a phone the table stacks: each side's label and its number share a row without running into each other
+  page = await open(scenario('full'), 375);
+  assert.equal(await page.locator('#grp-usage .since-table td').evaluateAll(cells => cells.length > 0 && cells.every(td => {
+    const v = td.querySelector('.v');
+    return !v || (td.scrollWidth <= td.clientWidth && v.getBoundingClientRect().right <= td.getBoundingClientRect().right + 1);
+  })), true, 'stacked since-your-last-report cells fit');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.close();
 
   // a first review has no last report: the overview alone
   [page, lead] = await habits('first-review-year');

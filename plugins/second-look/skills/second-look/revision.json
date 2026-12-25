@@ -1,4 +1,4 @@
 {
-  "revision": 165,
-  "benefit": "When Codex compressed older sessions and your computer can't open them, the report now says how many were left out and how to include them."
+  "revision": 166,
+  "benefit": "Habits now shows what differs since your last report, with the numbers before and since side by side, then an overview of each habit."
 }
