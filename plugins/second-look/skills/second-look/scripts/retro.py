@@ -3,9 +3,12 @@
 
 Usage: python3 retro.py --collector RUN.json [--state-dir ~/.second-look] [--today YYYY-MM-DD] [--mark PROJECT]
 
+Days are counted back from the day the collector run was made, so the answer is the same whenever this runs.
+
 Reads the weekly cube from an all-history collector run (collect.py --all-history --trend) and
-prints JSON: up to five candidate projects with their numbers, most recent first, and the projects
-still cooling down from an earlier suggestion. The user picks one in the retro. With --mark, after
+prints JSON: up to five candidate projects with their numbers, most recent first, the projects
+still cooling down from an earlier suggestion, and card_apps, the apps the retro card names: the ones
+the first candidate's sessions ran in. The user picks one in the retro. With --mark, after
 the report that listed PROJECT first is delivered, it records the suggestion in
 <state-dir>/retros.json so the same project waits for new sessions before it comes back.
 Standard library only.
@@ -13,6 +16,8 @@ Standard library only.
 Every review uses this one script, so two apps given the same history suggest the same project.
 """
 import argparse, collections, datetime as dt, json, os, sys
+
+from card_rules import APP_NAMES
 
 WINDOW_DAYS = 90         # sessions counted toward a project, back from today
 RECENT_DAYS = 30         # a project needs a session this recent to count as recent
@@ -65,7 +70,7 @@ def describe(project, p):
     }
 
 
-def pick(cube, state, today):
+def pick(cube, state, today, limit=CANDIDATES):
     seen = (state or {}).get("projects", {})
     eligible, cooling = [], []
     for project, p in tally(cube, today).items():
@@ -85,17 +90,40 @@ def pick(cube, state, today):
         eligible.append(row)
     eligible.sort(key=lambda r: (-dt.date.fromisoformat(r["last"]).toordinal(), -r["sessions"], r["label"]))
     cooling.sort(key=lambda r: r["label"])
-    return {"candidates": eligible[:CANDIDATES], "cooling": cooling,
+    return {"candidates": eligible[:limit], "cooling": cooling,
+            "card_apps": card_apps(eligible[0]) if eligible else None,
             "rule": f"At least {MIN_SESSIONS} sessions over {MIN_SPAN_DAYS}+ days in the last {WINDOW_DAYS}, one in the last "
                     f"{RECENT_DAYS}; up to {CANDIDATES}, the most recent session first; the project listed first waits for "
                     f"{COOLDOWN_SESSIONS} new sessions."}
+
+
+def card_apps(candidate):
+    """The apps the retro card names, as the report writes them: the ones this project's sessions ran in."""
+    return sorted(APP_NAMES.get(app, app) for app in candidate["apps"] if app)
+
+
+def run_day(run):
+    """The day a collector run was made, or None when it doesn't say."""
+    try:
+        return dt.date.fromisoformat(str(run.get("generated"))[:10])
+    except ValueError:
+        return None
+
+
+def before_mark(state, day):
+    """(state as it was before the review of `day` marked its project, whether that is certain). A project marked on
+    `day` is that review's own mark. One marked later overwrote what was there, so the state then can't be known."""
+    projects = (state or {}).get("projects", {})
+    later = [p for p, last in projects.items() if str(last.get("date", "")) > day.isoformat()]
+    kept = {p: last for p, last in projects.items() if str(last.get("date", "")) < day.isoformat()}
+    return {"projects": kept}, not later
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--collector", required=True, help="output of collect.py --all-history --trend")
     ap.add_argument("--state-dir", help="where retros.json lives, normally ~/.second-look")
-    ap.add_argument("--today", type=dt.date.fromisoformat, default=dt.date.today())
+    ap.add_argument("--today", type=dt.date.fromisoformat, help="default: the day the collector run was made")
     ap.add_argument("--mark", metavar="PROJECT", help="record that the delivered report listed PROJECT first")
     args = ap.parse_args()
     with open(os.path.expanduser(args.collector), encoding="utf-8") as f:
@@ -107,14 +135,15 @@ def main():
     if path and os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             state = json.load(f)
-    out = pick(run["cube"], state, args.today)
+    today = args.today or run_day(run) or dt.date.today()
+    out = pick(run["cube"], state, today)
     if args.mark:
         if not path:
             sys.exit("--mark needs --state-dir")
         if not out["candidates"] or out["candidates"][0]["project"] != args.mark:
             sys.exit(f"{args.mark} isn't the first candidate; mark only the one the report listed first")
         p = out["candidates"][0]
-        state.setdefault("projects", {})[args.mark] = {"date": args.today.isoformat(), "sessions_total": p["sessions_total"],
+        state.setdefault("projects", {})[args.mark] = {"date": today.isoformat(), "sessions_total": p["sessions_total"],
                                                        "sessions": p["sessions"], "per_session": p["per_session"]}
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:

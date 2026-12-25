@@ -1150,7 +1150,7 @@ retro's method is in `references/project-retro.md`; the card's prompt carries th
 
 **Which project.** Locally, after the all-history run in "2. Habit evidence", run
 `python3 scripts/retro.py --collector ~/.second-look/reports/<report name>.history.json --state-dir ~/.second-look`.
-It prints up to five `candidates`, most recent first, and the projects `cooling` down. Every app uses this script, so never rank the projects yourself.
+It prints up to five `candidates`, most recent first, the projects `cooling` down, and `card_apps`, the apps the card names. Every app uses this script, so never rank the projects yourself.
 The rule, which the output also states: at least 10 sessions over 14 days or more in the last 90 days, one of them in the
 last 30; ranked by the date of the last session, the most recent first (more sessions first on the same day); the project
 listed first waits for 10 new sessions before it can be listed again. Scheduled and headless sessions don't count. The user
@@ -1169,7 +1169,10 @@ It isn't a pattern card, so it never stands in for one.
 - The evidence gives the counts and windows from `candidates`: how many projects passed, and the most recent one's
   sessions and dates. It doesn't rank or compare them by corrections.
 - It shows no saving: in the content file, `recommendation.saves` is `null`. What a retro changes isn't known until it's done.
-- The app is the first candidate's `main_app`: `claude-desktop` for Claude Code, `codex` for Codex, otherwise `copy` with that app's name.
+- In `apps`, copy `card_apps` as printed: the apps the first candidate's sessions ran in. Like every card, it
+  names where the sessions were, not where to run the retro. In a review narrowed to some apps, leave out the
+  apps it doesn't cover. On claude.ai, `claude.ai`.
+- The button's app is the first candidate's `main_app`: `claude-desktop` for Claude Code, `codex` for Codex, otherwise `copy` with that app's name.
   On claude.ai, `copy` with `claude.ai`.
 
 **The prompt.** Under 1,800 characters, in this shape. Fill the list from `candidates`, one line each, in their order. If it would run over, drop candidates from the end of the list, down to three, then shorten the sentence on what other recommendations cover.

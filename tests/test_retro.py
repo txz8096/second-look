@@ -36,6 +36,68 @@ def steady(sessions_per_day, every, span, corrections=0, restarts=0, start=0):
     return [(start + d, sessions_per_day, corrections, restarts) for d in range(0, span, every)]
 
 
+class CardAppsCheckTests(unittest.TestCase):
+    """check_report.py holds the retro card to the apps retro.py gives, worked out again from the all-history run."""
+    BOTH = cube("/p/both", steady(1, 1, 12), "codex") + cube("/p/both", steady(1, 2, 20), "claude_code")
+    WITH_OTHER = BOTH + cube("/p/other", steady(1, 1, 20, start=3), "cursor")
+
+    def problems(self, tags, rows=None, generated=TODAY.isoformat() + "T10:00", only=None, card="p-retro", state=None):
+        import check_report
+        html = f'<article id="{card}" class="icard"><h3>Look back</h3><p class="ic-tags"><span class="chip">Likely</span> {tags}</p></article>'
+        with tempfile.TemporaryDirectory() as tmp:
+            reports = Path(tmp) / "reports"
+            reports.mkdir()
+            path = reports / "run.history.json"
+            path.write_text(json.dumps({"generated": generated, "cube": self.BOTH if rows is None else rows}))
+            window = reports / "run.evidence.json"
+            window.write_text(json.dumps({"generated": generated}))
+            if state is not None:
+                (Path(tmp) / "retros.json").write_text(json.dumps({"projects": state}))
+            return check_report.retro_app_problems(html, {"review": {"only": only}, "candidates": []}, [str(window), str(path)])
+
+    def test_the_first_projects_apps_pass_in_any_order(self):
+        self.assertEqual(self.problems("Claude Code, Codex"), [])
+        self.assertEqual(self.problems("Codex, Claude Code"), [])
+
+    def test_one_app_of_two_fails_and_says_which_to_name(self):
+        self.assertEqual(self.problems("Claude Code"), [
+            "p-retro names Claude Code, but the project retro.py lists first has sessions in Claude Code, Codex. "
+            "Name exactly the apps in card_apps from retro.py's output, spelled as it prints them"])
+        self.assertEqual(len(self.problems("Claude Code, Codex, Grok Build")), 1)
+
+    def test_an_app_id_in_place_of_its_name_fails(self):
+        self.assertEqual(len(self.problems("claude_code, codex")), 1)
+
+    def test_another_projects_apps_dont_pass(self):
+        # /p/both is listed first; a card naming only the other project's app is the bug this check is for
+        self.assertEqual(len(self.problems("Grok Build", self.WITH_OTHER)), 1)
+        self.assertEqual(self.problems("Claude Code, Codex", self.WITH_OTHER), [])
+
+    def test_a_project_cooling_down_gives_way_to_the_next(self):
+        cooling = {"/p/both": {"date": (TODAY - dt.timedelta(days=5)).isoformat(), "sessions_total": 20}}
+        self.assertEqual(self.problems("Grok Build", self.WITH_OTHER, state=cooling), [])
+        self.assertEqual(len(self.problems("Claude Code, Codex", self.WITH_OTHER, state=cooling)), 1)
+
+    def test_this_reviews_own_mark_changes_nothing(self):
+        # the check runs again after --mark recorded the first project on the review's day
+        marked = {"/p/both": {"date": TODAY.isoformat(), "sessions_total": 22}}
+        self.assertEqual(self.problems("Claude Code, Codex", self.WITH_OTHER, state=marked), [])
+        self.assertEqual(len(self.problems("Grok Build", self.WITH_OTHER, state=marked)), 1)
+
+    def test_a_later_reviews_mark_leaves_any_passing_project(self):
+        # an old report checked after a later review marked a project: the state it saw is gone
+        later = {"/p/both": {"date": (TODAY + dt.timedelta(days=9)).isoformat(), "sessions_total": 30}}
+        self.assertEqual(self.problems("Grok Build", self.WITH_OTHER, state=later), [])
+        self.assertEqual(self.problems("Claude Code, Codex", self.WITH_OTHER, state=later), [])
+        self.assertEqual(len(self.problems("Codex", self.WITH_OTHER, state=later)), 1)
+
+    def test_left_alone_without_a_card_a_project_or_the_whole_history(self):
+        self.assertEqual(self.problems("Claude Code", card="p-other"), [])
+        self.assertEqual(self.problems("Claude Code", rows=cube("/p/a", steady(1, 1, 5))), [])
+        self.assertEqual(self.problems("Claude Code", only="one project"), [])
+        self.assertEqual(self.problems("Claude Code", generated=None), [])
+
+
 class PickTests(unittest.TestCase):
     def pick(self, rows, state=None):
         return retro.pick(rows, state or {}, TODAY)
@@ -89,6 +151,26 @@ class PickTests(unittest.TestCase):
         self.assertEqual(first["sessions"], 25)
         self.assertEqual(first["main_app"], "codex")
         self.assertEqual(first["apps"], {"codex": 15, "claude_code": 10})
+
+    def test_card_apps_are_the_first_candidates_apps(self):
+        # the card names where the first project's sessions ran, as the report writes them, and nothing from the others
+        rows = (cube("/p/both", steady(1, 1, 12), "codex") + cube("/p/both", steady(1, 2, 20), "claude_code")
+                + cube("/p/other", steady(1, 1, 20, start=3), "cursor"))
+        out = self.pick(rows)
+        self.assertEqual(out["candidates"][0]["project"], "/p/both")
+        self.assertEqual(out["card_apps"], ["Claude Code", "Codex"])
+        self.assertIsNone(self.pick(cube("/p/a", steady(1, 1, 5)))["card_apps"])
+
+    def test_days_count_back_from_the_collector_runs_day(self):
+        # run a day later, the script gives the same answer: a session 89 days back still counts
+        rows = cube("/p/a", steady(1, 2, 30), "claude_code") + cube("/p/a", [(89, 1, 0, 0)], "codex")
+        with tempfile.TemporaryDirectory() as tmp:
+            run = Path(tmp) / "run.json"
+            run.write_text(json.dumps({"generated": TODAY.isoformat() + "T23:50", "cube": rows}))
+            out = json.loads(subprocess.run([sys.executable, str(SCRIPTS / "retro.py"), "--collector", str(run)],
+                                            capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out["card_apps"], ["Claude Code", "Codex"])
+        self.assertEqual(retro.pick(rows, {}, TODAY + dt.timedelta(days=1))["card_apps"], ["Claude Code"])
 
     def test_unattended_sessions_dont_count(self):
         rows = cube("p", steady(1, 1, 20))

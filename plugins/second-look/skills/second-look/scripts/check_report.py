@@ -10,6 +10,7 @@ from html.parser import HTMLParser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import retro
 import routines
 import select_cards
 from card_rules import (APP_NAMES, BRIEFED_MAX, HABIT_SESSIONS_MIN, FLAGGED_MIN, FLAGGED_SESSIONS_MIN, LIGHT_SHARE_MIN,   # noqa: F401
@@ -881,7 +882,7 @@ def evidence_problems(html, record, paths):
         problems.append(f"review.window is {json.dumps(window)}, but the collector read {read}. Use the collector's dates "
                         "(preflight.from and preflight.to) in the record and in the report's coverage line")
     return problems + routine_request_problems(html, record, paths) + signal_problems(record, paths) + selection_problems(html, record, paths) \
-        + card_app_problems(html, record, paths)
+        + card_app_problems(html, record, paths) + retro_app_problems(html, record, paths)
 
 
 def selection_problems(html, record, paths):
@@ -908,6 +909,36 @@ def selection_problems(html, record, paths):
 
 CARD_APPS = re.compile(r'<article id="([^"]+)" class="icard\b[^"]*">.*?<p class="ic-tags">(.*?)</p>', re.S)
 APP_IDS = {**{name.lower(): app for app, name in APP_NAMES.items()}, "claude.ai": "claude_ai"}
+
+
+def retro_app_problems(html, record, paths):
+    """The project retro card names the apps its project's sessions ran in, as retro.py's card_apps gives them, so
+    every app writes the same ones. Worked out again from the all-history run, as of the day it was made, with
+    retros.json as it was before this review marked its project. When a later review has marked a project since,
+    that state is gone, so any project that passes the bar is accepted."""
+    history_path = next((p for p in paths if "cube" in read_json(p)), None)
+    tags = next((tags for card, tags in CARD_APPS.findall(html) if card == "p-retro"), None)
+    if history_path is None or tags is None or (record.get("review") or {}).get("only"):
+        return []
+    history = read_json(history_path)
+    today = retro.run_day(history)
+    if today is None:
+        return []
+    state_file = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(history_path))), "retros.json")
+    state, sure = retro.before_mark(read_json(state_file) if os.path.exists(state_file) else {}, today)
+    listed = retro.pick(history["cube"], state if sure else {}, today, limit=None)["candidates"]
+    allowed = [retro.card_apps(c) for c in (listed[:1] if sure else listed)]
+    named = sorted(name.strip() for name in plain(re.sub(r"<span\b.*?</span>", "", tags, flags=re.S)).split(",") if name.strip())
+    if not allowed or named in allowed:
+        return []
+    say = lambda apps: ", ".join(apps) or "no app"
+    return [f"p-retro names {say(named)}, but the project retro.py lists first has sessions in {say(allowed[0])}. "
+            "Name exactly the apps in card_apps from retro.py's output, spelled as it prints them"]
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def card_app_problems(html, record, paths):
