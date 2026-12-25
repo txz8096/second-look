@@ -27,7 +27,9 @@ export function sampleHistory() {
 export function sinceLastReport(cube, reviewFrom, today) {
   const code = 'import datetime, json, sys; sys.path.insert(0, sys.argv[1]); import collect; ' +
     'args = json.load(sys.stdin); print(json.dumps(collect.since_last_report(args["cube"], args["from"], datetime.date.fromisoformat(args["today"]))))';
-  return JSON.parse(execFileSync('python3', ['-c', code, SCRIPTS], {input: JSON.stringify({cube, from: reviewFrom, today}), encoding: 'utf8', maxBuffer: 1 << 28}));
+  // a minute is far more than this needs: a stall fails here by name, not as a silent hang in whichever check called it
+  return JSON.parse(execFileSync('python3', ['-c', code, SCRIPTS], {input: JSON.stringify({cube, from: reviewFrom, today}), encoding: 'utf8',
+    maxBuffer: 1 << 28, timeout: 60000}));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
