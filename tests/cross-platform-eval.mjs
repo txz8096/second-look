@@ -31,7 +31,8 @@
 //                                                           a whole one (tests/cards-only.mjs): every run gets the same
 //                                                           collector output, select_cards.py's rows, routines.py's list and the parts of
 //                                                           SKILL.md that decide cards, and writes only which cards it
-//                                                           keeps and the apps each names. Judged by the card gate alone
+//                                                           keeps and the apps each names. Judged by the card gate alone.
+//                                                           With --manual it sets up one such run for an app with no command line
 //   node tests/cross-platform-eval.mjs --card-line 11/11     the line for model-found cards in the card gate below
 //   node tests/cross-platform-eval.mjs --manual cursor:default --out DIR
 //                                                           for an app with no command line: sets up one run and prints
@@ -123,8 +124,24 @@ const PLATFORMS = {
     command: null,
     usage: () => ({}),
   },
+  // Cursor's command-line agent (cursor-agent). "default" is the model saved in ~/.cursor/cli-config.json. Its
+  // sandbox is on and --force is off, so it writes files in the run folder and runs no command it wasn't allowed.
+  // Launched only for --cards-only so far: a whole review needs the skill's scripts, which this doesn't allow.
+  cursor: {
+    label: 'Grok Build (Cursor)',
+    command: (model, dir, prompt) => ['cursor-agent', ['-p', prompt, '--output-format', 'stream-json', '--workspace', dir,
+      '--trust', '--sandbox', 'enabled', ...(model === 'default' ? [] : ['--model', model])]],
+    usage(events) {
+      const result = events.findLast(e => e.type === 'result') || {};
+      const init = events.find(e => e.type === 'system' && e.model) || {};
+      const u = result.usage || {};
+      const n = (...keys) => keys.reduce((sum, k) => sum + (typeof u[k] === 'number' ? u[k] : 0), 0);
+      const tools = events.filter(e => e.type === 'tool_call' && e.subtype === 'started').length;
+      return {model: init.model, inputTokens: n('inputTokens', 'cacheReadTokens', 'cacheWriteTokens') || undefined, outputTokens: n('outputTokens') || undefined,
+        toolCalls: tools || undefined, failed: result.is_error === true};
+    },
+  },
   // Apps with no command line on this Mac. Run them by hand with --manual.
-  cursor: {label: 'Grok Build (Cursor)', command: null, usage: () => ({})},
   antigravity: {label: 'Antigravity', command: null, usage: () => ({})},
 };
 
@@ -706,11 +723,19 @@ if (manual) {
   const dir = path.join(runsDir, `${manual.replace(':', '-')}-r${n}`);
   const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
   const hist = history(saved);
-  const {home, skill} = prepare(dir, hist);
+  let prompt;
+  if (hist.cardsOnly) {   // the same files as every other run of the batch; the app writes cards.json
+    prepareCardsRun(dir, sharedEvidence(batch, {fixture: path.join(here, 'eval_fixture.py'), skill: skillSource,
+      fixtureArgs: ['--noise', String(hist.noise), '--size', hist.size, ...(hist.plant ? ['--plant', hist.plant] : [])]}));
+    prompt = CARDS_PROMPT(fs.realpathSync(dir));
+  } else {
+    const {home, skill} = prepare(dir, hist);
+    prompt = PROMPT(skill, home);
+  }
   fs.writeFileSync(path.join(batch, 'batch.json'), JSON.stringify({...saved, ...hist, configs: [...new Set([...saved.configs, manual])]}));
   fs.writeFileSync(path.join(dir, 'manual.json'), JSON.stringify({config: manual, prepared: new Date().toISOString()}));
-  fs.writeFileSync(path.join(dir, 'prompt.txt'), PROMPT(skill, home));
-  console.log(`Run folder: ${dir}\n\nOpen ${PLATFORMS[platform].label}, start a new session and paste this prompt (also saved as prompt.txt in the run folder):\n\n${PROMPT(skill, home)}\n\nWhen the report is saved, score it with:\n  node tests/cross-platform-eval.mjs --score ${batch}`);
+  fs.writeFileSync(path.join(dir, 'prompt.txt'), prompt);
+  console.log(`Run folder: ${dir}\n\nOpen ${PLATFORMS[platform].label}, start a new session and paste this prompt (also saved as prompt.txt in the run folder):\n\n${prompt}\n\nWhen ${hist.cardsOnly ? 'cards.json' : 'the report'} is saved, score it with:\n  node tests/cross-platform-eval.mjs --score ${batch}`);
   process.exit(0);
 }
 
@@ -721,6 +746,7 @@ if (!scoreOnly) {   // --manual has already exited above
   for (const config of configs) {
     const [platform, model] = config.split(':');
     if (!PLATFORMS[platform] || !model) { console.error(`Unknown config ${config}. Use app:model, with app one of ${Object.keys(PLATFORMS).join(', ')}.`); process.exit(2); }
+    if (platform === 'cursor' && !flag('--cards-only') && !flag('--dry-run')) { console.error('Cursor runs from the command line only with --cards-only so far. For a whole review, run it by hand with --manual.'); process.exit(2); }
     if (!PLATFORMS[platform].command) { console.error(`${PLATFORMS[platform].label} has no launch command yet. Run it by hand with --manual ${config}, or see PLATFORMS in this file.`); process.exit(2); }
   }
   const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
@@ -753,7 +779,9 @@ if (!truth) { console.error(`No truth.json in ${batch}: nothing has run there.`)
 for (const d of fs.readdirSync(runsDir)) {
   const dir = path.join(runsDir, d), reports = path.join(dir, 'home/.second-look/reports');
   const made = readJson(path.join(dir, 'manual.json'), null);
-  if (made && !fs.existsSync(path.join(dir, 'run.json')) && fs.existsSync(reports) && fs.readdirSync(reports).some(f => f.endsWith('.html'))) {
+  const left = readJson(path.join(batch, 'batch.json'), {}).cardsOnly ? fs.existsSync(path.join(dir, 'cards.json'))
+    : fs.existsSync(reports) && fs.readdirSync(reports).some(f => f.endsWith('.html'));
+  if (made && !fs.existsSync(path.join(dir, 'run.json')) && left) {
     fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({config: made.config, exit: 0, timedOut: false, manual: true}));
   }
 }

@@ -220,6 +220,18 @@ try {
   assert.ok(again.stderr.includes('the model_mix card (planted pattern "model") names Claude Code in Claude Code claude-sonnet-r1 and Claude Code, Codex in Codex codex-default-r1'), again.stderr);
   const onlySummary = fs.readFileSync(path.join(only, 'summary.md'), 'utf8');
   assert.ok(onlySummary.includes('**Cards only**') && onlySummary.includes('planted pattern "images" is kept by Claude Code claude-sonnet-r1 only'));
+  // an app with no command line: --manual sets up the same files and prints the prompt; --score picks up its cards.json
+  const byHand = spawnSync(process.execPath, [evalScript, '--manual', 'cursor:default', '--out', only], {encoding: 'utf8'});
+  assert.equal(byHand.status, 0, byHand.stdout + byHand.stderr);
+  const handDir = runDir('cursor-default-r1');
+  assert.ok(byHand.stdout.includes('Open Grok Build (Cursor)') && byHand.stdout.includes('Read brief.md first') && byHand.stdout.includes('When cards.json is saved'), byHand.stdout);
+  assert.ok(fs.readFileSync(path.join(only, 'shared/brief.md')).equals(fs.readFileSync(path.join(handDir, 'brief.md'))), "the manual run got the batch's brief");
+  assert.equal(fs.readFileSync(path.join(handDir, 'prompt.txt'), 'utf8'), CARDS_PROMPT(fs.realpathSync(handDir)));
+  const waiting = spawnSync(process.execPath, [evalScript, '--score', only], {encoding: 'utf8'});
+  assert.ok(!waiting.stderr.includes('Grok Build'), 'a manual run with no cards.json yet is not scored');
+  fs.copyFileSync(path.join(runDir('claude-sonnet-r1'), 'cards.json'), path.join(handDir, 'cards.json'));
+  const picked = spawnSync(process.execPath, [evalScript, '--score', only], {encoding: 'utf8'});
+  assert.ok(fs.readFileSync(path.join(only, 'summary.md'), 'utf8').includes('| Claude Code claude-sonnet-r1 vs Grok Build (Cursor) cursor-default-r1 | 3 | 14 of 14 | 11 |'), picked.stdout + picked.stderr);
   // a run that wrote no cards.json has no cards to compare
   fs.rmSync(cardsFile);
   const missing = spawnSync(process.execPath, [evalScript, '--score', only], {encoding: 'utf8'});
