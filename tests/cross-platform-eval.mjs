@@ -72,7 +72,9 @@ import {sameNumbersGate} from './same-numbers.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
-const skillSource = path.join(root, 'plugins/second-look/skills/second-look');
+// SECOND_LOOK_EVAL_SKILL points at another copy of the skill, to add a run to a batch whose other runs used an
+// earlier revision (git archive <commit> plugins/second-look/skills/second-look | tar -x -C <folder>).
+const skillSource = process.env.SECOND_LOOK_EVAL_SKILL ? path.resolve(process.env.SECOND_LOOK_EVAL_SKILL) : path.join(root, 'plugins/second-look/skills/second-look');
 const skillScripts = new Set(fs.readdirSync(path.join(skillSource, 'scripts')));
 
 const args = process.argv.slice(2);
@@ -125,12 +127,13 @@ const PLATFORMS = {
     usage: () => ({}),
   },
   // Cursor's command-line agent (cursor-agent). "default" is the model saved in ~/.cursor/cli-config.json. Its
-  // sandbox is on and --force is off, so it writes files in the run folder and runs no command it wasn't allowed.
-  // Launched only for --cards-only so far: a whole review needs the skill's scripts, which this doesn't allow.
+  // sandbox is on. A cards-only run writes files and runs no command it wasn't allowed. A whole review has to run
+  // the skill's scripts, so it gets --force, which runs commands without asking, inside that sandbox: the nearest
+  // thing to Codex's workspace-write.
   cursor: {
     label: 'Grok Build (Cursor)',
-    command: (model, dir, prompt) => ['cursor-agent', ['-p', prompt, '--output-format', 'stream-json', '--workspace', dir,
-      '--trust', '--sandbox', 'enabled', ...(model === 'default' ? [] : ['--model', model])]],
+    command: (model, dir, prompt, {scripts = true} = {}) => ['cursor-agent', ['-p', prompt, '--output-format', 'stream-json', '--workspace', dir,
+      '--trust', '--sandbox', 'enabled', ...(scripts ? ['--force'] : []), ...(model === 'default' ? [] : ['--model', model])]],
     usage(events) {
       const result = events.findLast(e => e.type === 'result') || {};
       const init = events.find(e => e.type === 'system' && e.model) || {};
@@ -244,11 +247,11 @@ function sampleShapes(batch) {
 }
 
 // One review by one app: its log goes to <name>.jsonl and what happened to <name>.run.json (log.jsonl and run.json by default).
-function review(config, dir, prompt, timeoutMinutes, name = '') {
+function review(config, dir, prompt, timeoutMinutes, name = '', opts = {}) {
   const [platform, model] = config.split(':');
   const file = ext => path.join(dir, name ? `${name}.${ext}` : ext);
   const started = Date.now();
-  const [bin, argv] = PLATFORMS[platform].command(model, fs.realpathSync(dir), prompt);
+  const [bin, argv] = PLATFORMS[platform].command(model, fs.realpathSync(dir), prompt, opts);
   return new Promise(resolve => {
     const child = spawn(bin, argv, {cwd: dir, stdio: ['ignore', fs.openSync(file('log.jsonl'), 'w'), fs.openSync(file('stderr.txt'), 'w')]});
     let timedOut = false;
@@ -276,7 +279,7 @@ async function launch(config, dir, timeoutMinutes, hist) {
       fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({config, exit: 0, seconds: 0, timedOut: false, dryRun: true}));
       return;
     }
-    return review(config, dir, CARDS_PROMPT(fs.realpathSync(dir)), timeoutMinutes);
+    return review(config, dir, CARDS_PROMPT(fs.realpathSync(dir)), timeoutMinutes, '', {scripts: false});
   }
   const {home, skill} = prepare(dir, hist);
   const reports = path.join(home, '.second-look/reports');
@@ -746,7 +749,6 @@ if (!scoreOnly) {   // --manual has already exited above
   for (const config of configs) {
     const [platform, model] = config.split(':');
     if (!PLATFORMS[platform] || !model) { console.error(`Unknown config ${config}. Use app:model, with app one of ${Object.keys(PLATFORMS).join(', ')}.`); process.exit(2); }
-    if (platform === 'cursor' && !flag('--cards-only') && !flag('--dry-run')) { console.error('Cursor runs from the command line only with --cards-only so far. For a whole review, run it by hand with --manual.'); process.exit(2); }
     if (!PLATFORMS[platform].command) { console.error(`${PLATFORMS[platform].label} has no launch command yet. Run it by hand with --manual ${config}, or see PLATFORMS in this file.`); process.exit(2); }
   }
   const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
