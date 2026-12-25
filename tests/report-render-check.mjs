@@ -89,8 +89,11 @@ function inspect() {
 const browser = await chromium.launch({
   executablePath: process.env.SECOND_LOOK_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true});
 let failed = 0;
+// Reports are checked a few at a time, each in its own page. One after another, the 23 scenarios took 153 to 169
+// seconds, and the check runner stops a check at 180.
+const AT_ONCE = Number(process.env.SECOND_LOOK_RENDER_AT_ONCE) || 4;
 try {
-  for (const report of reports) {
+  const check = async report => {
     const name = path.basename(report, '.html');
     const dir = path.join(output, name);
     fs.mkdirSync(dir, {recursive: true});
@@ -144,10 +147,17 @@ try {
     problems.unshift(...errors);
     await page.close();
 
-    console.log(`${problems.length ? 'FAIL' : 'PASS'}  ${report}`);
-    for (const p of problems) console.log(`      ${p}`);
-    console.log(`      ${shots.length} screenshots in ${dir}`);
-    if (problems.length) failed++;
+    return {problems, lines: [`${problems.length ? 'FAIL' : 'PASS'}  ${report}`, ...problems.map(p => `      ${p}`), `      ${shots.length} screenshots in ${dir}`]};
+  };
+  const results = new Array(reports.length);
+  let next = 0;
+  await Promise.all(Array.from({length: Math.min(AT_ONCE, reports.length)}, async () => {
+    while (next < reports.length) { const i = next++; results[i] = await check(reports[i]); }
+  }));
+  // printed in the reports' order, whichever finished first
+  for (const r of results) {
+    for (const line of r.lines) console.log(line);
+    if (r.problems.length) failed++;
   }
 } finally {
   await browser.close();
