@@ -29,7 +29,7 @@
 //   node tests/cross-platform-eval.mjs --cards-only --configs claude:sonnet,codex:default --runs 1
 //                                                           one step of a review, for an app whose quota can't pay for
 //                                                           a whole one (tests/cards-only.mjs): every run gets the same
-//                                                           collector output, select_cards.py's rows and the parts of
+//                                                           collector output, select_cards.py's rows, routines.py's list and the parts of
 //                                                           SKILL.md that decide cards, and writes only which cards it
 //                                                           keeps and the apps each names. Judged by the card gate alone
 //   node tests/cross-platform-eval.mjs --card-line 11/11     the line for model-found cards in the card gate below

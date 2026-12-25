@@ -185,10 +185,10 @@ try {
   const skillMd = fs.readFileSync(path.join(here, '../plugins/second-look/skills/second-look/SKILL.md'), 'utf8');
   const brief = cardsBrief(skillMd);
   for (const part of ['## 2. Habit evidence', '### What they keep correcting', '## Saving time and usage', '## 3. Repeat work',
-    '## Cards the numbers decide', '## The candidate record', '## Choosing the cards', '**Only cards that hold up.**', '"decision": "kept | dropped"']) {
+    '### Suggested routines', '### Goals worth retrying on a new model', '## Cards the numbers decide', '## The candidate record', '## Choosing the cards', '**Only cards that hold up.**', '"decision": "kept | dropped"']) {
     assert.ok(brief.includes(part), `the brief holds ${part}`);
   }
-  for (const left of ['### Suggested routines', '## Project retro', '## 4. The report', '**Keep your skills current**']) assert.ok(!brief.includes(left), `the brief leaves out ${left}`);
+  for (const left of ['## Project retro', '## 4. The report', '**Keep your skills current**']) assert.ok(!brief.includes(left), `the brief leaves out ${left}`);
   assert.ok(brief.length < skillMd.length / 3, `the brief is under a third of SKILL.md (${brief.length} of ${skillMd.length} characters)`);
   assert.throws(() => cardsBrief(skillMd.replace('## Cards the numbers decide', '## Cards')), /no "## Cards the numbers decide" section/);
   // every run gets the same files, made once; a right record passes and no report is built
@@ -198,7 +198,7 @@ try {
   assert.match(first.stdout, /S3 same evidence, same numbers: not judged\. Cards only/);
   assert.match(first.stdout, /Same evidence, same cards: pass across Claude Code, Codex\./);
   const runDir = name => path.join(only, 'runs', name);
-  for (const name of ['evidence.json', 'history.json', 'rows.json', 'brief.md']) {
+  for (const name of ['evidence.json', 'history.json', 'rows.json', 'routines.txt', 'brief.md']) {
     const shared = fs.readFileSync(path.join(only, 'shared', name));
     for (const r of ['claude-sonnet-r1', 'codex-default-r1']) assert.ok(shared.equals(fs.readFileSync(path.join(runDir(r), name))), `${r} got the batch's ${name}`);
   }
@@ -206,6 +206,9 @@ try {
     ['briefing', 'helper_agent', 'long_sessions', 'model_mix', 'output_checks', 'unchecked_ships']);
   assert.deepEqual(fs.readdirSync(path.join(runDir('codex-default-r1'), 'home/.second-look/reports')), [], 'no report is built');
   assert.match(CARDS_PROMPT('/x'), /Read brief\.md first/);
+  // the routines list is whole: every request of the planted Monday summary is in it
+  const routines = fs.readFileSync(path.join(only, 'shared/routines.txt'), 'utf8');
+  for (const id of truth.planted.weekly.sessions) assert.ok(routines.includes(id), `routines.txt lists ${id}`);
   // one app names another app on a card the script decides, and drops a model-found one: the first fails the batch
   const cardsFile = path.join(runDir('codex-default-r1'), 'cards.json');
   const written = JSON.parse(fs.readFileSync(cardsFile, 'utf8'));
