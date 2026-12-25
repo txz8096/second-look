@@ -1759,6 +1759,8 @@ def data_scope(home, aggs, export_paths, review_app=None):
             row["read_issue"] = issue
             if agg.compressed_unread:
                 row["compressed_unread"] = agg.compressed_unread
+                if agg.read_issues - {"compressed"}:   # more is missing than the compressed logs it counted
+                    row["other_read_issue"] = True
             if row["state"] == "not_found":   # a blocked folder looks absent, but the app is there
                 row["state"] = "logs"
     scope = {"through": now.date().isoformat(), "retention_days": retention,

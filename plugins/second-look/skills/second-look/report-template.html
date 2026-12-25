@@ -2540,7 +2540,13 @@ stackTables();
   const sampledLine = src => `${src.sessions ? `${src.sessions} ${src.sessions === 1 ? "session" : "sessions"} sampled` : "Sessions sampled"}${src.from && src.to ? ` · ${dayLabel(src.from)} – ${dayLabel(src.to)}` : ""}`;
   // a claude.ai run can't take a ChatGPT or Gemini export; those go into a review on the person's computer
   const webRun = SCOPE.sources.some(s => s.state === "not_readable");
-  const readStatus = src => src.read_issue === "partial" ? "Partly read" : src.read_issue === "invalid_export" ? "Export not recognized" : "Couldn’t open history";
+  // session logs the app compressed and nothing on this computer could open: the collector counts them
+  const compressedLogs = src => src.read_issue && Number(src.compressed_unread) > 0 ? Number(src.compressed_unread) : 0;
+  // other_read_issue: the same source also had a log it couldn't open or parse, so more is missing than the count
+  const compressedOnly = src => compressedLogs(src) > 0 && !src.other_read_issue;
+  const compressedLabel = src => `${thousands(compressedLogs(src))} compressed ${name(SOURCES, src.id)} session ${compressedLogs(src) === 1 ? "log" : "logs"}`;
+  const readStatus = src => src.read_issue === "partial" ? "Partly read" : src.read_issue === "invalid_export" ? "Export not recognized"
+    : compressedOnly(src) ? "Compressed, not read" : "Couldn’t open history";
   const scopeCard = (label, title, body, steps = [], align = "") =>
     `<span class="term" tabindex="0"${align ? ` data-align="${align}"` : ""}>${label}<span class="term-card" role="tooltip"><span class="card-h">${title}</span>${body}${steps.map(s => `<span class="card-step">${s}</span>`).join("")}</span></span>`;
   const keepSteps = () => canKeep("claude_code") ? ["Say <code>keep a year of logs</code> and Second Look raises it to 365 days for you."] : ["Earlier weeks can't be recovered."];
@@ -2640,9 +2646,12 @@ stackTables();
           <div class="field"><button type="button" class="copy" aria-live="polite">Copy</button><pre>Add my ${label} export to my Second Look history, then create a new report. Confirm the sources and dates included.</pre></div>`);
       }
       if (src.read_issue) {
-        const detail = src.id === "cursor"
+        const n = compressedLogs(src), access = `<p>Ask your assistant to check access to your ${label} logs, then run another review once it can read them.</p>`;
+        const detail = n
+          ? `<p>${label} compressed ${thousands(n)} older session ${n === 1 ? "log" : "logs"}, and this computer has nothing to open ${n === 1 ? "it" : "them"}. Install <code>zstd</code>, then run another review to include ${n === 1 ? "it" : "them"}.</p>${src.other_read_issue ? access : ""}`
+          : src.id === "cursor"
           ? "<p>Open Second Look in Codex and say <code>check my Grok Build access</code> to run a read-only check.</p>"
-          : `<p>Ask your assistant to check access to your ${label} logs, then run another review once it can read them.</p>`;
+          : access;
         return `<span>${readStatus(src)}</span>` + actionDetails("How to fix", label, detail);
       }
       if (src.state === "missing") return "Export needed";
@@ -2665,9 +2674,13 @@ stackTables();
     });
     document.getElementById("tl-sources").innerHTML = sources.map(src => row(src.label, src.track, src.status)).join("");
     const affected = SCOPE.sources.filter(src => src.read_issue).length;
+    const packed = SCOPE.sources.filter(compressedLogs);
+    const leftOut = packed.map(src => `${compressedLabel(src)} ${compressedLogs(src) === 1 ? "was" : "were"} left out.`).join(" ");
+    const missing = !packed.length ? "The number of missing sessions is unknown."
+      : SCOPE.sources.every(src => !src.read_issue || compressedOnly(src)) ? leftOut : `${leftOut} The number of other missing sessions is unknown.`;
     const issues = document.getElementById("scope-read-issues");
     issues.hidden = !affected;
-    issues.textContent = affected ? `Second Look couldn’t fully read ${affected} ${affected === 1 ? "source" : "sources"}. This report includes the sessions it could read. The number of missing sessions is unknown.` : "";
+    issues.textContent = affected ? `Second Look couldn’t fully read ${affected} ${affected === 1 ? "source" : "sources"}. This report includes the sessions it could read. ${missing}` : "";
     const self = reviewApp(), selfNote = document.getElementById("scope-review-app");
     selfNote.hidden = !self;
     selfNote.textContent = self ? reviewAppNote(self) : "";
