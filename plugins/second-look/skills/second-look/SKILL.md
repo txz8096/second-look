@@ -727,10 +727,13 @@ and still works on current models.
    - `usage`: long-session share, typical request, the biggest sessions, how often each usage limit
      filled up (`limit_hits`, by app and kind), and `starting_context` (what loads before the first message, unused skills and plugins,
      copied instruction files, and the gain from trimming them).
-   - `agent_checks`: sessions where the agent edited code, how many ran a test, build, lint,
-     browser check or verifying subagent after the last edit, the sessions that shipped code
+   - `agent_checks`: sessions where the agent edited code, how many checked it after
+     the last edit, the sessions that shipped code
      (`sessions_shipped`) and how many of them checked before every ship (`shipped_checked`), and `unchecked_ships` (a commit,
-     push, deploy or "ship it" while code edits were still unchecked) with samples. Prose and
+     push, deploy or "ship it" while code edits were still unchecked) with samples. A check is
+     a test, build, lint or browser step, a request to the app running locally, a run of a file the session changed, a
+     subagent asked to verify or review the change, or a verify or review skill that then did something: ran a command,
+     used a subagent or read the change, before the next message. A skill that only loaded, or an app that was only started, isn't a check. Prose and
      settings files don't count as code. Open two samples and confirm them in the log before
      citing the number.
    - `delegation`: sessions that handed work to a subagent (by purpose: research, check,
@@ -1954,7 +1957,7 @@ It stops Claude Code deleting logs after 30 days. Weeks already deleted stay gon
 | Explaining | Rules retyped per week | retyped | A rule typed by hand | Lower |
 | Explaining | Refinements per session | refinements / sessions | A follow-up that builds on a good answer | Higher |
 | Checking | Output checking | checked / build sessions | Asked for sources, what could break or a critique | Higher |
-| Checking | Tested by the AI | agent_checked / edited | A test, build, lint or browser check after the last code edit | Higher |
+| Checking | Tested by the AI | agent_checked / edited | A check after the last code edit: a test, build, lint or browser step, running what it changed, a helper's review, or a verify or review skill that did something | Higher |
 | Checking | Untested changes shipped per week | unchecked_ships | A commit, push, deploy or "ship it" with edits unchecked | Lower |
 | Handing off | Sessions crowded with lookups | read_heavy / metered | 25+ reads and searches in the main session | Lower |
 | Handing off | What you handed off (bars, beside the line chart) | delegated_research, delegated_check, delegated_build / all three | Subagent runs, sorted by keywords in each request | More research and checks |
