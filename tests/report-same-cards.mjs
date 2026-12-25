@@ -74,12 +74,12 @@ try {
   // runs that agree pass
   const agree = gate([run('Claude Code', 1), run('Claude Code', 2), run('Codex', 1)]);
   assert.ok(agree.judged && agree.passed, agree.failures.join('; '));
-  // 7 model-found patterns and 7 traps on the key; 14 of 14, and the line is 8 of 11 of them, rounded up
+  // 7 model-found patterns and 7 traps on the key; 14 of 14, and the line is 10 of 11 of them, rounded up
   assert.deepEqual(agree.pairs.map(p => [p.runs.join(' vs '), p.script, p.agree, p.total, p.need]),
-    [['Claude Code r1 vs Codex r1', 4, 14, 14, 11], ['Claude Code r2 vs Codex r1', 4, 14, 14, 11]]);
+    [['Claude Code r1 vs Codex r1', 4, 14, 14, 13], ['Claude Code r2 vs Codex r1', 4, 14, 14, 13]]);
   assert.deepEqual(agree.key, []);
-  assert.deepEqual(MODEL_CARD_LINE, {need: 8, of: 11});
-  assert.equal(cardsNeeded(11), 8);
+  assert.deepEqual(MODEL_CARD_LINE, {need: 10, of: 11});
+  assert.equal(cardsNeeded(11), 10);
 
   // a card a script decides, kept by one run only: fails, naming the card and both runs
   const kept = gate([run('Claude Code', 1), run('Codex', 1, drop('model'))]);
@@ -102,17 +102,20 @@ try {
   const noCard = gate([run('Claude Code', 1), run('Codex', 1, r => { delete r.apps['p-model']; })]);
   assert.deepEqual(noCard.failures, ['Claude Code r1 vs Codex r1: the model_mix card (planted pattern "model") names Claude Code in Claude Code r1 and no card in its report in Codex r1']);
 
-  // model-found cards have their own line: 3 differences of 14 pass and are listed, 4 fail
-  const inside = gate([run('Claude Code', 1), run('Codex', 1, r => { drop('images')(r); drop('wording')(r); r.apps['p-links'] = ['Codex']; })]);
+  // model-found cards have their own line: 1 difference of 14 passes and is listed, 2 fail, whether a card is
+  // kept by one run only or names different apps
+  const inside = gate([run('Claude Code', 1), run('Codex', 1, r => { r.apps['p-links'] = ['Codex']; })]);
   assert.ok(inside.passed, inside.failures.join('; '));
-  assert.deepEqual([inside.pairs[0].agree, inside.pairs[0].total, inside.pairs[0].need], [11, 14, 11]);
-  assert.deepEqual(inside.pairs[0].differ.sort(), ['planted pattern "images" is kept by Claude Code r1 only',
-    'planted pattern "links" names Claude Code, Codex in Claude Code r1 and Codex in Codex r1',
-    'planted pattern "wording" is kept by Claude Code r1 only']);
+  assert.deepEqual([inside.pairs[0].agree, inside.pairs[0].total, inside.pairs[0].need], [13, 14, 13]);
+  assert.deepEqual(inside.pairs[0].differ, ['planted pattern "links" names Claude Code, Codex in Claude Code r1 and Codex in Codex r1']);
+  const two = gate([run('Claude Code', 1), run('Codex', 1, r => { drop('images')(r); r.apps['p-links'] = ['Codex']; })]);
+  assert.match(two.failures[0], /^Claude Code r1 vs Codex r1: model-found cards: the runs agree on 12 of 14; the line is 13\. /);
+  // at the first line, 8 of 11, three differences passed
+  assert.ok(gate([run('Claude Code', 1), run('Codex', 1, r => { drop('images')(r); drop('wording')(r); r.apps['p-links'] = ['Codex']; })], {line: parseLine('8/11')}).passed);
   const four = r => { drop('images')(r); drop('wording')(r); drop('weekly')(r); drop('same-bug')(r); };
   const outside = gate([run('Claude Code', 1), run('Codex', 1, four)]);
   assert.equal(outside.failures.length, 1);
-  assert.match(outside.failures[0], /^Claude Code r1 vs Codex r1: model-found cards: the runs agree on 10 of 14; the line is 11\. /);
+  assert.match(outside.failures[0], /^Claude Code r1 vs Codex r1: model-found cards: the runs agree on 10 of 14; the line is 13\. /);
   assert.match(outside.failures[0], /planted pattern "same-bug" is kept by Claude Code r1 only/);
   // the line is configurable: at 11 of 11 one difference fails; a looser line lets the four through
   assert.equal(gate([run('Claude Code', 1), run('Codex', 1, drop('images'))], {line: parseLine('11/11')}).passed, false);
@@ -167,7 +170,7 @@ try {
   assert.match(dry.stdout, /Same evidence, same cards: pass across Claude Code, Codex\./);
   const summary = () => fs.readFileSync(path.join(batch, 'summary.md'), 'utf8');
   assert.match(summary(), /## Same evidence, same cards \(MEL-242\)\n\n\*\*Pass\*\* across Claude Code, Codex\./);
-  assert.match(summary(), /open for the author to decide/);
+  assert.match(summary(), /at least 10 of 11, the line the author set/);
   // one app's record drops the card the numbers keep: the batch exits 1 and names the card and the two runs
   const reports = path.join(batch, 'runs/codex-default-r1/home/.second-look/reports');
   const file = path.join(reports, fs.readdirSync(reports).find(f => f.endsWith('.candidates.json')));
@@ -231,7 +234,7 @@ try {
   assert.ok(!waiting.stderr.includes('Grok Build'), 'a manual run with no cards.json yet is not scored');
   fs.copyFileSync(path.join(runDir('claude-sonnet-r1'), 'cards.json'), path.join(handDir, 'cards.json'));
   const picked = spawnSync(process.execPath, [evalScript, '--score', only], {encoding: 'utf8'});
-  assert.ok(fs.readFileSync(path.join(only, 'summary.md'), 'utf8').includes('| Claude Code claude-sonnet-r1 vs Grok Build (Cursor) cursor-default-r1 | 3 | 14 of 14 | 11 |'), picked.stdout + picked.stderr);
+  assert.ok(fs.readFileSync(path.join(only, 'summary.md'), 'utf8').includes('| Claude Code claude-sonnet-r1 vs Grok Build (Cursor) cursor-default-r1 | 3 | 14 of 14 | 13 |'), picked.stdout + picked.stderr);
   // a run that wrote no cards.json has no cards to compare
   fs.rmSync(cardsFile);
   const missing = spawnSync(process.execPath, [evalScript, '--score', only], {encoding: 'utf8'});
