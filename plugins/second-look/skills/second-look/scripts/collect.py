@@ -172,6 +172,29 @@ CHECK_TOOL = re.compile(r"browser|preview_|playwright|screenshot|simulator|chrom
 CHECK_CMD = re.compile(r"\b(pytest|unittest|jest|vitest|mocha|cypress|playwright|go (test|vet)|cargo (test|check|clippy)|"
                        r"(npm|pnpm|yarn|bun)( run)? (test|build|lint|check|typecheck)|tsc\b|eslint|ruff|mypy|flake8|"
                        r"make (test|check)|xcodebuild[^|;&\n]*\btest|swift (test|build)|check_\w+\.py|validate|lint)", re.I)
+# A helper is also checking when it's asked to review the change itself, by whatever word
+REVIEW_REQUEST = re.compile(r"\b(review|audit)\b.{0,60}\b(diff|changes?|code|implementation|pull request|PR(?! template)|patch|commits?|branch)\b|"
+                            r"\bcode[- ]review|\bfor (bugs|regressions)\b", re.I)
+# Skills whose job is checking the work. One counts as a check once the agent did something with it, so a skill that
+# loaded and did nothing doesn't.
+CHECK_SKILL = re.compile(r"(^|[-_])(verif\w*|checks?|tests?|testing|qa)([-_]|$)|^review$|(^|[-_])((code|security|pr)-review|review-(code|pr|diff|changes))", re.I)
+# How a log shows the user starting a skill: Claude Code's /name, then Codex's $name and the copy of the skill it attaches
+TYPED_SKILL = re.compile(r"<command-name>/?([\w:.-]+)</command-name>|^\s*<skill>\s*<name>([^<]+)</name>|(?:^\s*|\[)\$([A-Za-z][\w:-]*)(?=[\s\]),.!?]|$)")
+SKILL_LOAD = re.compile(r"(?<![\w.-])([\w.-]+)/SKILL\.md")      # Codex loads a skill by reading its file
+SKILL_FILE = re.compile(r"SKILL\.md|/\.(claude|codex|cursor|gemini|agents)/([^\s'\"]*/)?skills/")
+LOOK_TOOLS = {"Read", "Grep"}
+LOOK_CMD = re.compile(r"^\W*(grep|rg|sed|cat(?!\s*>)|head|tail|awk|diff)\b|\bgit(\s+-[cC]\s+\S+|\s+-\S+)*\s+(diff|show)\b|\bgh pr diff\b")
+# shell steps that say nothing about the change: git and folder housekeeping, installs, waiting, comments, bare loop words
+IDLE_CMD = re.compile(r"^\W*(git|gh|cd|pwd|export|set|source|sleep|wait|mkdir|touch|cp|mv|rm|chmod|kill|pkill|which|date|true|printf|ln|open|lsof|ps|brew|"
+                      r"for|while|until|if|do|then|else|done|fi|(npm|pnpm|yarn|bun|pip3?|uv) (i|ci|install|add|sync))\b|^\s*#|^\W*(\w+=\S*(\s+|$))*$|\s--version\s*$")
+# Running the app: a request to a local address, or running the file that was just changed
+LOCAL_REQUEST = re.compile(r"(^|[\s(`])(curl|wget|https?)\s", re.I)
+REQUEST_EXTRAS = re.compile(r"\s(-H|--header|-d|--data[\w-]*|-e|--referer)\s*(\"[^\"]*\"|'[^']*'|\S+)")   # text sent along, not the address
+LOCAL_ADDRESS = re.compile(r"\b(curl|wget|https?)\s([^|;&\n]{0,300}?(\s|['\"]|//))?(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?=[:/\s'\")]|$)", re.I)
+RUN_FILE = re.compile(r"^[\s(]*(?:\w+=\S*\s+)*(?:(?:uv run|poetry run|npx|time|timeout\s+\S+)\s+)*"
+                      r"(?:(?:\S*/)?(?:python[\d.]*|node|bun|deno run|go run|tsx|ts-node|ruby|php|perl|bash|sh|zsh|swift|Rscript)\s+(?:-\S+\s+)*|(?=\.?/))"
+                      r"([^\s-]\S*\.\w+)(?=[\s)]|$)")
+QUOTED_PATH = re.compile(r"([\"'])([\w./~-]+)\1")
 SHIP_CMD = re.compile(r"\bgit\b[^|;&\n]*\b(commit|push)\b|\bgh pr (create|merge)\b|\b(vercel|netlify|firebase|fly)\b[^|;&\n]*deploy|"
                       r"\b(npm|pnpm|yarn) publish\b", re.I)
 READ_ONLY = re.compile(r"^\W*(grep|rg|sed|cat|ls|find|head|tail|wc|echo|awk|diff|git (log|diff|show|status))\b")
@@ -519,6 +542,23 @@ def shell_segments(blob):
     return [p for p in re.split(r"&&|\|\||[;|\n]", bare) if p.strip() and not re.match(r"\s*cd\b", p)]
 
 
+def is_check_request(text):
+    """Whether what a helper agent was asked to do is a check."""
+    text = re.sub(r"\\[nrt]", " ", text)      # the call is logged as JSON, so its line breaks are still escaped
+    return bool(CHECK.search(text) or REVIEW_REQUEST.search(text))
+
+
+def skill_step(name, blob, segs, runs):
+    """What one call did for a skill that is running: "act" when it ran something, "look" when it read the work, or None."""
+    if any(not IDLE_CMD.search(re.sub(r"^\s*(do|then|else)\s+", "", p)) and not SHIP_CMD.search(p) for p in runs):
+        return "act"
+    if SKILL_FILE.search(blob):      # reading the skill's own files is still loading it
+        segs = [p for p in segs if re.search(r"\bgit\b", p)]
+    elif name in LOOK_TOOLS:
+        return "look"
+    return "look" if any(LOOK_CMD.search(p) for p in segs) else None
+
+
 def is_lookup(name, blob, shell=False):
     """A tool call that only reads: a file read, a search, or a shell command made of read-only commands.
     The same test as the reads counted in each session's timeline."""
@@ -580,9 +620,9 @@ class Agg:
         job or start work in parallel. Others are ignored. folder is where the call ran. An edit also keeps
         the file's path and a ship the folders it ran in, so agent_checks() can tell which edits went out."""
         edit = name in EDIT_TOOLS and not shell or is_patch(blob, shell)
-        runs = []
+        segs, runs = [], []
         if name in DELEGATE_TOOLS:
-            self.timeline[session].append(("delegate", "check" if CHECK.search(blob) else
+            self.timeline[session].append(("delegate", "check" if is_check_request(blob) else
                                            "research" if RESEARCH.search(blob) else "build"))
         if name in READ_TOOLS:
             self.timeline[session].append(("read", name))
@@ -592,8 +632,14 @@ class Agg:
                 self.timeline[session].append(("read", "shell"))
             runs = [p for p in segs if not READ_ONLY.match(p)]
         if CHECK_TOOL.search(name) or any(CHECK_CMD.search(p) for p in runs) or (
-                name in DELEGATE_TOOLS and CHECK.search(blob)):
+                name in DELEGATE_TOOLS and is_check_request(blob)) or (
+                LOCAL_ADDRESS.search(REQUEST_EXTRAS.sub(" ", blob)) and any(LOCAL_REQUEST.search(p) and not IDLE_CMD.search(p) for p in runs)):
             self.timeline[session].append(("check", name))
+        for m in filter(None, map(RUN_FILE.search, shell_segments(QUOTED_PATH.sub(r"\2", blob)) if runs else [])):
+            self.timeline[session].append(("ran", m.group(1)))
+        did = skill_step(name, blob, segs, runs)
+        if did:
+            self.timeline[session].append((did, name))
         if SETUP_TOOL.search(name) or any(SETUP_CMD.search(p) for p in runs):
             self.timeline[session].append(("setup", name))
         if background or any(SPAWN_CMD.search(p.strip()) for p in runs):
@@ -609,7 +655,14 @@ class Agg:
             if not paths:
                 self.timeline[session].append(("edit", name, None))
 
+    def add_skill(self, session, name):
+        """A skill that checks the work started. agent_checks() decides whether it did anything."""
+        if CHECK_SKILL.search(name.split(":")[-1].strip()):
+            self.timeline[session].append(("skill", name))
+
     def add_command(self, ts, session, text):
+        for found in TYPED_SKILL.finditer(text or ""):
+            self.add_skill(session, next(filter(None, found.groups())))
         m = SLASH.search(text or "")
         if not m:
             return
@@ -736,6 +789,7 @@ def claude_code(home, since):
                             sk = (c.get("input") or {}).get("skill", "?")
                             a.skills[sk] += 1
                             a.skill_sessions.add(session)
+                            a.add_skill(session, str(sk))
                             a.events.append((ts, "skill", sk))
             elif e.get("type") == "system" and "compact" in json.dumps(e)[:400].lower():
                 a.compactions += 1
@@ -812,6 +866,9 @@ def codex(home, since):
                 if is_patch(blob) or not cmds:
                     a.add_action(session, p.get("name") or kind, blob, folder=at)
                 for cmd in cmds:
+                    if "SKILL.md" in cmd and any(map(READ_ONLY.match, shell_segments(cmd))) and not re.search(r">\s*\S*SKILL\.md", cmd):
+                        for skill in SKILL_LOAD.findall(cmd):
+                            a.add_skill(session, skill)
                     a.add_action(session, p.get("name") or kind, cmd, shell=True, folder=at)
     # de-duplicate, part of reading the format: codex logs a user turn as both message and user_message
     seen, uniq = set(), []
@@ -1931,10 +1988,26 @@ def agent_checks(steps, opened=None):
     """Walk one session's log: did a check run after the last edit, did it ship code (a commit, push or deploy
     the agent ran, or the user asking for one after an edit), and was anything shipped or accepted while edits
     were still unchecked? A commit, push or deploy ships the edits in its own repository; an edit in another one
-    stays pending until that one ships. opened is the folder the session was opened in."""
+    stays pending until that one ships. opened is the folder the session was opened in.
+
+    A check is a test, build, lint or browser step, a helper asked to check, a request to the app running locally, a run
+    of a file the session changed, or a verify or review skill that did something: ran a command, handed work to a
+    helper or read the work. The skill covers the work until the next message or ship. Once the code is edited again,
+    it has to run something again; reading isn't enough."""
     last_edit = last_check = -1
+    skill = None      # what the running skill still needs to count: "look" (reading is enough) or "act"
     edits, pending, ships, samples, shipped = set(), [], 0, [], False
     for i, (kind, detail, *place) in enumerate(steps):
+        if (kind == "ran" and any(path and (path == detail or path.endswith("/" + re.sub(r"^\./", "", detail)))
+                                  for path in edits)
+                or skill and (kind in ("act", "delegate") or kind == skill)):
+            kind = "check"
+        if kind == "skill":
+            skill = "look"
+        elif kind in ("prompt", "ship"):
+            skill = None
+        elif kind == "edit" and skill:
+            skill = "act"
         if kind == "edit":
             last_edit = i
             path = place[0] if place else None
