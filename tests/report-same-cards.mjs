@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {CARDS_PROMPT, cardsBrief} from './cards-only.mjs';
 import {MODEL_CARD_LINE, againstKey, cardApps, cardsNeeded, keptCards, parseLine, sameCardsGate} from './same-cards.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -179,9 +180,50 @@ try {
   assert.ok(scored.stderr.includes('Same evidence, same cards: FAIL across Claude Code, Codex (1):') && scored.stderr.includes(failure), scored.stderr);
   assert.match(scored.stdout, /S3 same evidence, same numbers: pass/, 'the number gate is judged apart');
   assert.ok(summary().includes('**Fail** across Claude Code, Codex.') && summary().includes(`- ${failure}`));
+
+  // ---------- cards-only mode: one step of a review, for an app whose quota can't pay for a whole one ----------
+  const skillMd = fs.readFileSync(path.join(here, '../plugins/second-look/skills/second-look/SKILL.md'), 'utf8');
+  const brief = cardsBrief(skillMd);
+  for (const part of ['## 2. Habit evidence', '### What they keep correcting', '## Saving time and usage', '## 3. Repeat work',
+    '## Cards the numbers decide', '## The candidate record', '## Choosing the cards', '**Only cards that hold up.**', '"decision": "kept | dropped"']) {
+    assert.ok(brief.includes(part), `the brief holds ${part}`);
+  }
+  for (const left of ['### Suggested routines', '## Project retro', '## 4. The report', '**Keep your skills current**']) assert.ok(!brief.includes(left), `the brief leaves out ${left}`);
+  assert.ok(brief.length < skillMd.length / 3, `the brief is under a third of SKILL.md (${brief.length} of ${skillMd.length} characters)`);
+  assert.throws(() => cardsBrief(skillMd.replace('## Cards the numbers decide', '## Cards')), /no "## Cards the numbers decide" section/);
+  // every run gets the same files, made once; a right record passes and no report is built
+  const only = path.join(dir, 'cards-only');
+  const first = spawnSync(process.execPath, [evalScript, '--cards-only', '--dry-run', '--smoke', '--out', only], {encoding: 'utf8'});
+  assert.equal(first.status, 0, first.stdout + first.stderr);
+  assert.match(first.stdout, /S3 same evidence, same numbers: not judged\. Cards only/);
+  assert.match(first.stdout, /Same evidence, same cards: pass across Claude Code, Codex\./);
+  const runDir = name => path.join(only, 'runs', name);
+  for (const name of ['evidence.json', 'history.json', 'rows.json', 'brief.md']) {
+    const shared = fs.readFileSync(path.join(only, 'shared', name));
+    for (const r of ['claude-sonnet-r1', 'codex-default-r1']) assert.ok(shared.equals(fs.readFileSync(path.join(runDir(r), name))), `${r} got the batch's ${name}`);
+  }
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(only, 'shared/rows.json'), 'utf8')).cards.map(r => r.line).sort(),
+    ['briefing', 'helper_agent', 'long_sessions', 'model_mix', 'output_checks', 'unchecked_ships']);
+  assert.deepEqual(fs.readdirSync(path.join(runDir('codex-default-r1'), 'home/.second-look/reports')), [], 'no report is built');
+  assert.match(CARDS_PROMPT('/x'), /Read brief\.md first/);
+  // one app names another app on a card the script decides, and drops a model-found one: the first fails the batch
+  const cardsFile = path.join(runDir('codex-default-r1'), 'cards.json');
+  const written = JSON.parse(fs.readFileSync(cardsFile, 'utf8'));
+  written.candidates.find(c => c.line === 'model_mix').apps = ['Claude Code', 'Codex'];
+  written.candidates.find(c => c.id === 'images').decision = 'dropped';
+  fs.writeFileSync(cardsFile, JSON.stringify(written));
+  const again = spawnSync(process.execPath, [evalScript, '--score', only], {encoding: 'utf8'});
+  assert.equal(again.status, 1, again.stdout + again.stderr);
+  assert.ok(again.stderr.includes('the model_mix card (planted pattern "model") names Claude Code in Claude Code claude-sonnet-r1 and Claude Code, Codex in Codex codex-default-r1'), again.stderr);
+  const onlySummary = fs.readFileSync(path.join(only, 'summary.md'), 'utf8');
+  assert.ok(onlySummary.includes('**Cards only**') && onlySummary.includes('planted pattern "images" is kept by Claude Code claude-sonnet-r1 only'));
+  // a run that wrote no cards.json has no cards to compare
+  fs.rmSync(cardsFile);
+  const missing = spawnSync(process.execPath, [evalScript, '--score', only], {encoding: 'utf8'});
+  assert.ok(missing.status === 1 && missing.stderr.includes("Codex codex-default-r1: no candidate record, so its cards can't be compared"), missing.stderr);
 } finally {
   fs.rmSync(dir, {recursive: true, force: true});
 }
 console.log('same-cards gate test passed: runs that agree pass; a script-decided card kept by one run only, or naming different apps, ' +
   'fails and names the card and the runs; model-found cards pass at their line and fail under it; one app is not judged; ' +
-  'the eval prints the section on a dry run and exits 1 when two apps keep different cards.');
+  'the eval prints the section on a dry run and exits 1 when two apps keep different cards; cards-only runs share one collector output and are held to the same gate.');

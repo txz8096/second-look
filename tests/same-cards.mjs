@@ -147,7 +147,7 @@ export function sameCardsGate(runs, truth = {}, {line = MODEL_CARD_LINE} = {}) {
   const of = app => runs.filter(r => r.app === app);
   const name = r => `${r.app} ${r.run}`;
   for (const r of runs.filter(r => !r.cards)) out.failures.push(`${name(r)}: no candidate record, so its cards can't be compared`);
-  if (runs.every(r => r.dryRun)) out.notes.push('Dry run: the sample report stands in for every run, so this compares it with itself.');
+  if (runs.every(r => r.dryRun)) out.notes.push('Dry run: the same stand-in is every run, so this compares it with itself.');
   else for (const r of runs.filter(r => r.cards && !r.dryRun)) for (const d of againstKey(r.cards, truth)) out.key.push(`${name(r)}: ${d}`);
 
   // the model-found cards the answer key lists: every pair is judged on these, kept or not

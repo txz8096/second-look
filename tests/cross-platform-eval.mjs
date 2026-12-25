@@ -26,6 +26,12 @@
 //                                                           review on history that ends 14 days ago, then the user saves
 //                                                           the rules it recommended and two weeks of sessions follow, then
 //                                                           a second review. tests/two_cycle_checks.py scores the pass line
+//   node tests/cross-platform-eval.mjs --cards-only --configs claude:sonnet,codex:default --runs 1
+//                                                           one step of a review, for an app whose quota can't pay for
+//                                                           a whole one (tests/cards-only.mjs): every run gets the same
+//                                                           collector output, select_cards.py's rows and the parts of
+//                                                           SKILL.md that decide cards, and writes only which cards it
+//                                                           keeps and the apps each names. Judged by the card gate alone
 //   node tests/cross-platform-eval.mjs --card-line 11/11     the line for model-found cards in the card gate below
 //   node tests/cross-platform-eval.mjs --manual cursor:default --out DIR
 //                                                           for an app with no command line: sets up one run and prints
@@ -57,6 +63,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {CARDS_PROMPT, prepareCardsRun, readCards, rightCards, sharedEvidence} from './cards-only.mjs';
 import {buildScores, fill, offSample, rebuildScores, skeleton, toolCalls} from './eval-scores.mjs';
 import {sampleHistory} from './sample-history.mjs';
 import {MODEL_CARD_LINE, cardApps, keptCards, matchesPlanted as matches, parseLine, sameCardsGate} from './same-cards.mjs';
@@ -164,12 +171,15 @@ function history(saved) {
   const noise = saved.noise ?? (firstThousand ? FIRST_THOUSAND.noise : Number(option('--noise', 0))), size = saved.size ?? (firstThousand ? 'realistic' : option('--size', 'small'));
   const plant = 'plant' in saved ? saved.plant : option('--plant', null);
   const twoCycles = saved.twoCycles ?? flag('--two-cycles');
+  const cardsOnly = saved.cardsOnly ?? flag('--cards-only');
+  if (cardsOnly && (twoCycles || firstThousand)) { console.error('--cards-only is its own scenario; leave out --two-cycles and --first-thousand.'); process.exit(2); }
+  if (flag('--cards-only') !== cardsOnly) console.log(`This batch started ${cardsOnly ? 'with' : 'without'} --cards-only; keeping it.`);
   if (twoCycles && firstThousand) { console.error('--two-cycles and --first-thousand are separate scenarios; run one at a time.'); process.exit(2); }
   if (twoCycles && (noise || size !== 'small' || plant)) { console.error('--two-cycles builds its own history; leave out --noise, --size and --plant.'); process.exit(2); }
   if (option('--noise') != null && Number(option('--noise')) !== noise) console.log(`This batch started with --noise ${noise}; keeping it.`);
   if (option('--size') != null && option('--size') !== size) console.log(`This batch started with --size ${size}; keeping it.`);
   if (option('--plant') != null && option('--plant') !== plant) console.log(`This batch started with --plant ${plant ?? '(all)'}; keeping it.`);
-  return {noise, size, plant, twoCycles, firstThousand};
+  return {noise, size, plant, twoCycles, firstThousand, cardsOnly};
 }
 
 function prepare(dir, {noise, size, plant, twoCycles, firstThousand}) {
@@ -241,6 +251,16 @@ const newestReport = reports => (fs.existsSync(reports) ? fs.readdirSync(reports
   .map(f => path.join(reports, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0] || null;
 
 async function launch(config, dir, timeoutMinutes, hist) {
+  if (hist.cardsOnly) {   // the same collector output, rows and brief for every run; the run writes cards.json
+    prepareCardsRun(dir, sharedEvidence(batch, {fixture: path.join(here, 'eval_fixture.py'), skill: skillSource,
+      fixtureArgs: ['--noise', String(hist.noise), '--size', hist.size, ...(hist.plant ? ['--plant', hist.plant] : [])]}));
+    if (flag('--dry-run')) {   // what the answer key calls a right review stands in for a model's work
+      fs.writeFileSync(path.join(dir, 'cards.json'), JSON.stringify(rightCards(readJson(path.join(batch, 'truth.json'), {}))));
+      fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify({config, exit: 0, seconds: 0, timedOut: false, dryRun: true}));
+      return;
+    }
+    return review(config, dir, CARDS_PROMPT(fs.realpathSync(dir)), timeoutMinutes);
+  }
   const {home, skill} = prepare(dir, hist);
   const reports = path.join(home, '.second-look/reports');
   if (!hist.twoCycles) {
@@ -281,14 +301,18 @@ function score(dir, truth, batch) {
   const earlier = firstRun?.report ? firstRun.report.replace(/\.html$/, '') : null;
   const newest = ext => (fs.existsSync(reports) ? fs.readdirSync(reports) : []).filter(f => f.endsWith(ext))
     .map(f => path.join(reports, f)).filter(f => !earlier || !f.startsWith(earlier + '.')).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
-  const report = newest('.html');
+  // a cards-only run builds no report: its candidates are in cards.json, each kept one naming its own apps
+  const cardsOnly = !!readJson(path.join(batch, 'batch.json'), {}).cardsOnly;
+  const cards = cardsOnly ? readCards(path.join(dir, 'cards.json')) : null;
+  const report = cardsOnly ? null : newest('.html');
   const paired = report && report.replace(/\.html$/, '.candidates.json');
-  const candidates = paired && fs.existsSync(paired) ? paired : newest('candidates.json');
+  const candidates = cardsOnly ? (cards ? path.join(dir, 'cards.json') : null) : paired && fs.existsSync(paired) ? paired : newest('candidates.json');
   const events = readLines(path.join(dir, 'log.jsonl'));
   const usage = PLATFORMS[platform]?.usage(events) || {};
   const out = {config: run.config, run: path.basename(dir), seconds: run.seconds, minutes: run.seconds == null ? null : +(run.seconds / 60).toFixed(1),
     timedOut: !!run.timedOut, dryRun: !!run.dryRun, exit: run.exit, report: report || null, candidates: candidates || null, ...usage,
-    finished: run.exit === 0 && !run.timedOut && !usage.failed && !!report && !!candidates};
+    finished: run.exit === 0 && !run.timedOut && !usage.failed && (cardsOnly || !!report) && !!candidates};
+  if (cards) out.cardApps = cards.apps;
   // how the report was built: from the log (none for a dry run or a run done by hand) and the saved files
   const home = path.join(dir, 'home');
   if (events.length) Object.assign(out, buildScores(toolCalls(platform, events), {roots: [dir, home, path.join(dir, 'skill')], skillScripts}));
@@ -366,7 +390,7 @@ function score(dir, truth, batch) {
     } else out.s4Pass = false;   // one of the two reports is missing
   }
 
-  const record = candidates ? readJson(candidates, null) : null;
+  const record = cards ? cards.record : candidates ? readJson(candidates, null) : null;
   if (record && Array.isArray(record.candidates)) {
     const list = record.candidates.filter(c => c && typeof c === 'object');
     const kept = list.filter(c => c.decision === 'kept');
@@ -505,7 +529,7 @@ function firstThousandGate(results) {
   return {judged: results.some(r => !r.dryRun), passed: !failures.length, failures};
 }
 
-function summarize(batch, results, note, order, {noise, size, plant, twoCycles, firstThousand}, gate, cardGate) {
+function summarize(batch, results, note, order, {noise, size, plant, twoCycles, firstThousand, cardsOnly}, gate, cardGate) {
   const planted = plant ? `only the ${plant.split(',').join(' and ')} patterns planted (--plant ${plant}), with the plain sessions and traps`
     : 'the planted sessions';
   const noiseNote = twoCycles ? 'two review cycles (--two-cycles, tests/two_cycle_fixture.py); the scores below are the second review\'s' : (firstThousand ? `${planted} plus ${noise} ordinary ones over ${FIRST_THOUSAND.days} days (--first-thousand), so a first review reads the most recent 1,000 or so` : noise ? `${planted} plus ${noise} ordinary ones (--noise ${noise})` : plant ? planted : 'the planted sessions only')
@@ -520,6 +544,7 @@ function summarize(batch, results, note, order, {noise, size, plant, twoCycles, 
   const spread = list => list.length ? Math.max(...list) - Math.min(...list) : null;
   const round = v => v == null ? '–' : String(+v.toFixed(1));
   const lines = ['# Second Look across apps and models', '', note, '',
+    ...(cardsOnly ? ['**Cards only** (`--cards-only`, tests/cards-only.mjs): each run chose the recommendation cards from the same collector output, the rows `select_cards.py` printed and the parts of SKILL.md that decide cards, and built no report. It shows whether two models given the same numbers and rules keep the same cards; it doesn\'t show that a whole review in each app does.', ''] : []),
     `Runs: ${configs.map(c => `${c} × ${of(c).length}`).join(', ')}. History: ${noiseNote}. Batch folder: \`${batch}\`.`, '',
     ...gateLines(gate),
     ...cardGateLines(cardGate),
@@ -651,8 +676,9 @@ function summarize(batch, results, note, order, {noise, size, plant, twoCycles, 
 
   lines.push('## Recommendation titles, for the author to judge', '');
   for (const r of results) {
-    lines.push(`**${r.config}, ${r.run}**${r.model ? ` (${r.model})` : ''}: ${r.report ? `\`${r.report}\`` : 'no report'}`, '');
+    lines.push(`**${r.config}, ${r.run}**${r.model ? ` (${r.model})` : ''}: ${r.report ? `\`${r.report}\`` : cardsOnly ? (r.candidates ? `\`${r.candidates}\`` : 'no cards.json') : 'no report'}`, '');
     for (const t of r.titles || []) lines.push(`- ${t}`);
+    if (cardsOnly) for (const c of r.keptCards || []) lines.push(`- kept ${c.what}: ${c.apps ? c.apps.join(', ') : 'no apps given'}`);
     lines.push('');
   }
   fs.writeFileSync(path.join(batch, 'summary.md'), lines.join('\n'));
@@ -734,11 +760,11 @@ for (const d of fs.readdirSync(runsDir)) {
 const results = fs.readdirSync(runsDir).filter(d => fs.existsSync(path.join(runsDir, d, 'run.json'))).sort()
   .map(d => score(path.join(runsDir, d), truth, batch));
 const saved = readJson(path.join(batch, 'batch.json'), {configs: []});
-const gate = await sameNumbersGate(results.map(r => ({app: PLATFORMS[(r.config || '').split(':')[0]]?.label || r.config || r.run,
+const gate = saved.cardsOnly ? {judged: false, notes: ["Cards only: no run builds a report, so numbers aren't compared."]} : await sameNumbersGate(results.map(r => ({app: PLATFORMS[(r.config || '').split(':')[0]]?.label || r.config || r.run,
   run: r.run, report: r.report, planted: r.planted, dryRun: r.dryRun})));
 const cardGate = sameCardsGate(results.map(r => ({app: PLATFORMS[(r.config || '').split(':')[0]]?.label || r.config || r.run,
   run: r.run, cards: r.keptCards || null, dryRun: r.dryRun})), truth, {line: cardLine});
-summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small', plant: saved.plant || null, twoCycles: !!saved.twoCycles, firstThousand: !!saved.firstThousand}, gate, cardGate);
+summarize(batch, results, note, saved.configs, {noise: saved.noise || 0, size: saved.size || 'small', plant: saved.plant || null, twoCycles: !!saved.twoCycles, firstThousand: !!saved.firstThousand, cardsOnly: !!saved.cardsOnly}, gate, cardGate);
 console.log(`Summary: ${path.join(batch, 'summary.md')}`);
 if (saved.firstThousand) {
   const line = firstThousandGate(results);
