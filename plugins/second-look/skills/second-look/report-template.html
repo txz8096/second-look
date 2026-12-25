@@ -1433,30 +1433,32 @@ Show me each rule and where it goes in each app, and wait for my yes before savi
 
   <article id="p-trust" class="icard">
     <div class="ic-head"><span class="rank">2</span><h3>New work often goes out without a last check</h3>
-      <p class="ic-tags"><span class="conf val">Likely</span> Claude Code, Codex, claude.ai</p></div>
+      <p class="ic-tags"><span class="conf val">Likely</span> Claude Code, Codex</p></div>
     <p class="ic-summary">Some Atlas beta work is shared once the screen looks finished, without a critique or test recorded in the session. The session doesn’t say which behavior was checked or which assumptions still need review before other people use it.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
       <div class="body"><div class="ic-ev">3 new versions went into the Atlas beta with no check in the session, Nov 16–24. Since your last report on Nov 16, you asked for a check in 29% of build and research sessions, down from 37% before. In the last 4 weeks, Claude Code and Codex saved code they hadn’t tested 10 times. The logs can’t see checks you did yourself in a browser.</div></div>
     </details>
     <section class="try" id="try-trust" aria-labelledby="try-trust-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
-        <h4 id="try-trust-h">Ask Codex to set up a skill that checks beta work whenever you say “ship it”.</h4>
-        <p class="try-saves">Means fewer fixes after launch, because the check runs on its own in Codex and Claude Code before you share.</p>
+        <h4 id="try-trust-h">Ask Codex to set up a verify skill that tests Atlas the way a user would, before anything ships.</h4>
+        <p class="try-saves">Means fewer fixes after launch, because Codex and Claude Code test Atlas before you share it.</p>
         <p class="fix-status" role="status" aria-live="polite"></p>
       </div><div class="fix-actions" hidden><button type="button" class="fix-approve">Open in Codex</button></div></div>
       <details class="nested try-prompt"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>View prompt</span></summary>
         <div class="body"><div class="field"><button type="button" class="copy" hidden>Copy</button>
-<pre>Set up a skill called ship-checks in Codex and Claude Code. It should run when I say “ship it”, “share this with beta” or ask whether work is ready for others.
+<pre>Set up a skill called verify in Atlas, so changes get checked there before they ship. Second Look found 3 new versions that went into the beta with no check in the session, Nov 16–24.
 
-When it runs:
-- Name the type of work, then run the checks that fit it:
-  - Anything beta users will see: list the 3 most likely ways it breaks for a real user, then check each. Use my pr-review skill if it works.
-  - Facts for decisions or docs: cite sources and spot-check one.
-  - Code changes: run it and say what it assumed.
-  - Routine writing and formatting: no check.
-- End with what passed, what failed and what is still unverified. Don’t say the work is ready while something failed.
+1. Look for anything that already checks this project: a skill (mine or the project’s), a rule, a script or a CI step. If a skill already tests it, improve that one and don’t add a second one. If a rule asks for a check, have it point to the skill. If something covers only part, have the skill run it. My pr-review skill covers the visual review.
+2. Read the project and write the skill:
+- When to use it: after changing the project and before a commit, push, deploy or share.
+- How to start it.
+- What to test end to end, the way a real user would go through it.
+- What counts as a pass. It never says the work is ready while something failed or wasn’t checked.
+If the project has nothing to start, such as a folder of documents, check the files instead: open the links and trace the numbers to their source.
+3. Run it once on the project as it is now and show me what passed, what failed and what you couldn’t check. Don’t fix anything yet.
+4. Show me the full skill and where you’ll save it, and wait for my yes before you save it.
 
-Before saving, check whether I already have a skill or rule that does this. Show me the full skill and where you’ll save it in each app, and wait for my yes. After saving, read back what changed. For any app you can’t update, give me the exact text and where to paste it. Tell me which apps to test in a fresh session.</pre></div></div></details>
+Save it in .agents/skills/verify for Codex, and link .claude/skills/verify to it for Claude Code, so there’s one copy. After saving, read back what changed and tell me which apps to test in a fresh session.</pre></div></div></details>
     </section>
   </article>
 
@@ -1718,7 +1720,7 @@ Other Second Look recommendations already cover how sessions start and the check
 <pre>Update my release-notes skill. Write the full corrected SKILL.md with the pricing table deleted and this line in its place: "Read prices from docs/pricing.md. Never keep a copy here."
 Then tell me in plain words what changed. Don’t try to save it.</pre></div></div></details>
         </section></td></tr>
-        <tr><td><b>pr-review</b> names a tool that doesn’t exist, so the visual check can get skipped<span class="def">Recommendation 3, checking beta work before it ships, works better with it.</span></td><td><section class="try try-inline" id="fix-pr-review" aria-label="Fix: pr-review" data-app="claude-desktop" data-app-name="Claude Code">
+        <tr><td><b>pr-review</b> names a tool that doesn’t exist, so the visual check can get skipped<span class="def">Recommendation 2, checking beta work before it ships, works better with it.</span></td><td><section class="try try-inline" id="fix-pr-review" aria-label="Fix: pr-review" data-app="claude-desktop" data-app-name="Claude Code">
           <div class="try-head"><div class="try-text">
             <p class="try-line">Ask Claude Code to correct the tool names in your pr-review skill (5&nbsp;min).</p>
             <p class="fix-status" role="status" aria-live="polite"></p>
@@ -2754,7 +2756,7 @@ stackTables();
      card: "After its last edit, the AI ran a test or build, opened or ran what it changed, used a verify or review skill, or had a helper review the change. Checks you did yourself don’t show."},
     {id: "uncheckedships", el: "g-check", title: "Untested changes shipped per week", num: "unchecked_ships", den: null, floor: "edited", fmt: count, better: "down", logs: true,
      def: "Code saved or shipped after changes with no check in the session.",
-     card: "Checks you ran outside the session don’t show, so open a few sessions before acting on this. A saved rule to test before shipping brings it down."},
+     card: "Checks you ran outside the session don’t show, so open a few sessions before acting on this. A skill or rule that tests before shipping brings it down."},
     {id: "readheavy", el: "g-delegate", title: "Sessions crowded with lookups", num: "read_heavy", den: "metered", fmt: pct, better: "down", logs: true,
      def: "Sessions where the AI did 25 or more lookups, its file reads and searches, in your main session. A helper could have taken that reading.",
      card: "Everything the AI opens stays in the session and gets re-read with every message. Past 25 lookups, even a small follow-up takes a lot of usage."},

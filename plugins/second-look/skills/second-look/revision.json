@@ -1,4 +1,4 @@
 {
-  "revision": 170,
-  "benefit": "Running your app, running the file that changed, or using a verify or review skill now counts as a check, so following the advice to check before you ship shows up in your next report."
+  "revision": 171,
+  "benefit": "When changes keep going out untested, your report now recommends one verify skill for all your projects, plus a VERIFY.md that says how to start this project, what to test and what counts as a pass."
 }

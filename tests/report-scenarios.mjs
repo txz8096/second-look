@@ -368,7 +368,7 @@ function skillsUpdates(name, withWrong) {
     fix: {app: 'claude-desktop', minutes: 5, line: 'Ask Claude Code to update them from their source.',
       prompt: `Update these installed skills from their source: ${updates.join(', ')}.\nThen tell me in plain words what changed, and wait for my yes before you save it.`},
   }];
-  // the sample's pr-review row points to recommendation 3, which this page doesn't have
+  // the sample's pr-review row points to recommendation 2, which this page doesn't have
   for (const row of content.skills.fix) if (row.name === 'pr-review') row.why = null;
   content.skills.look = [];
   const count = withWrong ? 'Five skills give wrong information today, and 26 installed skills have updates at their source.'
