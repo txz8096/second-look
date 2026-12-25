@@ -45,7 +45,7 @@
 //
 // The same batch must pass "Same evidence, same cards" (tests/same-cards.mjs, MEL-242): for each pair of runs from
 // different apps, the cards a script decides are the same and name the same apps, and the runs agree on enough of
-// the cards the model finds. That second line is 8 of 11 until the author decides it; --card-line 11/11 sets another.
+// the cards the model finds. That second line is 10 of 11, which the author set; --card-line 11/11 sets another.
 // A batch that fails it exits 1 and names the card and the two runs; summary.md lists them too.
 //
 // How each run built its report is scored too (tests/eval-scores.mjs): whether it saved a content file that
@@ -516,7 +516,7 @@ function cardGateLines(gate) {
   lines.push(`**${gate.passed ? 'Pass' : 'Fail'}** across ${gate.apps.join(', ')}.`, '',
     'Two lines. Cards a script decides (briefing, verification, usage, delegation and the retro card): each pair of runs from different apps keeps the same ones and names the same apps on each. ' +
     `Cards the model finds (corrections, repeat work, retyped rules): each pair agrees on at least ${gate.line.need} of ${gate.line.of}, ` +
-    (custom ? 'set with --card-line.' : 'today\'s line for planted patterns, **open for the author to decide** (decision 6 in docs/proposals/card-selection-scope.md).'), '');
+    (custom ? 'set with --card-line.' : 'the line the author set (decision 6 in docs/proposals/card-selection-scope.md).'), '');
   if (gate.pairs.length) {
     lines.push('| Runs | Cards a script decides | Model-found cards the runs agree on | Line |', '|---|---|---|---|');
     for (const p of gate.pairs) lines.push(`| ${p.runs.join(' vs ')} | ${p.script} | ${p.agree} of ${p.total} | ${p.need} |`);

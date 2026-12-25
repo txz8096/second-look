@@ -161,6 +161,6 @@ Order: 1, then 2 and 3 in either order, then decide on 4 to 6 from the eval resu
 3. Which line is right where the two copies disagree: `SKILL.md` asks for a candidate at a tenth of usage in long sessions, any limit hit, and any unchecked ship; `check_report.py` asks at half of usage and 3 limit hits, and has no line for unchecked ships.
 4. How many sessions are too few for any card (rule 18). Open since S2.
 5. Apps on cards with no per-app count (rule 22). Recommended: the apps of the sessions the card cites.
-6. The eval's pass line for model-found cards: stay at 8 of 11 shared, or stricter. Number-decided cards would be exact.
+6. The eval's pass line for model-found cards: stay at 8 of 11 shared, or stricter. Number-decided cards would be exact. **Decided 2026-12-25: 10 of 11.**
 7. Whether a card the script drops is still named anywhere a user reads, or only in the private record as today.
 8. Which second app proves the result, if Codex still can't run the eval.

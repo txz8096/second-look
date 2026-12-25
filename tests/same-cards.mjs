@@ -19,11 +19,13 @@
 
 export const SCRIPT_AREAS = new Set(['briefing', 'verification', 'usage', 'delegation', 'retro']);
 
-// MELISSA DECIDES (decision 6 in the proposal): the line for model-found cards. It starts at the share the number
-// gate uses for planted patterns today, 8 of 11, applied to the model-found cards a pair of runs is judged on: the
-// answer key's model-found patterns and traps, plus any card either run kept that matches nothing planted.
-// Stricter is {need: 11, of: 11}. Pass another line as sameCardsGate(runs, {line}) or --card-line 9/11.
-export const MODEL_CARD_LINE = {need: 8, of: 11};
+// The line for model-found cards, which the author set to 10 of 11 on 2026-12-25 (decision 6 in the proposal; it
+// started at 8 of 11, the share the number gate uses for planted patterns). It applies to the model-found cards a
+// pair of runs is judged on: the answer key's model-found patterns and traps, plus any card either run kept that
+// matches nothing planted. On the fixture's 14 that allows one difference: three Claude Code runs differed by one
+// card among themselves, so 11 of 11 would fail on a model's own noise.
+// Pass another line as sameCardsGate(runs, {line}) or --card-line 11/11.
+export const MODEL_CARD_LINE = {need: 10, of: 11};
 export const cardsNeeded = (total, line = MODEL_CARD_LINE) => Math.ceil(line.need * total / line.of);
 
 // ---------- reading one run ----------
@@ -206,6 +208,6 @@ export function sameCardsGate(runs, truth = {}, {line = MODEL_CARD_LINE} = {}) {
 // "9/11" from the command line as a line.
 export function parseLine(text) {
   const m = /^(\d+)\/(\d+)$/.exec(String(text || '').trim());
-  if (!m || +m[2] === 0 || +m[1] > +m[2]) throw new Error(`--card-line takes need/of, such as 8/11 or 11/11; got ${text}`);
+  if (!m || +m[2] === 0 || +m[1] > +m[2]) throw new Error(`--card-line takes need/of, such as 10/11 or 11/11; got ${text}`);
   return {need: +m[1], of: +m[2]};
 }
