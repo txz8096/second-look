@@ -1,4 +1,4 @@
-"""The untested-changes card: SKILL.md and the sample report recommend the same project verify skill."""
+"""The untested-changes card: SKILL.md and the sample report recommend one verify skill and a VERIFY.md per project."""
 import html
 import json
 import re
@@ -50,15 +50,29 @@ class VerifyCardTests(unittest.TestCase):
 
     def test_the_prompt_finds_writes_runs_shows_and_waits(self):
         prompt = flat(CARD["recommendation"]["prompt"])
-        steps = ["already checks", "How to start it", "end to end", "What counts as a pass", "Run it once", "wait for my yes"]
+        steps = ["Look for checks I already have", "Draft VERIFY.md", "How to start it", "end to end", "What counts as a pass",
+                 "What must never go out", "Draft the skill", "Run it once", "wait for my yes before you save any"]
         at = [prompt.find(s) for s in steps]
         self.assertNotIn(-1, at, dict(zip(steps, at)))
         self.assertEqual(at, sorted(at))
         self.assertIn("don't add a second one", prompt)
 
+    def test_one_skill_serves_every_project_and_each_project_gets_its_own_file(self):
+        prompt = flat(CARD["recommendation"]["prompt"])
+        self.assertIn("a skill called verify in my home folder", prompt)
+        self.assertIn("a VERIFY.md in Atlas", prompt)
+        self.assertIn("It reads the project's VERIFY.md each time", prompt)
+        # a home skill hides a project's own verify in Claude Code, and never reaches teammates or cloud sessions
+        self.assertIn("If the project has its own verify skill, a home one can hide it", prompt)
+        self.assertIn("Teammates and cloud sessions won't have the skill", prompt)
+        # saved in the home folder, never in the project
+        self.assertIn("~/.agents/skills/verify", prompt)
+        self.assertNotRegex(prompt, r"(?<!~/)\.(agents|claude)/skills")
+
     def test_the_sample_prompt_works_from_the_report(self):
         rec = CARD["recommendation"]
         self.assertEqual(check_report.prompt_problems(rec["prompt"], "Codex"), [])
+        self.assertLessEqual(len(rec["prompt"]), 1700, "leave room for a longer project name and more apps")
         self.assertIn("verify skill", rec["action"])
         page = (SKILL_DIR / "report-template.html").read_text()
         article = re.search(r'<article id="p-trust".*?</article>', page, re.S)[0]
@@ -68,11 +82,13 @@ class VerifyCardTests(unittest.TestCase):
     def test_every_case_has_an_answer(self):
         text = flat(section())
         cases = {"**Which project.**": ["the one with the most of the cited sessions", "at least two", "recommend a saved rule instead"],
-                 "**A check already exists.**": ["it never adds a second check", '"Improve [its name] in [project]"', "in the home folder: improve that one",
-                                                "`existing_rule`", "covers one part"],
+                 "**The skill is already there.**": ["never a second skill", '"Write a VERIFY.md for [project]"', "reads `VERIFY.md`"],
+                 "**The project has its own `verify` skill.**": ["personal skill wins", "one Claude Code wrote itself", "keep that skill"],
+                 "**The project has another check.**": ["`existing_rule`", "`VERIFY.md` names it"],
                  "**Nothing to run.**": ["documents or data", "checks the files themselves"],
                  "**claude.ai.**": ["tool calls aren't measured", "recommends asking better questions"],
-                 "**Where it's saved.**": ["`.claude/skills/verify/`", "`.agents/skills/verify/`", "docs name", "keeps one copy"]}
+                 "**Teammates and cloud sessions.**": ["don't get a home-folder skill", "instruction file"],
+                 "**Where it's saved.**": ["`~/.claude/skills/verify/`", "`~/.agents/skills/verify/`", "`~/.gemini/config/skills/verify/`", "docs name", "keeps one copy"]}
         starts = [text.find(case) for case in cases] + [text.find("The prompt, under 1,800")]
         self.assertNotIn(-1, starts)
         for (case, said), start, end in zip(cases.items(), starts, starts[1:]):
