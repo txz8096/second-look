@@ -97,7 +97,7 @@ On claude.ai, the sessions Second Look read in full. Every finding about what ha
 _Avoid_: A sample (without the number), a count scaled up to the sessions listed ("about 30 of your 200 sessions")
 
 **Saved history**:
-The sessions the apps kept on the computer. Its first day is the first saved session, and the report gives one start for it: the Overview's coverage line ("from Jun 22 to Dec 11. Your apps kept nothing older.") and the Habits page ("Your saved history starts on Jun 22, 2026") name the same day, and so does the chat. When an app has sessions in only one of the two 4-week windows, Habits still counts it and names it: "Codex has saved sessions only in the last 4 weeks (8 of 169), and they’re counted here." When the app deleted its earlier sessions, or no app is in both windows, nothing is compared: "Codex sessions start on Nov 10, so the last 4 weeks aren’t compared with the 4 weeks before."
+The sessions the apps kept on the computer. Its first day is the first saved session, and the report gives one start for it: the Overview's coverage line ("from Jun 22 to Dec 11. Your apps kept nothing older.") and the Habits page ("Your saved history starts on Jun 22, 2026") name the same day, and so does the chat. When an app has sessions only since the last report, or only before it, Habits still counts it and names it: "Codex has sessions only since Nov 16." or "Grok Build has no sessions since Nov 16."
 _Avoid_: One app's earliest day given as the history's start ("Claude Code logs only go back to Jul 19"), a year-long window that starts before anything was saved, source coverage, periods
 
 **Most recent sessions**:
@@ -172,6 +172,14 @@ _Avoid_: Background session, bot run
 **Habit**:
 A pattern that recurs across review periods. Only habits get paired with a recommendation to try.
 _Avoid_: Incident, behavior
+
+**Since your last report**:
+The one before-and-after in the report: the sessions after the last report was made, beside all the earlier sessions the report covers. Habits shows it per habit as two numbers, "Since Nov 16" and "Before", with the sessions on each side. It needs 10 sessions on each side; a first review and a side with fewer show the overview alone.
+_Avoid_: Last 4 weeks vs the 4 weeks before, "was" and "now" on a chart, Change (as a column), trend up or down, cycle
+
+**Overall**:
+The second part of a Habits summary: how the habit stands over the dates in view ("Overall, last 12 months"). It describes and doesn't compare.
+_Avoid_: Lately, recently (for a habit's level)
 
 **Recommendation**:
 A change Second Look suggests for a habit: a saved rule, a skill, hook or schedule, a settings change, or a one-time prompt. Many habits aren't problems, so a recommendation often automates something that already works. The user can edit the prompt first. **Open in <app>** ("Open in Codex", "Open in Claude Code") opens the user's app with the recommendation's prompt typed in, including their edits; the app shows the change and waits for their yes.

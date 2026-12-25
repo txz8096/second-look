@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {sampleHistory} from './sample-history.mjs';
+import {sampleHistory, sinceLastReport} from './sample-history.mjs';
 
 const fixtures = new URL('./fixtures/', import.meta.url);
 const read = name => JSON.parse(fs.readFileSync(new URL(name, fixtures), 'utf8'));
@@ -27,7 +27,12 @@ fs.mkdirSync(output, {recursive: true});
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'second-look-scenario-inputs-'));
 
 // Fill one scenario. claude.ai has no collector run and no schedule file, so those inputs stay out.
-function fill(name, {content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY), schedule = SCHEDULE} = {}) {
+// "Since your last report" starts on the review window's first day, Nov 16, as the collector's --review-from does.
+const REVIEW_FROM = '2026-11-16', REVIEW_DAY = '2026-11-29';
+
+function fill(name, {content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY), schedule = SCHEDULE, reviewFrom = REVIEW_FROM} = {}) {
+  // the collector works out "since your last report" from the scenario's own chart data, as the all-history run does
+  history.since_last_report = sinceLastReport(history.cube, content.review.first_review ? null : reviewFrom, REVIEW_DAY);
   const file = (suffix, value) => {
     const p = path.join(work, `${name}.${suffix}.json`);
     fs.writeFileSync(p, JSON.stringify(value));
@@ -160,7 +165,7 @@ function firstReviewYear() {
   return out;
 }
 
-// A later review where Grok Build has no sessions in the last 4 weeks: the comparison still counts it, and the Habits page says so.
+// A later review where Grok Build has no sessions since the last report: the comparison still counts it, and the Habits page says so.
 const appGone = () => {
   const content = clone(SAMPLE), history = clone(HISTORY);
   content.habits.notes = {};
@@ -168,7 +173,7 @@ const appGone = () => {
   return fill('app-gone', {content, history});
 };
 
-// One main app in both 4-week windows, plus whatever the scenario adds, with a written summary for all five questions (MEL-212).
+// One main app before and since the last report, plus whatever the scenario adds, with a written summary for all five questions (MEL-212).
 const FIVE_NOTES = Object.fromEntries(['clear', 'check', 'delegate', 'automate', 'usage']
   .map(id => [id, {lead: `Written lead for ${id}.`, body: `Written body for ${id}.`}]));
 const NOW_WEEKS = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'];
@@ -184,15 +189,12 @@ const oneSession = (source, week) => ({week, source, category: 'coding', project
   logged: 1, metered: 1, usage: 1000, start_tokens: 20000});
 const oneSessionNow = () => mainApp('one-session-now', h => h.cube.push(oneSession('codex', '2026-11-16')));
 const oneSessionBefore = () => mainApp('one-session-before', h => h.cube.push(oneSession('codex', '2026-10-19')));
-// the main app changed: Claude Code stops where Codex begins, so no app is in both windows
+// the main app changed two weeks before the last report: Claude Code stops where Codex begins
 const appsSwapped = () => mainApp('apps-swapped', h => {
   h.cube.forEach(row => { if (NOW_WEEKS.includes(row.week)) row.source = 'codex'; });
 });
-// fewer repeating jobs set up, but more sessions started on their own and skill use held: not "more by hand"
-const moreUnattended = () => mainApp('more-unattended', h => h.cube.forEach(row => {
-  const now = NOW_WEEKS.includes(row.week);
-  Object.assign(row, {repeats: 0, setups: now ? 0 : row.sessions, unattended: now ? row.logged : 0, skilled: 0});
-}), {});
+// The last report was two days ago: 5 sessions since then are too few to compare, so Habits shows the overview alone.
+const fewSinceLastReport = () => fill('few-since-last-report', {reviewFrom: '2026-11-27'});
 
 // The review ran in Antigravity, which has no sessions of its own yet: the report says why it shows none.
 const reviewAppEmpty = () => withHistory('review-app-empty', history => {
@@ -453,7 +455,7 @@ const scenarios = {
   'one-session-now': oneSessionNow,
   'one-session-before': oneSessionBefore,
   'apps-swapped': appsSwapped,
-  'more-unattended': moreUnattended,
+  'few-since-last-report': fewSinceLastReport,
   'review-app-empty': reviewAppEmpty,
   'late-sources': lateSources,
   'retention-unknown': retentionUnknown,

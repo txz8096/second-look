@@ -124,10 +124,7 @@
   "last_4_weeks": {
     "briefed": {
       "now": 0.4,
-      "before": 0.35,
-      "sessions_now": 40,
-      "sessions_before": 32,
-      "can_report_change": true
+      "sessions_now": 40
     }
   },
   "limits": {

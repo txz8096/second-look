@@ -568,7 +568,7 @@ section { display: grid; gap: 12px; }
 .part-head h2 { font-size: 32px; line-height: 1.25; }
 /* every page summary looks the same: the Overview summary, the part headlines and the open habit group's summary */
 .part-head .headline { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
-.summary strong, .part-head .headline strong, .grp-sum strong { font-weight: 600; }
+.summary strong, .part-head .headline strong, .grp-sum strong, .since-sum strong { font-weight: 600; }
 /* the Skills summary: a lead line, one bullet per group of who the broken skills affect, then where the table starts */
 /* like every page summary, it sits 32px under the title (the head's 12px gap + 20px); the note under it stays 12px below, as part of the summary */
 #part-3 > .part-head > .headline { margin-top: 20px; }
@@ -856,9 +856,6 @@ button:disabled { cursor: default; opacity: .5; }
 .filters > .history-start { margin: 0; }
 .filters > .fsum { margin-left: auto; white-space: nowrap; text-align: right; }
 #trends[data-filter-empty] .grp-sum { display: none; }
-.comparison-gap { pointer-events: none; }
-.comparison-gap-copy { position: absolute; top: 50%; transform: translateY(-50%); padding: 8px 12px; font-size: 13px; }
-.comparison-gap-copy strong, .comparison-gap-note strong { display: block; font-weight: 500; color: var(--fg); }
 .filter-coverage { font-size: 13px; }
 .filter-coverage:hover { color: var(--accent-strong); }
 /* report-wide app coverage, shown on hover or focus of View report sources */
@@ -875,7 +872,13 @@ button:disabled { cursor: default; opacity: .5; }
 .grp-panel { display: grid; gap: 12px; }
 .grp-panel.off { display: none; }
 .grp-title { display: none; font-size: 20px; }
-.grp-sum { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
+.grp-sum, .since-sum { font-size: 20px; line-height: 1.5; text-wrap: pretty; }
+/* what differs since the last report sits above the overall line, each under a quiet label. The labels show only when both parts do */
+.grp-since { display: grid; gap: 12px; margin-bottom: 12px; }
+.grp-label { font-size: 14px; line-height: 1.5; font-weight: 500; color: var(--muted); }
+.since-table th.num { white-space: nowrap; }
+.since-table tr.differs td:not(.before) { font-weight: 600; }
+.since-table td.before { color: var(--muted); }
 /* Habits & usage has no headline in its part head: the open question's summary is the first thing under the title. It is its own section: 32px under the title, and 32px (the panel's 12px gap + 20px) above the filters.
    The blocks under the charts are sections of their own, 32px apart; the insight line belongs to the panels above it */
 #trends { gap: 32px; }
@@ -890,7 +893,7 @@ button:disabled { cursor: default; opacity: .5; }
 .chart > .def { grid-row: 2; margin-top: 4px; }
 .chart > .gapnote { grid-row: 3; margin-top: 4px; }
 .chart > .chart-plot, .chart > .scope-out { grid-row: 4; margin-top: 16px; }
-.chart > .grp-read, .chart > .comparison-gap-note { grid-row: 5; margin-top: 16px; }
+.chart > .grp-read { grid-row: 5; margin-top: 16px; }
 .chart-head h3 { font-size: 16px; line-height: 1.3; }
 .chart-plot { position: relative; }
 button.more-charts { display: none; }
@@ -1106,7 +1109,7 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   .skills-clear a.dest { flex-direction: column; align-items: flex-start; gap: 12px; }
   .brand-logo { height: 26px; }
   .early { display: none; }
-  .summary, .part-head .headline, .grp-sum { font-size: 17px; }
+  .summary, .part-head .headline, .grp-sum, .since-sum { font-size: 17px; }
   .part-head h2 { font-size: 28px; }
   .chart { grid-row: auto; grid-template-rows: none; }
   .chart > * { grid-row: auto !important; }
@@ -1198,6 +1201,9 @@ th > .term > .term-card::before { top: calc(-1.3em - 8px); height: calc(1.3em + 
   table.stack td:has(> .v > .conf:only-child), table.stack td:has(> .v > .pill:only-child) { grid-column: 2; grid-row: 1; display: block; padding: 0; }
   table.stack td:has(> .v > .conf:only-child)::before, table.stack td:has(> .v > .pill:only-child)::before { content: none; }
   table.stack td.num { text-align: left; }
+  /* the two sides keep their full labels, with the number at the right edge */
+  table.stack.since-table td { grid-template-columns: minmax(0, 1fr) auto; }
+  table.stack.since-table td > .v { text-align: right; }
   /* part 3's rows are words: run each label into its value */
   #part-3 > section table.stack td:not(:first-child) { display: block; padding: 2px 0; }
   #part-3 > section table.stack td:not(:first-child)::before { display: inline; margin-right: 8px; }
@@ -1430,7 +1436,7 @@ Show me each rule and where it goes in each app, and wait for my yes before savi
       <p class="ic-tags"><span class="conf val">Likely</span> Claude Code, Codex, claude.ai</p></div>
     <p class="ic-summary">Some Atlas beta work is shared once the screen looks finished, without a critique or test recorded in the session. The session doesn’t say which behavior was checked or which assumptions still need review before other people use it.</p>
     <details class="nested ic-evidence"><summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg><span>Evidence</span></summary>
-      <div class="body"><div class="ic-ev">3 new versions went into the Atlas beta with no check in the session, Nov 16–24. In the last 4 weeks, checking in sessions on new work fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times. The logs can’t see checks you did yourself in a browser.</div></div>
+      <div class="body"><div class="ic-ev">3 new versions went into the Atlas beta with no check in the session, Nov 16–24. Since your last report on Nov 16, you asked for a check in 29% of build and research sessions, down from 37% before. In the last 4 weeks, Claude Code and Codex saved code they hadn’t tested 10 times. The logs can’t see checks you did yourself in a browser.</div></div>
     </details>
     <section class="try" id="try-trust" aria-labelledby="try-trust-h" data-app="codex" data-app-name="Codex">
       <div class="try-head"><div class="try-text">
@@ -1964,13 +1970,12 @@ Show me the setup and where it goes, and wait for my yes before you save it.</pr
 
   <details>
     <summary><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>
-      <span class="sum-main"><span class="sum-title">How each app’s use is changing</span><span class="sum-meta" id="prod-meta"></span></span></summary>
+      <span class="sum-main"><span class="sum-title">How you use each app</span><span class="sum-meta" id="prod-meta"></span></span></summary>
     <div class="body">
       <p class="insight" id="prod-insight"></p>
       <div class="tbl"><table id="prod-table">
-        <thead><tr><th>App</th><th class="num">Sessions, last 4 weeks</th><th>Main uses (change)</th><th class="num"><span class="term" tabindex="0" aria-describedby="def-briefed-tools">Briefed starts<span class="term-card" role="tooltip" id="def-briefed-tools">Your first message gives at least two of three things: the goal, the background, and what done looks like. Example: “Add a pricing table for freelancers. Match the current cards. Done when it fits on a phone screen.”</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-corrections-tools">Corrections / 10<span class="term-card" role="tooltip" id="def-corrections-tools">Messages that fix a misunderstanding, like “no, I meant…” or “that’s not what I asked”. Counted per 10 messages you send, so busy and quiet weeks compare fairly.</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-checking-tools">Output checking<span class="term-card" role="tooltip" id="def-checking-tools">In build and research sessions, the share where you asked for sources, what could break or a critique before accepting the result. It tends to drop when output looks finished.</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-restarts-tools">Restarts<span class="term-card" role="tooltip" id="def-restarts-tools">A new session that opens with mostly the same request as one from the last two days, in the same app. It usually means the first try went off track.</span></span></th></tr></thead>
+        <thead><tr><th>App</th><th class="num">Sessions</th><th>Main uses</th><th class="num"><span class="term" tabindex="0" aria-describedby="def-briefed-tools">Briefed starts<span class="term-card" role="tooltip" id="def-briefed-tools">Your first message gives at least two of three things: the goal, the background, and what done looks like. Example: “Add a pricing table for freelancers. Match the current cards. Done when it fits on a phone screen.”</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-corrections-tools">Corrections / 10<span class="term-card" role="tooltip" id="def-corrections-tools">Messages that fix a misunderstanding, like “no, I meant…” or “that’s not what I asked”. Counted per 10 messages you send, so busy and quiet weeks compare fairly.</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-checking-tools">Output checking<span class="term-card" role="tooltip" id="def-checking-tools">In build and research sessions, the share where you asked for sources, what could break or a critique before accepting the result. It tends to drop when output looks finished.</span></span></th><th class="num"><span class="term" tabindex="0" aria-describedby="def-restarts-tools">Restarts<span class="term-card" role="tooltip" id="def-restarts-tools">A new session that opens with mostly the same request as one from the last two days, in the same app. It usually means the first try went off track.</span></span></th></tr></thead>
         <tbody></tbody></table></div>
-      <p class="def">Changes are in parentheses. An app needs 10 sessions in each 4-week window to show a change.</p>
     </div>
   </details>
   <details>
@@ -2717,99 +2722,98 @@ stackTables();
   // a 4-week average: a fraction under 10 keeps its decimal, so a label never rounds into a change that didn't happen
   const count = v => v < 10 && Math.round(v * 10) % 10 ? v.toFixed(1) : Math.round(v).toLocaleString();
   const METRICS = [
-    {id: "briefed", el: "g-clear", title: "Briefed starts", num: "briefed", den: "briefable", fmt: pct, d: "pts", better: "up",
+    {id: "briefed", el: "g-clear", title: "Briefed starts", num: "briefed", den: "briefable", fmt: pct, better: "up",
      def: "Sessions whose first message gives at least two of these: the goal, the background, what done looks like.",
      card: "Two of the three is enough. Sessions that open on review comments aren’t counted."},
-    {id: "corrections", el: "g-clear", title: "Corrections per 10 messages", num: "corrections", den: "prompts", fmt: per10, d: "per10", better: "down",
+    {id: "corrections", el: "g-clear", title: "Corrections per 10 messages", num: "corrections", den: "prompts", fmt: per10, better: "down",
      def: "Times you said “no, I meant…”, per 10 messages.",
      card: "Counted per 10 messages, so busy and quiet weeks compare fairly. When it rises, look at Briefed starts and Rules retyped."},
-    {id: "checked", el: "g-check", title: "Output checking", num: "checked", den: "build", fmt: pct, d: "pts", better: "up",
+    {id: "checked", el: "g-check", title: "Output checking", num: "checked", den: "build", fmt: pct, better: "up",
      def: "Build and research sessions where you asked for sources, what could break or a critique.",
      card: "Polished-looking output gets checked less. This chart only sees checks you typed in the session."},
-    {id: "restarts", el: "g-clear", title: "Restarts", num: "restarts", den: "sessions", fmt: pct, d: "pts", better: "down",
+    {id: "restarts", el: "g-clear", title: "Restarts", num: "restarts", den: "sessions", fmt: pct, better: "down",
      def: "Sessions that start over on a task you began in the last 2 days.",
      card: "Same app, mostly the same opening request."},
-    {id: "sessions", el: "g-usage", title: "Sessions per week", num: "sessions", den: null, fmt: count, d: "rel", better: "none",
+    {id: "sessions", el: "g-usage", title: "Sessions per week", num: "sessions", den: null, fmt: count, better: "none",
      def: "How many sessions you started each week.",
      card: "Busy weeks leave more room for corrections and restarts. Read the other charts against this one."},
-    {id: "skilled", el: "g-automate", title: "Skill use", num: "skilled", den: "sessions", fmt: pct, d: "pts", better: "up",
+    {id: "skilled", el: "g-automate", title: "Skill use", num: "skilled", den: "sessions", fmt: pct, better: "up",
      def: "Sessions that ran one of your skills or slash commands.",
      card: "A skill is a saved set of steps the AI follows the same way each time. A session counts once, however many skills it ran."},
-    {id: "retyped", el: "g-clear", title: "Rules retyped per week", num: "retyped", den: null, fmt: count, d: "rel", better: "down",
+    {id: "retyped", el: "g-clear", title: "Rules retyped per week", num: "retyped", den: null, fmt: count, better: "down",
      def: "Rules typed by hand, like “use tables”.",
      card: "Typed rules get forgotten, so the AI follows them only some of the time."},
-    {id: "longshare", el: "g-usage", title: "Long-session share", num: "long_usage", den: "usage", fmt: pct, d: "pts", better: "down",
+    {id: "longshare", el: "g-usage", title: "Long-session share", num: "long_usage", den: "usage", fmt: pct, better: "down",
      def: "Share of your usage from very long sessions.",
      card: "Long means about a novel’s worth of text or more. Each message there makes the AI re-read the whole session first. Starting fresh between tasks lowers it."},
-    {id: "starttokens", el: "g-usage", title: "Loaded before you type", num: "start_tokens", den: "metered", fmt: v => v * 0.75 >= 999500 ? +(v * 0.75 / 1e6).toFixed(1) + "M" : Math.round(v * 0.75 / 1000) + "k", unit: " words", d: "rel", better: "down",
+    {id: "starttokens", el: "g-usage", title: "Loaded before you type", num: "start_tokens", den: "metered", fmt: v => v * 0.75 >= 999500 ? +(v * 0.75 / 1e6).toFixed(1) + "M" : Math.round(v * 0.75 / 1000) + "k", unit: " words", better: "down",
      def: "About how many words the AI reads before your first message, on average.",
      card: "App instructions, your skill list and your instruction files load into every session, and every message re-reads them. Skills and plugins you rarely use add to it."},
-    {id: "agentchecked", el: "g-check", title: "Tested by the AI", num: "agent_checked", den: "edited", fmt: pct, d: "pts", better: "up", logs: true,
+    {id: "agentchecked", el: "g-check", title: "Tested by the AI", num: "agent_checked", den: "edited", fmt: pct, better: "up", logs: true,
      def: "Sessions with code changes where the AI tested them before moving on.",
      card: "A test, build or browser check after its last edit counts. Checks you did yourself don’t show."},
-    {id: "uncheckedships", el: "g-check", title: "Untested changes shipped per week", num: "unchecked_ships", den: null, floor: "edited", fmt: count, d: "rel", better: "down", logs: true,
+    {id: "uncheckedships", el: "g-check", title: "Untested changes shipped per week", num: "unchecked_ships", den: null, floor: "edited", fmt: count, better: "down", logs: true,
      def: "Code saved or shipped after changes with no test in the session.",
      card: "Checks you ran outside the session don’t show, so open a few sessions before acting on this. A saved rule to test before shipping brings it down."},
-    {id: "readheavy", el: "g-delegate", title: "Sessions crowded with lookups", num: "read_heavy", den: "metered", fmt: pct, d: "pts", better: "down", logs: true,
+    {id: "readheavy", el: "g-delegate", title: "Sessions crowded with lookups", num: "read_heavy", den: "metered", fmt: pct, better: "down", logs: true,
      def: "Sessions where the AI did 25 or more lookups, its file reads and searches, in your main session. A helper could have taken that reading.",
      card: "Everything the AI opens stays in the session and gets re-read with every message. Past 25 lookups, even a small follow-up takes a lot of usage."},
-    {id: "repeats", el: "g-automate", title: "Repeat tasks done by hand", num: "repeats", den: null, fmt: count, d: "rel", better: "down", logs: true,
+    {id: "repeats", el: "g-automate", title: "Repeat tasks done by hand", num: "repeats", den: null, fmt: count, better: "down", logs: true,
      def: "Opening messages that match 3 or more earlier ones, with no skill or schedule behind them.",
      card: "The list under these charts names the ones that come back most."},
-    {id: "unattended", el: "g-automate", title: "Sessions you didn’t start", num: "unattended", den: "logged", fmt: pct, d: "pts", better: "none", logs: true,
+    {id: "unattended", el: "g-automate", title: "Sessions you didn’t start", num: "unattended", den: "logged", fmt: pct, better: "none", logs: true,
      def: "Sessions that started without you, from a schedule or a loop.",
      card: "Read it next to Repeat tasks done by hand. Lots of repeats with few of these means a schedule could take work off your plate."},
-    {id: "setups", el: "g-automate", title: "Loops and schedules set up", num: "setups", den: null, fmt: count, d: "rel", better: "up", logs: true,
+    {id: "setups", el: "g-automate", title: "Loops and schedules set up", num: "setups", den: null, fmt: count, better: "up", logs: true,
      def: "Sessions where you set up a repeating job.",
      card: "Counts loops, scheduled tasks and similar jobs."},
-    {id: "parallel", el: "g-automate", title: "Work run side by side", num: "parallel", den: "logged", fmt: pct, d: "pts", better: "none", logs: true,
+    {id: "parallel", el: "g-automate", title: "Work run side by side", num: "parallel", den: "logged", fmt: pct, better: "none", logs: true,
      def: "Sessions that started something else running at the same time.",
      card: "Builds, test runs and other sessions running alongside you. Helper agents count under Sessions with a helper agent instead."},
-    {id: "refinements", el: "g-clear", title: "Refinements per session", num: "refinements", den: "sessions", fmt: v => v.toFixed(1), d: "abs", better: "up",
+    {id: "refinements", el: "g-clear", title: "Refinements per session", num: "refinements", den: "sessions", fmt: v => v.toFixed(1), better: "up",
      def: "Follow-ups that build on a good answer, like “now make it shorter”.",
      card: "Fixes for a misunderstanding count as corrections instead."},
   ];
 
   // ---- chart groups: the questions people bring to the report ----
   const GROUPS = [
-    {id: "clear", ids: ["briefed", "corrections", "restarts", "retyped", "refinements"], title: "Am I explaining what I want?",
-     say: ["You’ve been clearer lately.", "You’ve been less clear lately.", "Clearer in some ways lately, less in others.", "You’re about as clear as you were."]},
-    {id: "check", ids: ["checked", "agentchecked", "uncheckedships"], title: "Am I checking the work?",
-     say: ["You’ve been checking more lately.", "You’ve been checking less lately.", "Checking more in some ways lately, less in others.", "You’re checking about as much as you were."]},
-    {id: "delegate", ids: ["readheavy"], title: "Am I handing off the right work?", beside: handoffCard, opens: handoffRead, noDetail: true,
-     say: ["Your main sessions have had less reading to carry lately.", "Your main sessions have had more reading to carry lately.", "", "Your main sessions are about as crowded as they were."]},
-    {id: "automate", ids: ["repeats", "unattended", "setups", "parallel", "skilled"], title: "Am I automating repeat work?",
-     say: ["You’ve been automating more lately.", "You’ve been doing more by hand lately.", "Automating more in some ways lately, less in others.", "You’re automating about as much as you were."]},
+    {id: "clear", ids: ["briefed", "corrections", "restarts", "retyped", "refinements"], title: "Am I explaining what I want?"},
+    {id: "check", ids: ["checked", "agentchecked", "uncheckedships"], title: "Am I checking the work?"},
+    {id: "delegate", ids: ["readheavy"], title: "Am I handing off the right work?", beside: handoffCard, opens: handoffRead, noDetail: true},
+    {id: "automate", ids: ["repeats", "unattended", "setups", "parallel", "skilled"], title: "Am I automating repeat work?"},
     {id: "usage", ids: ["sessions", "longshare", "starttokens"], title: "Where does my usage go?", opens: usageRead},
   ];
-  // what each chart says when it moves: rose/fell in plain words for the group's answer, up/down for the line under the chart
-  // up/down say only what the measure did. No causes and no credit: the logs can't see why
+  // what each chart says when it differs since the last report, in plain words
+  // They say only what the measure did. No causes and no credit: the logs can't see why
   const READS = {
-    briefed: {rose: "you’re giving the AI more to go on at the start", fell: "you’re giving the AI less to go on at the start", up: "more sessions opened with a brief", down: "fewer sessions opened with a brief"},
-    corrections: {rose: "you’re correcting the AI more often", fell: "you’re correcting the AI less often", up: "more of your messages corrected the AI", down: "fewer of your messages corrected the AI"},
-    restarts: {rose: "you’re starting over more often", fell: "you’re starting over less often", up: "more sessions started a recent task over", down: "fewer sessions started a recent task over"},
-    retyped: {rose: "you’re repeating the same instructions more", fell: "you’re repeating the same instructions less", up: "you typed more rules by hand", down: "you typed fewer rules by hand"},
-    refinements: {rose: "you’re building on good answers more", fell: "you’re building on good answers less", up: "more follow-ups per session built on an answer", down: "fewer follow-ups per session built on an answer"},
-    checked: {rose: "you’re double-checking the work more often", fell: "you’re double-checking the work less often", up: "you asked for checks in more build and research sessions", down: "you asked for checks in fewer build and research sessions"},
-    agentchecked: {rose: "the AI is testing its changes more often", fell: "the AI is testing its changes less often", up: "a larger share of sessions with code changes had a test by the AI", down: "a smaller share of sessions with code changes had a test by the AI"},
-    uncheckedships: {rose: "more untested changes are going out", fell: "fewer untested changes are going out", up: "more changes per week were saved or shipped with no test in the session", down: "fewer changes per week were saved or shipped with no test in the session"},
-    readheavy: {rose: "more sessions filled up with lookups", fell: "fewer sessions filled up with lookups", up: "more sessions had 25 or more lookups", down: "fewer sessions had 25 or more lookups"},
-    skilled: {rose: "you’re using your skills more", fell: "you’re using your skills less", up: "more sessions ran one of your skills", down: "fewer sessions ran one of your skills"},
-    repeats: {rose: "you’re doing the same tasks by hand more often", fell: "you’re doing the same tasks by hand less often", up: "more repeat requests were typed by hand", down: "fewer repeat requests were typed by hand"},
-    unattended: {rose: "more of your work is running on its own", fell: "less of your work is running on its own", up: "more sessions started without you", down: "fewer sessions started without you"},
-    setups: {rose: "you’re setting up more repeating jobs", fell: "you’re setting up fewer repeating jobs", up: "more sessions set up a repeating job", down: "fewer sessions set up a repeating job"},
-    parallel: {rose: "more work is running side by side", fell: "less work is running side by side", up: "more sessions ran something side by side", down: "fewer sessions ran something side by side"},
-    sessions: {rose: "you’re starting more sessions", fell: "you’re starting fewer sessions", up: "more sessions per week", down: "fewer sessions per week"},
-    longshare: {rose: "very long sessions are taking more of your usage", fell: "very long sessions are taking less of your usage", up: "very long sessions took more of your usage", down: "very long sessions took less of your usage"},
-    starttokens: {rose: "more is loading before you type", fell: "less is loading before you type", up: "more loaded before your first message", down: "less loaded before your first message"},
+    briefed: {up: "more sessions opened with a brief", down: "fewer sessions opened with a brief"},
+    corrections: {up: "more of your messages corrected the AI", down: "fewer of your messages corrected the AI"},
+    restarts: {up: "more sessions started a recent task over", down: "fewer sessions started a recent task over"},
+    retyped: {up: "you typed more rules by hand", down: "you typed fewer rules by hand"},
+    refinements: {up: "more follow-ups per session built on an answer", down: "fewer follow-ups per session built on an answer"},
+    checked: {up: "you asked for checks in more build and research sessions", down: "you asked for checks in fewer build and research sessions"},
+    agentchecked: {up: "a larger share of sessions with code changes had a test by the AI", down: "a smaller share of sessions with code changes had a test by the AI"},
+    uncheckedships: {up: "more changes per week were saved or shipped with no test in the session", down: "fewer changes per week were saved or shipped with no test in the session"},
+    readheavy: {up: "more sessions had 25 or more lookups", down: "fewer sessions had 25 or more lookups"},
+    skilled: {up: "more sessions ran one of your skills", down: "fewer sessions ran one of your skills"},
+    repeats: {up: "more repeat requests were typed by hand", down: "fewer repeat requests were typed by hand"},
+    unattended: {up: "more sessions started without you", down: "fewer sessions started without you"},
+    setups: {up: "more sessions set up a repeating job", down: "fewer sessions set up a repeating job"},
+    parallel: {up: "more sessions ran something side by side", down: "fewer sessions ran something side by side"},
+    sessions: {up: "more sessions per week", down: "fewer sessions per week"},
+    longshare: {up: "very long sessions took more of your usage", down: "very long sessions took less of your usage"},
+    starttokens: {up: "more loaded before your first message", down: "less loaded before your first message"},
   };
   const groupsEl = document.getElementById("groups");
-  // Replace these sample notes with session-backed takeaways for the default view.
+  // Replace these sample notes with a session-backed overview of each habit for the default view.
   const HABIT_NOTES = {
-    "clear": {"lead": "You’re starting over more often, mostly on new work.", "body": "You’re also repeating the same instructions more. New projects like Atlas are where explaining up front hasn’t caught on yet. Restarts cost the most there, because the AI has already built a first version by the time the missing details arrive."},
-    "check": {"lead": "You’re checking less, and it shows up in work other people see.", "body": "More untested changes are going out, and the AI is testing its own changes less often. Checks drop off once new work looks finished, mostly in the Atlas beta. That work goes to other people, so anything left unchecked reaches them first."},
-    "usage": {"lead": "Very long sessions now take most of your measured usage.", "body": "Two of your longest sessions carried on into a second project and brought the first one’s context along. Every message after the switch re-reads work that no longer matters, which adds to that usage."}
+    "clear": {"lead": "You brief about a third of your new work, and about one session in ten starts a recent task over.", "body": "New projects like Atlas are where explaining up front hasn’t caught on yet. Restarts cost the most there, because the AI has already built a first version by the time the missing details arrive."},
+    "check": {"lead": "You ask for a check in about a third of your build and research work.", "body": "Checks drop off once new work looks finished, mostly in the Atlas beta. That work goes to other people, so anything left unchecked reaches them first."},
+    "usage": {"lead": "Very long sessions take about half of your measured usage.", "body": "Two of your longest sessions carried on into a second project and brought the first one’s context along. Every message after the switch re-reads work that no longer matters, which adds to that usage."}
   };
+  // Since your last report: the collector's since_last_report block (collect.py), the one place these numbers are worked out.
+  // The page only shows them. The sample's numbers are that same function run on the sample cube.
+  const SINCE = {"from": "2026-11-16", "to": "2026-11-29", "sessions_since": 83, "sessions_before": 1668, "before_from": "2025-12-01", "apps_only_since": [], "apps_only_before": [], "status": "ok", "metrics": {"briefed": {"since": 0.5422, "before": 0.3273, "sessions_since": 83, "sessions_before": 1668, "can_compare": true, "direction": "up"}, "corrections": {"since": 0.1158, "before": 0.1611, "sessions_since": 83, "sessions_before": 1668, "can_compare": true, "direction": "down"}, "checked": {"since": 0.2879, "before": 0.3709, "sessions_since": 66, "sessions_before": 1251, "can_compare": true, "direction": "down"}, "restarts": {"since": 0.1084, "before": 0.0941, "sessions_since": 83, "sessions_before": 1668, "can_compare": true, "direction": "up"}, "sessions": {"since": 41.5, "before": 33.36, "sessions_since": 83, "sessions_before": 1668, "can_compare": true, "direction": "up"}, "skilled": {"since": 0.4458, "before": 0.1589, "sessions_since": 83, "sessions_before": 1668, "can_compare": true, "direction": "up"}, "retyped": {"since": 8.5, "before": 14.8, "sessions_since": 83, "sessions_before": 1668, "can_compare": true, "direction": "down"}, "longshare": {"since": 0.6161, "before": 0.4897, "sessions_since": 35, "sessions_before": 690, "can_compare": true, "direction": "up"}, "starttokens": {"since": 54000.0, "before": 45547.1986, "sessions_since": 35, "sessions_before": 690, "can_compare": true, "direction": "up"}, "agentchecked": {"since": 0.4737, "before": 0.6212, "sessions_since": 19, "sessions_before": 396, "can_compare": true, "direction": "down"}, "uncheckedships": {"since": 2.0, "before": 0.6619, "sessions_since": 19, "sessions_before": 396, "can_compare": true, "direction": "up"}, "readheavy": {"since": 0.1429, "before": 0.142, "sessions_since": 35, "sessions_before": 690, "can_compare": true, "direction": "same"}, "repeats": {"since": 6.5, "before": 6.32, "sessions_since": 35, "sessions_before": 690, "can_compare": true, "direction": "same"}, "unattended": {"since": 0.1714, "before": 0.071, "sessions_since": 35, "sessions_before": 690, "can_compare": true, "direction": "up"}, "setups": {"since": 2.0, "before": 1.8, "sessions_since": 35, "sessions_before": 690, "can_compare": true, "direction": "same"}, "parallel": {"since": 0.1429, "before": 0.0797, "sessions_since": 35, "sessions_before": 690, "can_compare": true, "direction": "up"}, "refinements": {"since": 2.4096, "before": 1.8543, "sessions_since": 83, "sessions_before": 1668, "can_compare": true, "direction": "up"}}};
   const HABIT_TRIALS = {
     briefed: "On the next similar task, give the goal and what done looks like up front. See whether you need fewer corrections.",
     corrections: "Before the AI starts the next similar task, ask it to restate your goal. See whether you need fewer corrections once work starts.",
@@ -2825,7 +2829,15 @@ stackTables();
   };
   // "What you could automate next" sits under the automation group's charts
   const autoNext = document.getElementById("automate-next");
-  const trendOf = r => !r.dlt || r.m.better === "none" || r.dlt.flat ? "flat" : ((r.m.better === "up") === (r.dlt.v > 0) ? "good" : "bad");
+  const appNames = ids => listed(SOURCES.filter(([id]) => ids.includes(id)).map(([, label]) => label));
+  // the collector compared every session, so its numbers show only with every app, kind of work and project in view
+  const allInView = () => state.source === "all" && state.cat === "all" && state.project === null;
+  // one group's habits since the last report, the ones that differ first. Empty on a first review, with too few sessions on a side, or under a filter
+  const sinceRows = g => SINCE.status !== "ok" || !allInView() ? [] : g.ids.map(id => ({m: METRICS.find(m => m.id === id), ...SINCE.metrics[id]}))
+    .filter(r => r.can_compare).sort((a, b) => sinceRank(a) - sinceRank(b));
+  const sinceTrend = r => r.direction === "same" || r.m.better === "none" ? "flat" : ((r.m.better === "up") === (r.direction === "up") ? "good" : "bad");
+  // slips, then gains, then a difference that is neither, then what stayed the same
+  const sinceRank = r => r.direction === "same" ? 3 : {bad: 0, good: 1, flat: 2}[sinceTrend(r)];
   const listed = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
   const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   // the questions sit in the sidebar under Habits & usage; the page title names the open one
@@ -2833,100 +2845,50 @@ stackTables();
   // empty panels and their sidebar links; chart() fills each panel's grid
   function groupShells() {
     questionsEl.innerHTML = GROUPS.map(g => `<a href="#part-1" data-g="${g.id}" aria-controls="grp-${g.id}">${g.title}</a>`).join("");
-    groupsEl.innerHTML = GROUPS.map(g => `<div class="grp-panel" id="grp-${g.id}" role="region" aria-label="${g.title}"><h3 class="grp-title">${g.title}</h3><p class="grp-sum" aria-live="polite"></p><p class="def grp-note" hidden></p><div class="multiples" id="g-${g.id}"></div></div>`).join("");
+    groupsEl.innerHTML = GROUPS.map(g => `<div class="grp-panel" id="grp-${g.id}" role="region" aria-label="${g.title}"><h3 class="grp-title">${g.title}</h3><div class="grp-since" hidden><h4 class="grp-label"></h4><p class="since-sum"></p><div class="tbl"><table class="since-table"></table></div><p class="def since-note" hidden></p></div><h4 class="grp-label overall-label" hidden></h4><p class="grp-sum" aria-live="polite"></p><p class="def grp-note" hidden></p><div class="multiples" id="g-${g.id}"></div></div>`).join("");
     if (autoNext) document.getElementById("grp-automate").appendChild(autoNext);
   }
-  // each app's sessions in the two 4-week windows, under the current filters
-  function appWindows() {
-    const now = new Map(), then = new Map();
-    selectedRows().forEach(r => {
-      if (!srcOk(r) || !catOk(r) || !(r.sessions > 0) || r.w < viewEnd - 8 || r.w >= viewEnd) return;
-      const side = r.w >= viewEnd - 4 ? now : then;
-      side.set(r.s, (side.get(r.s) || 0) + r.sessions);
-    });
-    return {now, then};
-  }
-  // an app that deleted its earlier sessions, or whose older ones weren't read, has a gap there, not a quiet month
-  const historyMissing = (id, m) => { const c = cutIdx(id, m.den === "usage" || m.den === "metered"); return c != null && c > viewEnd - 8; };
-  const appNames = ids => listed(SOURCES.filter(([id]) => ids.includes(id)).map(([, label]) => label));
-  const viewPrefix = () => state.custom || state.cat !== "all" || state.project !== null ? "In this view, " : "";
-  // the apps a comparison counts that have sessions in only one of its two windows, and how many. counted: the apps the group's charts count
-  function appsInOneWindow(counted) {
-    const {now, then} = appWindows();
-    const say = (side, other, when) => {
-      const ids = [...side.keys()].filter(id => !other.has(id) && counted(id));
-      if (!ids.length) return "";
-      const n = ids.reduce((a, id) => a + side.get(id), 0), all = [...side.values()].reduce((a, v) => a + v, 0);
-      return `${viewPrefix()}${appNames(ids)} ${ids.length > 1 ? "have" : "has"} saved sessions only in ${when} (${n.toLocaleString()} of ${all.toLocaleString()}), and ${n === 1 ? "it’s" : "they’re"} counted here.`;
-    };
-    return [say(now, then, "the last 4 weeks"), say(then, now, "the 4 weeks before")].filter(Boolean);
-  }
-  // why a chart has no change figure: no app has sessions in both 4-week windows. One app that began
-  // in the last 4 weeks gets its first day ("Codex sessions start on Nov 10, so ..."); otherwise the apps are named by window
-  // an app whose earlier sessions are gone gets the same line, since the apps left can't stand in for it
-  function notCompared(charts, some) {
-    const {now, then} = appWindows(), cut = [...new Set(charts.flatMap(r => r.cut))];
-    const came = cut.length ? cut : [...now.keys()], went = cut.length ? [] : [...then.keys()];
-    if (!cut.length && came.some(id => then.has(id))) return `No app has the sessions ${some ? "some of this" : "this"} needs in both 4-week windows, so ${some ? "that part" : "it"} isn’t compared.`;
-    const firstOf = id => (SCOPE.sources.find(s => s.id === id) || {}).first_session;
-    const isnt = some ? "some of this isn’t" : "the last 4 weeks aren’t", noUsage = cut.filter(id => then.has(id));
-    if (noUsage.length) return `${appNames(noUsage)} sessions in the 4 weeks before have no usage data, so ${isnt} compared with them.`;
-    const first = came.length === 1 && !went.length && firstOf(came[0]);
-    if (first && first >= isoDay(weeks[viewEnd - 4])) return `${appNames(came)} sessions start on ${dayLabel(first)}, so ${isnt} compared with the 4 weeks before.`;
-    const has = `${viewPrefix()}${appNames(came)} ${came.length > 1 ? "have" : "has"} no sessions in the 4 weeks before`;
-    if (went.length) return `${has} and ${appNames(went)} none in the last 4 weeks, so ${some ? "some of this isn’t" : "the two aren’t"} compared.`;
-    return `${has}, so ${isnt} compared with them.`;
-  }
-  // what changed in one group over the last 4 weeks, and how to read each chart
-  function groupSummary(g, results, none, i0) {
-    const rs = results.filter(r => g.ids.includes(r.m.id));
-    const moved = r => r.dlt && !r.dlt.flat;
-    const clause = r => r.dlt.v > 0 ? READS[r.m.id].rose : READS[r.m.id].fell;
-    const good = rs.filter(r => trendOf(r) === "good"), bad = rs.filter(r => trendOf(r) === "bad");
-    const context = rs.filter(r => r.m.better === "none" && moved(r));
-    const noCmp = w => rs.filter(r => !r.dlt && !r.unmeasured && !r.empty && r.noCmp === w);
-    const young = noCmp("young"), fewNow = noCmp("few_now"), fewThen = noCmp("few_then");
-    const unlogged = rs.filter(r => r.unmeasured);
-    // biggest slip first, measured in noise floors so points, rates and counts compare
-    const size = r => r.dlt ? Math.abs(r.m.d === "rel" ? r.dlt.v / (r.cmpA || 1) : r.dlt.v) / NOISE[r.m.d] : 0;
-    bad.sort((a, b) => size(b) - size(a));
-    // answer the group's question first, then name at most two changes in plain words. Metric names stay on the charts
-    const compared = rs.filter(r => r.dlt);
-    // more sessions starting on their own, with skill use holding, is never "more by hand"
-    const went = (id, way) => rs.some(r => r.m.id === id && moved(r) && r.dlt.v * way > 0);
-    const handsOff = g.id === "automate" && went("unattended", 1) && !went("skilled", -1);
-    const verdict = !g.say || !compared.length ? "" : g.say[bad.length && (good.length || handsOff) ? 2 : good.length ? 0 : bad.length ? 1 : 3];
-    const alreadySaid = r => g.id === "usage" && r.m.id === "longshare" && !r.empty && !r.unmeasured;
-    const named = g.noDetail ? [] : [...bad, ...good, ...context].filter(r => !alreadySaid(r)).slice(0, 2);
-    const brief = rs.find(r => r.m.id === "briefed" && r.briefRead);
-    const said = [g.opens ? g.opens(i0, rs) : "", verdict || brief?.briefRead].filter(Boolean);
-    if (named.length) said.push(`${cap(listed(named.map(clause)))}.`);
-    if (g.id !== "usage" && named.length && compared.length > named.length && compared.every(r => named.includes(r) || !moved(r))) said.push("The rest held steady.");
-    let lead = !rows.length ? "No data." : none ? "No sessions match these filters." : said.join(" ");
-    // why part of the group has no comparison: too little history, or too few sessions in one of the two windows
-    const only = !said.length && [young, fewNow, fewThen].filter(a => a.length).length === 1;
-    const extra = [], also = t => extra.push(t);
-    let bold = "";
-    if (!none && noCmp("coverage").length) also(notCompared(noCmp("coverage"), compared.length > 0));
-    if (!none && compared.some(r => !r.empty && !r.unmeasured)) appsInOneWindow(id => METERED.has(id) || compared.some(r => !countsMeteredOnly(r.m))).forEach(also);
-    if (!none && noCmp("custom").length) also("Comparisons need at least eight complete weeks in the custom range.");
-    if (!none && young.some(r => r !== brief)) also(only ? "A trend needs 8 weeks of data, and there isn’t that much here yet." : "Some of this needs more weeks of data.");
-    if (!none && fewNow.length) also(only ? "Too few sessions in the last 4 weeks to compare." : "Some of this has too few recent sessions to compare.");
-    if (!none && fewThen.some(r => r !== brief)) also(only ? "Too few sessions in the 4 weeks before to compare." : "Some of this has too few earlier sessions to compare.");
-    if (unlogged.length && !none) also("Some of this needs Claude Code or Codex.");
-    const defaultView = !state.custom && state.range === DEFAULT_RANGE && state.source === "all" && state.cat === "all" && state.project === null;
-    const hasComparison = compared.some(r => !r.empty && !r.unmeasured) && !noCmp("coverage").some(r => r.cut.length);
-    if (!none && hasComparison) {
-      const trial = bad.find(r => !r.empty && !r.unmeasured && HABIT_TRIALS[r.m.id]);
-      const improved = id => good.some(r => r.m.id === id && !r.empty && !r.unmeasured);
-      let followUp = trial && HABIT_TRIALS[trial.m.id];
-      if (!followUp && improved("briefed") && improved("corrections")) followUp = "Fuller opening briefs coincided with fewer corrections. Keep giving the goal and what done looks like up front, and see if that holds on similar tasks.";
-      if (!followUp && rs.some(r => r.m.id === "longshare" && r.dlt && !r.empty && r.lastA >= 0.5)) followUp = HABIT_TRIALS.longshare;
-      // an authored note tells the default view's story itself, so it takes the place of the script's lines
-      const authored = defaultView && HABIT_NOTES[g.id];
-      if (authored) { bold = authored.lead; lead = authored.body; } else if (followUp) also(followUp);
+  // one group's summary: what differs since the last report, then the overall line. Returns its charts, the ones that differ first
+  function groupSummary(g, results, none, i0, totals) {
+    const rs = results.filter(r => g.ids.includes(r.m.id)), drawn = rs.filter(r => !r.empty && !r.unmeasured);
+    const since = none ? [] : sinceRows(g), differ = since.filter(r => r.direction !== "same");
+    const panel = document.getElementById("grp-" + g.id), sinceEl = panel.querySelector(".grp-since"), overallLabel = panel.querySelector(".overall-label");
+    sinceEl.hidden = overallLabel.hidden = !since.length;
+    if (since.length) {
+      const day = dayLabel(SINCE.from), value = (r, v) => r.m.fmt(v) + (r.m.unit || "");
+      sinceEl.querySelector(".grp-label").textContent = `Since your last report on ${day}`;
+      const lead = differ.length ? `${cap(listed(differ.slice(0, 2).map(r => READS[r.m.id][r.direction])))}.` : "Your habits here are about the same as before.";
+      const rest = !differ.length ? "" : differ.length < since.length && differ.length <= 2 ? " The rest is about the same as before." : "";
+      const sumEl = sinceEl.querySelector(".since-sum"), strong = document.createElement("strong");
+      strong.textContent = lead; sumEl.replaceChildren(strong, rest);
+      sinceEl.querySelector("table").innerHTML = `<thead><tr><th>Habit</th><th class="num">Since ${day} · ${SINCE.sessions_since.toLocaleString()} ${SINCE.sessions_since === 1 ? "session" : "sessions"}</th>`
+        + `<th class="num">Before · ${SINCE.sessions_before.toLocaleString()} ${SINCE.sessions_before === 1 ? "session" : "sessions"}</th></tr></thead><tbody>`
+        + since.map(r => `<tr data-id="${r.m.id}"${r.direction === "same" ? "" : ' class="differs"'}><td>${r.m.title}</td><td class="num">${value(r, r.since)}</td><td class="num before">${value(r, r.before)}</td></tr>`).join("") + "</tbody>";
+      // an app on one side only is named, so nobody reads a change of apps as a change of habit
+      const apps = [SINCE.apps_only_since.length ? `${appNames(SINCE.apps_only_since)} ${SINCE.apps_only_since.length > 1 ? "have" : "has"} sessions only since ${day}.` : "",
+        SINCE.apps_only_before.length ? `${appNames(SINCE.apps_only_before)} ${SINCE.apps_only_before.length > 1 ? "have" : "has"} no sessions since ${day}.` : ""].filter(Boolean);
+      const sinceNote = sinceEl.querySelector(".since-note");
+      sinceNote.hidden = !apps.length; sinceNote.textContent = apps.join(" ");
     }
-    const panel = document.getElementById("grp-" + g.id), sumEl = panel.querySelector(".grp-sum");
+    // the overall line: the group's own opening, then each chart's value over the dates in view. Metric names stay as the charts spell them
+    const span = rangeLabel(), period = state.custom || state.range === "all" ? span : `last ${span}`;
+    overallLabel.textContent = `Overall, ${period}`;
+    const levels = g.noDetail ? [] : drawn.map(r => [r, windowVal(r.m, totals, i0, viewEnd - 1)]).filter(([, v]) => v != null)
+      .map(([r, v]) => `${r.m.title.toLowerCase()} ${r.m.fmt(v)}${r.m.unit || ""}`);
+    const said = [g.opens ? g.opens(i0, rs) : "", levels.length ? `${cap(state.custom ? `From ${span}` : state.range === "all" ? "Across all history" : `Over the last ${span}`)}: ${listed(levels)}.` : ""].filter(Boolean);
+    let bold = "", lead = !rows.length ? "No data." : none ? "No sessions match these filters." : said.join(" ");
+    const extra = [];
+    if (rs.some(r => r.unmeasured) && !none) extra.push("Some of this needs Claude Code or Codex.");
+    const defaultView = !state.custom && state.range === DEFAULT_RANGE && allInView();
+    // an authored note tells the default view's story itself, so it takes the place of the script's line
+    const authored = !none && drawn.length && defaultView && HABIT_NOTES[g.id];
+    if (authored) { bold = authored.lead; lead = authored.body; }
+    else if (!none) {
+      const slipped = differ.find(r => sinceTrend(r) === "bad" && HABIT_TRIALS[r.m.id]);
+      const long = drawn.find(r => r.m.id === "longshare" && r.lastA >= 0.5);
+      if (slipped) extra.push(HABIT_TRIALS[slipped.m.id]); else if (long) extra.push(HABIT_TRIALS.longshare);
+    }
+    const sumEl = panel.querySelector(".grp-sum");
     sumEl.replaceChildren();
     if (bold) { const b = document.createElement("strong"); b.textContent = bold; sumEl.append(b, " "); }
     sumEl.append([lead, ...extra].filter(Boolean).join(" "));
@@ -2934,20 +2896,10 @@ stackTables();
     const left = rs.filter(r => r.leftOut), note = panel.querySelector(".grp-note");
     const drawnHere = rs.filter(r => !r.empty && !r.unmeasured);
     if (left.length && !none) { note.hidden = false; const rest = drawnHere.filter(r => !r.leftOut); note.textContent = !rest.length ? `${left.length === 1 ? "This chart counts" : "These charts count"} Claude Code and Codex only.` : `${listed(rest.map(r => r.m.title))} ${rest.length === 1 ? "counts" : "count"} ${state.source !== "all" ? "the app you picked" : "all your apps"}. ${left.length === 1 ? "The other counts" : "The others count"} only Claude Code and Codex.`; }
-    if (brief && !none) {
-      const scope = [];
-      if (state.source !== "all") scope.push(`This view counts ${name(SOURCES, state.source)} sessions.`);
-      const lastDay = sunOf(weeks[viewEnd - 1]);
-      if (SCOPE.through && SCOPE.through > isoDay(lastDay)) scope.push(`The chart includes complete weeks through ${mon(lastDay)}.`);
-      if (scope.length) {
-        note.textContent = scope.join(" ");
-        note.hidden = false;
-        panel.appendChild(note);
-      }
-    }
-    // slipping charts first; the caller redraws them in this order
-    const order = {bad: 0, good: 1, flat: 2};
-    return {slips: bad.length, ordered: [...rs].sort((a, b) => order[trendOf(a)] - order[trendOf(b)] || size(b) - size(a))};
+    // charts that differ since the last report first, slips before gains; the caller draws them in this order
+    const order = {bad: 0, good: 1, flat: 2}, trend = r => { const s = differ.find(d => d.m.id === r.m.id); return s ? sinceTrend(s) : "flat"; };
+    const differs = new Set(differ.map(r => r.m.id));
+    return {differs, ordered: [...rs].sort((a, b) => (differs.has(b.m.id) - differs.has(a.m.id)) || order[trend(a)] - order[trend(b)])};
   }
   // what helper agents were asked to do, beside the lookups a helper could have taken. Types come from each request's wording
   function handoffKinds(i0) {
@@ -2962,13 +2914,12 @@ stackTables();
     if (total < MIN_DEN) return "You’ve handed off too little here to see a pattern.";
     return building > total / 2 ? "Most of what you hand off is building, which is worth a look." : "Most of what you hand off is research and checks, which suit a helper.";
   }
-  // the answer to where usage goes, from the share very long sessions took in the last 4 weeks
+  // the answer to where usage goes, from the share very long sessions took in the latest four weeks
   function usageRead(i0, rs) {
     const long = rs.find(r => r.m.id === "longshare");
     if (!long || long.lastA == null || long.empty || long.unmeasured) return "";
     const window = viewEnd - i0 < 4 ? "the dates shown" : "the latest four weeks shown";
-    const change = long.dlt && !long.dlt.flat ? `, ${long.dlt.v > 0 ? "up" : "down"} from ${pct(long.cmpA)} in the four weeks before` : "";
-    return `Very long sessions accounted for ${pct(long.lastA)} of measured usage in ${window}${change}.`;
+    return `Very long sessions accounted for ${pct(long.lastA)} of measured usage in ${window}.`;
   }
   function handoffCard(i0) {
     const {kinds, total} = handoffKinds(i0);
@@ -2985,21 +2936,19 @@ stackTables();
   }
   // the group's charts, in reading order. An odd count leads with a full-width chart, so the grid has no hole.
   // The first chart names every milestone and the rest name only the latest, so plots in a row share a top.
-  function drawGroup(g, ordered, totals, i0) {
+  // With habits that differ since the last report, those charts show and the rest wait behind “Show more”; otherwise the first chart shows
+  function drawGroup(g, ordered, differs, totals, i0) {
     const grid = document.getElementById("g-" + g.id), panel = document.getElementById("grp-" + g.id); grid.innerHTML = "";
     const lead = ordered[0], canDraw = r => r && !r.empty && !r.unmeasured;
     const wide = twoColumns() && !g.beside && ordered.length % 2 === 1 && canDraw(lead);
     // plots in a row share a top; one column has no row to line up with
     const narrowRows = msLayout(i0, chartW(false), true).rows, restRows = wide || !canDraw(lead) || !twoColumns() ? msLayout(i0, chartW(false), false).rows : narrowRows;
-    const movedAny = ordered.some(r => r.dlt && !r.dlt.flat);
     ordered.forEach((r, k) => {
       const isLead = k === 0 && canDraw(r);
       const card = chart(r.m, totals, i0, {wide: isLead && wide, nameAll: isLead, rows: isLead && (wide || !twoColumns()) ? null : restRows});
       if (!card) return;
-      const moved = r.dlt && !r.dlt.flat;
       if (isLead && wide) card.classList.add("lead");
-      if (canDraw(r) && moved) card.insertAdjacentHTML("beforeend", `<p class="grp-read">${r.dlt.v > 0 ? "Up" : "Down"}${state.range === 4 ? " from the 4 weeks before" : ""}: ${r.dlt.v > 0 ? READS[r.m.id].up : READS[r.m.id].down}.</p>`);
-      if (movedAny ? !moved : k > 0) card.classList.add("extra");
+      if (differs.size ? !differs.has(r.m.id) : k > 0) card.classList.add("extra");
     });
     if (g.beside) grid.appendChild(g.beside(i0));
     panel.querySelector(".more-charts")?.remove();
@@ -3247,10 +3196,6 @@ stackTables();
   const value = (m, t) => m.den ? (t[m.den] ? t[m.num] / t[m.den] : null) : (seen(m, t) ? t[m.num] : null);
   // a rate needs this many sessions under it before it shows; usage and messages are big numbers and skip the floor
   const MIN_DEN = 5;
-  // a change needs this many sessions in each 4-week window, wherever it's reported
-  const MIN_CHANGE = 10;
-  // the sessions a measure rests on. Sessions per week counts itself, so it has no floor
-  const sampleOf = m => m.id === "sessions" ? null : m.floor ? m.floor : m.den === "usage" ? "metered" : !m.den || m.den === "prompts" ? (m.logs ? "logged" : "sessions") : m.den;
   // the first week this metric has anything to count
   const firstWeek = (m, totals) => totals.findIndex(t => m.den ? t[m.den] > 0 : seen(m, t));
   const windowVal = (m, totals, a, b) => { // ratio of sums for rates, mean over weeks since the metric's data began for counts
@@ -3265,24 +3210,8 @@ stackTables();
     const n = first < 0 ? 0 : slice.filter((t, j) => Math.max(0, a) + j >= first).length;
     return n ? s[m.num] / n : null;
   };
-  // each line is a running value over the last ROLL weeks (1 = raw weekly), so its last point is the "last 4 weeks" number
+  // each line is a running value over the last ROLL weeks (1 = raw weekly), so its last point is the latest value
   const ROLL = 4;
-  // a change smaller than this reads as "about the same": 2 points, 0.1 per 10 messages, 0.1 per session, 5%, or half a unit on a count under 10
-  const NOISE = {pts: 0.02, per10: 0.01, abs: 0.1, rel: 0.05};
-  const signed = (r, unit) => (r > 0 ? "+" : r < 0 ? "−" : "") + unit(Math.abs(r));
-  // the number as the table prints it, so the change, the noise test and the two cells beside it all agree
-  const shownNum = (m, v) => { const s = m.fmt(v).replace(/,/g, ""); return parseFloat(s) * (/M$/.test(s) ? 1e6 : /k$/.test(s) ? 1e3 : 1); };
-  // a percent off a base this small says nothing, so the change is the plain difference
-  const TINY_BASE = 10;
-  const deltaText = (m, a, b) => {
-    if (a == null || b == null) return null;
-    const v = b - a, sa = shownNum(m, a), sb = shownNum(m, b), r = +(sb - sa).toFixed(1);
-    if (m.d === "pts") return {v, flat: Math.abs(r) < NOISE.pts * 100, t: signed(r, x => x + (x === 1 ? " pt" : " pts"))};
-    if (m.d === "per10" || m.d === "abs") return {v, flat: r === 0, t: signed(r, x => x.toFixed(1))};
-    if (sa < TINY_BASE) return {v, flat: Math.abs(r) < 0.5, t: signed(r, x => x.toLocaleString())};
-    const p = Math.round(r / sa * 100);
-    return {v, flat: Math.abs(p) < NOISE.rel * 100, t: signed(p, x => x + "%")};
-  };
   const mon = d => d.toLocaleDateString("en-US", {month: "short", day: "numeric"});
   const NS = "http://www.w3.org/2000/svg", L = 36, R = 6, B = 22;
   // charts draw to the card's width at 1.25px a unit, so text and height hold steady however wide the card is.
@@ -3324,21 +3253,7 @@ stackTables();
     const raw = idx.map(i => value(m, totals[i]) == null ? null : windowVal(m, totals, i - ROLL + 1, i));
     const vals = raw.filter(v => v != null);
     const lastA = windowVal(m, totals, viewEnd - 4, viewEnd - 1);
-    // a comparison needs 8 weeks since this metric's data began
     const first = firstWeek(m, totals);
-    const customComparable = !state.custom || (viewEnd - viewStart >= 8 && state.custom.from === isoDay(weeks[viewStart]) && state.custom.to === isoDay(sunOf(weeks[viewEnd - 1])));
-    const sourceSet = (a, b) => [...new Set(selectedRows().filter(r => srcOk(r) && catOk(r) && r.w >= Math.max(0, a) && r.w <= b &&
-      (!countsMeteredOnly(m) || METERED.has(r.s)) && (m.den ? r[m.den] > 0 : r.sessions > 0)).map(r => r.s))];
-    // a comparison counts every app, as the collector's last_4_weeks does. Only two windows with no app in common have nothing to compare
-    const appsNow = sourceSet(viewEnd - 4, viewEnd - 1), appsThen = sourceSet(viewEnd - 8, viewEnd - 5), seenIn = appWindows();
-    const apart = !appsNow.some(id => appsThen.includes(id)) && (appsNow.length > 0 && appsThen.length > 0 || ![...seenIn.now.keys()].some(id => seenIn.then.has(id)));
-    const cut = appsNow.filter(id => !appsThen.includes(id) && historyMissing(id, m)), cantCompare = apart || cut.length > 0;
-    const cmpA = !cantCompare && customComparable && first >= 0 && first <= viewEnd - 8 ? windowVal(m, totals, viewEnd - 8, viewEnd - 5) : null;
-    const sample = sampleOf(m), sampleIn = (a, b) => sample ? sumRows(totals.slice(Math.max(0, a), Math.max(0, b + 1)), [sample])[sample] : Infinity;
-    const nowSample = sampleIn(viewEnd - 4, viewEnd - 1), thenSample = sampleIn(viewEnd - 8, viewEnd - 5);
-    const enoughNow = nowSample >= MIN_CHANGE, enoughThen = thenSample >= MIN_CHANGE;
-    const dlt = enoughNow && enoughThen ? deltaText(m, cmpA, lastA) : null;
-    const noCmp = dlt ? null : lastA == null ? "few_now" : !customComparable ? "custom" : cantCompare ? "coverage" : first > viewEnd - 8 ? "young" : !enoughNow ? "few_now" : "few_then";
     const card = document.createElement("div"); card.className = "chart"; card.dataset.id = m.id;
     const title = m.card ? `<span class="term" tabindex="0" aria-describedby="def-chart-${m.id}">${m.title}<span class="term-card" role="tooltip" id="def-chart-${m.id}">${m.card}</span></span>` : m.title;
     // a count is drawn as a 4-week average, and says so: one week's own total is a different number
@@ -3363,7 +3278,7 @@ stackTables();
       const canPick = [...METERED].some(id => !chosen.includes(id) && inWindow(id));
       const box = document.createElement("div"); box.className = "scope-out";
       box.textContent = canPick ? "Needs Claude Code or Codex" : "Needs Claude Code or Codex, and neither has sessions in this view";
-      card.appendChild(box); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, cut, unmeasured: true, why: "tools"};
+      card.appendChild(box); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, lastA, unmeasured: true, why: "tools"};
     }
     // the chosen apps it leaves out; the group says this once
     const leftOut = logged && firstData !== -1 && chosen.some(id => !METERED.has(id) && inWindow(id));
@@ -3383,24 +3298,16 @@ stackTables();
         : usageMetric && !denTotal ? ["few", "These sessions were saved without usage data"]
         : ["few", "Too few sessions in this view to show a line"];
       g.textContent = text;
-      card.appendChild(g); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, cut, empty: true, why};
+      card.appendChild(g); document.getElementById(m.el).appendChild(card); return opts.wide !== undefined ? card : {m, lastA, empty: true, why};
     }
     // a share tops out at 100%, so its axis never rounds up past it
-    // the two marked numbers are the table's windows, so they show even when that one week has no point on the line
-    const kThen = viewEnd - 5 - i0, kNow = viewEnd - 1 - i0, vThen = kThen >= 0 && dlt ? cmpA : null, vNow = lastA;
-    const rateFloor = m.floor || (m.den && !["usage", "prompts"].includes(m.den) ? m.den : null);
-    const earlierGap = rateFloor && vNow != null && !cantCompare && customComparable && thenSample > 0 && thenSample < MIN_DEN;
-    const app = state.source === "all" ? "" : name(SOURCES, state.source) + " ";
-    const briefRead = m.id === "briefed" && earlierGap && !state.custom
-      ? `You opened ${Math.round(vNow * nowSample).toLocaleString()} of your last ${nowSample.toLocaleString()} qualifying ${app}sessions with a brief. It’s too early to say whether that’s up or down.`
-      : "";
-    const ymax = Math.min(niceMax(Math.max(...vals, vThen ?? 0, vNow ?? 0, m.den ? 0.05 : 1) * 1.08, m.fmt === count ? [1, 2, 4, 8, 10] : undefined), m.fmt === pct ? 1 : Infinity);
+    const ymax = Math.min(niceMax(Math.max(...vals, lastA ?? 0, m.den ? 0.05 : 1) * 1.08, m.fmt === count ? [1, 2, 4, 8, 10] : undefined), m.fmt === pct ? 1 : Infinity);
     const xOf = k => L + (W - L - R) * (idx.length === 1 ? 0.5 : k / (idx.length - 1));
     const ms = msLayout(i0, W, !!opts.nameAll), MS_ROW = msRow(), msRows = opts.rows ?? ms.rows;
     const T = 12 + msRows * MS_ROW, Hh = H + msRows * MS_ROW;
     const x = xOf, y = v => T + (Hh - T - B) * (1 - v / ymax);
     const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${Hh}`); svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", `${m.title}, ${lastA == null ? "no data" : m.fmt(lastA)} ${state.custom ? "in the selected range" : "over the last 4 weeks"}`);
+    svg.setAttribute("aria-label", `${m.title}, ${lastA == null ? "no data" : "latest value " + m.fmt(lastA)}`);
     const add = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
     [0, 0.5, 1].forEach(f => { const v = ymax * f; add("line", {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)", "stroke-width": 1}); add("text", {x: L - 6, y: y(v) + 3, "text-anchor": "end"}).textContent = v === 0 && m.fmt !== pct ? "0" : m.fmt(v); });
     idx.forEach((wi, k) => {
@@ -3410,7 +3317,7 @@ stackTables();
       if (show) add("text", {x: x(k), y: Hh - 6, "text-anchor": k === idx.length - 1 ? "end" : "middle"}).textContent = span <= 13 ? mon(d) : d.toLocaleDateString("en-US", {month: "short", ...(span > 52 ? {year: "2-digit"} : {})});
     });
     const pid = "hatch-" + m.id;
-    if (scopeAt || earlierGap) {
+    if (scopeAt) {
       const pat = add("pattern", {id: pid, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"});
       const ln = document.createElementNS(NS, "line"); ln.setAttribute("x1", 0); ln.setAttribute("y1", 0); ln.setAttribute("x2", 0); ln.setAttribute("y2", 6);
       ln.setAttribute("stroke", "var(--faint)"); ln.setAttribute("stroke-width", 1); ln.setAttribute("opacity", 0.35); pat.appendChild(ln);
@@ -3426,10 +3333,10 @@ stackTables();
     add("path", {d: path(raw), fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"});
     // a week with no data on either side has no line to sit on, so it gets a dot
     raw.forEach((v, k) => { if (v != null && raw[k - 1] == null && raw[k + 1] == null) add("circle", {cx: x(k), cy: y(v), r: 2.5, fill: "var(--series)"}); });
-    // the two numbers the summary compares, marked on the line as "was" and "now". A flat chart prints one number
-    const marks = [[kThen, vThen, "then"], [kNow, vNow, "now"]].filter(([k, v]) => k >= 0 && v != null);
-    const placed = [], flatPair = vThen != null && vNow != null && m.fmt(vThen) === m.fmt(vNow), charW = isPhone() ? 6.8 : 5.7, textH = isPhone() ? 11 : 10;
-    marks.forEach(([k, v, kind]) => add("circle", {cx: x(k), cy: y(v), r: 4, fill: kind === "now" ? "var(--series)" : "var(--surface)", stroke: "var(--series)", "stroke-width": 2}));
+    // the latest value, marked on the line and printed beside it. The last week can have no point of its own, so the mark still shows
+    const kNow = viewEnd - 1 - i0, marks = [[kNow, lastA]].filter(([k, v]) => k >= 0 && v != null);
+    const placed = [], charW = isPhone() ? 6.8 : 5.7, textH = isPhone() ? 11 : 10;
+    marks.forEach(([k, v]) => add("circle", {cx: x(k), cy: y(v), r: 4, fill: "var(--series)", stroke: "var(--series)", "stroke-width": 2}));
     // how much of the line runs through a label's box
     const lineIn = (a, b, top, bot) => raw.reduce((sum, p, j) => {
       const q = raw[j + 1]; if (p == null || q == null) return sum;
@@ -3438,12 +3345,10 @@ stackTables();
       if (hi < top || lo > bot) return sum;
       return sum + Math.hypot(to - from, hi - lo) * (hi === lo ? 1 : (Math.min(hi, bot) - Math.max(lo, top)) / (hi - lo));
     }, 0);
-    // every spot touches its own ring, so a label can't drift away along the line: it takes the spot with the least in its way. Now goes first, having fewer spots
-    [...marks].reverse().forEach(([k, v, kind]) => {
-      if (kind === "then" && flatPair) return;
-      const text = (kind === "now" ? "now " : "was ") + m.fmt(v), w = text.length * charW + 2, rx = x(k), ry = y(v);
-      const other = kind === "now" ? vThen : vNow, above = other == null || v > other || (v === other && kind === "then");
-      const over = [ry - 8, ry - 11], under = [ry + 8 + textH, ry + 11 + textH], rows = above ? [...over, ...under] : [...under, ...over];
+    // every spot touches the ring, so the label can't drift away along the line: it takes the spot with the least in its way
+    marks.forEach(([k, v]) => {
+      const text = m.fmt(v), w = text.length * charW + 2, rx = x(k), ry = y(v);
+      const over = [ry - 8, ry - 11], under = [ry + 8 + textH, ry + 11 + textH], rows = [...over, ...under];
       const spot = (ty, anchor, tx) => ({text, ty, anchor, tx, a: anchor === "end" ? tx - w : tx, b: anchor === "end" ? tx : tx + w});
       const spots = [...rows.flatMap(ty => [spot(ty, "end", rx + 5), spot(ty, "start", rx - 5)]), spot(ry + textH / 2 - 1, "end", rx - 8), spot(ry + textH / 2 - 1, "start", rx + 8)];
       const badness = (c, n) => {
@@ -3454,7 +3359,7 @@ stackTables();
         return (outside ? 1000 : 0) + (onLabel ? 500 : 0) + (onRing ? 100 : 0) + lineIn(c.a, c.b, top, bot) * 3 + n * 0.5;
       };
       const c = spots.map((s, n) => [s, badness(s, n)]).reduce((best, s) => s[1] < best[1] ? s : best)[0]; placed.push(c);
-      add("text", {x: c.tx, y: c.ty, "text-anchor": c.anchor, class: "pt " + kind}).textContent = c.text;
+      add("text", {x: c.tx, y: c.ty, "text-anchor": c.anchor, class: "pt now"}).textContent = c.text;
     });
     const cross = add("line", {y1: T, y2: Hh - B, stroke: "var(--cursor)", "stroke-width": 1, visibility: "hidden"});
     const hot = add("circle", {r: 4, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden"});
@@ -3487,27 +3392,6 @@ stackTables();
     hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move); hit.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") leave(); });
     card.hideTip = leave;
     const plot = document.createElement("div"); plot.className = "chart-plot"; plot.appendChild(svg);
-    if (earlierGap) {
-      const start = viewEnd - 8 - i0;
-      const step = (W - L - R) / Math.max(1, idx.length - 1);
-      const left = Math.max(L, x(start) - step / 2), right = Math.min(W - R, x(kThen) + step / 2);
-      const title = m.fmt === pct ? "Too few sessions to show a rate" : "Too few sessions to show a value";
-      const dates = `${mon(weeks[viewEnd - 8])}–${mon(sunOf(weeks[viewEnd - 5]))}`;
-      const details = `${dates} had ${thenSample} qualifying ${app}${thenSample === 1 ? "session" : "sessions"}. The chart needs at least ${MIN_DEN}.`;
-      const inPlot = start >= 0 && !isPhone() && (right - left) >= 160 && raw.slice(start, kThen + 1).every(v => v == null);
-      if (start >= 0) {
-        const band = add("rect", {x: left, y: T, width: right - left, height: Hh - T - B, rx: 4, class: "comparison-gap",
-          fill: `url(#${pid})`, stroke: "var(--faint)", "stroke-dasharray": "3 3"});
-        svg.insertBefore(band, svg.querySelector('path[stroke="var(--series)"]'));
-      }
-      const note = document.createElement("p");
-      note.className = inPlot ? "def comparison-gap-copy" : "def comparison-gap-note";
-      note.innerHTML = `<strong>${title}</strong>${details}`;
-      if (inPlot) {
-        Object.assign(note.style, {left: left / W * 100 + "%", width: (right - left) / W * 100 + "%", top: (T + Hh - B) / 2 / Hh * 100 + "%"});
-        plot.appendChild(note);
-      } else card.appendChild(note);
-    }
     if (scopeAt) {
       const at = x(scopeAt.k) / W * 100, label = name(SOURCES, scopeAt.id), d = mon(weeks[idx[scopeAt.k]]);
       const lab = document.createElement("span"), late = at > 55; lab.className = "scope-at" + (late ? " late" : "");
@@ -3543,22 +3427,21 @@ stackTables();
     card.appendChild(chartData(`${m.title}, ${ROLL} weeks at a time`, ["Weeks", m.den ? "Value over those weeks" : "Average per week", "Sessions in those weeks"],
       idx.map((wi, k) => [`${mon(weeks[windowFrom(wi)])} – ${mon(sunOf(weeks[wi]))}`, raw[k] == null ? gapText(wi, sessionsIn[k]) : m.fmt(raw[k]) + (m.unit || ""), sessionsIn[k]])));
     document.getElementById(m.el).appendChild(card);
-    return opts.wide !== undefined ? card : {m, cmpA, lastA, dlt, noCmp, cut, leftOut, briefRead};
+    return opts.wide !== undefined ? card : {m, lastA, leftOut};
   }
 
   // share bars; a picked row stays bright and the others dim
-  function bars(el, list, total, prevTotals, onClick, isOn) {
+  function bars(el, list, total, onClick, isOn) {
     el.innerHTML = "";
     const picking = list.some(item => isOn(item.id));
     list.sort((a, b) => b.n - a.n).forEach(item => {
-      const share = total ? item.n / total : 0, prev = prevTotals && prevTotals.total >= MIN_CHANGE && total >= MIN_CHANGE ? (prevTotals[item.id] || 0) / prevTotals.total : null;
+      const share = total ? item.n / total : 0;
       const on = isOn(item.id), row = document.createElement("button");
       row.type = "button"; row.className = "brow" + (on ? " on" : picking ? " dim" : ""); row.setAttribute("aria-pressed", String(on));
       row.dataset.id = item.id;
       // the click redraws these rows, so focus moves to the new row
       row.addEventListener("click", () => { onClick(item.id); el.querySelector(`[data-id="${item.id}"]`)?.focus({preventScroll: true}); });
-      const r = prev == null ? null : Math.round((share - prev) * 100);
-      row.innerHTML = `<span class="bname">${item.label}</span><span class="btrack"><span style="width:${(share * 100).toFixed(1)}%"></span></span><span class="bval"><b>${share > 0 && share < 0.005 ? "&lt;1%" : pct(share)}</b>${r == null ? "" : ` <span class="bchg">${signed(r, x => x + " pts")}</span>`}</span>`;
+      row.innerHTML = `<span class="bname">${item.label}</span><span class="btrack"><span style="width:${(share * 100).toFixed(1)}%"></span></span><span class="bval"><b>${share > 0 && share < 0.005 ? "&lt;1%" : pct(share)}</b></span>`;
       el.appendChild(row);
     });
   }
@@ -3571,7 +3454,7 @@ stackTables();
     renderChecked();
     if (!state.custom) { viewEnd = WEEKS; viewStart = state.range === "all" ? WEEKS - historyWeeks : Math.max(0, WEEKS - state.range); }
     // a preset that reaches back past the first saved week starts the charts at that week, so they don't open on months of blank space.
-    // The last 8 weeks always stay in view: they're the two windows every comparison uses
+    // The last 8 weeks always stay in view, so a short history still draws a line
     const firstSaved = WEEKS - historyWeeks, anySaved = rows.some(r => r.sessions > 0), short = !state.custom && state.range !== "all" && anySaved && viewStart < firstSaved;
     if (short) viewStart = Math.max(viewStart, Math.min(firstSaved, WEEKS - 8));
     const historyEl = document.getElementById("f-history");
@@ -3593,8 +3476,8 @@ stackTables();
     groupShells();
     const results = METRICS.map(m => chart(m, totals, i0));
     // open the first group with data, unless one was picked
-    const summed = GROUPS.map(g => groupSummary(g, results, !nIn, i0));
-    GROUPS.forEach((g, k) => drawGroup(g, summed[k].ordered, totals, i0));
+    const summed = GROUPS.map(g => groupSummary(g, results, !nIn, i0, totals));
+    GROUPS.forEach((g, k) => drawGroup(g, summed[k].ordered, summed[k].differs, totals, i0));
     // a group with no chart that has data under these filters is hidden, and one line says so
     const drawn = g => results.some(r => g.ids.includes(r.m.id) && !r.unmeasured && !r.empty);
     const hidden = GROUPS.filter(g => !drawn(g));
@@ -3622,21 +3505,15 @@ stackTables();
     filterEmpty.textContent = outside ? `No sessions match these filters. ${outside.toLocaleString()} ${outside === 1 ? "session in this report is" : "sessions in this report are"} outside them.` : "";
     trendsEl.toggleAttribute("data-filter-empty", !!outside);
 
-    const sun = i => sunOf(weeks[i]);
-    const windows = viewEnd < 8 ? "Not enough complete weeks to compare" : `${mon(weeks[viewEnd - 4])} – ${mon(sun(viewEnd - 1))} vs ${mon(weeks[viewEnd - 8])} – ${mon(sun(viewEnd - 5))}`;
-    document.getElementById("prod-meta").textContent = windows;
 
     // what you used AI for: respects time + source, not the work filter (so you can compare kinds)
-    const prevRows = !state.custom && state.range === 4 ? rows.filter(r => r.w >= i0 - state.range && r.w < i0 && srcOk(r) && projectOk(r)) : null;
     const catRows = filteredRows.filter(r => r.w >= i0 && srcOk(r));
     const catTotal = catRows.reduce((a, r) => a + r.sessions, 0);
-    const prevCat = prevRows && {total: prevRows.reduce((a, r) => a + r.sessions, 0)};
-    if (prevCat) CATS.forEach(([c]) => prevCat[c] = prevRows.filter(r => r.c === c).reduce((a, r) => a + r.sessions, 0));
     bars(document.getElementById("cat-bars"), CATS.map(([id, label]) => ({id, label, n: catRows.filter(r => r.c === id).reduce((a, r) => a + r.sessions, 0)})).filter(x => x.n),
-      catTotal, prevCat, id => { state.cat = state.cat === id ? "all" : id; render(); }, id => state.cat === id);
+      catTotal, id => { state.cat = state.cat === id ? "all" : id; render(); }, id => state.cat === id);
     const srcRows = filteredRows.filter(r => r.w >= i0 && catOk(r));
     const srcTotal = srcRows.reduce((a, r) => a + r.sessions, 0);
-    bars(document.getElementById("src-bars"), SOURCES.map(([id, label]) => ({id, label, n: srcRows.filter(r => r.s === id).reduce((a, r) => a + r.sessions, 0)})).filter(x => x.n), srcTotal, null, toggleSource, id => state.source === id);
+    bars(document.getElementById("src-bars"), SOURCES.map(([id, label]) => ({id, label, n: srcRows.filter(r => r.s === id).reduce((a, r) => a + r.sessions, 0)})).filter(x => x.n), srcTotal, toggleSource, id => state.source === id);
 
     // habits by kind of work
     const ctb = document.querySelector("#cat-table tbody"); ctb.innerHTML = "";
@@ -3653,52 +3530,36 @@ stackTables();
       ctb.appendChild(tr);
     });
 
-    // ---- how each app's use and habits shifted: the last 4 weeks vs the 4 before, like every other comparison ----
+    // ---- how you use each app, over the dates in view ----
     const ptb = document.querySelector("#prod-table tbody"); ptb.innerHTML = "";
     const habit = t => ({briefed: t.briefable ? t.briefed / t.briefable : null, corr: t.prompts ? t.corrections / t.prompts : null,
       checked: t.build ? t.checked / t.build : null, restarts: t.sessions ? t.restarts / t.sessions : null});
-    const prodStats = [], inNow = w => w >= viewEnd - 4, inThen = w => w >= viewEnd - 8 && w < viewEnd - 4;
+    const prodStats = [];
     SOURCES.forEach(([src, label]) => {
-      const mine = filteredRows.filter(r => r.s === src && r.sessions > 0);
+      const mine = filteredRows.filter(r => r.s === src && r.sessions > 0 && r.w >= i0 && r.w < viewEnd);
       if (!mine.length) return;
-      const firstW = Math.min(...mine.map(r => r.w));
-      const nIn = ws => mine.filter(r => ws(r.w)).reduce((a, r) => a + r.sessions, 0);
-      const nowN = nIn(inNow), thenN = nIn(inThen);
-      if (!nowN && !thenN) return;
-      const enoughNow = nowN >= 10;
-      const comparable = firstW <= viewEnd - 8 && enoughNow && thenN >= 10 && (!state.custom || (viewEnd - viewStart >= 8 && state.custom.from === isoDay(weeks[viewStart]) && state.custom.to === isoDay(sunOf(weeks[viewEnd - 1]))));
-      const mixOf = ws => { const sel = mine.filter(r => ws(r.w)), n = sel.reduce((a, r) => a + r.sessions, 0); const m = {}; CATS.forEach(([c]) => m[c] = n ? sel.filter(r => r.c === c).reduce((a, r) => a + r.sessions, 0) / n : 0); return m; };
-      const mixNow = mixOf(inNow), mixThen = mixOf(inThen);
-      const hab = ws => sumRows(mine.filter(r => ws(r.w) && catOk(r)), KEYS);
-      const sumNow = hab(inNow), sumThen = hab(inThen), now = habit(sumNow), then = habit(sumThen);
-      prodStats.push({label, comparable, enoughNow, mixNow, mixThen, now});
-      const uses = CATS.map(([c, l]) => ({l, v: mixNow[c], d: Math.round(mixNow[c] * 100) - Math.round(mixThen[c] * 100)})).filter(u => u.v >= 0.05).sort((a, b) => b.v - a.v).slice(0, 3)
-        .map(u => `${u.l} ${pct(u.v)}${comparable && Math.abs(u.d) >= 3 ? ` <span class="muted">(${u.d > 0 ? "+" : "−"}${Math.abs(u.d)})</span>` : ""}`).join(" · ");
-      // the bracket is worked out from the printed numbers, so it agrees with them
-      const hc = (k, f, base = "sessions") => {
-        const v = now[k]; if (v == null || !enoughNow) return `<td class="num">—</td>`;
-        if (!comparable || then[k] == null || sumNow[base] < MIN_CHANGE || sumThen[base] < MIN_CHANGE) return `<td class="num">${f(v)}</td>`;
-        const d = +(parseFloat(f(v)) - parseFloat(f(then[k]))).toFixed(1);
-        return `<td class="num">${f(v)} <span class="muted">(${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)})</span></td>`;
-      };
+      const n = mine.reduce((a, r) => a + r.sessions, 0), enough = n >= 10;
+      const uses = CATS.map(([c, l]) => ({l, v: mine.filter(r => r.c === c).reduce((a, r) => a + r.sessions, 0) / n})).filter(u => u.v >= 0.05).sort((a, b) => b.v - a.v).slice(0, 3)
+        .map(u => `${u.l} ${pct(u.v)}`).join(" · ");
+      const sums = sumRows(mine.filter(catOk), KEYS), now = habit(sums);
+      prodStats.push({label, enough, now});
+      // a habit shows once the app has 10 sessions and the habit itself has enough under it
+      const hc = (k, f, base = "sessions") => `<td class="num">${now[k] == null || !enough || sums[base] < MIN_DEN ? "—" : f(now[k])}</td>`;
       const tr = document.createElement("tr");
-      const note = !enoughNow ? `Only ${nowN} ${nowN === 1 ? "session" : "sessions"} in the last 4 weeks` : firstW > viewEnd - 8 ? `Data since ${mon(weeks[firstW])}; too new to compare` : !comparable ? `Too few sessions in the 4 weeks before to compare` : "";
-      tr.innerHTML = `<td>${label}${note ? `<span class="def">${note}</span>` : ""}</td><td class="num">${nowN}</td><td>${enoughNow ? uses : "—"}</td>` +
+      const note = enough ? "" : `Only ${n} ${n === 1 ? "session" : "sessions"} in these dates`;
+      tr.innerHTML = `<td>${label}${note ? `<span class="def">${note}</span>` : ""}</td><td class="num">${n.toLocaleString()}</td><td>${enough ? uses : "—"}</td>` +
         hc("briefed", pct, "briefable") + hc("corr", per10) + hc("checked", pct, "build") + hc("restarts", pct);
       ptb.appendChild(tr);
     });
-    let shift = null;
-    prodStats.filter(p => p.comparable).forEach(p => CATS.forEach(([c, l]) => { const d = p.mixNow[c] - p.mixThen[c]; if (!shift || Math.abs(d) > Math.abs(shift.d)) shift = {p, l, d, from: p.mixThen[c], to: p.mixNow[c]}; }));
-    const briefRank = prodStats.filter(p => p.enoughNow && p.now.briefed != null).sort((a, b) => b.now.briefed - a.now.briefed);
+    const briefRank = prodStats.filter(p => p.enough && p.now.briefed != null).sort((a, b) => b.now.briefed - a.now.briefed);
     document.getElementById("prod-insight").textContent =
-      (shift && Math.abs(shift.d) >= 0.05 ? `Main change in what you use it for: ${shift.l.toLowerCase()} went from ${pct(shift.from)} to ${pct(shift.to)} of your ${shift.p.label} sessions. ` : "") +
-      (briefRank.length > 1 && briefRank[0].now.briefed - briefRank[briefRank.length - 1].now.briefed >= 0.05 ? `You brief best in ${briefRank[0].label} (${pct(briefRank[0].now.briefed)}) and least in ${briefRank[briefRank.length - 1].label} (${pct(briefRank[briefRank.length - 1].now.briefed)}).` : "");
+      briefRank.length > 1 && briefRank[0].now.briefed - briefRank[briefRank.length - 1].now.briefed >= 0.05 ? `You brief best in ${briefRank[0].label} (${pct(briefRank[0].now.briefed)}) and least in ${briefRank[briefRank.length - 1].label} (${pct(briefRank[briefRank.length - 1].now.briefed)}).` : "";
     // one generated sentence that names the weakest spot for the current filters and range
     const ins = document.getElementById("cat-insight");
     const weakBrief = eligible.filter(p => p.briefed != null).sort((a, b) => a.briefed - b.briefed)[0];
     const weakCheck = eligible.filter(p => p.checked != null).sort((a, b) => a.checked - b.checked)[0];
     const span = rangeLabel(), low = p => p.label.toLowerCase();
-    document.getElementById("cat-meta").textContent = state.custom || state.range === "all" ? span : `Last ${span}`;
+    document.getElementById("prod-meta").textContent = document.getElementById("cat-meta").textContent = state.custom || state.range === "all" ? span : `Last ${span}`;
     ins.textContent = eligible.length < 2 || !weakBrief ? ""
       : (state.custom ? `From ${span}, you ` : `Over the last ${span}, you `) + (weakCheck && weakCheck.c === weakBrief.c ? `brief and check least in ${low(weakBrief)} (${pct(weakBrief.briefed)}, ${pct(weakCheck.checked)}).`
       : weakCheck ? `brief least in ${low(weakBrief)} (${pct(weakBrief.briefed)}) and check least in ${low(weakCheck)} (${pct(weakCheck.checked)}).`

@@ -106,7 +106,7 @@ CONTRAST = re.compile(r"[^.!?¶]{0,40}, not\b[^.!?¶]{0,30}")
 RULE_TABLES = re.compile(r'<details class="nested ic-rule-comparison">.*?</details>', re.S)
 MONTHS = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?"
 # when the evidence happened: a date, or one of the report's named windows
-WINDOW = re.compile(MONTHS + r" \d{1,2}\b|\blast 4 weeks\b|\b4 weeks before\b|\bsince your last review\b", re.I)
+WINDOW = re.compile(MONTHS + r" \d{1,2}\b|\blast 4 weeks\b|\b4 weeks before\b|\bsince your last (?:review|report)\b", re.I)
 # a savings line says what they get back; a task belongs in the panel's h4 or its prompt
 # A claude.ai chat can't save a skill, write to Instructions or fetch from GitHub.
 CLAUDE_AI_CANT = re.compile(r"before you save|wait for my yes before you (?:save|delete)|update my skill|write to my instructions|pull from GitHub|save this as a preference", re.I)
@@ -261,7 +261,7 @@ def card_text_problems(summary, evidence):
     gives, and a count is the exact number read."""
     problems = []
     if not re.search(r"\d", evidence) or not WINDOW.search(evidence):
-        problems.append(("evidence", 'the Evidence fold needs a count and when it happened (a date, "last 4 weeks" or "since your last review")'))
+        problems.append(("evidence", 'the Evidence fold needs a count and when it happened (a date, "last 4 weeks", "since your last review" or "since your last report")'))
     missing = sorted(dates_in(summary) - dates_in(evidence))
     if missing:
         where = ", ".join(f"{m.capitalize()} {d}" for m, d in missing)

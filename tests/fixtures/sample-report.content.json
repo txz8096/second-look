@@ -136,7 +136,7 @@
         ],
         "summary": "Some Atlas beta work is shared once the screen looks finished, without a critique or test recorded in the session. The session doesn’t say which behavior was checked or which assumptions still need review before other people use it.",
         "evidence": {
-          "text": "3 new versions went into the Atlas beta with no check in the session, Nov 16–24. In the last 4 weeks, checking in sessions on new work fell from 43% to 23%, and Claude Code and Codex saved code they hadn’t tested 10 times. The logs can’t see checks you did yourself in a browser."
+          "text": "3 new versions went into the Atlas beta with no check in the session, Nov 16–24. Since your last report on Nov 16, you asked for a check in 29% of build and research sessions, down from 37% before. In the last 4 weeks, Claude Code and Codex saved code they hadn’t tested 10 times. The logs can’t see checks you did yourself in a browser."
         },
         "rule_comparison": null,
         "recommendation": {
@@ -465,15 +465,15 @@
   "habits": {
     "notes": {
       "clear": {
-        "lead": "You’re starting over more often, mostly on new work.",
-        "body": "You’re also repeating the same instructions more. New projects like Atlas are where explaining up front hasn’t caught on yet. Restarts cost the most there, because the AI has already built a first version by the time the missing details arrive."
+        "lead": "You brief about a third of your new work, and about one session in ten starts a recent task over.",
+        "body": "New projects like Atlas are where explaining up front hasn’t caught on yet. Restarts cost the most there, because the AI has already built a first version by the time the missing details arrive."
       },
       "check": {
-        "lead": "You’re checking less, and it shows up in work other people see.",
-        "body": "More untested changes are going out, and the AI is testing its own changes less often. Checks drop off once new work looks finished, mostly in the Atlas beta. That work goes to other people, so anything left unchecked reaches them first."
+        "lead": "You ask for a check in about a third of your build and research work.",
+        "body": "Checks drop off once new work looks finished, mostly in the Atlas beta. That work goes to other people, so anything left unchecked reaches them first."
       },
       "usage": {
-        "lead": "Very long sessions now take most of your measured usage.",
+        "lead": "Very long sessions take about half of your measured usage.",
         "body": "Two of your longest sessions carried on into a second project and brought the first one’s context along. Every message after the switch re-reads work that no longer matters, which adds to that usage."
       }
     },
