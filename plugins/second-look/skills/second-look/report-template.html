@@ -2832,7 +2832,7 @@ stackTables();
   const appNames = ids => listed(SOURCES.filter(([id]) => ids.includes(id)).map(([, label]) => label));
   // the collector compared every session, so its numbers show only with every app, kind of work and project in view
   const allInView = () => state.source === "all" && state.cat === "all" && state.project === null;
-  // one group's habits since the last report, the ones that differ first. Empty on a first review, with too few sessions on a side, or under a filter
+  // one group's habits since the last report, the ones that differ first. Empty on a first review, under 7 days since the last report, with too few sessions on a side, or under a filter
   const sinceRows = g => SINCE.status !== "ok" || !allInView() ? [] : g.ids.map(id => ({m: METRICS.find(m => m.id === id), ...SINCE.metrics[id]}))
     .filter(r => r.can_compare).sort((a, b) => sinceRank(a) - sinceRank(b));
   const sinceTrend = r => r.direction === "same" || r.m.better === "none" ? "flat" : ((r.m.better === "up") === (r.direction === "up") ? "good" : "bad");

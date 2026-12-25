@@ -226,11 +226,11 @@ try {
   await range(page, '12 months');
   assert.match(await page.locator('#f-history').innerText(), /^Your saved history starts on Jun 22, 2026, so 12 months shows/);
   await page.close();
-  // 5 sessions since the last report are under the 10 a comparison needs: the overview alone, written note included
-  [page, lead] = await habits('few-since-last-report');
-  since = sinceOf('few-since-last-report');
-  assert.deepEqual([since.status, since.sessions_since, 'metrics' in since], ['few_since', 5, false]);
-  onlyOverview('few-since-last-report', lead);
+  // 2 days since the last report are under the 7 a comparison needs: the overview alone, written note included
+  [page, lead] = await habits('soon-after-last-report');
+  since = sinceOf('soon-after-last-report');
+  assert.deepEqual([since.status, since.days_since, 'metrics' in since], ['too_soon', 2, false]);
+  onlyOverview('soon-after-last-report', lead);
   assert.ok(lead.clear.sum.startsWith('You brief about a third of your new work'));
   await page.close();
   // 3 sessions in all

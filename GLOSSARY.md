@@ -174,7 +174,7 @@ A pattern that recurs across review periods. Only habits get paired with a recom
 _Avoid_: Incident, behavior
 
 **Since your last report**:
-The one before-and-after in the report: the sessions after the last report was made, beside all the earlier sessions the report covers. Habits shows it per habit as two numbers, "Since Nov 16" and "Before", with the sessions on each side. It needs 10 sessions on each side; a first review and a side with fewer show the overview alone.
+The one before-and-after in the report: the sessions after the last report was made, beside all the earlier sessions the report covers. Habits shows it per habit as two numbers, "Since Nov 16" and "Before", with the sessions on each side. It needs 7 days since the last report and 10 sessions on each side; a first review, a report made sooner, and a side with fewer sessions show the overview alone.
 _Avoid_: Last 4 weeks vs the 4 weeks before, "was" and "now" on a chart, Change (as a column), trend up or down, cycle
 
 **Overall**:
