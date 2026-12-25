@@ -115,6 +115,24 @@ GOAL = re.compile(r"\b(goal|so that|i want|i need|trying to|help me|purpose|beca
 CONTEXT = re.compile(r"\b(i'?m|my|our|for (a|an|the)|users?|audience|context|background|currently|we have)\b", re.I)
 DONE = re.compile(r"\b(done when|output|format|table|list|bullets?|steps|should|must|include|words|"
                   r"deliver|return|example|constraints?|no more than|limit)\b", re.I)
+# The same three in Chinese, simplified and traditional. 帮我 is left out: it opens most requests the way "please" does,
+# so it says nothing about the goal. So are the forms that ask instead of state: 我想知道, 我想问, 我应该怎么.
+GOAL_ZH = re.compile(
+    r"目[标標的]|[为為]了|以便|因[为為]|"
+    r"(?<![帮幫])(我|我[们們])(就|也|只|更|最|还|還)?(想(?!知道|[问問]|了解|[确確][认認]|一)|希望|需要|要做)|"
+    r"[让讓](用[户戶]|[读讀]者|他[们們]|大家)")
+CONTEXT_ZH = re.compile(
+    r"背景|我[们們]?的|我[们們]?(目前|[现現]在|正?在|是|有(?![点點一]))|用[户戶]|[读讀]者|受[众眾]|目前|[现現]有|"
+    r"[给給][^，。,.？?！!\n]{1,12}用的")
+DONE_ZH = re.compile(
+    r"完成(的)?[标標][准準]|算(是)?(完成|做完)|[输輸]出|格式|表格|列表|清[单單]|步[骤驟]|"
+    r"(?<!我)(?<![们們])[应應][该該](?!怎|如何|做什|是什)|必[须須]|一定要|包[括含]|不要(?![紧緊])|不超[过過]|最多|至少|最好|要求|"
+    r"限制|例子|例如|字(以[内內]|左右)|只(需要|要|改|写入|寫入|使用)|就(可以|行|好)了|保[证證]|[给給]出")
+BRIEF_LENGTH = 120    # characters of English, about 20 words
+# A Chinese character says what about 3 characters of English do, so it counts as 3: the line is 40 of them.
+# An estimate from how the two languages translate, not a measured limit
+HAN = re.compile(r"[\u3400-\u9fff]")
+HAN_LENGTH = 3
 CHECK = re.compile(r"(are you sure|double[- ]check|verify|fact[- ]check|\bsources?\b|\bcite|citation|evidence|"
                    r"edge cases?|what could go wrong|what am i missing|poke holes|stress[- ]test|test (it|this)|"
                    r"critique|assum(e|ption)|how do you know|counter ?argument)", re.I)
@@ -397,6 +415,9 @@ def log_mtime(path, issues=None):
 #
 # Raise COUNT_RULES when a change here makes a session count fewer messages than before. Saved history
 # keeps the fuller of two copies of a session, to survive a cut-off log, so without this it would keep the old count.
+# A change to what a message counts as (a brief, a correction) needs no step: every review counts a session again from
+# its log. A session whose log is gone or cut off, and a week saved before sessions had IDs, keeps the old count: a step
+# couldn't recount those, and it would let a cut-off log replace a fuller saved session.
 COUNT_RULES = 1
 
 # What a reader can't tell from its app's log, and why. The shared tests skip these by name.
@@ -1897,8 +1918,9 @@ def classify(prompts, edited=False, opener=""):
 
 
 def is_briefed(first):
-    cues = sum(bool(rx.search(first)) for rx in (GOAL, CONTEXT, DONE))
-    return len(first) >= 120 and cues >= 2
+    cues = sum(bool(en.search(first) or zh.search(first))
+               for en, zh in ((GOAL, GOAL_ZH), (CONTEXT, CONTEXT_ZH), (DONE, DONE_ZH)))
+    return cues >= 2 and len(first) + (HAN_LENGTH - 1) * len(HAN.findall(first)) >= BRIEF_LENGTH
 
 
 def content_words(text):

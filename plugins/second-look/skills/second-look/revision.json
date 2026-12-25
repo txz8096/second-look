@@ -1,4 +1,4 @@
 {
-  "revision": 168,
-  "benefit": "Habits now waits until 7 days after your last report before comparing, so a report made a day or two later no longer reads a few sessions as a change."
+  "revision": 169,
+  "benefit": "Briefed starts now counts first messages written in Chinese: a brief that gives at least two of the goal, the background and what done looks like counts, as it does in English."
 }
