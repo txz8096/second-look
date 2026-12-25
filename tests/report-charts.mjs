@@ -198,7 +198,9 @@ try {
   for (const text of await page.locator('#groups .grp-read').allTextContents()) assert.doesNotMatch(text, /^(Up|Down)\b/, text);
   for (const text of await page.locator('#groups svg text.pt').allTextContents()) assert.doesNotMatch(text, /^(was|now) /, text);
   assert.equal(await page.locator('#groups .chart:not(.extra) svg text.pt').count() > 0, true, 'the latest value is labeled');
-  assert.doesNotMatch(await page.locator('#part-1').innerText(), /4 weeks before|vs /, 'the Habits page compares no 4-week windows');
+  // textContent reaches closed sections too. The 5-hour limits section has its own week, so it's left out
+  assert.doesNotMatch(await page.evaluate(() => [...document.querySelectorAll('#groups .grp-panel > :not(#limits), #part-1 details')].map(e => e.textContent).join(' ')),
+    /4 weeks before|4-week window|in parentheses|\bvs /i, 'the Habits page compares no 4-week windows');
   // the time filter changes the overview and leaves the collector's comparison alone
   await range(page, '6 months');
   assert.equal(await page.locator('#grp-usage .grp-since').isVisible(), true);

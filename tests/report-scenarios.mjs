@@ -27,7 +27,7 @@ fs.mkdirSync(output, {recursive: true});
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'second-look-scenario-inputs-'));
 
 // Fill one scenario. claude.ai has no collector run and no schedule file, so those inputs stay out.
-// The last report before this one was on Nov 15, so "since your last report" starts on Nov 16, the review window's first day.
+// "Since your last report" starts on the review window's first day, Nov 16, as the collector's --review-from does.
 const REVIEW_FROM = '2026-11-16', REVIEW_DAY = '2026-11-29';
 
 function fill(name, {content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY), schedule = SCHEDULE, reviewFrom = REVIEW_FROM} = {}) {
