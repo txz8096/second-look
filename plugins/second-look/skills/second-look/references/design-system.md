@@ -106,32 +106,34 @@ Decided Oct 30, 2026 from three prototypes. The automation group was added Nov 1
 - A group whose charts have no data under the current filters is hidden (sidebar question and panel), and
   one muted line under the charts names it and gives the true reason: its charts need Claude
   Code or Codex, the Work filter leaves it out, or too few sessions. If every group is empty, all stay.
-- The first group with data opens first. Inside a group, the charts going the wrong way
-  come first, biggest slip first (measured in noise floors).
-- The open group starts with one sentence of what changed, comparing the last 4 weeks with
-  the 4 before, whatever the time filter. No label, no values. Changes under the noise floor
-  (see SKILL.md "Trend metrics") read "about the same" and never sort first. "How each app's use is changing" uses the same two windows.
-- Each chart is a card: title (with its card), definition line, the plot, then one clause for the
-  direction the line moved ("Up: you typed more rules by hand."). It says what the measure did,
-  never why. With the time filter on 4 weeks the earlier point is off the chart, so it reads "Up
-  from the 4 weeks before: …". A flat chart has none. A chart with no line has only its reason.
+- The first group with data opens first. Inside a group, the charts for habits that differ since
+  the last report come first, slips before gains, and the rest wait behind "Show more charts".
+  With nothing that differs, the first chart shows.
+- The open group's summary has two parts, each under a quiet label (14px, medium, muted).
+  "Since your last report on <date>": one bold sentence naming at most two habits that differ,
+  then a table (Habit, "Since <date> · N sessions", "Before · N sessions"), habits that differ
+  first and in semibold, the Before column muted, dividers between rows and none after the last.
+  The numbers are the collector's `since_last_report`; the page works out none. The Time filter
+  doesn't change this part, and an App, Work or Project filter hides it. "Overall, <dates in
+  view>": the overview. On a first review, or with fewer than 10 sessions on either side, only
+  the overview shows, without a label. The report compares nothing else: no 4-week window
+  against another, on any page. "How you use each app" shows levels over the dates in view.
+- Each chart is a card: title (with its card), definition line, then the plot. Nothing under the
+  plot says which way the line moved. A chart with no line has only its reason.
 - Time, App, Work and Project are always visible. App, Work and Project use single-select dropdowns, defaulting to All apps, All work and All projects. Project lists every saved project display label (project_label, falling back to the legacy name) by descending session count, followed by Unknown for missing and legacy project metadata. Canonical IDs are filter values, never the user-facing label. Matching names across verified local sources combine automatically; user grouping overrides take priority. Time uses a 142px dropdown with 4 weeks, 3 months, 6 months, 12 months and Custom range (From/To). Keep the controls, Clear and right-aligned session count in one desktop row where space permits. The button reads "Clear" (accessible name "Clear all filters"); the button inside the no-match message keeps "Clear filters" because it sits away from the filter row; View report sources follows underneath. Phones keep Time/count together, then wrap App, Work, Project and Clear with 44px targets. Clear is disabled in the report default selection. Presets apply immediately; custom dates apply together only when valid. Dismissal discards drafts and restores focus. Keep app/work/project selections when time changes. Use the collector's nested daily totals for partial weeks; legacy weekly-only rows require complete weeks and an explanatory validation message. Never prorate weekly history.
 - The time filter opens on the range the data covers: 3 months, 6 months or 12 months. All history shows every saved week; longer history still opens on 12 months.
 - Every chart fills its card: the script sets the viewBox from the card's width and redraws when the page's width changes, so text and height stay the same.
-- Each group opens by answering its question in plain words (`say` and `opens` in `GROUPS`), then names at most two changes from `READS` and says "The rest held steady." when that's true. It compares the last 4 weeks with the 4 before, and says "lately" for that. Metric names stay on the charts.
+- The since-your-last-report sentence takes its words from `READS` (what the measure did, never why) and says "The rest is about the same as before." when that's true. Without a written note, the overview is the group's `opens` line, then each chart's value over the dates in view.
 - The handing-off group pairs its one line chart with "What you handed off": static bars (`.brow`, no filter) sharing the card's rows.
 - Any other group with an odd number of charts draws its first one full width, so the grid has no hole, from 744px, where two columns fit. Plots in a row
-  share a top and a baseline; a single column keeps no blank rows for that. Chart markers always read "was" and "now".
-- Each line is a 4-week running value (`ROLL` in the script). Its last point is the "last 4
-  weeks" number and the point 4 weeks earlier is the "4 weeks before" number; both are marked
-  with a dot and their value, so the sentence and the picture agree, even when that
-  one week is a gap in the line. Each value label touches its own ring, in whichever spot has the least
-  in its way, so it can't drift onto another part of the line. A flat chart prints "now" and one number. A rate with fewer than 5 sessions under it in a window leaves
+  share a top and a baseline; a single column keeps no blank rows for that. A chart marks one point, its latest value, with a dot and the number alone.
+- Each line is a 4-week running value (`ROLL` in the script). Its last point is marked with a
+  dot and its value, even when that one week is a gap in the line. The value label touches the ring, in whichever spot has the least
+  in its way, so it can't drift onto another part of the line. A rate with fewer than 5 sessions under it in a window leaves
   a gap, and the tooltip says too few sessions rather than none. Untested changes shipped has the same
   floor as Tested by the AI, because both count sessions with code changes.
-- The Change column is worked out from the rounded cells beside it. A count under 10 keeps its
-  decimal and shows the plain difference, never a percent. Any change needs 10 sessions in each
-  window, in every chart and table, except Sessions per week.
+- No table has a Change column. A count under 10 keeps its decimal. A comparison since the last
+  report needs 10 sessions on each side, overall and under each habit.
 - Named milestones are quiet solid hairlines from one common top. Unnamed ones are fainter and
   stop below the label row. The group's first chart names them all; the others name only the
   latest, and tooltips name any of them. Dashed lines and hatching mean only
@@ -332,7 +334,5 @@ export, "Not readable here", "Export needed"); "How sources are read" shows its 
 Never show an empty chart, filter row or table in its place.
 
 Filtered-empty states show the count outside the selection above the filter row. The
-row’s Clear button resets the selection. A supported current rate keeps its “now” marker
-when a comparison is unavailable. Mark an earlier window below the rate floor with a dashed
-band and explain the dates, count and minimum. Place the explanation under the plot when
-it has too little room.
+row’s Clear button resets the selection. A supported current rate keeps its latest-value marker
+when there is nothing to compare it with.

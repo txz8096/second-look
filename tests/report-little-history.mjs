@@ -147,7 +147,7 @@ function shown() {
     overview: document.querySelector('#overview')?.innerText || '',
     history: document.querySelector('[data-history]')?.getAttribute('data-history'),
     cards: document.querySelectorAll('#part-2 article[id^="p-"]').length,
-    changes: [...document.querySelectorAll('.grp-read, .bchg')].filter(visible).map(e => e.textContent.trim()),
+    changes: [...document.querySelectorAll('.grp-since, .bchg')].filter(visible).map(e => e.textContent.trim()),
     text: text.join('\n'),
   };
 }

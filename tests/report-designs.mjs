@@ -42,7 +42,7 @@ const main = fixture('sample', source);
    assert.equal(await page.locator('#f-reset').isDisabled(),true);
    const initial = await page.locator('#f-sum').innerText();
    assert.match(await page.locator('#grp-clear .grp-sum').textContent(), /hasn’t caught on yet/);
-   assert.match(await page.locator('#grp-usage .grp-sum').textContent(), /^Very long sessions now take most of your measured usage. Two of your longest sessions carried on into a second project/);
+   assert.match(await page.locator('#grp-usage .grp-sum').textContent(), /^Very long sessions take about half of your measured usage. Two of your longest sessions carried on into a second project/);
    const centerY = async id => {
     const bounds = await page.locator(id).boundingBox();
     return bounds.y + bounds.height / 2;
@@ -161,17 +161,18 @@ const main = fixture('sample', source);
    {week:'2026-11-16',source:'codex',category:'coding',sessions:2,briefable:2,briefed:1},
    {week:'2026-11-23',source:'codex',category:'coding',sessions:3,briefable:3,briefed:3},
   ];
-  await page.goto(fixture('insufficient-comparison', source.replace('const CUBE = sampleCube();', 'const CUBE = '+JSON.stringify(earlier)+';').replace(/const MILESTONES = [^\n]+;/, 'const MILESTONES = [];'))+'#part-1');
+  // a few weeks of one app, with a quiet stretch in the middle: the chart keeps its latest value and compares nothing
+  await page.goto(fixture('insufficient-comparison', source.replace('const CUBE = sampleCube();', 'const CUBE = '+JSON.stringify(earlier)+';').replace(/const MILESTONES = [^\n]+;/, 'const MILESTONES = [];')
+    .replace(/const SINCE = [^\n]+;/, 'const SINCE = {"status": "few_before"};'))+'#part-1');
   await page.locator('#f-source').selectOption('codex');
   const chart = page.locator('[data-id="briefed"]');
-  assert.match(await page.locator('.grp-sum:visible').innerText(), /6 of your last 10 qualifying Codex sessions/);
-  assert.equal(await chart.locator('text.pt.now').textContent(), 'now 60%');
-  assert.equal(await chart.locator('text.pt.then').count(), 0);
-  assert.equal(await chart.locator('rect.comparison-gap').count(), 1);
-  assert.match(await chart.locator('.comparison-gap-copy, .comparison-gap-note').innerText(), /Oct 5–Nov 1 had 4 qualifying Codex sessions/);
+  assert.match(await page.locator('.grp-sum:visible').innerText(), /briefed starts 57%/);
+  assert.equal(await page.locator('.grp-since:visible, .overall-label:visible').count(), 0);
+  assert.equal(await chart.locator('text.pt.now').textContent(), '60%');
+  assert.equal(await chart.locator('text.pt').count(), 1);
+  assert.equal(await chart.locator('rect.comparison-gap').count(), 0);
   await page.locator('#part-1').screenshot({path:path.join(output,'insufficient-comparison.png')});
   await page.setViewportSize({width:320,height:1000});
-  assert.match(await chart.locator('.comparison-gap-note').innerText(), /Too few sessions to show a rate/);
   assert.equal(await chart.evaluate(node => node.scrollWidth <= node.clientWidth), true);
   await page.setViewportSize({width:1440,height:1000});
 

@@ -715,6 +715,9 @@ class Report:
         if first and scope.get("first_review"):   # one count on the page: the review-window run's
             scope = {**scope, "first_review": {**scope["first_review"], "sessions_read": first["sessions_read"]}}
         self.sub(r"const SCOPE = \{.*?\]\};", f"const SCOPE = {js(scope)};", label="SCOPE")
+        # the collector's numbers for "since your last report"; without them the page shows its overview alone
+        since = h.get("since_last_report") if self.local else None
+        self.sub(r"const SINCE = [^\n]*;", f"const SINCE = {js(since or {'status': 'unavailable'})};", flags=0, label="SINCE")
         limits = h.get("limits") if self.local else None
         self.sub(r"const LIMITS = sampleLimits\(\);", f"const LIMITS = {js(limits)};", flags=0, label="LIMITS")
         if self.check_window:

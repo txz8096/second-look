@@ -784,8 +784,8 @@ and still works on current models.
    reads the same window as step 1, or all history when the past year holds no more than 1,000
    sessions, and the charts cover what the review read. This pass reads all history otherwise, so it takes at least as long as step 1: wait for the
    command to return (see "Waiting for the collector"). Every local review runs this, a first review included: it is the run that saves
-   `history.json`, and the report's `CUBE` and `LIMITS` come from its output. It returns `cube` (weekly rows by source, kind of work and project, each with additive daily `days` totals), `limits`
-   (see "5-hour limits in the last week"), `coverage`,
+   `history.json`, and the report's `CUBE`, `LIMITS` and `SINCE` come from its output. It returns `cube` (weekly rows by source, kind of work and project, each with additive daily `days` totals), `limits`
+   (see "5-hour limits in the last week"), `since_last_report` (see "One comparison: since the last report"; `--review-from` is the day it splits on), `coverage`,
    `label_samples` and an `automation` block matched across available raw history. Spot-check the
    labels against the samples before trusting a number. Use evidence dated within the review window
    for findings, even when the collector has older history for charts or repeat detection. The two
@@ -1321,15 +1321,24 @@ whose headline asks to add, set up or save a rule.
 One HTML file with report pages (Overview, Recommendations, Skills, Habits & usage) and a Settings page. You write every piece of its text into a content file, and `fill_report.py` builds the file from it and `report-template.html`. Its `<title>` stays "Second Look": never add dates or other detail to the tab title, because a stale or copied date misleads.
 Lead with the answer, then the evidence.
 
-**One comparison window.** Every habit number that shows a change compares the last 4 weeks with
-the 4 before: the cards, the charts and the tables. So a habit has one number and one
-change, and signs can't disagree. Take them from the collector's `last_4_weeks`,
-which works them out from the cube the charts draw; `can_report_change` says whether a change has enough sessions. A card may also cite dated events ("Oct 14–15"), with the
-dates. Name every window: a 4-week number says "last 4 weeks"; something counted over the review
-period says "since your last review" with its dates. Never write "cycle". On a first review, say
-what it covers ("Sep 28 – Oct 25") instead. Every number shown with a change
-stays on the 4-week window. A change needs 10 sessions in each 4-week window, wherever it's
-reported, in the tables and in your prose. Below that, say there are too few sessions to compare.
+**One comparison: since the last report.** The only before-and-after in the report and the chat
+compares the sessions since the last report with all the earlier sessions the report covers. The
+collector works it out once, in `since_last_report` of the all-history run, from the cube the
+charts draw: for each habit, the number `since` and the number `before`, the sessions under each,
+`can_compare`, and `direction` (`up`, `down` or `same`). The Habits pages show those numbers and
+work out none of their own. Never compare the last 4 weeks with the 4 before, in a card, a
+summary, a note or the chat, and never work out a change yourself. To say a habit differs since
+the last report, quote `since` and `before` from that block, name both sides ("since your last
+report on Nov 16" and "before"), and only when `direction` isn't `same`. Each side needs 10
+sessions: when `status` is `few_since` or `few_before` the block has no numbers, and on a first
+review it's `first_review`. Then say nothing about what changed, in the report or the chat, and
+describe the habit as it stands. `apps_only_since` and `apps_only_before` name apps with sessions
+on one side only; the report says so itself.
+
+A card may still quote how often something happened: a 4-week number from the collector's
+`last_4_weeks` says "last 4 weeks", something counted over the review period says "since your
+last review" with its dates, and a dated event carries its dates ("Oct 14–15"). Never write
+"cycle". On a first review, say what it covers ("Sep 28 – Oct 25") instead.
 
 **Plain words.** Write for someone who builds with AI but doesn't read code. Keep these out of
 prose, tables and chart text: tokens, context (say "what the AI has read"), compaction, subagent
@@ -1747,33 +1756,37 @@ and say it once. Link dated sources beside the finding they support.
   checking the work, handing off the right work, automating repeat work, and where usage goes.
   The first group with data opens first. A group with no chart that
   has data under the current filters is hidden, and one line names it and says why: its charts
-  need Claude Code or Codex, the Work filter leaves it out, or too few sessions. Each group opens
-  with a short answer to its question in plain words, comparing the last 4 weeks with the 4 before (whatever the time
-  filter), so it agrees with the cards. It names at most two changes and no metric names; each line is a 4-week running value with
-  those two points marked; milestones are labelled on the group's first chart; a chart that
-  moved ends with one clause from `READS` for the direction it moved, and a flat chart has none.
-  Those clauses say only what the measure did, never why. The view opens on the time range the
-  data covers.
-  The script recalculates the observations and suggested experiments from the selected data.
+  need Claude Code or Codex, the Work filter leaves it out, or too few sessions. Each group's
+  summary has two parts. "Since your last report on <date>" comes first: one sentence naming at
+  most two habits that differ, from `READS`, then a table with one row per habit, its number since
+  the last report and its number before, with the sessions on each side in the header. The script
+  fills it from the collector's `since_last_report` and it never changes with the Time filter. It
+  shows only with All apps, All work and All projects, because the collector compared every
+  session. A habit with fewer than 10 sessions under it on either side has no row. On a first
+  review, or with fewer than 10 sessions on either side, this part doesn't show and the summary is
+  the overview alone. "Overall, <dates in view>" follows: the overview of the habit. Each line is
+  a 4-week running value with its latest value marked; a chart carries no earlier value and no
+  change. Milestones are labelled on the group's first chart. Habits that differ since the last
+  report have their charts first; the rest wait behind "Show more charts". The view opens on the
+  time range the data covers.
   Write `habits.notes`, a map from group id (`clear`, `check`,
-  `delegate`, `automate`, `usage`) to `{"lead": …, "body": …}`: the group's summary for the
-  latest four complete weeks versus the four before in the default view. It takes the place of
-  the script's lines there, so it says what changed itself. `lead` is the bold first sentence:
-  the change and its stakes. `body` places that change in their work: the project or kind of
-  work where it concentrates, the session sequence that may explain it, or the outcome that
-  makes a habit worth keeping. Size it like the Overview summary, four or five sentences in all
-  when the group has several moving charts and months of history, fewer when it's thin, never
-  more than five; the script still adds its notes on coverage and thin data after it. Use the
-  same rules as the Overview summary: no metric values, instructions or experiments, and nothing
-  the recommendation cards already say. For usage,
+  `delegate`, `automate`, `usage`) to `{"lead": …, "body": …}`: the group's overview in the
+  default view, which takes the place of the script's own line there. It describes the habit as
+  it stands across the history the report covers, and leaves what differs since the last report
+  to the part above it: no "more", "less", "rose" or "fell" against an earlier period. `lead` is
+  the bold first sentence: where the habit stands and its stakes. `body` places it in their
+  work: the project or kind of work where it concentrates, the session sequence that may explain
+  it, or the outcome that makes a habit worth keeping. Size it like the Overview summary, four or
+  five sentences in all when the group has several charts and months of history, fewer when it's
+  thin, never more than five; the script still adds its notes on coverage and thin data after it.
+  Use the same rules as the Overview summary: no instructions or experiments, and nothing the
+  recommendation cards already say. A rounded level in words ("about a third of your new work")
+  is fine; exact values stay in the charts. For usage,
   distinguish session counts from usage and name the apps behind claims when needed.
   Ground each note in evidence elsewhere in the report. Leave unsupported groups out and use
-  `{}` when there are no notes to write. The authored notes show only in the default view with comparable chart
-  evidence. The comparison counts every app, as `last_4_weeks` does: when an app has sessions in only
-  one of the two windows, the note still shows and the script adds a sentence naming the app and its
-  session count, so don't repeat that. The note doesn't show when no app has sessions in both windows,
-  or when an app's sessions from the 4 weeks before were deleted. Filtered views use the script’s observations and experiments tied to the selected
-  data. "How each app's use is changing" uses the same two windows.
+  `{}` when there are no notes to write. The authored notes show only in the default view.
+  Filtered views use the script's own overview of the selected data. "How you use each app"
+  shows each app's sessions, main uses and habits over the dates in view.
 - **What you could automate next** (`habits.automate`). The report shows it under the
   automation group's charts. One row per repeat you kept from "3. Repeat work", most repeated
   first, leaving out what the routines card holds: the request (`ask`) trimmed to its ask, without quote marks, which the report adds; the `count` as
@@ -1959,14 +1972,14 @@ group says once which of its charts count Claude Code and Codex only. Every char
 own card in the template's `METRICS` (how it's counted, plus one caveat); keep them as they are.
 A new metric needs a group in `GROUPS` and a line in `READS`, or it won't show.
 
-Every comparison in the report reads a change under the noise floor as "about the same": 2
-points for shares, 0.1 per 10 messages for corrections, 0.1 per session for refinements, 5% for
-counts. The change is worked out from the rounded numbers on the page, so the three agree. A
-count is a 4-week average, so under 10 it keeps one decimal when it has one (6.8), shows the plain
-difference (0.5 to 2.5 is +2) and reads "about the same" when that difference is under 0.5. A rate
-needs 5 sessions under it in a 4-week window before it shows, and Untested changes shipped needs the same 5 sessions with code changes as Tested by the AI, so the two start together. A change needs 10 sessions in each
-window, except Sessions per week, which counts itself. A comparison needs 8 weeks since that
-measure's data began; a quiet week after that counts as a quiet week.
+The collector reads a difference since the last report under the noise floor as `same`, "about
+the same" on the page: 2 points for shares, 0.1 per 10 messages for corrections, 0.1 per session
+for refinements, 5% for counts, and half a unit for a count under 10. A weekly count is an average
+over the weeks on its side: the days since the last report, and before it the weeks since that
+habit's data began. On a chart, a count is a 4-week average, so under 10 it keeps one decimal when
+it has one (6.8). A rate needs 5 sessions under it in a 4-week window before its line shows, and
+Untested changes shipped needs the same 5 sessions with code changes as Tested by the AI, so the
+two start together. A comparison needs 10 sessions on each side, overall and under each habit.
 
 Kinds of work, from each session's opening message: Coding, Design, Writing, Research,
 Planning & ideas, Questions & advice. A session that matches none of them counts as Questions & advice.
@@ -2108,8 +2121,7 @@ An updated export creates a new report snapshot. Recompute its review summary an
 chart from included evidence and retain the standard Recommendations, Skills, Habits & usage
 Overview destinations. Omit the duplicate history-update confirmation card. Changed source
 coverage alone does not establish changed habits. Keep a supported current rate when a
-comparison is ineligible, without a “was” marker or an Up/Down claim. The chart labels an
-earlier window with fewer than five qualifying sessions and gives its dates and count.
+comparison is ineligible, and make no Up or Down claim.
 Unsupported measures and absent fields
 stay unavailable, never 0%; another export with the same fields cannot restore them.
 Keep each collector-provided `read_issue` in `SCOPE`: `partial`, `unreadable` or `invalid_export`.

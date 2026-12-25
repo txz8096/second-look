@@ -1674,29 +1674,23 @@ def last_complete_week(cube, this_week):
     return max(weeks) if weeks and min(weeks) > last else last
 
 
-# name, cube count, what it's divided by (None: a weekly average), and the sessions a change rests on
+# name, cube count, what it's divided by (None: a weekly average), and the sessions the number rests on
 WINDOW_METRICS = (("sessions_per_week", "sessions", None, "sessions"), ("briefed", "briefed", "briefable", "briefable"),
                   ("corrections_per_message", "corrections", "prompts", "sessions"), ("restarts", "restarts", "sessions", "sessions"),
                   ("retyped_per_week", "retyped", None, "sessions"), ("checked", "checked", "build", "build"),
                   ("long_session_share", "long_usage", "usage", "metered"))
-MIN_CHANGE = 10   # sessions needed in each window before a change is reported
+MIN_CHANGE = 10   # sessions needed on each side before since_last_report() compares them
 
 
 def last_4_weeks(cube, last_week):
-    """Every habit number in the report's prose: the last 4 weeks and the 4 before, all tools and all work."""
+    """The habit numbers a card or the log quotes for the last 4 weeks, all tools and all work. A level only:
+    what differs over time comes from since_last_report()."""
     end = dt.date.fromisoformat(last_week)
-    def part(a, b):
-        return [r for r in cube if end - dt.timedelta(weeks=a) <= dt.date.fromisoformat(r["week"]) <= end - dt.timedelta(weeks=b)]
-    def value(rows, num, den):
-        n, d = sum(r.get(num, 0) for r in rows), sum(r.get(den, 0) for r in rows) if den else 4
+    now = [r for r in cube if end - dt.timedelta(weeks=3) <= dt.date.fromisoformat(r["week"]) <= end]
+    def value(num, den):
+        n, d = sum(r.get(num, 0) for r in now), sum(r.get(den, 0) for r in now) if den else 4
         return round(n / d, 3) if d else None
-    now, then = part(3, 0), part(7, 4)
-    out = {}
-    for name, num, den, base in WINDOW_METRICS:
-        a, b = sum(r.get(base, 0) for r in now), sum(r.get(base, 0) for r in then)
-        out[name] = {"now": value(now, num, den), "before": value(then, num, den), "sessions_now": a, "sessions_before": b,
-                     "can_report_change": a >= MIN_CHANGE and b >= MIN_CHANGE}
-    return out
+    return {name: {"now": value(num, den), "sessions_now": sum(r.get(base, 0) for r in now)} for name, num, den, base in WINDOW_METRICS}
 
 
 # The Habits charts, for "since your last report": id (the template's METRICS id), cube count, what it's divided by

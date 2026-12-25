@@ -65,7 +65,8 @@ try {
   // a source the apps read differently, and say so, is coverage, not a failure: the claude.ai report can't read logs
   const web = await gate([run('Claude Code', 1, at('full')), run('claude.ai', 1, at('claude-ai-sampled'))]);
   assert.ok(web.coverage.some(c => c.includes('Claude Code: logs in the first report, not_readable')), web.coverage.join('; '));
-  assert.ok(!web.failures.some(f => /sessions|corrections|listed in/.test(f)), web.failures.join('; '));
+  // a label can name sessions ("Before · 1,668 sessions"); only a count that differs or a source left out fails here
+  assert.ok(!web.failures.some(f => /: sessions \d|corrections \d|listed in/.test(f)), web.failures.join('; '));
 
   // planted patterns: 8 shared passes, 7 fails and names the ones only one app found
   const eight = await gate([run('Claude Code', 1, at('full'), 11), run('Codex', 1, at('full-again'), 8)]);

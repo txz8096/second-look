@@ -125,80 +125,144 @@ try {
   assert.deepEqual(page.errors, []);
   await page.close();
 
-  // ---- a few weeks of history keeps the last 8 weeks in view, so both comparison windows stay on the chart ----
+  // ---- a few weeks of history keeps the last 8 weeks in view, so the chart still has a line to draw ----
   page = await open(scenario('few-sessions'));
   assert.equal((await table(page, 'sessions')).length - 1, 8);
   assert.match(await page.locator('#f-history').innerText(), /^Your saved history starts on Nov 16, 2026, so 3 months shows the 2 weeks since then\./);
   assert.deepEqual(page.errors, []);
   await page.locator('#grp-usage').screenshot({path: path.join(output, 'few-sessions-history-note.png')});
   await page.close();
-  // ---- an app with sessions in only one 4-week window is counted, and one sentence names it (MEL-200, MEL-212) ----
-  const leads = async name => {
+  // ---- since your last report: the page shows the collector's numbers and works out none of its own (MEL-244) ----
+  const GROUP_IDS = {clear: ['restarts', 'briefed', 'corrections', 'retyped', 'refinements'], check: ['checked', 'agentchecked', 'uncheckedships'],
+    delegate: ['readheavy'], automate: ['skilled', 'repeats', 'unattended', 'setups', 'parallel'], usage: ['sessions', 'longshare', 'starttokens']};
+  // what the collector handed the page, read back out of the report's own source
+  const sinceOf = name => JSON.parse(fs.readFileSync(path.join(output, name + '.html'), 'utf8').match(/const SINCE = (\{.*\});\n/)[1]);
+  // a cell's number in the collector's unit: a share, corrections per message, tokens loaded
+  const shown = (id, text) => {
+    const n = parseFloat(text.replace(/,/g, '')) * (/k\b/.test(text) ? 1e3 : /M\b/.test(text) ? 1e6 : 1);
+    return /%$/.test(text) ? n / 100 : id === 'corrections' ? n / 10 : id === 'starttokens' ? n / 0.75 : n;
+  };
+  // a share is printed to the point, corrections to 0.1 per 10 messages, and other numbers to one decimal or two figures
+  const near = (a, b, id, text) => Math.abs(a - b) <= (/%$/.test(text) ? 0.0051 : id === 'corrections' ? 0.0051 : Math.max(0.051, Math.abs(b) * 0.03));
+  const habits = async name => {
     const page = await open(scenario(name)), out = {};
-    for (const g of await page.locator('#habit-questions a').evaluateAll(a => a.map(x => x.dataset.g))) {
-      await page.evaluate(g => document.querySelector(`#habit-questions [data-g="${g}"]`).click(), g);
-      out[g] = await page.locator(`#grp-${g} .grp-sum`).innerText();
+    for (const g of Object.keys(GROUP_IDS)) {
+      // a group with nothing to chart has no question and no panel
+      if (!await page.evaluate(g => { const a = document.querySelector(`#habit-questions [data-g="${g}"]`); if (a) a.click(); return !!a && !!document.getElementById('grp-' + g); }, g)) continue;
+      out[g] = await page.locator('#grp-' + g).evaluate(p => {
+        const since = p.querySelector('.grp-since'), note = since.querySelector('.since-note');
+        return {since: !since.hidden, label: since.querySelector('.grp-label').textContent, lead: since.querySelector('.since-sum').textContent,
+          head: [...since.querySelectorAll('th')].map(th => th.textContent),
+          rows: [...since.querySelectorAll('tbody tr')].map(tr => [tr.dataset.id, tr.classList.contains('differs'), ...[...tr.children].slice(1).map(td => td.textContent)]),
+          note: note.hidden ? '' : note.textContent, overallLabel: p.querySelector('.overall-label').hidden ? '' : p.querySelector('.overall-label').textContent,
+          sum: p.querySelector('.grp-sum').innerText};
+      });
     }
     assert.deepEqual(page.errors, [], name);
     return [page, out];
   };
-  // a first review over a year: Codex began in the last 4 weeks, and the history note starts where the Overview does
+  const onlyOverview = (name, lead) => {
+    for (const [g, v] of Object.entries(lead)) {
+      assert.equal(v.since, false, `${name} ${g}: nothing is said about since the last report`);
+      assert.equal(v.overallLabel, '', `${name} ${g}: the overview stands alone, so it needs no label`);
+      assert.ok(v.sum.length > 20, `${name} ${g}: the overview is there: ${v.sum}`);
+    }
+  };
   let lead;
-  [page, lead] = await leads('first-review-year');
-  assert.match(lead.clear, / Codex has saved sessions only in the last 4 weeks \(\d+ of \d+\), and they’re counted here\./);
-  assert.match(lead.clear, /^(You’ve been|Clearer|You’re about)/, 'the comparison still answers the question');
+  // a later review: every habit with enough sessions on both sides is a row, with the collector's two numbers
+  [page, lead] = await habits('full');
+  let since = sinceOf('full');
+  assert.equal(since.status, 'ok');
+  for (const [g, ids] of Object.entries(GROUP_IDS)) {
+    const v = lead[g];
+    assert.equal(v.since, true, g);
+    assert.equal(v.label, 'Since your last report on Nov 16', g);
+    assert.deepEqual(v.head, ['Habit', `Since Nov 16 · ${since.sessions_since.toLocaleString('en-US')} sessions`, `Before · ${since.sessions_before.toLocaleString('en-US')} sessions`], g);
+    assert.deepEqual(v.rows.map(r => r[0]).sort(), ids.filter(id => since.metrics[id].can_compare).sort(), `${g}: one row per habit the collector compared`);
+    for (const [id, differs, a, b] of v.rows) {
+      const m = since.metrics[id];
+      assert.ok(near(shown(id, a), m.since, id, a) && near(shown(id, b), m.before, id, b), `${id}: the page shows ${a} and ${b}, the collector has ${m.since} and ${m.before}`);
+      assert.equal(differs, m.direction !== 'same', `${id}: marked as differing only when the collector says so`);
+    }
+    const flags = v.rows.map(r => r[1]);
+    assert.deepEqual(flags, [...flags].sort((a, b) => b - a), `${g}: habits that differ come first`);
+    assert.equal(v.note, '', `${g}: the same apps on both sides, so no app is named`);
+    assert.equal(v.overallLabel, 'Overall, last 12 months', g);
+    assert.doesNotMatch(v.lead + v.sum, /4 weeks before|last 4 weeks|four weeks/i, `${g}: no 4-week comparison`);
+  }
+  assert.ok(lead.clear.sum.startsWith('You brief about a third of your new work'), 'the written overview follows');
+  assert.equal(lead.delegate.lead, 'Your habits here are about the same as before.');
+  // charts keep their line and the latest value: no earlier mark, no "was" or "now", no change line under the chart
+  assert.equal(await page.locator('#groups svg text.pt.then').count(), 0);
+  assert.equal(await page.locator('#groups .comparison-gap-note, #groups .comparison-gap-copy, #part-1 .bchg').count(), 0);
+  for (const text of await page.locator('#groups .grp-read').allTextContents()) assert.doesNotMatch(text, /^(Up|Down)\b/, text);
+  for (const text of await page.locator('#groups svg text.pt').allTextContents()) assert.doesNotMatch(text, /^(was|now) /, text);
+  assert.equal(await page.locator('#groups .chart:not(.extra) svg text.pt').count() > 0, true, 'the latest value is labeled');
+  assert.doesNotMatch(await page.locator('#part-1').innerText(), /4 weeks before|vs /, 'the Habits page compares no 4-week windows');
+  // the time filter changes the overview and leaves the collector's comparison alone
+  await range(page, '6 months');
+  assert.equal(await page.locator('#grp-usage .grp-since').isVisible(), true);
+  assert.equal(await page.locator('#grp-usage .overall-label').innerText(), 'Overall, last 6 months');
+  // the collector compared every session, so an app, work or project filter hides its numbers
+  await page.locator('#f-source').selectOption('claude_code');
+  assert.equal(await page.locator('#groups .grp-since:not([hidden])').count(), 0, 'a filtered view shows no since-your-last-report numbers');
+  assert.equal(await page.locator('#groups .overall-label:not([hidden])').count(), 0);
+  await page.close();
+
+  // a first review has no last report: the overview alone
+  [page, lead] = await habits('first-review-year');
+  assert.equal(sinceOf('first-review-year').status, 'first_review');
+  onlyOverview('first-review-year', lead);
   await range(page, '12 months');
   assert.match(await page.locator('#f-history').innerText(), /^Your saved history starts on Jun 22, 2026, so 12 months shows/);
   await page.close();
-  // a later review where an app stopped
-  [page, lead] = await leads('app-gone');
-  assert.match(lead.clear, / Grok Build has saved sessions only in the 4 weeks before \(\d+ of \d+\), and they’re counted here\./);
-  // the chart on this page counts Claude Code and Codex only, so Grok Build changes nothing on it
-  assert.doesNotMatch(lead.delegate, /Grok Build/);
-  await page.locator('#f-source').selectOption('claude_code');
-  assert.doesNotMatch((await page.locator('#groups .grp-sum').allTextContents()).join(' '), /Grok Build/, 'a filter that leaves the app out says nothing about it');
+  // 5 sessions since the last report are under the 10 a comparison needs: the overview alone, written note included
+  [page, lead] = await habits('few-since-last-report');
+  since = sinceOf('few-since-last-report');
+  assert.deepEqual([since.status, since.sessions_since, 'metrics' in since], ['few_since', 5, false]);
+  onlyOverview('few-since-last-report', lead);
+  assert.ok(lead.clear.sum.startsWith('You brief about a third of your new work'));
   await page.close();
-  // a later review with the same apps in both windows says nothing about apps
-  [page, lead] = await leads('full');
-  for (const [g, text] of Object.entries(lead)) assert.doesNotMatch(text, /coverage|no sessions in the|sessions start on|saved sessions only/i, `${g}: ${text}`);
+  // 3 sessions in all
+  [page, lead] = await habits('few-sessions');
+  onlyOverview('few-sessions', lead);
   await page.close();
-  // one session of a second app in only one window leaves every written summary in place
-  for (const [name, when] of [['one-session-now', 'the last 4 weeks'], ['one-session-before', 'the 4 weeks before']]) {
-    [page, lead] = await leads(name);
-    assert.deepEqual(Object.keys(lead), ['clear', 'check', 'delegate', 'automate', 'usage'], name);
-    for (const [g, text] of Object.entries(lead)) {
-      assert.ok(text.startsWith(`Written lead for ${g}. Written body for ${g}.`), `${name} ${g}: ${text}`);
-      assert.match(text, new RegExp(` Codex has saved sessions only in ${when} \\(1 of \\d+\\), and it’s counted here\\.`), `${name} ${g}`);
+
+  // ---- an app with sessions on one side only is counted, and one sentence names it (MEL-200, MEL-212) ----
+  [page, lead] = await habits('app-gone');
+  for (const [g, v] of Object.entries(lead)) assert.equal(v.note, 'Grok Build has no sessions since Nov 16.', g);
+  await page.close();
+  for (const [name, said] of [['one-session-now', 'Codex has sessions only since Nov 16.'], ['one-session-before', 'Codex has no sessions since Nov 16.']]) {
+    [page, lead] = await habits(name);
+    for (const [g, v] of Object.entries(lead)) {
+      assert.equal(v.note, said, `${name} ${g}`);
+      // one session of a second app leaves every written overview in place
+      assert.ok(v.sum.startsWith(`Written lead for ${g}. Written body for ${g}.`), `${name} ${g}: ${v.sum}`);
     }
-    // the sentence's total is the chart's own count for that window, so both cover the same apps
-    const total = Number(lead.usage.match(/1 of ([\d,]+)/)[1].replace(/,/g, ''));
-    assert.equal(Number((await table(page, 'sessions')).at(name === 'one-session-now' ? -1 : -5)[2].replace(/,/g, '')), total, name);
     if (name === 'one-session-now') {
       await page.locator('#grp-usage').screenshot({path: path.join(output, 'one-session-now.png')});
-      // a filtered view drops the written summary and counts only its own sessions
+      // a filtered view drops the written overview and the comparison, and counts only its own sessions
       await page.locator('#f-source').selectOption('codex');
-      const filtered = (await page.locator('#groups .grp-sum').allTextContents()).join(' ');
-      assert.doesNotMatch(filtered, /Written lead/);
-      assert.match(filtered, /Codex sessions start on Nov 16, so the last 4 weeks aren’t compared with the 4 weeks before\./);
+      assert.doesNotMatch((await page.locator('#groups .grp-sum').allTextContents()).join(' '), /Written lead/);
+      assert.equal(await page.locator('#groups .grp-since:not([hidden])').count(), 0);
     }
     await page.close();
   }
-  // Claude Code deleted its logs from the 4 weeks before: a gap in the data isn't a change, so nothing is compared
-  [page, lead] = await leads('claude-30-days');
-  for (const [g, text] of Object.entries(lead)) assert.match(text, /Claude Code sessions start on Nov 2, so the last 4 weeks aren’t compared with the 4 weeks before\.$/, `${g}: ${text}`);
+  // the main app changed before the last report: both sides are still compared, and the app that stopped is named
+  [page, lead] = await habits('apps-swapped');
+  for (const [g, v] of Object.entries(lead)) assert.equal(v.note, 'Claude Code has no sessions since Nov 16.', g);
   await page.close();
-  // no app in both windows: nothing to compare, and the reason is given
-  [page, lead] = await leads('apps-swapped');
-  for (const [g, text] of Object.entries(lead)) {
-    assert.doesNotMatch(text, /Written lead/, `${g}: ${text}`);
-    assert.match(text, /Codex has no sessions in the 4 weeks before and Claude Code none in the last 4 weeks, so the two aren’t compared\./, `${g}: ${text}`);
-  }
-  assert.equal(await page.locator('#groups svg text.pt.then').count(), 0, 'no chart marks an earlier number');
+  // Claude Code deleted its older logs but has sessions on both sides, so no app is named
+  [page, lead] = await habits('claude-30-days');
+  for (const [g, v] of Object.entries(lead)) { assert.equal(v.since, true, g); assert.equal(v.note, '', g); }
   await page.close();
-  // sessions that start on their own went up and skill use held: fewer new schedules alone isn't "more by hand"
-  [page, lead] = await leads('more-unattended');
-  assert.match(lead.automate, /^Automating more in some ways lately, less in others\./);
-  assert.doesNotMatch(lead.automate, /by hand/);
+  // the sentence names at most two habits that differ, the first two rows of the table, and says only what each measure did
+  [page, lead] = await habits('more-unattended');
+  since = sinceOf('more-unattended');
+  const top = lead.automate.rows.filter(r => r[1]).slice(0, 2).map(r => r[0]);
+  assert.ok(top.length === 2 && top.every(id => since.metrics[id].direction !== 'same'), top.join());
+  assert.equal(lead.automate.lead.split(' and ').length, 2, lead.automate.lead);
+  assert.doesNotMatch(lead.automate.lead + lead.automate.sum, /because|lately/);
   await page.close();
   console.log('Chart checks passed. Screenshots: ' + output);
 } finally {

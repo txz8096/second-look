@@ -140,6 +140,12 @@ class RoundTrip(unittest.TestCase):
         self.assertEqual(json.loads(script_value(self.out, "SCOPE")), json.loads(script_value(TEMPLATE, "SCOPE")))
         self.assertEqual(json.loads(script_value(self.out, "LIMITS")), self.history["limits"])
 
+    def test_since_last_report_is_the_collectors(self):
+        # the page shows the collector's numbers as they are, and the sample report's own numbers are the collector's too
+        self.assertEqual(self.history["since_last_report"]["status"], "ok")
+        self.assertEqual(json.loads(script_value(self.out, "SINCE")), self.history["since_last_report"])
+        self.assertEqual(json.loads(script_value(TEMPLATE, "SINCE")), self.history["since_last_report"])
+
     def test_nothing_else_changes(self):
         """Outside the filled regions, the page is the template: the style, the script and the fixed copy."""
         self.assertEqual(fill_report_style(self.out), fill_report_style(TEMPLATE))
@@ -253,6 +259,14 @@ class States(unittest.TestCase):
         self.assertNotIn('class="def"', card)
         self.assertNotIn('aria-labelledby="explore-h"', out)
         self.assertNotIn('<section class="icard review-includes overview-sampled"', out)
+
+    def test_no_collector_numbers_means_no_comparison(self):
+        # a run without the block, and a review with no collector at all: the page gets no numbers to compare
+        self.assertEqual(json.loads(script_value(build(sample()), "SINCE")), {"status": "unavailable"})
+        self.assertEqual(json.loads(script_value(build(claude_ai(sample()), history=None, schedule=None, window=None), "SINCE")),
+                         {"status": "unavailable"})
+        first = {**HISTORY, "since_last_report": {"status": "first_review"}}
+        self.assertEqual(json.loads(script_value(build(first_review(sample()), history=first), "SINCE")), {"status": "first_review"})
 
     def test_claude_ai_sampled(self):
         out = build(claude_ai(sample()), history=None, schedule=None, window=None)
