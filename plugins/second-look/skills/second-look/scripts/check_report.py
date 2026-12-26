@@ -4,7 +4,7 @@
 Usage: python3 check_report.py REPORT.html --candidates CANDIDATES.json --evidence COLLECT.json [--template report-template.html]
 Exit 0 when it passes; prints each problem and exits 1 otherwise.
 """
-import argparse, datetime as dt, hashlib, html as htmllib, itertools, json, os, re, shutil, subprocess, sys, tempfile
+import argparse, collections, datetime as dt, hashlib, html as htmllib, itertools, json, os, re, shutil, subprocess, sys, tempfile
 
 from html.parser import HTMLParser
 
@@ -14,7 +14,7 @@ import retro
 import routines
 import select_cards
 from card_rules import (APP_NAMES, BRIEFED_MAX, HABIT_SESSIONS_MIN, FLAGGED_MIN, FLAGGED_SESSIONS_MIN, LIGHT_SHARE_MIN,   # noqa: F401
-                        LIMIT_HITS_MIN, LONG_SHARE_MIN, RATE_BLOCKS, READ_HEAVY_MIN, app_shows_habit, block_of, habit_count,
+                        LIMIT_HITS_MIN, LONG_SHARE_MIN, PRINCIPLES_MIN, PRINCIPLES_SESSIONS_MIN, RATE_BLOCKS, READ_HEAVY_MIN, app_shows_habit, block_of, habit_count,
                         helper_covered_by_long, helper_saving_field, mostly_done, number, strong_signals, whole_percent)
 from prerender import element_by_id
 
@@ -1033,6 +1033,90 @@ def existing_rule_problems(html, i, card, existing):
     return problems
 
 
+PRINCIPLE_KINDS = ("product", "design", "security")
+PRINCIPLES_FILE = re.compile(r"\bprinciples?\b", re.I)
+NO_FOLDER = ("claude_ai:", "chatgpt:", "gemini_web:")   # chats, which have no project folder to keep a file in
+NOT_FOR_PRINCIPLES = ("security.md", "claude.md", "agents.md")   # a policy GitHub shows, and files that load in every session
+PRINCIPLES_PROMISES = ("add to it and don't start a second", "add nothing I didn't say", "wait for my yes")
+PRINCIPLES_NEW = "it doesn't load in every session"   # a new file's instruction line; a file they have is already pointed to
+
+
+def words_of(text):
+    """Text as the reader sees it, with one kind of quote mark and one space, so a quote can be found in a prompt."""
+    return " ".join(re.sub("[\u201c\u201d]", '"', text.replace("\u2019", "'").replace("\u2018", "'")).split())
+
+
+def principles_problems(html, record, paths=()):
+    """A card that asks for a principles file rests on enough different corrections, from enough sessions, in one
+    project, and its prompt carries each of them in the person's words (see "One principles file" in SKILL.md).
+    This counts what the record lists. It can't tell whether two corrections really differ or share one idea."""
+    problems, project_of = [], {}
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as f:
+                run = json.load(f)
+            names = run.get("projects") or {}   # by_project gives the collector's ID for a project, and projects its name
+            project_of.update({s["id"]: str(names.get(r["project"], r["project"])) for r in run["corrections"]["by_project"] for s in r["samples"]})
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue   # collector_evidence reports a file it can't read; a run with no corrections names no project
+    # candidate_problems reports a kept candidate whose card isn't an ID
+    kept = [(i, c) for i, c in enumerate(record["candidates"], 1) if isinstance(c, dict) and c.get("decision") == "kept" and nonblank(c.get("card"))]
+    files = collections.Counter()
+    # a file that already says it is sharpened, not drafted, so that card has existing_rule in place of a list
+    listed = {c.get("card") for _, c in kept if c.get("principles") is not None or isinstance(c.get("existing_rule"), dict)}
+    for article in re.finditer(r'<article\b[^>]*\bid="([^"]+)"[\s\S]*?</article>', html):
+        action = re.search(r"<h4\b[^>]*>([\s\S]*?)</h4>", article[0])
+        if action and PRINCIPLES_FILE.search(plain(action[1])) and article[1] not in listed:
+            problems.append(f"{article[1]} asks for a principles file, so its candidate needs principles: the corrections behind it")
+    for i, c in kept:
+        group = c.get("principles")
+        if group is None:
+            continue
+        rows = group.get("corrections") if isinstance(group, dict) else None
+        if not (isinstance(group, dict) and all(nonblank(group.get(k)) for k in ("project", "principle", "file"))
+                and group.get("kind") in PRINCIPLE_KINDS and isinstance(rows, list) and rows and all(
+                    isinstance(r, dict) and nonblank(r.get("what")) and nonblank(r.get("quote")) and isinstance(r.get("evidence"), list)
+                    and r["evidence"] and all(map(nonblank, r["evidence"])) for r in rows)):
+            problems.append(f'kept candidate {i} needs principles as {{"project", "kind": product | design | security, "principle", "file", '
+                            '"corrections": [{"what", "quote", "evidence": [<session ID>]}]}')
+            continue
+        card = c.get("card")
+        if c.get("area") != "corrections":
+            problems.append(f"kept candidate {i} lists principles, so its area is corrections")
+        different = {words_of(r["what"]).lower() for r in rows}
+        if len(different) < len(rows) or len({words_of(r["quote"]).lower() for r in rows}) < len(rows):
+            problems.append(f"{card}: the same correction is listed twice; one that came back counts once, with every session in its evidence")
+        name = group["file"].rsplit("/", 1)[-1].lower()
+        if name in NOT_FOR_PRINCIPLES:
+            problems.append(f"{card}: principles don't go in {group['file']}; use a file of their own, such as docs/DESIGN.md")
+        files[group["project"].lower(), group["file"].lower()] += 1
+        if files[group["project"].lower(), group["file"].lower()] == 2:
+            problems.append(f"{card}: another card already asks for {group['file']} in {group['project']}; one file gets one card")
+        cited = {e for r in rows for e in r["evidence"]}
+        if len(different) < PRINCIPLES_MIN or len(cited) < PRINCIPLES_SESSIONS_MIN:
+            problems.append(f"{card}: {len(different)} different correction{'s' if len(different) != 1 else ''} across {len(cited)} session{'s' if len(cited) != 1 else ''}; a principles file needs at least "
+                            f"{PRINCIPLES_MIN} across {PRINCIPLES_SESSIONS_MIN}. Judge each one on its own as a rule, or drop it")
+        if sorted(cited) != sorted({str(e) for e in c["evidence"]} if isinstance(c.get("evidence"), list) else []):
+            problems.append(f"kept candidate {i}: its evidence is the IDs its corrections cite, no more and no fewer")
+        elsewhere = sorted(e for e in cited if project_of.get(e, group["project"]).lower() != group["project"].lower())
+        if elsewhere:
+            problems.append(f"{card}: {', '.join(f'{e} is from {project_of[e]}' for e in elsewhere)}; "
+                            f"a principles file holds corrections from one project ({group['project']})")
+        if any(e.startswith(NO_FOLDER) for e in cited):
+            problems.append(f"{card}: a claude.ai, ChatGPT or Gemini chat has no project folder to keep a principles file in; leave its sessions out")
+        article = re.search(rf'<article\b[^>]*\bid="{re.escape(str(card))}"[\s\S]*?</article>', html)
+        prompt = re.search(r"<pre>([\s\S]*?)</pre>", article[0]) if article else None
+        if not article:
+            continue   # candidate_problems reports a candidate with no card
+        said = words_of(htmllib.unescape(prompt[1])) if prompt else ""
+        for r in rows:
+            if words_of(r["quote"]).lower() not in said.lower():
+                problems.append(f'{card}: the prompt needs this correction in their words: "{r["quote"]}"')
+        promises = (group["file"],) + PRINCIPLES_PROMISES + (() if said.startswith("Add to") else (PRINCIPLES_NEW,))
+        problems += [f'{card}: the prompt must say "{words}"' for words in promises if words.lower() not in said.lower()]
+    return problems
+
+
 def merged_card_problems(kept):
     """Two kept candidates share a card only when they rest on some of the same evidence."""
     problems = []
@@ -1164,7 +1248,7 @@ def candidate_problems(html, path, evidence_paths=()):
         problems.append("More to act on in this report is for a page with one or two cards: hide it")
     for card in sorted(cards - linked):
         problems.append(f"pattern card {card or '(missing id)'} has no kept candidate")
-    problems += merged_card_problems(kept) + routines_problems(html, record)
+    problems += merged_card_problems(kept) + routines_problems(html, record) + principles_problems(html, record, evidence_paths)
     problems += more_to_act_on_problems(html, record, cards) + coverage_problems(html, record)
     problems += skills_problems(html, record) + sample_problems(html, record)
     problems += usage_saving_problems(html, record, evidence_paths)

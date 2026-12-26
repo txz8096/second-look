@@ -314,6 +314,57 @@ Keep my other instructions. Show me the old and new line in each file and wait f
   return out;
 }
 
+// Three different design corrections in one project share one idea, so one card asks for one principles file, drafted
+// from the user's own words (SKILL.md, "One principles file"). A rule for each would never cover the next choice (MEL-257).
+function principlesFile() {
+  const content = clone(SAMPLE), candidates = clone(CANDIDATES);
+  const corrections = [
+    {what: 'fewer colors', quote: 'too many colors on this page, one is enough', evidence: ['claude_code:00000100'], on: 'Nov 18'},
+    {what: 'no table borders', quote: 'drop the borders, the spacing already separates the rows', evidence: ['claude_code:00000101'], on: 'Nov 21'},
+    {what: 'one button per form', quote: 'four buttons is too many, leave the one people need', evidence: ['claude_code:00000101'], on: 'Nov 21'},
+  ];
+  const cards = content.recommendations.cards;
+  cards.splice(cards.findIndex(card => card.id === 'p-routines'), 0, {
+    id: 'p-design',
+    title: 'Your design corrections in Atlas share one idea',
+    sure: 'Likely',
+    apps: ['Claude Code'],
+    summary: 'You corrected three different design choices in Atlas, and each time you asked for a calmer screen. ' +
+      'A rule for each one wouldn’t tell the AI what to do with the next choice.',
+    evidence: {text: '3 different corrections across 2 sessions on Nov 18 and Nov 21.', quote: corrections.slice(0, 2).map(c => c.quote)},
+    rule_comparison: null,
+    recommendation: {
+      app: 'claude-desktop',
+      action: 'Ask Claude Code to draft a short design principles file from your own words.',
+      saves: {text: 'Fewer rounds of design fixes in Atlas', how: null},
+      prompt: `Draft a short design principles file for my Atlas project. Second Look found 3 different corrections of mine that seem to share one idea: keep each screen calm.
+
+My corrections, in my words:
+${corrections.map(c => `- "${c.quote}" (${c.on})`).join('\n')}
+
+1. Look for a file in the project that already holds design principles, whatever its name. If there is one, add to it and don't start a second one. Otherwise draft docs/DESIGN.md.
+2. Write the principles from these corrections only. Use my words, put each correction under the principle it supports, and add nothing I didn't say. If two of them disagree, ask me which one holds.
+3. Draft one line for the project's instruction file (CLAUDE.md) that says to read that file before design work. Don't copy or import the principles there, so it doesn't load in every session. If a line already points to the file, keep it.
+4. Show me both edits in full and wait for my yes before you save either. Then read both back.`,
+    },
+  });
+  candidates.candidates.push({id: 'c-design', area: 'corrections', pattern: 'Three design corrections in Atlas ask for a calmer screen.',
+    evidence: ['claude_code:00000100', 'claude_code:00000101'], decision: 'kept', reason: '3 different corrections across 2 sessions share one idea.',
+    card: 'p-design', already_done: null, existing_rule: null,
+    principles: {project: 'Atlas', kind: 'design', principle: 'Keep each screen calm', file: 'docs/DESIGN.md',
+      corrections: corrections.map(({what, quote, evidence}) => ({what, quote, evidence}))}});
+  const out = fill('principles-file', {content, candidates});
+  const html = fs.readFileSync(out, 'utf8');
+  // scenarios skip the design check, so run the part that judges this card
+  const problems = execFileSync('python3', ['-c', 'import json, sys; sys.path.insert(0, sys.argv[1]); import check_report as c; ' +
+    'print(json.dumps(c.principles_problems(open(sys.argv[2], encoding="utf-8").read(), json.loads(sys.argv[3]))))',
+  path.dirname(FILL), out, JSON.stringify(candidates)], {encoding: 'utf8'});
+  assert.deepEqual(JSON.parse(problems), []);
+  assert.equal((html.match(/<article id="p-design"/g) || []).length, 1, 'one card holds the three corrections');
+  assert.equal((html.match(/<article id="p-/g) || []).length, SAMPLE.recommendations.cards.length + 1, 'no rule card for each correction');
+  return out;
+}
+
 function noFindings() {
   const {content, candidates} = withoutRecommendations('none');
   content.overview.summary = {lead: 'You gave the AI more to go on up front over the past year and needed fewer corrections.',
@@ -462,6 +513,7 @@ const scenarios = {
   'claude-ai-sampled': claudeAiSampled,
   'repeated-bug': repeatedBug,
   'existing-rule': existingRule,
+  'principles-file': principlesFile,
   'no-findings': noFindings,
   'skills-all-current': skillsAllCurrent,
   'skills-updates-only': () => skillsUpdates('skills-updates-only', false),
