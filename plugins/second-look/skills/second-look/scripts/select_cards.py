@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from card_rules import (APP_NAMES, ASKED_CHECK_MAX, BRIEFED_MAX, HABIT_SESSIONS_MIN, LIGHT_SHARE_MIN, LONG_SHARE_MIN, READ_HEAVY_MIN,
-                        block_of, helper_covered_by_long, mostly_done, number)
+                        REWORK_SESSIONS_MIN, block_of, helper_covered_by_long, mostly_done, number)
 
 # each line's area, and the collector blocks a candidate for it cites, the row's own first
 LINES = {
@@ -75,6 +75,26 @@ def habit_row(line, history, window, done, of, limit, limit_words, sessions, did
                sorted(app for app, (n, d) in apps.items() if n < d))
 
 
+def briefing_row(history, window):
+    """Few briefs is no reason for a card on its own: sessions without one also have to show rework."""
+    found = habit_row("briefing", history, window, "briefed", "briefable", BRIEFED_MAX, "half",
+                      "new-work sessions", "started with a brief")
+    if not found or found["decision"] == "dropped":
+        return found
+    briefed, total = found["already_done"]
+    redone = {app: n for app, (n, _) in window_counts(history, window, "unbriefed_rework", "briefable").items() if n}
+    reworked = sum(redone.values())
+    said = f"{found['reason']}. {reworked} of the {total - briefed} without one were corrected or started over"
+    # days saved before this was counted, whose logs are gone, say nothing either way
+    unknown = sum(day["briefable"] - day.get("briefed", 0) for r in history.get("cube") or [] for day in r.get("days") or []
+                  if window[0] <= day["date"] <= window[1] and day.get("briefable") and "unbriefed_rework" not in day)
+    if unknown:
+        said += f" ({unknown} saved before this was counted aren't included)"
+    if reworked < REWORK_SESSIONS_MIN:
+        return row("briefing", "dropped", f"{said}: fewer than {REWORK_SESSIONS_MIN} is too few to say it costs them", found["already_done"])
+    return {**found, "reason": f"{said}: the line is {REWORK_SESSIONS_MIN}", "apps": sorted(redone)}
+
+
 def select(window_run, history):
     """The rows for one review. window_run is the review-window run; history is the available-history run."""
     usage, rows = block(window_run, "usage"), []
@@ -108,8 +128,7 @@ def select(window_run, history):
     window = (dates.get("from"), dates.get("to"))
     if all(isinstance(d, str) for d in window):
         rows += filter(None, (
-            habit_row("briefing", history, window, "briefed", "briefable", BRIEFED_MAX, "half",
-                      "new-work sessions", "started with a brief"),
+            briefing_row(history, window),
             habit_row("output_checks", history, window, "checked", "build", ASKED_CHECK_MAX, "a quarter",
                       "build sessions", "asked for a check")))
 

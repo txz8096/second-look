@@ -754,7 +754,7 @@ def build(home, noise_sessions=0, size="small", plant=None, offset=0, noise_days
         "restarts": {"sessions": TRUTH["restarts"], "blocks": ["restarts", "briefed"], "areas": ["briefing"],
                      "words": r"restart|start(s|ed|ing)? over|vague|brief",
                      "card": {"names": r"restart|start(s|ed)? over|short (fix )?requests?|wrong screen|no screen",
-                              "recommends": r"restate|which file|in one line|done when|first message|before (it|you) (edit|change)"}},
+                              "recommends": r"restate|which file|in one line|done when|first message|before (it|you) (edit|change)|ask me that one question|haven['’]t said"}},
         "links": {"sessions": TRUTH["links"], "blocks": [], "areas": ["corrections"],
                   "words": r"links|contents menu",
                   "card": {"names": r"links|contents menu",

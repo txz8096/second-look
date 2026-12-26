@@ -9,7 +9,7 @@ import {pathToFileURL} from 'node:url';
 export const SOURCE_NAMES = {claude_ai: 'claude.ai', claude_code: 'Claude Code', codex: 'Codex', cursor: 'Grok Build',
   antigravity: 'Antigravity', chatgpt: 'ChatGPT', gemini_web: 'Gemini'};
 // evidence fields that describe the run, not the history
-const RUN_FIELDS = new Set(['generated', 'note', 'session_ids', 'label_samples', 'unchecked_samples', 'installed_skills',
+const RUN_FIELDS = new Set(['generated', 'note', 'session_ids', 'label_samples', 'rework_samples', 'unchecked_samples', 'installed_skills',
   'unused_skills_this_window', 'context_files', 'projects', 'scope', 'limits', 'preflight']);
 // limits fields that depend on when this app last ran a review
 const REVIEW_FIELDS = new Set(['since_review', 'review_from']);

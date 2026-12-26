@@ -36,6 +36,7 @@ FLAGGED_MIN = 3           # flagged corrections in one project, across FLAGGED_S
 FLAGGED_SESSIONS_MIN = 2
 BRIEFED_MAX = 0.5         # under half of new-work sessions started with a brief (a line we chose)
 ASKED_CHECK_MAX = 0.25    # under a quarter of build sessions asked for a check (a line we chose)
+REWORK_SESSIONS_MIN = 3   # sessions without a brief that were corrected or started over (a line we chose)
 HABIT_SESSIONS_MIN = 10   # sessions a habit's rate needs behind it (a line we chose)
 READ_HEAVY_MIN = 0.1      # sessions crowded with lookups take a tenth of usage or more
 LIGHT_SHARE_MIN = 0.05    # light sessions on the strongest model take 5% of usage or more

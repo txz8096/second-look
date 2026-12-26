@@ -409,7 +409,7 @@ function carriedCard() {
   const content = clone(SAMPLE), candidates = clone(CANDIDATES);
   const card = content.recommendations.cards.find(c => c.id === 'p-brief');
   Object.assign(card, {
-    summary: 'Your last review found new work starting on a short request, with who it’s for and what done looks like ' +
+    summary: 'Your last review found new work starting on a short request, with who it’s for ' +
       'arriving over the next few messages. You haven’t started new work since, so this is still the step to try when you do.',
     evidence: {text: 'From your last review on Nov 15: 9 of your 14 restarts in the 4 weeks before it were sessions on new work, ' +
       'including 3 Atlas onboarding sessions on Nov 4–5. No session since then started new work.',

@@ -262,7 +262,7 @@
       },
       {
         "id": "p-brief",
-        "title": "New work starts vague, then restarts",
+        "title": "New work leaves out who it’s for, then restarts",
         "sure": "Likely",
         "from_last_review": true,
         "apps": [
@@ -271,21 +271,21 @@
           "Grok Build",
           "claude.ai"
         ],
-        "summary": "Your first message names a screen to build but leaves out who will use it, what success looks like or which tools to use. Those decisions arrive over the next few messages, so the assistant starts building before the brief is complete and some work starts over in a new session.",
+        "summary": "Your first message names a screen to build but doesn’t say who will use it. That comes up a few messages later, after the assistant has started building, and some of the work starts over in a new session.",
         "evidence": {
           "text": "In the last 4 weeks, 16 of your 25 {{restarts}} were sessions on new work, including 4 Atlas settings-screen sessions on Nov 18–19. In those 4 weeks, 44% of sessions on new work opened with a brief.",
           "quote": "build the settings screen for atlas, make it look good and hook up reminders",
-          "quote_note": "How 3 of the 4 settings-screen restarts opened. The next 5–8 messages each added a missing piece, like who it was for or the stack."
+          "quote_note": "How 3 of the 4 settings-screen restarts opened. In each, who it was for came up 5–8 messages later."
         },
         "rule_comparison": null,
         "recommendation": {
           "app": "codex",
-          "action": "Ask Codex to set up a rule that starts substantial new work with an approved brief.",
+          "action": "Ask Codex to set up a rule that asks who new work is for when you haven’t said.",
           "saves": {
             "text": "Saves about 30 minutes a week",
             "how": "About 2 fewer restarts per week × 15 minutes of repeated setup per restart."
           },
-          "prompt": "Add this rule to my saved rules in Codex, Claude Code, Grok Build and claude.ai, at the scope where I start new work:\n\nBefore starting new work that will take more than a few messages, check my first message for the goal, who uses it, what done looks like, and limits (tools to use, what to leave alone). Ask up to 3 questions about anything missing. If I don’t know an answer, help me decide. Confirm the brief with me before building. Skip this for small changes.\n\nBefore saving, check for an equivalent rule and keep my other instructions. Show me the exact text and where it goes in each app, and wait for my yes. After saving, read it back. For any app you can’t update, give me the text and where to paste it. Tell me which apps to test in a fresh session."
+          "prompt": "Add this rule to my saved rules in Codex, Claude Code, Grok Build and claude.ai, at the scope where I start new work:\n\nBefore starting new work that will take more than a few messages, check whether I’ve said who it’s for. If I haven’t, ask me that one question, then start. Don’t ask me to write out the steps; work those out yourself. Skip this for small changes.\n\nBefore saving, check for an equivalent rule and keep my other instructions. Show me the exact text and where it goes in each app, and wait for my yes. After saving, read it back. For any app you can’t update, give me the text and where to paste it. Tell me which apps to test in a fresh session."
         }
       },
       {

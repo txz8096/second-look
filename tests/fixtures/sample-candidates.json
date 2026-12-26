@@ -84,7 +84,7 @@
     {
       "id": "c2",
       "area": "briefing",
-      "pattern": "New work that starts vague leads to restarts.",
+      "pattern": "New work leaves out who it’s for, then restarts.",
       "evidence": [
         "claude_code:00000001",
         "codex:00000002"

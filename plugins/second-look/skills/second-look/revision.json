@@ -1,4 +1,4 @@
 {
-  "revision": 171,
-  "benefit": "When changes keep going out untested, your report now recommends one verify skill for all your projects, plus a VERIFY.md that says how to start this project, what to test and what counts as a pass."
+  "revision": 172,
+  "benefit": "When your new work keeps getting redone, your report now names the one detail you leave out and gives you a rule that asks only for that. If you rarely write a brief and your work goes fine, the card stays away."
 }

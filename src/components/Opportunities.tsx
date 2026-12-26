@@ -11,8 +11,8 @@ const recommendations = [
   },
   {
     anchor: "p-brief",
-    title: "New work starts vague, then restarts",
-    suggestion: "Ask Codex to set up a rule that starts substantial new work with an approved brief.",
+    title: "New work leaves out who it’s for, then restarts",
+    suggestion: "Ask Codex to set up a rule that asks who new work is for when you haven’t said.",
     benefit: "Estimated savings of about 30 minutes a week",
   },
 ];
