@@ -138,7 +138,7 @@ _Avoid_: She, he, her, his, inferred from a name or a topic
 ## Events and patterns
 
 **Correction**:
-A request that opens by rejecting or redirecting the previous reply.
+A request that opens by rejecting or redirecting the previous reply, in words the person typed. Text they pasted doesn't count.
 _Avoid_: Pushback, redo
 
 **Recurring correction**:
