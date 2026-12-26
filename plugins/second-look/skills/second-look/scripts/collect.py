@@ -2107,6 +2107,7 @@ def sessions_of(aggs, metered=None, scheduled=()):
                 "retyped": sum(bool(STYLE.search(t)) for t in typed),
                 "skilled": session in a.skill_sessions,
                 "restart": False,
+                "redone": False,   # a later session started this one over
                 # started by a headless run, a loop or a scheduled job instead of by hand
                 "unattended": session in a.unattended or bool(UNATTENDED_OPENER.match(texts[0]))
                               or any(len(opener & w) / len(opener | w) >= 0.6 for w in scheduled if opener),
@@ -2133,7 +2134,7 @@ def sessions_of(aggs, metered=None, scheduled=()):
                 continue
             pw = request_words(prev["first"])
             if not prev["unattended"] and len(pw) >= REPEAT_WORDS and len(words & pw) / len(words | pw) >= 0.35:
-                r["restart"] = True
+                r["restart"] = prev["redone"] = True
                 break
     # repeat work: an opening request that matches 3+ earlier ones, any time in the range
     logged = [(r, request_words(r["first"])) for r in out if r["source"] in LOGGED]
@@ -2156,12 +2157,18 @@ def _usage_fields(m):
             "lookup_carry": m.get("lookup_carry", 0), "lookup_carry_long": m.get("lookup_carry_long", 0)}
 
 
+def unbriefed_rework(r):
+    """New work that opened without a brief and was then corrected or started over: one session, however often."""
+    return bool(r["briefable"] and not r["briefed"] and (r["corrections"] or r.get("redone")))
+
+
 def session_cube(sessions):
     """Additive weekly rows with daily totals for exact custom-date filtering."""
     keys = ("sessions", "prompts", "briefable", "briefed", "corrections", "refinements", "build", "checked",
             "restarts", "retyped", "skilled", "edited", "agent_checked", "unchecked_ships", "delegated", "delegated_research",
             "delegated_check", "delegated_build", "read_heavy",
-            "metered", "usage", "long_usage", "start_tokens", "logged", "unattended", "setups", "parallel", "repeats")
+            "metered", "usage", "long_usage", "start_tokens", "logged", "unattended", "setups", "parallel", "repeats",
+            "unbriefed_rework")
     daily = collections.defaultdict(lambda: dict.fromkeys(keys, 0))
     for r in sessions:
         row = daily[(r["start"].astimezone().date().isoformat(), r["source"], r["category"], r.get("project", ""))]
@@ -2169,6 +2176,7 @@ def session_cube(sessions):
         row["prompts"] += r["prompts"]
         row["briefable"] += r["briefable"]
         row["briefed"] += r["briefed"]
+        row["unbriefed_rework"] += unbriefed_rework(r)
         row["corrections"] += r["corrections"]
         row["refinements"] += r["refinements"]
         row["build"] += r["build"]
@@ -2210,6 +2218,14 @@ def label_samples(sessions, n=12):
     recent = sorted(sessions, key=lambda r: r["start"], reverse=True)[:n]
     return [{"source": r["source"], "category": r["category"], "briefed": r["briefed"],
              "restart": r["restart"], "first": clean(r["first"], 160)} for r in recent]
+
+
+def briefing_summary(sessions, n=12):
+    """The sessions behind a briefing card, for the review to open and see which piece was missing."""
+    rows = sorted((r for r in sessions if unbriefed_rework(r)), key=lambda r: r["start"], reverse=True)
+    return {"unbriefed_rework": len(rows),
+            "rework_samples": [{"id": evidence_id(r), "date": r["start"].astimezone().date().isoformat(), "first": clean(r["first"], 160),
+                                "corrected": bool(r["corrections"]), "started_over": bool(r["redone"])} for r in rows[:n]]}
 
 
 def checks_summary(sessions, n=6):
@@ -2832,6 +2848,7 @@ def main():
         "unknown": sum(r["source"] == a.name and not r["project"] for r in sessions),
         "blocked": projects.blocked[a.name]} for a in aggs}
     result["usage"] = usage_summary([r for r in sessions if r["start"] >= since], metered, args.home)
+    result["briefing"] = briefing_summary([r for r in sessions if r["start"] >= since])
     result["agent_checks"] = checks_summary([r for r in sessions if r["start"] >= since])
     result["delegation"] = delegation_summary([r for r in sessions if r["start"] >= since])
     result["corrections"] = corrections_summary([r for r in sessions if r["start"] >= since])

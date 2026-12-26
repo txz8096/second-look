@@ -722,7 +722,9 @@ and still works on current models.
    database (formerly Cursor; still at Cursor's paths) and Antigravity transcripts (`~/.gemini/antigravity-cli/brain`, plus the app's
    folders when it writes the same files) and prints JSON: sessions, prompts, corrections,
    briefed starts, restarts, rules retyped, skill runs, and trimmed prompt samples with
-   secrets removed. Blocks that cover Claude Code and Codex only, the apps that log tokens
+   secrets removed. Its `briefing` block counts the sessions that opened new work without a brief and
+   were then corrected or started over (`unbriefed_rework`), and lists the latest 12 to open
+   (`rework_samples`). Blocks that cover Claude Code and Codex only, the apps that log tokens
    and tool calls:
    - `usage`: long-session share, typical request, the biggest sessions, how often each usage limit
      filled up (`limit_hits`, by app and kind), and `starting_context` (what loads before the first message, unused skills and plugins,
@@ -1216,7 +1218,7 @@ candidate record:
 | `long_sessions` | Very long sessions took a tenth of usage or more |
 | `model_mix` | Light sessions on the strongest model took 5% of usage or more |
 | `helper_agent` | Sessions crowded with lookups took a tenth of usage or more, and a helper agent saves something the long-session card doesn't |
-| `briefing` | Under half of new-work sessions started with a brief, with at least 10 of those sessions |
+| `briefing` | Under half of new-work sessions started with a brief, with at least 10 of those sessions, and at least 3 of the sessions without one were corrected, or started over within 2 days |
 | `output_checks` | Under a quarter of build sessions asked for sources, what could break or a critique, with at least 10 of those sessions |
 | `unchecked_ships` | Never by the script alone: `dropped` when more than half of the sessions that shipped code checked it first, `open` otherwise |
 
@@ -1688,6 +1690,18 @@ points to the shared card; a dropped one gives its reason.
   all their projects plus a `VERIFY.md` in this one (see "The verify skill" below). When both are weak, the
   card recommends that and its evidence gives both. The logs can't see checks they did themselves in a browser or in their head, so say
   "no check in the session", never "you didn't check".
+- **The briefing card.** It asks for the one piece they leave out, never for a full brief. Open the
+  sessions in `briefing.rework_samples` and find what each first message left out that came up later. Pick the piece that
+  at least two of the sessions you opened left out, the most common one when there are several. On a tie, take the first in this order:
+  who it's for, what done looks like, where to look, what to leave alone. Build the title, summary, evidence
+  and prompt on that one piece. When the rework had other causes, or no piece was missing twice, drop the
+  card with `sessions_dont_show_it`. On claude.ai, use the chats you opened and the same line: under half of at least 10
+  that started new work had a brief, and at least 3 without one were corrected or started over.
+  The prompt saves this rule, with [piece] filled in:
+  "Before starting new work that will take more than a few messages, check whether I've said [piece]. If I haven't, ask me that one question, then start. Don't ask me to write out the steps; work those out yourself. Skip this for small changes."
+  It never asks for a list of steps: people get good results from a high-level request, the way they'd ask
+  a coworker (see "Rubric"). A card brought back from the last review that asks for a full brief gets this
+  prompt too. Say the sessions without a brief were corrected or started over, never that the missing piece caused it.
 - **The verify skill.** One skill called `verify` in the home folder, for every project, plus a `VERIFY.md` at
   the root of each project. The skill holds the steps and reads that file on each run. The file holds only
   what is specific to the project: how to start it, what to test end to end, what counts as a pass and what
@@ -2063,6 +2077,9 @@ Reviews saved before Nov 2026 used other names; the collector renames them when 
   of collaboration up front; give examples and a format; check output, which people do
   less when it looks polished. Anthropic's prompting guide
   (https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview).
+  Boris Cherny, who created Claude Code (Dec 23, 2026,
+  https://x.com/bcherny/status/2135821793848156191): give a high-level prompt the way you would a
+  coworker, and leave out the step-by-step.
 - **Context.** Claude Code best practices
   (https://code.claude.com/docs/en/best-practices): a short, specific
   CLAUDE.md; clear context between unrelated tasks; plan first; subagents for research.

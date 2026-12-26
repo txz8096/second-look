@@ -63,7 +63,7 @@ class UsageLineTests(unittest.TestCase):
 
 class HabitLineTests(unittest.TestCase):
     def briefing(self, briefed, briefable):
-        return decided(window_run(), history(day("codex", "2026-11-20", briefed=briefed, briefable=briefable)))["briefing"]
+        return decided(window_run(), history(day("codex", "2026-11-20", briefed=briefed, briefable=briefable, unbriefed_rework=3)))["briefing"]
 
     def test_a_briefing_card_needs_under_half(self):
         self.assertEqual(self.briefing(49, 100)["decision"], "kept")
@@ -85,7 +85,7 @@ class HabitLineTests(unittest.TestCase):
         self.assertEqual(decided(window_run(), past)["briefing"]["already_done"], [12, 20])
 
     def test_a_card_names_only_the_apps_missing_the_habit(self):
-        past = history(day("codex", "2026-11-20", briefed=2, briefable=2), day("claude_code", "2026-11-20", briefed=1, briefable=20))
+        past = history(day("codex", "2026-11-20", briefed=2, briefable=2), day("claude_code", "2026-11-20", briefed=1, briefable=20, unbriefed_rework=3))
         self.assertEqual(decided(window_run(), past)["briefing"]["apps"], ["claude_code"])
 
     def test_no_sessions_give_no_row(self):
@@ -101,7 +101,7 @@ class HabitLineTests(unittest.TestCase):
 class RecordTests(unittest.TestCase):
     ROWS = select_cards.select(
         window_run(usage={"long_share": 0.6}, delegation={"read_heavy_usage_share": 0.04}),
-        history(day("codex", "2026-11-20", briefed=5, briefable=20)))
+        history(day("codex", "2026-11-20", briefed=5, briefable=20, unbriefed_rework=3)))
 
     def setUp(self):
         self.record = {"candidates": [{**json.loads(json.dumps(r)), "id": r["line"]} for r in self.ROWS]}
@@ -269,7 +269,7 @@ class CommandTests(unittest.TestCase):
             return subprocess.run([sys.executable, SCRIPT, *args], capture_output=True, text=True)
 
     def test_the_order_of_the_two_runs_does_not_matter(self):
-        a, b = window_run(usage={"long_share": 0.6}), history(day("codex", "2026-11-20", briefed=1, briefable=20))
+        a, b = window_run(usage={"long_share": 0.6}), history(day("codex", "2026-11-20", briefed=1, briefable=20, unbriefed_rework=3))
         first, second = self.run_script(a, b), self.run_script(b, a)
         self.assertEqual(first.returncode, 0, first.stderr)
         self.assertEqual(first.stdout, second.stdout)
@@ -277,7 +277,7 @@ class CommandTests(unittest.TestCase):
 
     def test_a_long_first_review_reads_both_runs(self):
         # over 1,000 sessions, a first review reads its history in stages and neither run says all_history
-        past = history(day("codex", "2026-11-20", briefed=1, briefable=20))
+        past = history(day("codex", "2026-11-20", briefed=1, briefable=20, unbriefed_rework=3))
         past["preflight"]["all_history"] = False
         done = self.run_script(window_run(usage={"long_share": 0.6}), past)
         self.assertEqual(done.returncode, 0, done.stderr)
