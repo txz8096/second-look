@@ -855,14 +855,14 @@ and still works on current models.
 
 ### What they keep correcting
 
-Goal: a fix they keep making by hand becomes a project rule, a question the AI asks before it
-starts, or a check that runs on its own, so they stop depending on catching it. Counts can't
+Goal: a fix they keep making by hand becomes a project rule, a short principles file, a question the
+AI asks before it starts, or a check that runs on its own, so they stop depending on catching it. Counts can't
 find this: the evidence is what they said when they corrected the AI. Look for four kinds:
 
 | Kind | What it looks like | The recommendation | Example rule |
 |---|---|---|---|
 | Project rule | In one project, the AI gets the same project fact wrong: a word that means something specific there ("links" means the contents menu), numbering that drifts, files that belong in another folder, a word speech-to-text keeps mishearing | A rule in that project's own instruction file (`CLAUDE.md`, `AGENTS.md` or the app's equivalent in the project folder). When a script can check it (menu numbers, broken links), a hook that runs the check after each edit | "In this deck, 'links' means the contents menu unless I say external." |
-| Voice and judgment | They rewrite the voice or the message, put their own phrases back, ask for plainer wording, or send a number or estimate back for another round | A rule that makes the AI state what it will do before drafting: the one point each piece should make, the phrases to keep as written, an assumptions table before any estimate. When it's a whole workflow, a skill that loads those rules first | "Before drafting slide copy, state the point of each slide in one line and wait for my OK. Keep my phrases as written." |
+| Voice and judgment | They rewrite the voice or the message, put their own phrases back, ask for plainer wording, or send a number or estimate back for another round | A rule that makes the AI state what it will do before drafting: the one point each piece should make, the phrases to keep as written, an assumptions table before any estimate. When it's a whole workflow, a skill that loads those rules first. When different ones share one idea about the product or its design, one principles file (step 6) | "Before drafting slide copy, state the point of each slide in one line and wait for my OK. Keep my phrases as written." |
 | Misread short requests | A short request read the wrong way: which file, which place, one time or recurring | A rule that the AI restates the target in one line (what it will change, where, and what stays as is) before it edits files or schedules anything | "Before you change anything, tell me in one line which file you'll edit and what stays untouched." |
 | The same bug fixed again | They report a bug, the AI patches what they saw, and they come back with "still not working", "还是不行", "又坏了" or "没有显示" while the same symptom comes back after another step or on another screen | A rule that the AI finds the cause and proves the fix before it says it's done. When a script can check it, a hook that runs the check after each edit | "When fixing a bug, first state the root cause and check every place that calls the broken code. Then write a failing test that reproduces it; the fix is done only when that test passes. If the test can't pass without changing what it checks, stop and tell me why." |
 
@@ -873,7 +873,8 @@ find this: the evidence is what they said when they corrected the AI. Look for f
    On claude.ai, use the corrections you kept per chat.
 2. Group them by project and by what was corrected, in any wording or language. Open at least two
    sessions per group and confirm the AI's output was what got corrected. A new idea or a change of
-   mind isn't a correction. Drop one-off taste calls. For a bug fixed again, one group is one
+   mind isn't a correction, and neither is text they pasted: read only the words they typed. Drop one-off
+   taste calls, unless they belong to a group under step 6. For a bug fixed again, one group is one
    symptom: a saved draft that disappears after reload, then again after sign-out, is one bug; a
    crash on save and a wrong button label in the same screen are two, even when both came back
    as "still not working". Count each bug on its own against step 4. Go by their wording only:
@@ -883,12 +884,29 @@ find this: the evidence is what they said when they corrected the AI. Look for f
    that rule was written, recommend sharpening that rule or turning it into a check. Don't add a
    second rule. Say which rule (see "Check the rules they already have").
 4. Keep a group when it came back 3 or more times across at least 2 sessions in the review window.
+   The one exception is a principles file (step 6).
    Record every group as a `corrections` candidate, kept or dropped with a reason.
 5. Put a project rule in that project's file, and a rule that holds across projects in their
    global rules. When a project rule and a broader card (such as briefing) explain the same
    sessions, merge them under "Choose the cards before you write them". The same goes for a
    repeated bug fix whose sessions also fit "Misread short requests" or a briefing card: one
    card, never two.
+6. **One principles file.** In each project, look for different corrections that share one idea about
+   the product, the design or its security. A rule for each wouldn't tell the AI what to do with the
+   next choice, so recommend one short file of principles for that project. All of these hold:
+   - At least 3 different corrections, across at least 2 sessions in the review window, in one project.
+     The same correction again counts once, however often it came back.
+   - One sentence says what they want in every case and would have prevented each one ("Keep each
+     screen calm"). A sentence that only names a topic ("They gave design feedback") doesn't.
+   - Each is a judgment about what is right for the product, the design or its security. Leave out bugs,
+     project facts, wrong commands, misread requests, changes of mind, and any taste call the
+     sentence doesn't cover. Never stretch the sentence or add a weak one to reach 3.
+
+   One kind in one project gets one card and one file: with two ideas of the same kind, keep the one with more
+   corrections and drop the other with that reason. Never add up corrections from different projects, and leave
+   out claude.ai, ChatGPT and Gemini chats, which have no project folder to keep a file in. When one of them
+   would also earn a rule under step 4, the file covers it and it gets no card of its own. When the group
+   falls short, record it as dropped with its count, and judge each correction alone under step 4.
 
 The card follows "The report". Its title names what keeps getting corrected, in the reader's
 terms ("Slide copy keeps coming back for your own words"). The evidence gives how often, in how
@@ -898,6 +916,8 @@ when you can, otherwise say it in words ("Fewer rewrite rounds on slide copy"). 
 number for it. The prompt names the exact file and rule text, shows the edit and waits for a yes.
 For a hook, it asks the agent to write the check first, run it on the current files and show the
 result before wiring it in. The next review checks whether the same correction came back.
+
+A principles file has its own card and prompt: see "The principles card" in "4. The report".
 
 Rank findings. P1: a wrong fact in a skill, a broken skill, or a habit that recurred 3+
 times and cost real time. P2: an available update or a smaller habit. P3: housekeeping.
@@ -1287,7 +1307,9 @@ no eligible openers, mark `repeat_work` as `not_available` and say why.
      "from_first_report": "<true, only on candidates copied from the first report when the older sessions are added>",
      "from_last_review": "<the last review's date, only for a card brought back with that review's evidence>",
      "existing_rule": {"file": "<the instruction file that already holds it, such as ~/.claude/CLAUDE.md>", "rule": "<that line, trimmed>"},
-     "routines": [{"name": "<as in the prompt>", "evidence": ["<ID of each request>", ...], "names_period": <true, or left out>}]}
+     "routines": [{"name": "<as in the prompt>", "evidence": ["<ID of each request>", ...], "names_period": <true, or left out>}],
+     "principles": {"project": "<its name in the collector's `projects`>", "kind": "product | design | security", "principle": "<the sentence they share>", "file": "<path in the project>",
+                    "corrections": [{"what": "<the correction in a few words>", "quote": "<their words, as in the prompt>", "evidence": ["<ID of each session it came up in>", ...]}]}}
   ]
 }
 ```
@@ -1326,6 +1348,42 @@ Every kept candidate also carries `existing_rule` (see "Check the rules they alr
 Use `null` when the card saves no rule, or when you read their instruction files and none holds
 it. When it names a file, the design check fails a card whose evidence doesn't name that file or
 whose headline asks to add, set up or save a rule.
+
+Only a principles card has `principles` (see "What they keep correcting"). It's one kept candidate, area
+`corrections`, that lists each different correction once, and its `evidence` is all of their session IDs.
+
+**The principles card.** Its title names the shared idea and the project ("Your design corrections in
+Atlas share one idea"). The summary says what they have in common, and that a rule for each wouldn't
+cover the next choice. The evidence gives how many different corrections, in how many sessions, with
+their dates, and quotes two. The `action` is "Ask Claude Code to draft a short design principles file from
+your own words.", with their app and the kind. The saving is in words. The next review checks whether new
+corrections in the project still ask for the same idea.
+
+The file is `docs/PRODUCT.md`, `docs/DESIGN.md` or `docs/SECURITY-PRINCIPLES.md`. Never use `SECURITY.md`:
+GitHub shows that one as the policy for reporting a vulnerability. When the project's instruction file
+already points to a file of these principles, name that file, and write "add to your design principles
+file" in the action. If that file already says the same and the corrections kept coming, follow "Check the
+rules they already have".
+
+The prompt, under 1,800 characters, in this shape. List each correction once, ten at most, the
+clearest. Trim a quote to the part that
+corrects, and keep its words and language:
+
+> Draft a short [design] principles file for my [project] project. Second Look found [3] different corrections of mine that seem to share one idea: [the sentence].
+>
+> My corrections, in my words:
+> - "[quote]" ([date])
+>
+> 1. Look for a file in the project that already holds [design] principles, whatever its name. If there is one, add to it and don't start a second one. Otherwise draft [docs/DESIGN.md].
+> 2. Write the principles from these corrections only. Use my words, put each correction under the principle it supports, and add nothing I didn't say. If two of them disagree, ask me which one holds.
+> 3. Draft one line for the project's instruction file ([CLAUDE.md]) that says to read that file before [design] work. Don't copy or import the principles there, so it doesn't load in every session. If a line already points to the file, keep it.
+> 4. Show me both edits in full and wait for my yes before you save either. Then read both back.
+
+When you already know the file, open with "Add to the [design] principles in [file] in my [project] project." and
+make step 1 "Read [file], which already holds my [design] principles. Add to it and don't start a second one. If it
+isn't there, tell me first." and step 3 "Keep the line in [CLAUDE.md] that points to it. If it doesn't say when to
+read the file, sharpen it."
+Step 3 names the instruction file of every app on the card, such as "CLAUDE.md, and AGENTS.md so Codex reads it too".
 
 One HTML file with report pages (Overview, Recommendations, Skills, Habits & usage) and a Settings page. You write every piece of its text into a content file, and `fill_report.py` builds the file from it and `report-template.html`. Its `<title>` stays "Second Look": never add dates or other detail to the tab title, because a stale or copied date misleads.
 Lead with the answer, then the evidence.
@@ -1641,7 +1699,8 @@ points to the shared card; a dropped one gives its reason.
 - **A rule has to earn its place at the start.** A saved rule, an instruction-file line or a
   skill that loads on its own adds to what the AI reads before every session. Use one when the
   AI should act differently every time; otherwise prefer a form that loads only when needed: a
-  skill they run by name, a hook, a setting, a one-time prompt or a habit. Keep a rule to one
+  skill they run by name, a file the instruction file points to, a hook, a setting, a one-time prompt or a
+  habit. Keep a rule to one
   or two lines. When several recommendations would add rules to the same file, merge the ones
   that overlap. When the report also says that what loads at the start is too large or that
   long sessions take most of their usage, a card that adds a rule says in its evidence why the
