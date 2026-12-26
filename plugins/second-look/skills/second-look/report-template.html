@@ -2757,7 +2757,7 @@ stackTables();
      def: "Sessions with code changes where the AI tested them before moving on.",
      card: "After its last edit, the AI ran a test or build, opened or ran what it changed, used a verify or review skill, or had a helper review the change. Checks you did yourself don’t show."},
     {id: "uncheckedships", el: "g-check", title: "Untested changes shipped per week", num: "unchecked_ships", den: null, floor: "edited", fmt: count, better: "down", logs: true,
-     def: "Code saved or shipped after changes with no check in the session.",
+     def: "Code saved or shipped after changes with no check in the session, not counting version number changes.",
      card: "Checks you ran outside the session don’t show, so open a few sessions before acting on this. A skill or rule that tests before shipping brings it down."},
     {id: "readheavy", el: "g-delegate", title: "Sessions crowded with lookups", num: "read_heavy", den: "metered", fmt: pct, better: "down", logs: true,
      def: "Sessions where the AI did 25 or more lookups, its file reads and searches, in your main session. A helper could have taken that reading.",

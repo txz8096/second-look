@@ -737,7 +737,8 @@ and still works on current models.
      subagent asked to verify or review the change, or a verify or review skill that then did something: ran a command,
      used a subagent or read the change, before the next message. A skill that only loaded, or an app that was only started, isn't a check. Prose and
      settings files don't count as code. A file changed by a shell command (`sed -i`, a heredoc, a short
-     script) is an edit like any other; `git apply`, formatters and generators aren't read. Open two samples and confirm them in the log before
+     script) is an edit like any other; `git apply`, formatters and generators aren't read. An edit that only
+     changed a version number never makes a ship unchecked, so `shipped_checked` includes sessions that shipped nothing else. Open two samples and confirm them in the log before
      citing the number.
    - `delegation`: sessions that handed work to a subagent (by purpose: research, check,
      build, sorted by keywords in each request, so treat the types as estimates) and "Sessions crowded with lookups" (`read_heavy`: 25+ reads and searches in the main
@@ -2098,7 +2099,7 @@ It stops Claude Code deleting logs after 30 days. Weeks already deleted stay gon
 | Explaining | Refinements per session | refinements / sessions | A follow-up that builds on a good answer | Higher |
 | Checking | Output checking | checked / build sessions | Asked for sources, what could break or a critique | Higher |
 | Checking | Tested by the AI | agent_checked / edited | A check after the last code edit: a test, build, lint or browser step, running what it changed, a helper's review, or a verify or review skill that did something | Higher |
-| Checking | Untested changes shipped per week | unchecked_ships | A commit, push, deploy or "ship it" with edits unchecked | Lower |
+| Checking | Untested changes shipped per week | unchecked_ships | A commit, push, deploy or "ship it" with edits unchecked, other than a version number | Lower |
 | Handing off | Sessions crowded with lookups | read_heavy / metered | 25+ reads and searches in the main session | Lower |
 | Handing off | What you handed off (bars, beside the line chart) | delegated_research, delegated_check, delegated_build / all three | Subagent runs, sorted by keywords in each request | More research and checks |
 | Automating | Repeat tasks done by hand | repeats | Opener matches 3+ earlier ones, no skill run, no schedule | Lower |
