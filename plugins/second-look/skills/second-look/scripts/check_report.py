@@ -296,6 +296,78 @@ def card_problems(html):
     return problems
 
 
+# "One comparison: since the last report" in SKILL.md: a card says a habit differs only from the collector's
+# since_last_report block, which fill_report.py writes into the page as SINCE
+SINCE_ANCHOR = re.compile(r"\bsince your last (?:report|review)\b|\bsince " + MONTHS + r" \d{1,2}\b", re.I)
+# the other side of a comparison: "down from 37%", "37% before", "than before", "before" closing a clause, or a verb of change
+SINCE_OTHER_SIDE = re.compile(r"\b(?:down|up) from\b|\d%? before\b|\bthan before\b|\bbefore\s*(?:$|[,;:)—–])|"
+                              r"\b(?:rose|fell|dropped|climbed|doubled|halved|increased|decreased)\b|\bwent (?:up|down)\b", re.I)
+# a change with its earlier number, wherever the sentence places it in time
+CHANGE_FROM = re.compile(r"\b(?:down|up) from (?:about |around |roughly )?\d", re.I)
+SINCE_WHY = {"first_review": "this is a first review, so there is no last report",
+             "too_soon": "fewer than 7 days have passed since the last report",
+             "few_since": "fewer than 10 sessions came after the last report",
+             "few_before": "fewer than 10 sessions came before the last report",
+             "unavailable": "this review has no collector run to compare from"}
+# words a card uses for each habit in SINCE.metrics, kept apart so one phrase names one habit
+HABIT_WORDS = {
+    "briefed": r"\bbrief(?:ed|s)?\b", "corrections": r"\bcorrect(?:ed|ions?)\b",
+    "checked": r"\basked for (?:a|the) check\b|\boutput checking\b|\basked for (?:sources|a critique)\b",
+    "restarts": r"\brestart(?:s|ed)?\b|\bstarted over\b", "sessions": r"\bsessions (?:a|per) week\b",
+    "skilled": r"\bskill use\b|\bran (?:a|one of your) skills?\b", "retyped": r"\bretyped\b|\btyped (?:a rule|rules)\b",
+    "longshare": r"\blong[- ]sessions?\b|\bvery long sessions\b", "starttokens": r"\bloaded before you type\b|\bbefore your first message\b",
+    "agentchecked": r"\btested by the AI\b|\bthe AI tested\b", "uncheckedships": r"\buntested (?:ships?|code)\b|\bhadn[’']t tested\b",
+    "readheavy": r"\bread[- ]heavy\b", "repeats": r"\brepeat(?:s|ed)? requests?\b", "unattended": r"\bunattended\b",
+    "setups": r"\bset[- ]?ups?\b", "parallel": r"\bparallel\b", "refinements": r"\brefinements?\b|\bfollow-up asks?\b",
+}
+
+
+def since_block(html):
+    """SINCE as fill_report.py wrote it; a page without one has nothing to compare from."""
+    m = re.search(r"const SINCE = (\{.*\});\n", html)
+    try:
+        block = json.loads(m.group(1)) if m else None
+    except ValueError:
+        block = None
+    return block if isinstance(block, dict) else {"status": "unavailable"}
+
+
+def since_claims(card):
+    """The sentences of one card's own text that say a habit differs since the last report. The prompt
+    and quoted words aren't the card speaking."""
+    card = re.sub(r"<(pre|blockquote|q|code)\b.*?</\1>", " ", card, flags=re.S | re.I)
+    text = plain(re.sub(r"</?(?:p|div|li|td|th|h\d|summary|dt|dd|section|details)\b[^>]*>", " ¶ ", card))
+    claims = []
+    for sentence in re.split(r"(?<=[.!?])\s+|¶", text):
+        sentence = sentence.strip()
+        if CHANGE_FROM.search(sentence) or (SINCE_ANCHOR.search(sentence) and SINCE_OTHER_SIDE.search(sentence)):
+            claims.append(sentence)
+    return claims
+
+
+def since_problems(html):
+    """A card compares since the last report only when the collector did: SINCE.status is "ok" and the habit's
+    row has can_compare. Otherwise the Habits page shows no such comparison and the card would stand alone."""
+    since = since_block(html)
+    status, metrics = since.get("status"), since.get("metrics") if isinstance(since.get("metrics"), dict) else {}
+    markup = re.sub(r"<script\b[^>]*>.*?</script>", "", html, flags=re.I | re.S)
+    problems = []
+    for card in re.findall(r"<article\b[^>]*class=\"icard[^\"]*\"[^>]*>.*?</article>", markup, re.S):
+        cid = (re.search(r'id="([^"]+)"', card) or [None, "a pattern card"])[1]
+        for claim in since_claims(card):
+            said = claim if len(claim) <= 110 else claim[:107] + "…"
+            if status != "ok":
+                why = SINCE_WHY.get(status, "the collector made no comparison")
+                problems.append(f'{cid}: "{said}" compares since the last report, but {why}; say nothing about what changed and describe the habit as it stands')
+                continue
+            thin = sorted(h for h, words in HABIT_WORDS.items() if re.search(words, claim, re.I)
+                          and isinstance(metrics.get(h), dict) and not metrics[h].get("can_compare"))
+            if thin:
+                problems.append(f'{cid}: "{said}" compares since the last report, but since_last_report can\'t compare {", ".join(thin)} '
+                                "(under 10 sessions on a side); say nothing about what changed and describe the habit as it stands")
+    return problems
+
+
 def to_date(s):
     try:
         return dt.date.fromisoformat(s)
@@ -1862,6 +1934,7 @@ def main():
     problems += carried_problems(html)
     problems += wording_problems(markup)
     problems += card_problems(report_markup)
+    problems += since_problems(html)
     problems += project_name_problems(report_markup, project_names(a.evidence))
 
     if problems:
