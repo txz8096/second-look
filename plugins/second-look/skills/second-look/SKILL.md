@@ -1354,6 +1354,39 @@ whose headline asks to add, set up or save a rule.
 Only a principles card has `principles` (see "What they keep correcting"). It's one kept candidate, area
 `corrections`, that lists each different correction once, and its `evidence` is all of their session IDs.
 
+**The question rule.** The Over-trust card recommends it when their questions are the weak side. It covers
+building, writing and research. Before the AI calls important work ready, a fresh helper agent tries to prove it
+wrong, and the AI answers three questions they would otherwise have to think of.
+
+- **Which work.** Fill [work] with one kind from the cited sessions that other people see or that is hard to
+  undo, in their words ("a change to the Atlas beta", "a client report"). When no kind stands out, write "work
+  other people will see". Never "everything": the extra check uses more usage, and the visible savings line
+  (`saves.text`) says so in a second sentence.
+- **Nothing to undo.** When [work] is research or advice, write "which claim would matter most if it's wrong"
+  in place of "which part is hardest to undo", in every version of the rule.
+- **Length.** This rule runs past two lines because each question catches something different. Keep its wording
+  and add nothing to it.
+- **Apps.** Name only the apps in the card's `apps`, and never promise that an app can start a helper agent.
+- **claude.ai.** It has no helper agent, so the prompt is: Remember this: "Before you tell me [work] is ready,
+  tell me which part is hardest to undo, what wasn't checked and which decisions you made for me. Then write a
+  prompt I can paste into a new chat that asks it to prove the result wrong. Put the result and its sources in
+  that prompt, never your reasoning. Skip this for small changes and quick questions." It covers one kind of
+  work, so it goes in memory, and the action says Claude will remember it.
+- **The next review.** The AI now asks these without being told, so Output checking can stay low when the rule
+  works. The bet tracks whether the sessions with [work] show the answers and what the helper agent found. When
+  they do, the recommendation goes under "Keep doing these". When they don't, the rule isn't running: follow
+  "Check the rules they already have".
+
+The prompt, in this shape:
+
+> Save a rule for me in [apps]. Second Look found [what they rarely asked, with its count and dates].
+>
+> "Before you tell me [work] is ready, start a fresh helper agent. Give it the result and where to check it, never your reasoning, and ask it to prove the result wrong. Then tell me what it found, which part is hardest to undo, what wasn't checked and which decisions you made for me. Skip this for small changes and quick questions."
+>
+> First look for a rule or skill I already have that does part of this. Improve that one and don't add a second. If an app can't start a helper agent, write its rule to give me a prompt I can paste into a new session instead, with the result and where to check it but not your reasoning.
+>
+> Keep my other instructions and point out any that conflict. Show me the exact text and the file it goes in for each app, and wait for my yes before you save. Then read back what changed and tell me which apps to test in a fresh session. If you can't update an app, give me the text to paste and where it goes.
+
 **The principles card.** Its title names the shared idea and the project ("Your design corrections in
 Atlas share one idea"). The summary says what they have in common, and that a rule for each wouldn't
 cover the next choice. The evidence gives how many different corrections, in how many sessions, with
@@ -1748,9 +1781,12 @@ points to the shared card; a dropped one gives its reason.
   chats you opened. Build it from both sides: checks they asked for (Output checking) and
   checks the AI ran (Tested by the AI, Untested changes shipped). Name which side is weak, since the
   recommendations differ. When it's their questions (few asked for sources, what could go wrong or a
-  critique), recommend asking better questions. When it's the AI's checks, recommend one `verify` skill for
+  critique), recommend one rule that has the AI question important work (see "The question rule" in "4. The report").
+  When that rule is already saved and the cited sessions show its answers, it works: drop the card with
+  `rule_already_saved`, however low the row is.
+  When it's the AI's checks, recommend one `verify` skill for
   all their projects plus a `VERIFY.md` in this one (see "The verify skill" below). When both are weak, the
-  card recommends that and its evidence gives both. The logs can't see checks they did themselves in a browser or in their head, so say
+  card recommends the `verify` skill and its evidence gives both. The logs can't see checks they did themselves in a browser or in their head, so say
   "no check in the session", never "you didn't check".
 - **The briefing card.** It asks for the one piece they leave out, never for a full brief. Open the
   sessions in `briefing.rework_samples` and find what each first message left out that came up later. Pick the piece that
@@ -1799,7 +1835,7 @@ points to the shared card; a dropped one gives its reason.
   - **Nothing to run.** In a project of documents or data, the skill checks the files themselves. The action
     says what it checks ("checks every link and number in the handbook") and never "tests" or "starts".
   - **claude.ai.** Its tool calls aren't measured, so its chats never show that the AI skipped a check. A card
-    that rests on them recommends asking better questions. On any other card, leave claude.ai out of the
+    that rests on them recommends the question rule. On any other card, leave claude.ai out of the
     prompt, and out of `apps` unless the evidence also covers the questions they asked there.
   - **Teammates and cloud sessions.** They can read `VERIFY.md` but don't get a home-folder skill, so nothing
     reads the file for them. The prompt offers a line for the project's instruction file that points to it.
@@ -2142,6 +2178,9 @@ Reviews saved before Nov 2026 used other names; the collector renames them when 
   Boris Cherny, who created Claude Code (Dec 23, 2026,
   https://x.com/bcherny/status/2135821793848156191): give a high-level prompt the way you would a
   coworker, and leave out the step-by-step.
+- **Checking.** Addy Osmani (Dec 25, 2026,
+  https://x.com/addyosmani/status/2136723307953262903): have a second Claude try to disprove the first
+  one's conclusion, and ask what is risky before you review the work.
 - **Context.** Claude Code best practices
   (https://code.claude.com/docs/en/best-practices): a short, specific
   CLAUDE.md; clear context between unrelated tasks; plan first; subagents for research.

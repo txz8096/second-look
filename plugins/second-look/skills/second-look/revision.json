@@ -1,4 +1,4 @@
 {
-  "revision": 178,
-  "benefit": "A recommendation can no longer say a habit changed since your last report when the Habits page shows no such comparison, such as under 7 days after the last report or with too few sessions."
+  "revision": 179,
+  "benefit": "When you rarely question what the AI made, the recommendation now sets up a rule: a fresh AI tries to prove important work wrong, and you hear what is hardest to undo, what wasn't checked and which decisions were made for you."
 }

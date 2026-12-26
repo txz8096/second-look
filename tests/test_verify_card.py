@@ -32,10 +32,10 @@ def prompt_shape():
 
 
 class VerifyCardTests(unittest.TestCase):
-    def test_the_ai_side_gets_a_verify_skill_and_the_persons_side_keeps_better_questions(self):
+    def test_the_ai_side_gets_a_verify_skill_and_the_persons_side_gets_the_question_rule(self):
         trust = flat(re.search(r"- \*\*Over-trust\.\*\*(.*?)\n- \*\*", SKILL, re.S)[1])
         self.assertIn("`verify` skill", trust)
-        self.assertIn("asking better questions", trust)
+        self.assertIn("The question rule", trust)
         self.assertNotIn("or a saved rule that runs the check before anything ships", trust)
 
     def test_the_sample_prompt_is_the_prompt_the_skill_gives(self):
@@ -86,7 +86,7 @@ class VerifyCardTests(unittest.TestCase):
                  "**The project has its own `verify` skill.**": ["personal skill wins", "one Claude Code wrote itself", "keep that skill"],
                  "**The project has another check.**": ["`existing_rule`", "`VERIFY.md` names it"],
                  "**Nothing to run.**": ["documents or data", "checks the files themselves"],
-                 "**claude.ai.**": ["tool calls aren't measured", "recommends asking better questions"],
+                 "**claude.ai.**": ["tool calls aren't measured", "recommends the question rule"],
                  "**Teammates and cloud sessions.**": ["don't get a home-folder skill", "instruction file"],
                  "**Where it's saved.**": ["`~/.claude/skills/verify/`", "`~/.agents/skills/verify/`", "`~/.gemini/config/skills/verify/`", "docs name", "keeps one copy"]}
         starts = [text.find(case) for case in cases] + [text.find("The prompt, under 1,800")]
