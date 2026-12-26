@@ -155,6 +155,36 @@ GO_AHEAD_WORDS = set("thanks thank you great perfect ok okay good fine nice cool
 GO_AHEAD_CJK = {"好", "好的", "继续", "谢谢", "可以", "没问题", "行", "对", "嗯", "好的谢谢", "提交吧", "继续吧"}
 
 
+PASTE_START = re.compile(r"<pasted_content\b([^>]{0,200})>")
+
+
+def without_pastes(text):
+    """A message minus what the user pasted, where the app marks it. The closing tag repeats the opening tag's id, so a
+    paste that quotes the tag doesn't end early. A tag that is never closed takes nothing with it, and its end is looked
+    for once: a pattern for the whole block would search the rest of the message again at every such tag."""
+    kept, at, unclosed = [], 0, set()
+    for start in PASTE_START.finditer(text):
+        end = f"</pasted_content{start[1]}>"
+        if start.start() < at or end in unclosed:
+            continue
+        found = text.find(end, start.end())
+        if found < 0:
+            unclosed.add(end)
+            continue
+        kept += [text[at:start.start()], " "]
+        at = found + len(end)
+    return "".join(kept) + text[at:]
+
+
+def is_correction(text):
+    """The user corrects the AI in words of their own: a log or document they pasted can say "wrong" about anything."""
+    return bool(CORRECTION.search(without_pastes(text)))
+
+
+def is_pushback(text):
+    return is_correction(text) or bool(PUSHBACK.search(without_pastes(text)))
+
+
 def is_go_ahead(text):
     cjk = re.sub(r"[\sA-Za-z0-9\W_]+", "", text)
     if cjk:
@@ -1441,7 +1471,7 @@ def claude_turns(home, since):
                 results = isinstance(content, list) and any(isinstance(c, dict) and c.get("type") == "tool_result" for c in content)
                 text = "" if results else text_of(content).strip()
                 if text and not NOISE.match(text):
-                    for t in replies if CORRECTION.search(text) else ():
+                    for t in replies if is_correction(text) else ():
                         t["redo"] = True
                     replies = []
                 continue
@@ -1473,7 +1503,7 @@ def codex_turns(home, since):
             p = e.get("payload") if isinstance(e.get("payload"), dict) else {}
             model = p.get("model") or model
             if p.get("type") == "user_message":
-                for t in replies if CORRECTION.search(str(p.get("message") or "")) else ():
+                for t in replies if is_correction(str(p.get("message") or "")) else ():
                     t["redo"] = True
                 replies = []
             at = parse_ts(e.get("timestamp"))
@@ -2097,11 +2127,11 @@ def sessions_of(aggs, metered=None, scheduled=()):
                 "first": texts[0], "prompts": len(texts),
                 "briefable": bool(typed[0]),   # a session that opens on review comments or app context has no first message to brief
                 "briefed": is_briefed(typed[0]),
-                "corrections": sum(bool(CORRECTION.search(t)) for t in texts[1:]),
+                "corrections": sum(is_correction(t) for t in texts[1:]),
                 # follow-up messages for the corrections block, likely pushback flagged; never saved to history
-                "followups": [(clean(typed_request(t), 200), bool(CORRECTION.search(t) or PUSHBACK.search(t)))
+                "followups": [(clean(typed_request(t), 200), is_pushback(t))
                               for t in texts[1:] if typed_request(t)],
-                "refinements": sum(bool(REFINE.search(t)) and not CORRECTION.search(t) for t in texts[1:]),
+                "refinements": sum(bool(REFINE.search(t)) and not is_correction(t) for t in texts[1:]),
                 "checked": any(CHECK.search(t) for t in typed),
                 "build": category in BUILD_CATEGORIES,
                 "retyped": sum(bool(STYLE.search(t)) for t in typed),
@@ -2710,7 +2740,7 @@ def summarize(a, n_samples):
     request_texts = (APP_STATE.sub("", MESSAGE_CONTEXT.sub("", text)).strip() for _, _, text in prompts)
     lengths = [len(text) for text in request_texts if text and not COMMENT_BATCH.match(text)]
     by_session = collections.Counter(s for _, s, _ in prompts)
-    corrections = [p for p in prompts if CORRECTION.search(p[2])]
+    corrections = [p for p in prompts if is_correction(p[2])]
     firsts = {}
     for ts, s, t in sorted(prompts, key=lambda p: (p[1], p[0] or dt.datetime.min.replace(tzinfo=dt.timezone.utc))):
         firsts.setdefault(s, t)
