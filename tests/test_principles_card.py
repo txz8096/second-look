@@ -96,6 +96,12 @@ class PrinciplesCardTests(unittest.TestCase):
     def test_corrections_from_another_project_dont_count(self):
         self.one(self.problems(ROWS[:2] + [{**ROWS[2], "evidence": [OTHER]}]), f"{OTHER} is from beacon")
 
+    def test_the_record_may_give_the_collectors_project_id_but_the_card_gives_the_name(self):
+        group = {"project": "project-1a", "kind": "design", "principle": "Calm", "file": "docs/DESIGN.md", "corrections": ROWS}
+        self.assertEqual(self.problems(principles=group), [])
+        self.one(self.problems(principles=group, edit=lambda p: p.replace("atlas", "project-1a")), "write the project's name, atlas")
+        self.one(self.problems(principles={**group, "project": "project-2b"}, listed=False)[:1], "is from atlas")
+
     def test_a_file_that_exists_is_extended(self):
         self.assertEqual(self.problems(file="design/principles.md", action="Ask Claude Code to add these to your design principles."), [])
         self.one(self.problems(edit=lambda p: p.replace("add to it and don't start a second one", "use it")), "don't start a second")

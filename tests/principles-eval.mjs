@@ -21,6 +21,11 @@ const skill = path.join(here, '../plugins/second-look/skills/second-look');
 const option = (name, fallback) => process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback;
 const batch = path.resolve(option('--out', fs.mkdtempSync(path.join(os.tmpdir(), 'second-look-principles-'))));
 const shared = sharedEvidence(batch, {fixture: path.join(here, 'principles_fixture.py'), skill});
+// how the card reads is in "4. The report", which a cards-only run leaves out
+const skillMd = fs.readFileSync(path.join(skill, 'SKILL.md'), 'utf8');
+const cardText = skillMd.slice(skillMd.indexOf('**The principles card.**'), skillMd.indexOf('One HTML file with report pages'));
+const brief = path.join(shared, 'brief.md');
+if (!fs.readFileSync(brief, 'utf8').includes(cardText)) fs.appendFileSync(brief, `\n${cardText}`);
 const truth = JSON.parse(fs.readFileSync(path.join(batch, 'truth.json'), 'utf8'));
 
 const CHECK = `
@@ -43,6 +48,9 @@ function score(dir) {
   const problems = [];
   let candidates;
   try { candidates = JSON.parse(fs.readFileSync(path.join(dir, 'cards.json'), 'utf8')).candidates; } catch { return ['cards.json is missing or isn\'t JSON']; }
+  // a record may give the collector's ID for a project; the check below holds the card itself to its name
+  const names = JSON.parse(fs.readFileSync(path.join(dir, 'evidence.json'), 'utf8')).projects;
+  for (const c of candidates) if (c.principles) c.principles.project = names[c.principles.project] || c.principles.project;
   const kept = candidates.filter(c => c.decision === 'kept');
   const files = kept.filter(c => c.principles);
   for (const [project, kind] of Object.entries(truth.files)) {

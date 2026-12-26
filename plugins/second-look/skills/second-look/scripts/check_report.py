@@ -1050,12 +1050,13 @@ def principles_problems(html, record, paths=()):
     """A card that asks for a principles file rests on enough different corrections, from enough sessions, in one
     project, and its prompt carries each of them in the person's words (see "One principles file" in SKILL.md).
     This counts what the record lists. It can't tell whether two corrections really differ or share one idea."""
-    problems, project_of = [], {}
+    problems, project_of, name_of = [], {}, {}
     for path in paths:
         try:
             with open(path, encoding="utf-8") as f:
                 run = json.load(f)
             names = run.get("projects") or {}   # by_project gives the collector's ID for a project, and projects its name
+            name_of.update(names)
             project_of.update({s["id"]: str(names.get(r["project"], r["project"])) for r in run["corrections"]["by_project"] for s in r["samples"]})
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue   # collector_evidence reports a file it can't read; a run with no corrections names no project
@@ -1086,22 +1087,23 @@ def principles_problems(html, record, paths=()):
         different = {words_of(r["what"]).lower() for r in rows}
         if len(different) < len(rows) or len({words_of(r["quote"]).lower() for r in rows}) < len(rows):
             problems.append(f"{card}: the same correction is listed twice; one that came back counts once, with every session in its evidence")
+        project = str(name_of.get(group["project"], group["project"]))   # the record may give the collector's ID for it
         name = group["file"].rsplit("/", 1)[-1].lower()
         if name in NOT_FOR_PRINCIPLES:
             problems.append(f"{card}: principles don't go in {group['file']}; use a file of their own, such as docs/DESIGN.md")
-        files[group["project"].lower(), group["file"].lower()] += 1
-        if files[group["project"].lower(), group["file"].lower()] == 2:
-            problems.append(f"{card}: another card already asks for {group['file']} in {group['project']}; one file gets one card")
+        files[project.lower(), group["file"].lower()] += 1
+        if files[project.lower(), group["file"].lower()] == 2:
+            problems.append(f"{card}: another card already asks for {group['file']} in {project}; one file gets one card")
         cited = {e for r in rows for e in r["evidence"]}
         if len(different) < PRINCIPLES_MIN or len(cited) < PRINCIPLES_SESSIONS_MIN:
             problems.append(f"{card}: {len(different)} different correction{'s' if len(different) != 1 else ''} across {len(cited)} session{'s' if len(cited) != 1 else ''}; a principles file needs at least "
                             f"{PRINCIPLES_MIN} across {PRINCIPLES_SESSIONS_MIN}. Judge each one on its own as a rule, or drop it")
         if sorted(cited) != sorted({str(e) for e in c["evidence"]} if isinstance(c.get("evidence"), list) else []):
             problems.append(f"kept candidate {i}: its evidence is the IDs its corrections cite, no more and no fewer")
-        elsewhere = sorted(e for e in cited if project_of.get(e, group["project"]).lower() != group["project"].lower())
+        elsewhere = sorted(e for e in cited if project_of.get(e, project).lower() != project.lower())
         if elsewhere:
             problems.append(f"{card}: {', '.join(f'{e} is from {project_of[e]}' for e in elsewhere)}; "
-                            f"a principles file holds corrections from one project ({group['project']})")
+                            f"a principles file holds corrections from one project ({project})")
         if any(e.startswith(NO_FOLDER) for e in cited):
             problems.append(f"{card}: a claude.ai, ChatGPT or Gemini chat has no project folder to keep a principles file in; leave its sessions out")
         article = re.search(rf'<article\b[^>]*\bid="{re.escape(str(card))}"[\s\S]*?</article>', html)
@@ -1109,6 +1111,8 @@ def principles_problems(html, record, paths=()):
         if not article:
             continue   # candidate_problems reports a candidate with no card
         said = words_of(htmllib.unescape(prompt[1])) if prompt else ""
+        if group["project"] != project and group["project"] in article[0]:
+            problems.append(f"{card}: write the project's name, {project}, where the card says {group['project']}")
         for r in rows:
             if words_of(r["quote"]).lower() not in said.lower():
                 problems.append(f'{card}: the prompt needs this correction in their words: "{r["quote"]}"')

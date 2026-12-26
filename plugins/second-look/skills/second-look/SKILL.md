@@ -917,38 +917,7 @@ number for it. The prompt names the exact file and rule text, shows the edit and
 For a hook, it asks the agent to write the check first, run it on the current files and show the
 result before wiring it in. The next review checks whether the same correction came back.
 
-**The principles card.** Its title names the shared idea and the project ("Your design corrections in
-Atlas share one idea"). The summary says what they have in common, and that a rule for each wouldn't
-cover the next choice. The evidence gives how many different corrections, in how many sessions, with
-their dates, and quotes two. The `action` is "Ask Claude Code to draft a short design principles file from
-your own words.", with their app and the kind. The saving is in words. The next review checks whether new
-corrections in the project still ask for the same idea.
-
-The file is `docs/PRODUCT.md`, `docs/DESIGN.md` or `docs/SECURITY-PRINCIPLES.md`. Never use `SECURITY.md`:
-GitHub shows that one as the policy for reporting a vulnerability. When the project's instruction file
-already points to a file of these principles, name that file, and write "add to your design principles
-file" in the action. If that file already says the same and the corrections kept coming, follow "Check the
-rules they already have".
-
-The prompt, under 1,800 characters, in this shape. List each correction once, ten at most, the
-clearest. Trim a quote to the part that
-corrects, and keep its words and language:
-
-> Draft a short [design] principles file for my [project] project. Second Look found [3] different corrections of mine that seem to share one idea: [the sentence].
->
-> My corrections, in my words:
-> - "[quote]" ([date])
->
-> 1. Look for a file in the project that already holds [design] principles, whatever its name. If there is one, add to it and don't start a second one. Otherwise draft [docs/DESIGN.md].
-> 2. Write the principles from these corrections only. Use my words, put each correction under the principle it supports, and add nothing I didn't say. If two of them disagree, ask me which one holds.
-> 3. Draft one line for the project's instruction file ([CLAUDE.md]) that says to read that file before [design] work. Don't copy or import the principles there, so it doesn't load in every session. If a line already points to the file, keep it.
-> 4. Show me both edits in full and wait for my yes before you save either. Then read both back.
-
-When you already know the file, open with "Add to the [design] principles in [file] in my [project] project." and
-make step 1 "Read [file], which already holds my [design] principles. Add to it and don't start a second one. If it
-isn't there, tell me first." and step 3 "Keep the line in [CLAUDE.md] that points to it. If it doesn't say when to
-read the file, sharpen it."
-Step 3 names the instruction file of every app on the card, such as "CLAUDE.md, and AGENTS.md so Codex reads it too".
+A principles file has its own card and prompt: see "The principles card" in "4. The report".
 
 Rank findings. P1: a wrong fact in a skill, a broken skill, or a habit that recurred 3+
 times and cost real time. P2: an available update or a smaller habit. P3: housekeeping.
@@ -1382,6 +1351,39 @@ whose headline asks to add, set up or save a rule.
 
 Only a principles card has `principles` (see "What they keep correcting"). It's one kept candidate, area
 `corrections`, that lists each different correction once, and its `evidence` is all of their session IDs.
+
+**The principles card.** Its title names the shared idea and the project ("Your design corrections in
+Atlas share one idea"). The summary says what they have in common, and that a rule for each wouldn't
+cover the next choice. The evidence gives how many different corrections, in how many sessions, with
+their dates, and quotes two. The `action` is "Ask Claude Code to draft a short design principles file from
+your own words.", with their app and the kind. The saving is in words. The next review checks whether new
+corrections in the project still ask for the same idea.
+
+The file is `docs/PRODUCT.md`, `docs/DESIGN.md` or `docs/SECURITY-PRINCIPLES.md`. Never use `SECURITY.md`:
+GitHub shows that one as the policy for reporting a vulnerability. When the project's instruction file
+already points to a file of these principles, name that file, and write "add to your design principles
+file" in the action. If that file already says the same and the corrections kept coming, follow "Check the
+rules they already have".
+
+The prompt, under 1,800 characters, in this shape. List each correction once, ten at most, the
+clearest. Trim a quote to the part that
+corrects, and keep its words and language:
+
+> Draft a short [design] principles file for my [project] project. Second Look found [3] different corrections of mine that seem to share one idea: [the sentence].
+>
+> My corrections, in my words:
+> - "[quote]" ([date])
+>
+> 1. Look for a file in the project that already holds [design] principles, whatever its name. If there is one, add to it and don't start a second one. Otherwise draft [docs/DESIGN.md].
+> 2. Write the principles from these corrections only. Use my words, put each correction under the principle it supports, and add nothing I didn't say. If two of them disagree, ask me which one holds.
+> 3. Draft one line for the project's instruction file ([CLAUDE.md]) that says to read that file before [design] work. Don't copy or import the principles there, so it doesn't load in every session. If a line already points to the file, keep it.
+> 4. Show me both edits in full and wait for my yes before you save either. Then read both back.
+
+When you already know the file, open with "Add to the [design] principles in [file] in my [project] project." and
+make step 1 "Read [file], which already holds my [design] principles. Add to it and don't start a second one. If it
+isn't there, tell me first." and step 3 "Keep the line in [CLAUDE.md] that points to it. If it doesn't say when to
+read the file, sharpen it."
+Step 3 names the instruction file of every app on the card, such as "CLAUDE.md, and AGENTS.md so Codex reads it too".
 
 One HTML file with report pages (Overview, Recommendations, Skills, Habits & usage) and a Settings page. You write every piece of its text into a content file, and `fill_report.py` builds the file from it and `report-template.html`. Its `<title>` stays "Second Look": never add dates or other detail to the tab title, because a stale or copied date misleads.
 Lead with the answer, then the evidence.
