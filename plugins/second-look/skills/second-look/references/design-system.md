@@ -116,7 +116,7 @@ Decided Oct 30, 2026 from three prototypes. The automation group was added Nov 1
   The numbers are the collector's `since_last_report`; the page works out none. The Time filter
   doesn't change this part, and an App, Work or Project filter hides it. "Overall, <dates in
   view>": the overview. On a first review, fewer than 7 days after the last report, or with fewer
-  than 10 sessions on either side, only the overview shows, without a label. Where the review wrote no overview for the view (another time range, or a filter), the page writes one sentence from the first three charts, each as a phrase: "Over the last 6 months, you briefed 47% of your new work, …". It never lists chart names with numbers. The report compares nothing else: no 4-week window
+  than 10 sessions on either side, only the overview shows, without a label. Where the review wrote no overview for the view (another time range, or a filter), the page writes one sentence about up to three of the group's habits, in the group's own order, each as a phrase after "you": "Over the last 6 months, you briefed 47% of your new work, …". It never lists chart names with numbers. The report compares nothing else: no 4-week window
   against another, on any page. "How you use each app" shows levels over the dates in view.
 - Each chart is a card: title (with its card), definition line, then the plot. Nothing under the
   plot says which way the line moved. A chart with no line has only its reason.

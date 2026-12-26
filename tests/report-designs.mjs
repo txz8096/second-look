@@ -171,6 +171,9 @@ const main = fixture('sample', source);
   assert.match(overview, /^Over the last [^:]+, you briefed 57% of your new work/);
   assert.doesNotMatch(overview, /briefed starts|:/);
   assert.ok(overview.split(/, | and /).length <= 4, overview);
+  // every chart a group can name in that sentence has a phrase; the handoff group writes its own line
+  const phrases = source.slice(source.indexOf('const SAYS = {'), source.indexOf('const SAY_MOST'));
+  for (const [, id] of source.matchAll(/\{id: "(\w+)", el: "g-(?!delegate)/g)) assert.match(phrases, new RegExp(`\\n    ${id}: v => \``), `no overview phrase for ${id}`);
   assert.equal(await page.locator('.grp-since:visible, .overall-label:visible').count(), 0);
   assert.equal(await chart.locator('text.pt.now').textContent(), '60%');
   assert.equal(await chart.locator('text.pt').count(), 1);
