@@ -1,4 +1,4 @@
 {
-  "revision": 173,
-  "benefit": "Your corrections number now counts only what you typed. A log or document you paste that says \"wrong\" or \"error\" no longer counts as you correcting the AI."
+  "revision": 174,
+  "benefit": "When several different corrections in one project point to the same idea, your report now recommends one short principles file drafted from your own words, so the AI can apply that idea to the next choice too."
 }

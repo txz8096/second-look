@@ -145,6 +145,10 @@ _Avoid_: Pushback, redo
 The same fix made by hand 3 or more times across at least 2 sessions: a project fact the AI gets wrong, copy put back in the person's own words, a number sent back for another round, a short request read the wrong way, or the same bug reported again after each fix. A candidate for a project rule, a question the AI asks before it starts, or a check that runs on its own.
 _Avoid_: Pushback, nitpick, complaint
 
+**Principles file**:
+A short file in a project, such as `docs/DESIGN.md`, that holds what the person wants in product, design or security choices, drafted from their own corrections. The project's instruction file says when to read it. Recommended when at least 3 different corrections in one project, across at least 2 sessions, share one idea.
+_Avoid_: Guidelines, style guide
+
 **Restart**:
 Starting the same topic over in a new session within 2 days. A restart is an event and is not counted as redoing work.
 _Avoid_: Retry, abandoned session
