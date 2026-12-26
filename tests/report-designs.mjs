@@ -166,7 +166,11 @@ const main = fixture('sample', source);
     .replace(/const SINCE = [^\n]+;/, 'const SINCE = {"status": "few_before"};'))+'#part-1');
   await page.locator('#f-source').selectOption('codex');
   const chart = page.locator('[data-id="briefed"]');
-  assert.match(await page.locator('.grp-sum:visible').innerText(), /briefed starts 57%/);
+  // the script's overview is one sentence: at most three charts, each as a phrase, and no list of chart names
+  const overview = await page.locator('.grp-sum:visible').innerText();
+  assert.match(overview, /^Over the last [^:]+, you briefed 57% of your new work/);
+  assert.doesNotMatch(overview, /briefed starts|:/);
+  assert.ok(overview.split(/, | and /).length <= 4, overview);
   assert.equal(await page.locator('.grp-since:visible, .overall-label:visible').count(), 0);
   assert.equal(await chart.locator('text.pt.now').textContent(), '60%');
   assert.equal(await chart.locator('text.pt').count(), 1);

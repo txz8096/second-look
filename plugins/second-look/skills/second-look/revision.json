@@ -1,4 +1,4 @@
 {
-  "revision": 173,
-  "benefit": "Your corrections number now counts only what you typed. A log or document you paste that says \"wrong\" or \"error\" no longer counts as you correcting the AI."
+  "revision": 174,
+  "benefit": "When you change the time range or filter Habits, the overview now reads as one sentence about what you did, in place of a list of chart names and numbers."
 }
