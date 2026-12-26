@@ -131,8 +131,7 @@
         "sure": "Likely",
         "apps": [
           "Claude Code",
-          "Codex",
-          "claude.ai"
+          "Codex"
         ],
         "summary": "Some Atlas beta work is shared once the screen looks finished, without a critique or test recorded in the session. The session doesn’t say which behavior was checked or which assumptions still need review before other people use it.",
         "evidence": {
@@ -141,12 +140,12 @@
         "rule_comparison": null,
         "recommendation": {
           "app": "codex",
-          "action": "Ask Codex to set up a skill that checks beta work whenever you say “ship it”.",
+          "action": "Ask Codex to set up a verify skill that checks work before you share it, starting with Atlas.",
           "saves": {
-            "text": "Means fewer fixes after launch, because the check runs on its own in Codex and Claude Code before you share.",
+            "text": "Means fewer fixes after launch, because Codex and Claude Code know how to check Atlas first.",
             "how": null
           },
-          "prompt": "Set up a skill called ship-checks in Codex and Claude Code. It should run when I say “ship it”, “share this with beta” or ask whether work is ready for others.\n\nWhen it runs:\n- Name the type of work, then run the checks that fit it:\n  - Anything beta users will see: list the 3 most likely ways it breaks for a real user, then check each. Use my pr-review skill if it works.\n  - Facts for decisions or docs: cite sources and spot-check one.\n  - Code changes: run it and say what it assumed.\n  - Routine writing and formatting: no check.\n- End with what passed, what failed and what is still unverified. Don’t say the work is ready while something failed.\n\nBefore saving, check whether I already have a skill or rule that does this. Show me the full skill and where you’ll save it in each app, and wait for my yes. After saving, read back what changed. For any app you can’t update, give me the exact text and where to paste it. Tell me which apps to test in a fresh session."
+          "prompt": "Set up a check for all my projects, starting with Atlas. Second Look found 3 new versions that went into the beta with no check in the session, Nov 16–24.\n\nTwo parts: a skill called verify in my home folder, and a VERIFY.md in Atlas with what’s specific to it.\n\n1. Look for checks I already have, in my home folder and the project: skills, rules, scripts, CI steps. Improve those and don’t add a second one. If the project has its own verify skill, a home one can hide it: keep it, but move its steps into VERIFY.md and have it read that file. My pr-review skill covers the visual review, once it’s fixed.\n2. Draft VERIFY.md, and mark what you guessed:\n- How to start it. If there’s nothing to start, how to check the files, links and numbers.\n- What to test end to end, the way a real user would, and which existing checks to run.\n- What counts as a pass.\n- What must never go out, such as keys or private data.\n3. Draft the skill, for use before a commit, push, deploy or share. It reads the project’s VERIFY.md each time, or offers to write one. Work is ready only when everything was checked and passed.\n4. Run it once now and show me what passed, failed and wasn’t checked. Don’t fix anything yet.\n5. Show me in full each file you’d add or change and where it goes, and wait for my yes before you save any.\n\nSave the skill in ~/.agents/skills/verify for Codex, and link ~/.claude/skills/verify to it for Claude Code, so there’s one copy. It replaces Claude Code’s built-in /verify. Then read back what changed and tell me which apps to test in a fresh session. Teammates and cloud sessions won’t have the skill, so offer a line for the project’s instruction file that points them to VERIFY.md."
         }
       },
       {
@@ -341,7 +340,7 @@
           "pr-review"
         ],
         "issue": "names a tool that doesn’t exist, so the visual check can get skipped",
-        "why": "Recommendation 3, checking beta work before it ships, works better with it.",
+        "why": "Recommendation 2, checking beta work before it ships, works better with it.",
         "fix": {
           "app": "claude-desktop",
           "minutes": 5,

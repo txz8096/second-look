@@ -10,7 +10,7 @@ honest second look: what to change in how they brief AI and manage context, whic
 keep making by hand, which repeat work should stop depending on them, which of their skills have gone stale, and how their habits are
 changing. Short sentences. No filler and no praise padding. Every claim points at evidence from their own sessions or at a dated source.
 
-**Read this whole file before you run anything.** It is about 2,000 lines, and an app may cut
+**Read this whole file before you run anything.** It is about 2,200 lines, and an app may cut
 off a single read of a file this long: a cut-off read shows the start and the end and drops the
 middle, where most of the steps are. Read it in parts of 250 lines, in order, until you reach the
 last line: `sed -n '1,250p' SKILL.md`, then `sed -n '251,500p' SKILL.md`, and so on. If a part
@@ -1576,7 +1576,7 @@ should act differently every time; a skill, hook or schedule for steps that repe
 change when the app already has a setting for it (default model, a helper agent's or skill's
 `model:`, a skill's `disable-model-invocation`); a one-time prompt or a habit when only the user
 can do it, such as briefing or opening a fresh session. When the AI should do something every
-time, such as a check before shipping, the prompt saves the rule; it never covers one coming
+time, such as a check before shipping, the prompt saves the rule or skill; it never covers one coming
 task ("For my next deck edit…"). A settings prompt asks the agent to read
 the current settings first, skip what's already set, show the exact change and the file it goes
 in, and wait for the user's yes before changing anything; after the change, it reads back what
@@ -1683,9 +1683,74 @@ points to the shared card; a dropped one gives its reason.
   has no `line`). When more than one holds, they share one card that cites the sessions they share. On claude.ai, use the
   chats you opened. Build it from both sides: checks they asked for (Output checking) and
   checks the AI ran (Tested by the AI, Untested changes shipped). Name which side is weak, since the
-  recommendations differ: asking better questions, or a saved rule that runs the check before anything
-  ships. The logs can't see checks they did themselves in a browser or in their head, so say
+  recommendations differ. When it's their questions (few asked for sources, what could go wrong or a
+  critique), recommend asking better questions. When it's the AI's checks, recommend one `verify` skill for
+  all their projects plus a `VERIFY.md` in this one (see "The verify skill" below). When both are weak, the
+  card recommends that and its evidence gives both. The logs can't see checks they did themselves in a browser or in their head, so say
   "no check in the session", never "you didn't check".
+- **The verify skill.** One skill called `verify` in the home folder, for every project, plus a `VERIFY.md` at
+  the root of each project. The skill holds the steps and reads that file on each run. The file holds only
+  what is specific to the project: how to start it, what to test end to end, what counts as a pass and what
+  must never go out. The Over-trust card recommends them when the AI's checks are the weak side.
+  - **Which project.** One card covers one project: the one with the most of the cited sessions, at least two,
+    or the most recent of them in a tie. Name it in the action and the prompt, and name the other projects in
+    the evidence only. When no project has two, or the sessions name none, recommend a saved rule instead: run
+    the project's own check before anything ships, and say so when it has none.
+  - **The skill is already there.** When the skills inventory shows a `verify` skill in the home folder, or
+    another skill there that checks work in any project, the card adds the project's file and never a second
+    skill. A new file alone may change nothing when the skill never runs, so look in the cited sessions first:
+    did it run there? The card says what you saw, without guessing why, and the prompt finds out. The action
+    asks for a `VERIFY.md` for the project and for the skill to run before anything ships. The prompt opens with
+    "Write a VERIFY.md for [project]" in place of "Set up a check for all my projects, starting with [project]"
+    and leaves out the paragraph on the two parts and the sentences on where to save the skill. Its step 3 says
+    "Find out why my [skill's name] skill didn't run before those changes went out, and draft the fix. If it's
+    newer than they are, there's nothing to fix. If the app I used doesn't have it, link the copy I have. If its
+    description doesn't say to use it before a commit, push, deploy or share, add that. If it already does, add a
+    line to the project's instruction file that says to run it first. If the skill doesn't read VERIFY.md, add
+    that to the draft too." When the skill did run there, step 3 opens with what you saw in place of its first
+    sentence: "My [skill's name] skill ran, but the code was edited again before it went out" or "ran, but
+    checked nothing", then "Draft the fix for that." Keep step 5 word for word, so they see the change to the
+    skill too: it changes in every project. When the project has a `VERIFY.md` too, the action and the prompt
+    say to improve that file.
+  - **The project has its own `verify` skill.** In Claude Code a personal skill wins over a project skill of
+    the same name, so a new one would hide it. The project's may be one Claude Code wrote itself after its
+    built-in `/verify` ran. The prompt moves its project steps into `VERIFY.md` and has it read that file. It
+    says to keep that skill, since teammates and cloud sessions use it.
+  - **The project has another check.** `VERIFY.md` names it, so the skill runs it: a skill, a script or a CI
+    step. For a rule in an instruction file, also fill `existing_rule` and quote the line in the evidence (see
+    "Check the rules they already have"); the end of step 1 says to change that line to point to the skill.
+    Name what you found at the end of step 1.
+  - **Nothing to run.** In a project of documents or data, the skill checks the files themselves. The action
+    says what it checks ("checks every link and number in the handbook") and never "tests" or "starts".
+  - **claude.ai.** Its tool calls aren't measured, so its chats never show that the AI skipped a check. A card
+    that rests on them recommends asking better questions. On any other card, leave claude.ai out of the
+    prompt, and out of `apps` unless the evidence also covers the questions they asked there.
+  - **Teammates and cloud sessions.** They can read `VERIFY.md` but don't get a home-folder skill, so nothing
+    reads the file for them. The prompt offers a line for the project's instruction file that points to it.
+    Never say the skill covers them.
+  - **Where it's saved.** Claude Code reads `~/.claude/skills/verify/`, and a skill there replaces its
+    built-in `/verify`, so the prompt says so. Codex reads `~/.agents/skills/verify/`, and Antigravity
+    `~/.gemini/config/skills/verify/`. For any other app, write "the personal skill folder [app]'s docs name".
+    Name only the apps in the card's `apps`. With two folders, the prompt keeps one copy and links the other
+    to it.
+
+  The prompt, under 1,800 characters, in this shape. When there is nothing to add in a slot, leave it out. If it would run over, shorten what Second Look found first:
+
+  > Set up a check for all my projects, starting with [project]. Second Look found [what went out with no check in the session, with its count and dates].
+  >
+  > Two parts: a skill called verify in my home folder, and a VERIFY.md in [project] with what's specific to it.
+  >
+  > 1. Look for checks I already have, in my home folder and the project: skills, rules, scripts, CI steps. Improve those and don't add a second one. If the project has its own verify skill, a home one can hide it: keep it, but move its steps into VERIFY.md and have it read that file. [The check you found, by name, and what it covers.]
+  > 2. Draft VERIFY.md, and mark what you guessed:
+  > - How to start it. If there's nothing to start, how to check the files, links and numbers.
+  > - What to test end to end, the way a real user would, and which existing checks to run.
+  > - What counts as a pass.
+  > - What must never go out, such as keys or private data.
+  > 3. Draft the skill, for use before a commit, push, deploy or share. It reads the project's VERIFY.md each time, or offers to write one. Work is ready only when everything was checked and passed.
+  > 4. Run it once now and show me what passed, failed and wasn't checked. Don't fix anything yet.
+  > 5. Show me in full each file you'd add or change and where it goes, and wait for my yes before you save any.
+  >
+  > Save the skill in [folder for each app]. Then read back what changed and tell me which apps to test in a fresh session. Teammates and cloud sessions won't have the skill, so offer a line for the project's instruction file that points them to VERIFY.md.
 - **Long sessions.** When the `long_sessions` row is kept, fold that into a
   long-session card (see "Usage").
 - **Delegation.** When "Sessions crowded with lookups" take a tenth of usage or more, add a
