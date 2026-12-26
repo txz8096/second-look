@@ -2808,6 +2808,28 @@ stackTables();
     longshare: {up: "very long sessions took more of your usage", down: "very long sessions took less of your usage"},
     starttokens: {up: "more loaded before your first message", down: "less loaded before your first message"},
   };
+  // how each chart's value over the dates in view reads inside the overview sentence, after "you". v is the value as the chart writes it
+  // Each says what its chart counts and out of what, so the sentence and the chart can't disagree
+  const one = (v, word) => `${v} ${word}${v === "1" ? "" : "s"}`;
+  const SAYS = {
+    briefed: v => `briefed ${v} of your new work`,
+    corrections: v => `corrected the AI ${one(v, "time")} per 10 messages`,
+    restarts: v => `started a recent task over in ${v} of your sessions`,
+    retyped: v => `typed ${one(v, "rule")} by hand per week`,
+    refinements: v => `built on an answer with ${one(v, "follow-up")} per session`,
+    checked: v => `asked for a check in ${v} of your build and research sessions`,
+    agentchecked: v => `got a test from the AI in ${v} of your sessions with code changes`,
+    uncheckedships: v => `shipped untested changes ${one(v, "time")} per week`,
+    skilled: v => `ran one of your skills in ${v} of your sessions`,
+    repeats: v => `typed ${one(v, "repeat request")} by hand per week`,
+    unattended: v => `had ${v} of your Claude Code and Codex sessions start without you`,
+    setups: v => `set up a repeating job in ${one(v, "session")} per week`,
+    parallel: v => `ran something side by side in ${v} of your Claude Code and Codex sessions`,
+    sessions: v => `started ${one(v, "session")} per week`,
+    longshare: v => `spent ${v} of your measured usage in very long sessions`,
+    starttokens: v => `had about ${v} load before your first message on average`,
+  };
+  const SAY_MOST = 3; // the sentence names this many charts and leaves the rest to the charts under it
   const groupsEl = document.getElementById("groups");
   // Replace these sample notes with a session-backed overview of each habit for the default view.
   const HABIT_NOTES = {
@@ -2874,12 +2896,12 @@ stackTables();
       const sinceNote = sinceEl.querySelector(".since-note");
       sinceNote.hidden = !apps.length; sinceNote.textContent = apps.join(" ");
     }
-    // the overall line: the group's own opening, then each chart's value over the dates in view. Metric names stay as the charts spell them
+    // the overall line: the group's own opening, then one sentence with the values of the group's first habits over the dates in view
     const span = rangeLabel(), period = state.custom || state.range === "all" ? span : `last ${span}`;
     overallLabel.textContent = `Overall, ${period}`;
-    const levels = g.noDetail ? [] : drawn.map(r => [r, windowVal(r.m, totals, i0, viewEnd - 1)]).filter(([, v]) => v != null)
-      .map(([r, v]) => `${r.m.title.toLowerCase()} ${r.m.fmt(v)}${r.m.unit || ""}`);
-    const said = [g.opens ? g.opens(i0, rs) : "", levels.length ? `${cap(state.custom ? `From ${span}` : state.range === "all" ? "Across all history" : `Over the last ${span}`)}: ${listed(levels)}.` : ""].filter(Boolean);
+    const levels = g.noDetail ? [] : drawn.map(r => [r, windowVal(r.m, totals, i0, viewEnd - 1)]).filter(([r, v]) => v != null && SAYS[r.m.id])
+      .sort(([a], [b]) => g.ids.indexOf(a.m.id) - g.ids.indexOf(b.m.id)).slice(0, SAY_MOST).map(([r, v]) => SAYS[r.m.id](`${r.m.fmt(v)}${r.m.unit || ""}`));
+    const said = [g.opens ? g.opens(i0, rs) : "", levels.length ? `${cap(state.custom ? `From ${span}` : state.range === "all" ? "Across all history" : `Over the last ${span}`)}, you ${listed(levels)}.` : ""].filter(Boolean);
     let bold = "", lead = !rows.length ? "No data." : none ? "No sessions match these filters." : said.join(" ");
     const extra = [];
     if (rs.some(r => r.unmeasured) && !none) extra.push("Some of this needs Claude Code or Codex.");

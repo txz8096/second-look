@@ -1,4 +1,4 @@
 {
-  "revision": 175,
-  "benefit": "Your report now counts code the AI changed with shell commands, so the numbers on testing before shipping and on which sessions were simple cover many more of your sessions."
+  "revision": 176,
+  "benefit": "When you change the time range or filter Habits, the overview now reads as one sentence about what you did, in place of a list of chart names and numbers."
 }

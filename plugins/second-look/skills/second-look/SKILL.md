@@ -1910,7 +1910,7 @@ and say it once. Link dated sources beside the finding they support.
   shows only with All apps, All work and All projects, because the collector compared every
   session. A habit with fewer than 10 sessions under it on either side has no row. On a first
   review, fewer than 7 days after the last report, or with fewer than 10 sessions on either side,
-  this part doesn't show and the summary is the overview alone. "Overall, <dates in view>" follows: the overview of the habit. Each line is
+  this part doesn't show and the summary is the overview alone. "Overall, <dates in view>" follows: the overview of the habit. On a view your notes don't cover (another time range, or a filter), the page writes the overview itself: one sentence about up to three of the group's habits. Each line is
   a 4-week running value with its latest value marked; a chart carries no earlier value and no
   change. Milestones are labelled on the group's first chart. Habits that differ since the last
   report have their charts first; the rest wait behind "Show more charts". The view opens on the
