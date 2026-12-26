@@ -1697,7 +1697,7 @@ points to the shared card; a dropped one gives its reason.
   and prompt on that one piece. When the rework had other causes, or no piece was missing twice, drop the
   card with `sessions_dont_show_it`. On claude.ai, use the chats you opened and the same line: under half of at least 10
   that started new work had a brief, and at least 3 without one were corrected or started over.
-  The prompt saves this rule, with [piece] filled in:
+  The prompt saves this rule, with [piece] filled in, as specific as their sessions allow ("which screen I mean", never "where to look"):
   "Before starting new work that will take more than a few messages, check whether I've said [piece]. If I haven't, ask me that one question, then start. Don't ask me to write out the steps; work those out yourself. Skip this for small changes."
   It never asks for a list of steps: people get good results from a high-level request, the way they'd ask
   a coworker (see "Rubric"). A card brought back from the last review that asks for a full brief gets this

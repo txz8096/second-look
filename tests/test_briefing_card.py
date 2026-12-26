@@ -125,7 +125,7 @@ class WordingTests(unittest.TestCase):
             self.assertIn(words, text)
 
     def test_the_sample_prompt_is_the_rule_the_skill_gives(self):
-        rule = re.search(r'filled in: "(.*?)" It never', self.section())[1]
+        rule = re.search(r'"where to look"\): "(.*?)" It never', self.section())[1]
         self.assertIn(rule.replace("[piece]", "who it's for"), CARD["recommendation"]["prompt"].replace("’", "'"))
 
     def test_a_card_from_the_last_review_drops_the_full_brief(self):
