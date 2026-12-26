@@ -1,4 +1,4 @@
 {
-  "revision": 177,
-  "benefit": "Changing only a version number before you ship no longer counts as shipping untested changes, so that number now points at code worth checking."
+  "revision": 178,
+  "benefit": "A recommendation can no longer say a habit changed since your last report when the Habits page shows no such comparison, such as under 7 days after the last report or with too few sessions."
 }

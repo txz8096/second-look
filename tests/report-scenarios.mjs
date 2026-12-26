@@ -33,6 +33,12 @@ const REVIEW_FROM = '2026-11-16', REVIEW_DAY = '2026-11-29';
 function fill(name, {content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY), schedule = SCHEDULE, reviewFrom = REVIEW_FROM} = {}) {
   // the collector works out "since your last report" from the scenario's own chart data, as the all-history run does
   history.since_last_report = sinceLastReport(history.cube, content.review.first_review ? null : reviewFrom, REVIEW_DAY);
+  // a card compares since the last report only when the collector did (SKILL.md, "One comparison: since the last report")
+  if (history.since_last_report.status !== 'ok' || content.review.platform !== 'local') {
+    for (const card of content.recommendations.cards) {
+      if (card.evidence?.text) card.evidence.text = card.evidence.text.replace(/ Since your last report on [^.]*\./, '');
+    }
+  }
   const file = (suffix, value) => {
     const p = path.join(work, `${name}.${suffix}.json`);
     fs.writeFileSync(p, JSON.stringify(value));
@@ -48,6 +54,10 @@ function fill(name, {content = clone(SAMPLE), candidates = clone(CANDIDATES), hi
   } catch (e) {
     throw new Error(`${name}: fill_report.py failed\n${e.stdout}${e.stderr}`);
   }
+  // scenarios skip the design check, so run the part that holds every card to the page's comparison
+  const claims = execFileSync('python3', ['-c', 'import json, sys; sys.path.insert(0, sys.argv[1]); import check_report as c; ' +
+    'print(json.dumps(c.since_problems(open(sys.argv[2], encoding="utf-8").read())))', path.dirname(FILL), out], {encoding: 'utf8'});
+  assert.deepEqual(JSON.parse(claims), [], `${name}: a card compares since the last report where the page doesn't`);
   return out;
 }
 
