@@ -1,4 +1,4 @@
 {
-  "revision": 174,
-  "benefit": "When several different corrections in one project point to the same idea, your report now recommends one short principles file drafted from your own words, so the AI can apply that idea to the next choice too."
+  "revision": 175,
+  "benefit": "Your report now counts code the AI changed with shell commands, so the numbers on testing before shipping and on which sessions were simple cover many more of your sessions."
 }

@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from card_rules import LIGHT_SHARE_MIN as MODEL_CARD_LINE
 from projects import ProjectStore, lock_state
 from history import HistoryStore
+from shell_edits import HINT, located, shell_parts, shell_writes
 from urllib.parse import urlparse, unquote
 
 
@@ -493,14 +494,6 @@ HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?.*?\n\1\b", re.S)
 SHELL_PART = re.compile(r"""(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^"'\\;|&\n])+""", re.S)
 
 
-def located(path, folder):
-    """A path from a log as an absolute one, read from the folder it was used in. None when the log doesn't settle it."""
-    path = os.path.expanduser(path)
-    if "$" in path or "`" in path or not (os.path.isabs(path) or folder):
-        return None
-    return os.path.normpath(os.path.join(folder or "/", path))
-
-
 def within(path, folder):
     return path == folder or path.startswith(folder.rstrip("/") + "/")
 
@@ -594,7 +587,7 @@ def is_lookup(name, blob, shell=False):
     The same test as the reads counted in each session's timeline."""
     if name in READ_TOOLS:
         return True
-    if not shell or name in EDIT_TOOLS or "*** Begin Patch" in blob:
+    if not shell or name in EDIT_TOOLS or "*** Begin Patch" in blob or shell_writes(blob):
         return False
     segs = shell_segments(blob)
     return bool(segs) and all(READ_ONLY.match(p) for p in segs)
@@ -648,17 +641,25 @@ class Agg:
     def add_action(self, session, name, blob, shell=False, background=False, folder=None):
         """Record what an agent tool call did: edit, check, ship, read, delegate, set up a recurring
         job or start work in parallel. Others are ignored. folder is where the call ran. An edit also keeps
-        the file's path and a ship the folders it ran in, so agent_checks() can tell which edits went out."""
+        the file's path and a ship the folders it ran in, so agent_checks() can tell which edits went out.
+        One shell call can edit, check and ship: its edits go in before or after the check and the ship, as they ran."""
         edit = name in EDIT_TOOLS and not shell or is_patch(blob, shell)
         segs, runs = [], []
+        parts = shell_parts(blob, folder) if shell and not edit and HINT.search(blob) else []
+        changed = [(i, w) for i, (_, files) in enumerate(parts) for w in files]
+        checked_at, shipped_at = self._order(parts) if changed else (-1, -1)
+        for i, w in changed:
+            if (checked_at < 0 or i < checked_at) and (shipped_at < 0 or i < shipped_at):
+                self._add_edit(session, *w)
         if name in DELEGATE_TOOLS:
             self.timeline[session].append(("delegate", "check" if is_check_request(blob) else
                                            "research" if RESEARCH.search(blob) else "build"))
         if name in READ_TOOLS:
             self.timeline[session].append(("read", name))
         if shell and not edit:
-            segs = shell_segments(blob)
-            if segs and all(READ_ONLY.match(p) for p in segs):
+            # a command that changed a file is the edit, so it's never also the check or a read
+            segs = [p for part, files in parts if not files for p in shell_segments(part)] if changed else shell_segments(blob)
+            if segs and not changed and all(READ_ONLY.match(p) for p in segs):
                 self.timeline[session].append(("read", "shell"))
             runs = [p for p in segs if not READ_ONLY.match(p)]
         if CHECK_TOOL.search(name) or any(CHECK_CMD.search(p) for p in runs) or (
@@ -675,6 +676,9 @@ class Agg:
         if background or any(SPAWN_CMD.search(p.strip()) for p in runs):
             self.timeline[session].append(("parallel", name))
         ship = next((m for m in map(SHIP_CMD.search, runs) if m), None)
+        for i, w in changed:
+            if 0 <= checked_at <= i and (shipped_at < 0 or i < shipped_at):
+                self._add_edit(session, *w)
         if ship:
             self.timeline[session].append(("ship", clean(ship.group(0), 80), ship_folders(blob, folder)))
         elif edit:
@@ -684,6 +688,26 @@ class Agg:
                 self.timeline[session].append(("edit", os.path.basename(path), located(path, folder)))
             if not paths:
                 self.timeline[session].append(("edit", name, None))
+        for i, w in changed:
+            if 0 <= shipped_at <= i:
+                self._add_edit(session, *w)
+
+    def _add_edit(self, session, name, path):
+        """A file a shell command changed. The same files count as code as for an edit tool."""
+        if not PROSE.search(APP_WORKTREE.sub("", path or name)):
+            self.timeline[session].append(("edit", name, path))
+
+    @staticmethod
+    def _order(parts):
+        """Where the last check and the first ship sit among the commands of one shell call; -1 for none."""
+        checked, shipped = -1, -1
+        for i, (part, files) in enumerate(parts):
+            runs = [] if files else [p for p in shell_segments(part) if not READ_ONLY.match(p)]
+            if any(CHECK_CMD.search(p) or RUN_FILE.search(p) for p in runs) or runs and LOCAL_ADDRESS.search(part):
+                checked = i
+            if shipped < 0 and any(SHIP_CMD.search(p) for p in runs):
+                shipped = i
+        return checked, shipped
 
     def add_skill(self, session, name):
         """A skill that checks the work started. agent_checks() decides whether it did anything."""

@@ -736,7 +736,8 @@ and still works on current models.
      a test, build, lint or browser step, a request to the app running locally, a run of a file the session changed, a
      subagent asked to verify or review the change, or a verify or review skill that then did something: ran a command,
      used a subagent or read the change, before the next message. A skill that only loaded, or an app that was only started, isn't a check. Prose and
-     settings files don't count as code. Open two samples and confirm them in the log before
+     settings files don't count as code. A file changed by a shell command (`sed -i`, a heredoc, a short
+     script) is an edit like any other; `git apply`, formatters and generators aren't read. Open two samples and confirm them in the log before
      citing the number.
    - `delegation`: sessions that handed work to a subagent (by purpose: research, check,
      build, sorted by keywords in each request, so treat the types as estimates) and "Sessions crowded with lookups" (`read_heavy`: 25+ reads and searches in the main
