@@ -55,6 +55,7 @@ class ShellEdits(unittest.TestCase):
                          "a.html", "b.html")
         self.assertEdits(HEREDOC.format("p='a.py'\nnew=\"\"\"\np='b.py'\nopen('c.py','w')\n\"\"\"\nopen(p,'w').write(new)"), "a.py")
         self.assertEdits(HEREDOC.format("def put(p):\n    open(p,'w').write('claude.ai')\nput('a.html')\nsee('usage.long_share')"), "a.html")
+        self.assertEdits(HEREDOC.format("import json\nd = json.load(open('a.json'))\njson.dump(d, open('a.json', 'w'))"), "a.json")
         self.assertEdits("python3 -c \"open('a.py','w').write('x')\"", "a.py")
         self.assertEdits("node -e \"require('fs').writeFileSync('a.json', '{}')\"", "a.json")
 

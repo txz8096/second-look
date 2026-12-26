@@ -9,7 +9,7 @@ import os
 import re
 import shlex
 
-HINT = re.compile(r">|\btee\b|\s--?\w*i|write", re.I)      # a command with none of these changes no file here
+HINT = re.compile(r">|\btee\b|\s--?\w*i|write|open\(", re.I)      # a command with none of these changes no file here
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n(.*?)^[ \t]*\2\b", re.S | re.M)
 PART = re.compile(r"""(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^"'\\;|&\n])+""", re.S)
 OPENING = re.compile(r"^[\s({!]*(?:(?:do|then|else|if|while)\s+)?")

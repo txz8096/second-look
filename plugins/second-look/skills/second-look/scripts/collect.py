@@ -17,6 +17,7 @@ from card_rules import LIGHT_SHARE_MIN as MODEL_CARD_LINE
 from projects import ProjectStore, lock_state
 from history import HistoryStore
 from shell_edits import HINT, located, shell_parts, shell_writes
+from version_files import is_version_bump
 from urllib.parse import urlparse, unquote
 
 
@@ -551,12 +552,15 @@ def edited_paths(name, blob):
         path = isinstance(call, dict) and (call.get("file_path") or call.get("notebook_path"))
         if path:
             return [str(path)]
+    return PATCH_FILE.findall(patch_text(blob)) if PATCH_START.search(blob) else []
+
+
+def patch_text(blob):
+    """An edit call with its patch, if it holds one, readable line by line."""
     start = PATCH_START.search(blob)
-    if not start:
-        return []
-    if start.group(1) != "\n":   # the patch is a quoted string inside the call, so its line breaks are still escaped
+    if start and start.group(1) != "\n":   # the patch is a quoted string inside the call, so its line breaks are still escaped
         blob = JSON_ESCAPE.sub(lambda m: json.loads(f'"{m.group()}"'), blob)
-    return PATCH_FILE.findall(blob)
+    return blob
 
 
 def shell_segments(blob):
@@ -650,7 +654,7 @@ class Agg:
         checked_at, shipped_at = self._order(parts) if changed else (-1, -1)
         for i, w in changed:
             if (checked_at < 0 or i < checked_at) and (shipped_at < 0 or i < shipped_at):
-                self._add_edit(session, *w)
+                self._add_edit(session, *w, blob)
         if name in DELEGATE_TOOLS:
             self.timeline[session].append(("delegate", "check" if is_check_request(blob) else
                                            "research" if RESEARCH.search(blob) else "build"))
@@ -678,24 +682,25 @@ class Agg:
         ship = next((m for m in map(SHIP_CMD.search, runs) if m), None)
         for i, w in changed:
             if 0 <= checked_at <= i and (shipped_at < 0 or i < shipped_at):
-                self._add_edit(session, *w)
+                self._add_edit(session, *w, blob)
         if ship:
             self.timeline[session].append(("ship", clean(ship.group(0), 80), ship_folders(blob, folder)))
         elif edit:
             paths = edited_paths(name, blob)
             # prose and the tools' own settings and memory have nothing to run, so they don't need an agent check
             for path in (p for p in paths if not PROSE.search(APP_WORKTREE.sub("", p))):
-                self.timeline[session].append(("edit", os.path.basename(path), located(path, folder)))
+                file = os.path.basename(path)
+                self.timeline[session].append(("edit", file, located(path, folder), is_version_bump(file, patch_text(blob))))
             if not paths:
                 self.timeline[session].append(("edit", name, None))
         for i, w in changed:
             if 0 <= shipped_at <= i:
-                self._add_edit(session, *w)
+                self._add_edit(session, *w, blob)
 
-    def _add_edit(self, session, name, path):
+    def _add_edit(self, session, name, path, blob):
         """A file a shell command changed. The same files count as code as for an edit tool."""
         if not PROSE.search(APP_WORKTREE.sub("", path or name)):
-            self.timeline[session].append(("edit", name, path))
+            self.timeline[session].append(("edit", name, path, is_version_bump(name, blob, shell=True)))
 
     @staticmethod
     def _order(parts):
@@ -2042,7 +2047,8 @@ def agent_checks(steps, opened=None):
     """Walk one session's log: did a check run after the last edit, did it ship code (a commit, push or deploy
     the agent ran, or the user asking for one after an edit), and was anything shipped or accepted while edits
     were still unchecked? A commit, push or deploy ships the edits in its own repository; an edit in another one
-    stays pending until that one ships. opened is the folder the session was opened in.
+    stays pending until that one ships. opened is the folder the session was opened in. An edit that only changed a
+    version number has nothing to check, so it never makes a ship an unchecked one.
 
     A check is a test, build, lint or browser step, a helper asked to check, a request to the app running locally, a run
     of a file the session changed, or a verify or review skill that did something: ran a command, handed work to a
@@ -2066,7 +2072,8 @@ def agent_checks(steps, opened=None):
             last_edit = i
             path = place[0] if place else None
             edits.add(path)
-            pending.append((detail, path))
+            if not (len(place) > 1 and place[1]):
+                pending.append((detail, path))
         elif kind == "check":
             last_check = i
             pending = []
