@@ -82,7 +82,7 @@ class VerifyCardTests(unittest.TestCase):
     def test_every_case_has_an_answer(self):
         text = flat(section())
         cases = {"**Which project.**": ["the one with the most of the cited sessions", "at least two", "recommend a saved rule instead"],
-                 "**The skill is already there.**": ["never a second skill", '"Write a VERIFY.md for [project]"', "reads `VERIFY.md`"],
+                 "**The skill is already there.**": ["never a second skill", '"Write a VERIFY.md for [project]"', "read VERIFY.md"],
                  "**The project has its own `verify` skill.**": ["personal skill wins", "one Claude Code wrote itself", "keep that skill"],
                  "**The project has another check.**": ["`existing_rule`", "`VERIFY.md` names it"],
                  "**Nothing to run.**": ["documents or data", "checks the files themselves"],
@@ -94,6 +94,16 @@ class VerifyCardTests(unittest.TestCase):
         for (case, said), start, end in zip(cases.items(), starts, starts[1:]):
             for words in said:
                 self.assertIn(words, text[start:end], case)
+
+    def test_a_skill_that_was_there_and_never_ran_gets_a_reason_and_is_shown_before_it_changes(self):
+        # a real review wrote "your verify skill exists and was never run", then only asked for a VERIFY.md, and
+        # its last step showed that file alone though step 3 could change a skill every project uses
+        case = re.search(r"\*\*The skill is already there\.\*\*(.*?)\*\*The project has its own", flat(section()))[1]
+        for words in ("look in the cited sessions first", "Find out why my [skill's name] skill didn't run before those changes went out",
+                      "If it's newer than they are, there's nothing to fix", "link the copy I have", "If its description doesn't say",
+                      "line to the project's instruction file that says to run it first", "If the skill doesn't read VERIFY.md, add that to the draft",
+                      "When the skill did run there", "Keep step 5 word for word", "changes in every project"):
+            self.assertIn(words, case)
 
     def test_habits_gives_the_same_advice(self):
         page = (SKILL_DIR / "report-template.html").read_text()

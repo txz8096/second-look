@@ -10,7 +10,7 @@ honest second look: what to change in how they brief AI and manage context, whic
 keep making by hand, which repeat work should stop depending on them, which of their skills have gone stale, and how their habits are
 changing. Short sentences. No filler and no praise padding. Every claim points at evidence from their own sessions or at a dated source.
 
-**Read this whole file before you run anything.** It is about 2,000 lines, and an app may cut
+**Read this whole file before you run anything.** It is about 2,200 lines, and an app may cut
 off a single read of a file this long: a cut-off read shows the start and the end and drops the
 middle, where most of the steps are. Read it in parts of 250 lines, in order, until you reach the
 last line: `sed -n '1,250p' SKILL.md`, then `sed -n '251,500p' SKILL.md`, and so on. If a part
@@ -1698,12 +1698,19 @@ points to the shared card; a dropped one gives its reason.
     the project's own check before anything ships, and say so when it has none.
   - **The skill is already there.** When the skills inventory shows a `verify` skill in the home folder, or
     another skill there that checks work in any project, the card adds the project's file and never a second
-    skill. The action asks for a `VERIFY.md` for the project. The prompt opens with "Write a VERIFY.md for
-    [project]" in place of "Set up a check for all my projects, starting with [project]" and leaves out the
-    paragraph on the two parts and the sentences on where to save the skill. Its step 3 says "Make sure my
-    [skill's name] skill reads `VERIFY.md` before a commit, push, deploy or share, and change it only if it
-    doesn't." Keep the saving sentences for an app in the card's `apps` that doesn't have the skill yet, and
-    ask for a link to the copy they have. When the project has a `VERIFY.md` too, the action and the prompt
+    skill. A new file alone may change nothing when the skill never runs, so look in the cited sessions first:
+    did it run there? The card says what you saw, without guessing why, and the prompt finds out. The action
+    asks for a `VERIFY.md` for the project and for the skill to run before anything ships. The prompt opens with
+    "Write a VERIFY.md for [project]" in place of "Set up a check for all my projects, starting with [project]"
+    and leaves out the paragraph on the two parts and the sentences on where to save the skill. Its step 3 says
+    "Find out why my [skill's name] skill didn't run before those changes went out, and draft the fix. If it's
+    newer than they are, there's nothing to fix. If the app I used doesn't have it, link the copy I have. If its
+    description doesn't say to use it before a commit, push, deploy or share, add that. If it already does, add a
+    line to the project's instruction file that says to run it first. If the skill doesn't read VERIFY.md, add
+    that to the draft too." When the skill did run there, step 3 opens with what you saw in place of its first
+    sentence: "My [skill's name] skill ran, but the code was edited again before it went out" or "ran, but
+    checked nothing", then "Draft the fix for that." Keep step 5 word for word, so they see the change to the
+    skill too: it changes in every project. When the project has a `VERIFY.md` too, the action and the prompt
     say to improve that file.
   - **The project has its own `verify` skill.** In Claude Code a personal skill wins over a project skill of
     the same name, so a new one would hide it. The project's may be one Claude Code wrote itself after its
