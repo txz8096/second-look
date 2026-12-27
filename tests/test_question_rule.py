@@ -36,8 +36,8 @@ class QuestionRuleTests(unittest.TestCase):
         self.assertNotRegex(prompt(), r"\[[^\]]+\]", "an unfilled slot")
         self.assertEqual(check_report.prompt_problems(prompt(), "Codex"), [])
 
-    def test_a_fresh_agent_disproves_and_the_three_questions_follow(self):
-        steps = ["start a fresh helper agent", "never your reasoning", "prove the result wrong", "hardest to undo",
+    def test_a_fresh_agent_challenges_and_the_three_questions_follow(self):
+        steps = ["start a fresh helper agent", "never your reasoning", "challenge the result", "hardest to undo",
                  "what wasn't checked", "which decisions you made for me", "Skip this for small changes",
                  "don't add a second", "wait for my yes before you save"]
         at = [prompt().find(s) for s in steps]
@@ -49,11 +49,17 @@ class QuestionRuleTests(unittest.TestCase):
         chat = filled(re.search(r'so the prompt is: (Remember this: ".*?")', text)[1])
         self.assertEqual(check_report.prompt_problems(chat, "claude.ai"), [])
         self.assertNotIn("helper agent", chat)
-        self.assertIn("prove the result wrong", chat)
+        self.assertIn("challenge the result", chat)
+
+    def test_the_action_says_challenge_and_never_blames(self):
+        text = " ".join(section().split())
+        self.assertIn("has a second AI challenge [work], so you don't have to take the first one's word for it", text)
+        self.assertIn("Never say they trust the AI blindly", text)
+        self.assertNotRegex(text, r"prove .{0,20}wrong")
 
     def test_it_stays_on_important_work_and_is_judged_by_its_answers(self):
         text = " ".join(section().split())
-        for words in ('Never "everything"', "says so in a second sentence", "which claim would matter most if it's wrong",
+        for words in ('Never "everything"', '"Fewer surprises after launch"', "It leaves out the extra usage", "which claim would matter most if it's wrong",
                       "Output checking can stay low when the rule works"):
             self.assertIn(words, text)
 

@@ -409,11 +409,11 @@ function questionRule() {
       'The logs can’t see checks you did yourself in a browser.'},
     recommendation: {
       app: 'codex',
-      action: 'Ask Codex to set up a rule that has a fresh AI try to prove Atlas beta changes wrong before you share them.',
-      saves: {text: 'Means fewer surprises after you share. The extra check uses more of your usage, so it runs only on Atlas beta changes.', how: null},
+      action: 'Ask Codex to set up a rule that has a second AI challenge your Atlas beta changes, so you don’t have to take the first one’s word for it.',
+      saves: {text: 'Fewer surprises after launch', how: null},
       prompt: `Save a rule for me in Codex and Claude Code. Second Look found that 5 of my 35 build and research sessions asked for sources, what could break or a critique, Nov 16–29.
 
-"Before you tell me a change to the Atlas beta is ready, start a fresh helper agent. Give it the result and where to check it, never your reasoning, and ask it to prove the result wrong. Then tell me what it found, which part is hardest to undo, what wasn't checked and which decisions you made for me. Skip this for small changes and quick questions."
+"Before you tell me a change to the Atlas beta is ready, start a fresh helper agent. Give it the result and where to check it, never your reasoning, and ask it to challenge the result. Then tell me what it found, which part is hardest to undo, what wasn't checked and which decisions you made for me. Skip this for small changes and quick questions."
 
 First look for a rule or skill I already have that does part of this. Improve that one and don't add a second. If an app can't start a helper agent, write its rule to give me a prompt I can paste into a new session instead, with the result and where to check it but not your reasoning.
 
@@ -430,7 +430,7 @@ Keep my other instructions and point out any that conflict. Show me the exact te
     assert.deepEqual({decision, already_done}, {decision: row(line).decision, already_done: row(line).already_done}, line);
   }
   assert.deepEqual(rows.find(r => r.line === 'output_checks').apps, ['claude_code', 'codex'], 'the card names the apps the row does');
-  assert.match(html, /prove Atlas beta changes wrong/);
+  assert.match(html, /a second AI challenge your Atlas beta changes/);
   assert.doesNotMatch(html.match(/<article id="p-trust"[\s\S]*?<\/article>/)[0], /VERIFY\.md/, 'one card, one fix');
   return out;
 }

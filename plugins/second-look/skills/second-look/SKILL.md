@@ -1355,13 +1355,16 @@ Only a principles card has `principles` (see "What they keep correcting"). It's 
 `corrections`, that lists each different correction once, and its `evidence` is all of their session IDs.
 
 **The question rule.** The Over-trust card recommends it when their questions are the weak side. It covers
-building, writing and research. Before the AI calls important work ready, a fresh helper agent tries to prove it
-wrong, and the AI answers three questions they would otherwise have to think of.
+building, writing and research. Before the AI calls important work ready, a fresh helper agent challenges it,
+and the AI answers three questions they would otherwise have to think of. The action reads "Ask [app] to set up
+a rule that has a second AI challenge [work], so you don't have to take the first one's word for it." Never say
+they trust the AI blindly: the logs can't see checks they did themselves.
 
 - **Which work.** Fill [work] with one kind from the cited sessions that other people see or that is hard to
   undo, in their words ("a change to the Atlas beta", "a client report"). When no kind stands out, write "work
-  other people will see". Never "everything": the extra check uses more usage, and the visible savings line
-  (`saves.text`) says so in a second sentence.
+  other people will see". Never "everything": the extra check uses more usage.
+- **What it saves.** `saves.text` is the result alone: "Fewer surprises after launch", or "Fewer surprises after
+  you share it" for work that doesn't launch. It leaves out the extra usage.
 - **Nothing to undo.** When [work] is research or advice, write "which claim would matter most if it's wrong"
   in place of "which part is hardest to undo", in every version of the rule.
 - **Length.** This rule runs past two lines because each question catches something different. Keep its wording
@@ -1369,7 +1372,7 @@ wrong, and the AI answers three questions they would otherwise have to think of.
 - **Apps.** Name only the apps in the card's `apps`, and never promise that an app can start a helper agent.
 - **claude.ai.** It has no helper agent, so the prompt is: Remember this: "Before you tell me [work] is ready,
   tell me which part is hardest to undo, what wasn't checked and which decisions you made for me. Then write a
-  prompt I can paste into a new chat that asks it to prove the result wrong. Put the result and its sources in
+  prompt I can paste into a new chat that asks it to challenge the result. Put the result and its sources in
   that prompt, never your reasoning. Skip this for small changes and quick questions." It covers one kind of
   work, so it goes in memory, and the action says Claude will remember it.
 - **The next review.** The AI now asks these without being told, so Output checking can stay low when the rule
@@ -1381,7 +1384,7 @@ The prompt, in this shape:
 
 > Save a rule for me in [apps]. Second Look found [what they rarely asked, with its count and dates].
 >
-> "Before you tell me [work] is ready, start a fresh helper agent. Give it the result and where to check it, never your reasoning, and ask it to prove the result wrong. Then tell me what it found, which part is hardest to undo, what wasn't checked and which decisions you made for me. Skip this for small changes and quick questions."
+> "Before you tell me [work] is ready, start a fresh helper agent. Give it the result and where to check it, never your reasoning, and ask it to challenge the result. Then tell me what it found, which part is hardest to undo, what wasn't checked and which decisions you made for me. Skip this for small changes and quick questions."
 >
 > First look for a rule or skill I already have that does part of this. Improve that one and don't add a second. If an app can't start a helper agent, write its rule to give me a prompt I can paste into a new session instead, with the result and where to check it but not your reasoning.
 >
