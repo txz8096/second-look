@@ -30,7 +30,7 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), 'second-look-scenario-inputs-
 // "Since your last report" starts on the review window's first day, Nov 16, as the collector's --review-from does.
 const REVIEW_FROM = '2026-11-16', REVIEW_DAY = '2026-11-29';
 
-function fill(name, {content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY), schedule = SCHEDULE, reviewFrom = REVIEW_FROM} = {}) {
+function fill(name, {content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY), schedule = SCHEDULE, reviewFrom = REVIEW_FROM, windowRun = null} = {}) {
   // the collector works out "since your last report" from the scenario's own chart data, as the all-history run does
   history.since_last_report = sinceLastReport(history.cube, content.review.first_review ? null : reviewFrom, REVIEW_DAY);
   // a card compares since the last report only when the collector did (SKILL.md, "One comparison: since the last report")
@@ -47,7 +47,7 @@ function fill(name, {content = clone(SAMPLE), candidates = clone(CANDIDATES), hi
   const out = path.join(output, name + '.html');
   const args = [FILL, file('content', content), '--candidates', file('candidates', candidates), '--out', out, '--no-finish'];
   if (content.review.platform === 'local') {
-    args.push('--evidence', WINDOW_RUN, '--evidence', file('history', history), '--schedule', file('schedule', schedule));
+    args.push('--evidence', windowRun ? file('window', windowRun) : WINDOW_RUN, '--evidence', file('history', history), '--schedule', file('schedule', schedule));
   }
   try {
     execFileSync('python3', args, {encoding: 'utf8'});
@@ -375,6 +375,66 @@ ${corrections.map(c => `- "${c.quote}" (${c.on})`).join('\n')}
   return out;
 }
 
+// Few sessions asked for sources, what could break or a critique, while the AI did test its own changes, so the card
+// recommends the question rule in place of the verify skill (SKILL.md, "The question rule").
+function questionRule() {
+  const content = clone(SAMPLE), candidates = clone(CANDIDATES), history = clone(HISTORY);
+  const windowRun = JSON.parse(fs.readFileSync(WINDOW_RUN, 'utf8'));
+  // the numbers behind the card: 5 of the window's 35 build sessions asked, and the AI checked most of what it shipped
+  Object.assign(windowRun.agent_checks, {agent_checked: 78, unchecked_ships: 2, shipped_checked: 14});
+  let left = 5;
+  for (const week of history.cube.filter(r => r.week >= '2026-11-16')) {
+    const local = ['claude_code', 'codex'].includes(week.source);
+    for (const day of week.days) {
+      if (!local) day.build = 0;
+      day.checked = local ? Math.min(left, day.checked) : 0;
+      left -= day.checked;
+      Object.assign(day, {agent_checked: day.edited, unchecked_ships: 0});
+    }
+    for (const key of ['build', 'checked', 'agent_checked', 'unchecked_ships']) week[key] = week.days.reduce((sum, day) => sum + day[key], 0);
+  }
+  const row = line => candidates.candidates.find(c => c.line === line);
+  Object.assign(row('output_checks'), {pattern: 'Finished work rarely gets a hard question.', decision: 'kept', card: 'p-trust', already_done: [5, 35],
+    reason: '5 of 35 build sessions asked for a check (14.3%): the line is under a quarter'});
+  Object.assign(row('unchecked_ships'), {pattern: 'Considered, no card.', decision: 'dropped', already_done: [14, 16],
+    reason: '14 of 16 sessions that shipped code checked it first: the line is half or fewer'});
+  delete row('unchecked_ships').card;
+  const card = content.recommendations.cards.find(c => c.id === 'p-trust');
+  Object.assign(card, {
+    title: 'Finished work rarely gets a hard question',
+    apps: ['Claude Code', 'Codex'],
+    summary: 'You ask for the next change more often than you ask what could be wrong with the last one. ' +
+      'Tests show that a change runs. They don’t question the plan or the choices the AI made for you.',
+    evidence: {text: '5 of 35 build and research sessions asked for sources, what could break or a critique, Nov 16–29. ' +
+      'The logs can’t see checks you did yourself in a browser.'},
+    recommendation: {
+      app: 'codex',
+      action: 'Ask Codex to set up a rule that has a second AI challenge your Atlas beta changes, so you don’t have to take the first one’s word for it.',
+      saves: {text: 'Fewer surprises after launch', how: null},
+      prompt: `Save a rule for me in Codex and Claude Code. Second Look found that 5 of my 35 build and research sessions asked for sources, what could break or a critique, Nov 16–29.
+
+"Before you tell me a change to the Atlas beta is ready, start a fresh helper agent. Give it the result and where to check it, never your reasoning, and ask it to challenge the result. Then tell me what it found, which part is hardest to undo, what wasn't checked and which decisions you made for me. Skip this for small changes and quick questions."
+
+First look for a rule or skill I already have that does part of this. Improve that one and don't add a second. If an app can't start a helper agent, write its rule to give me a prompt I can paste into a new session instead, with the result and where to check it but not your reasoning.
+
+Keep my other instructions and point out any that conflict. Show me the exact text and the file it goes in for each app, and wait for my yes before you save. Then read back what changed and tell me which apps to test in a fresh session. If you can't update an app, give me the text to paste and where it goes.`,
+    },
+  });
+  const out = fill('question-rule', {content, candidates, history, windowRun});
+  const html = fs.readFileSync(out, 'utf8');
+  // the script that decides these cards agrees with the record above
+  const input = (name, value) => { const p = path.join(work, `question-rule.${name}.json`); fs.writeFileSync(p, JSON.stringify(value)); return p; };
+  const rows = JSON.parse(execFileSync('python3', [path.join(path.dirname(FILL), 'select_cards.py'), '--evidence', input('window', windowRun), '--evidence', input('all', history)], {encoding: 'utf8'})).cards;
+  for (const line of ['output_checks', 'unchecked_ships']) {
+    const {decision, already_done} = rows.find(r => r.line === line);
+    assert.deepEqual({decision, already_done}, {decision: row(line).decision, already_done: row(line).already_done}, line);
+  }
+  assert.deepEqual(rows.find(r => r.line === 'output_checks').apps, ['claude_code', 'codex'], 'the card names the apps the row does');
+  assert.match(html, /a second AI challenge your Atlas beta changes/);
+  assert.doesNotMatch(html.match(/<article id="p-trust"[\s\S]*?<\/article>/)[0], /VERIFY\.md/, 'one card, one fix');
+  return out;
+}
+
 function noFindings() {
   const {content, candidates} = withoutRecommendations('none');
   content.overview.summary = {lead: 'You gave the AI more to go on up front over the past year and needed fewer corrections.',
@@ -524,6 +584,7 @@ const scenarios = {
   'repeated-bug': repeatedBug,
   'existing-rule': existingRule,
   'principles-file': principlesFile,
+  'question-rule': questionRule,
   'no-findings': noFindings,
   'skills-all-current': skillsAllCurrent,
   'skills-updates-only': () => skillsUpdates('skills-updates-only', false),
