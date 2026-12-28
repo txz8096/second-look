@@ -174,7 +174,7 @@ To file one by hand instead, put `conversations.json` in `~/.second-look/exports
 
 ## Privacy
 
-- **Local collection with zero network requests.** The Python scripts read logs and exports on your computer and local reviews save reports, and the collector output each one was checked against, in `~/.second-look/`. Your assistant processes the review through your model provider under your existing account settings.
+- **Local collection with zero network requests.** The Python scripts read logs and exports on your computer. Local reviews save each report in `~/.second-look/`, with the collector output it was checked against. Your assistant processes the review through your model provider under your existing account settings.
 - **Update checks.** The installer and ZIP editions request public version information from GitHub. The check sends no session content.
 - **Automatic redaction.** Pattern matching removes common secrets such as API keys, tokens, and passwords before quoting sessions. Read the report before sharing it.
 - **Feedback leaves only when you press Send.** The report makes no request until you send something from its Feedback form. It sends the topic you pick, the report section, your note and any image you add. It never sends recommendation titles or session details on its own. Feedback and screenshots go to a private inbox only the maintainer can read. Reports opened on claude.ai can't reach that inbox, so their Feedback link opens GitHub Issues instead.
@@ -379,14 +379,14 @@ The collector recognizes local folders in Claude Code, Codex and Grok Build with
 Folders an app creates for each document or chat, named with a random ID, count as “Unknown”.
 Matching names combine across apps; ask your assistant to separate, merge or rename a group.
 Saved project identities survive verified folder renames and previously recorded folder deletion.
-Full paths are not saved. Missing or unverified project metadata appears under “Unknown”. Native
-project membership in cloud exports has not yet been verified.
+Second Look doesn't save full paths. Missing or unverified project metadata appears under “Unknown”.
+Second Look hasn't yet verified the projects that cloud exports record.
 
 The collector can retain all available history with `--all-history --trend --state-dir ~/.second-look`.
-It keeps per-session metrics without prompt text, and when each 5-hour or weekly limit filled up, and preserves older totals when original logs are
-missing. Existing aggregate-only history is replaced only when a reread reproduces its totals.
+It keeps per-session metrics without prompt text, records when each 5-hour or weekly limit filled up, and keeps older totals when the original logs are
+gone. Existing aggregate-only history is replaced only when a reread reproduces its totals.
 The report's Time menu adds All history to show every saved week; it still opens on 12 months or less.
-No host retention setting is changed by historical collection.
+Collecting history changes no retention setting in your apps.
 </details>
 
 <details>
