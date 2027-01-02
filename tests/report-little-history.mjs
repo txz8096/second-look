@@ -237,7 +237,10 @@ try {
     const page = dataCheck(c, scenario);
     assert.ok(page.ok, `B ${scenario}: fill_report.py --data-check builds the data check and its design check passes\n${page.log}`);
     assert.match(page.log, /Design check passed\./, `B ${scenario}: the data check's design check ran`);
-    const range = `${mon(pre.from)}–${mon(pre.to)}`;
+    // a window that crosses New Year names the year on both days, as fill_report.py writes it
+    const crosses = pre.from.slice(0, 4) !== pre.to.slice(0, 4);
+    const named = day => mon(day) + (crosses ? `, ${day.slice(0, 4)}` : '');
+    const range = `${named(pre.from)}–${named(pre.to)}`;
     const expected = {Codex: 'codex', 'Claude Code': 'claude_code', 'Grok Build': 'cursor', Antigravity: 'antigravity', 'claude.ai': 'claude_ai',
       ChatGPT: 'chatgpt', Gemini: 'gemini_web'};
     const word = {logs: 'No sessions', not_found: 'Not found', missing: 'Export needed'};
