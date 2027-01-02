@@ -46,6 +46,8 @@ Paste this into your AI apps like Codex, Claude Code...
 
 > Help me install Second Look using https://github.com/txz8096/second-look#for-ai-assistants. Then tell me how to start my first review.
 
+Runs on macOS or Linux with Python 3. On Windows, use it in claude.ai to review your claude.ai chats. Claude Code and Codex cloud sessions aren't included.
+
 Once it's installed, ask for **"a Second Look"**. You can start with one app or project.
 
 <a id="for-ai-assistants"></a>

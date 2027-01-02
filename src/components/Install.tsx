@@ -25,6 +25,9 @@ export function Install() {
         </div>
         <div className="min-w-0" data-reveal>
           <CodeBlock text={INSTALL_PROMPT} />
+          <p className="mt-4 font-body text-base leading-[1.55] text-text-2">
+            Runs on macOS or Linux with Python 3. On Windows, use it in claude.ai to review your claude.ai chats. Claude Code and Codex cloud sessions aren&rsquo;t included.
+          </p>
         </div>
       </Container>
     </section>
